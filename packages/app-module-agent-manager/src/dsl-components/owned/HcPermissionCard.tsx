@@ -76,10 +76,10 @@ export function HcPermissionCard({ session }: { session: AgentRow }) {
   const hasBody = prompt !== undefined || (feedback !== undefined && !feedback.warn);
   return (
     <>
-      {error !== '' ? <StackedBanner id="hc-error" tone={errorCode === 'request-failed' ? 'error' : 'info'} text={`This session waits for a permission, and it cannot be answered from this page: ${error}`} /> : null}
-      {unsupported !== undefined ? <StackedBanner id="hc-unsupported" tone="warning" text={`${unsupported.reason}. ${unsupported.fix}`} /> : null}
-      {failure !== '' ? <StackedBanner id="hc-failure" tone="error" text={failure} /> : null}
-      {warned ? <StackedBanner id="hc-feedback" tone="warning" text={feedback.text} /> : null}
+      {error !== '' ? <StackedBanner id="hc-error" variant={errorCode === 'request-failed' ? 'danger' : 'info'} text={`This session waits for a permission, and it cannot be answered from this page: ${error}`} /> : null}
+      {unsupported !== undefined ? <StackedBanner id="hc-unsupported" variant="warning" text={`${unsupported.reason}. ${unsupported.fix}`} /> : null}
+      {failure !== '' ? <StackedBanner id="hc-failure" variant="danger" text={failure} /> : null}
+      {warned ? <StackedBanner id="hc-feedback" variant="warning" text={feedback.text} /> : null}
       {hasBody ? (
         <section aria-label="Permission request in the terminal" data-hc-permission-card="" className={`${CARD_BOX} ${prompt === undefined ? 'border-border bg-surface' : 'border-hue-red bg-hue-red-bg'}`}>
           {feedback !== undefined && !feedback.warn ? (

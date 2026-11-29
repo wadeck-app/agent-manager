@@ -1,9 +1,8 @@
-import { Tooltip } from '@wadeck-app/dsl-ui';
+import { Banner, Tooltip } from '@wadeck-app/dsl-ui';
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { useFolderLists, useFolderRecent, useFolderRoots, useFolderSearch } from '../data/useFolders.js';
 import { completed, pickOf, samePath, splitTyped, startingWith, type FolderPick } from '../logic/folderPicker.js';
 import { Highlight } from '../lists/Highlight.js';
-import { Banner } from '../ui/Banner.js';
 import { BranchBadge } from './BranchBadge.js';
 import { EmptyLine } from './EmptyLine.js';
 import { FailedLine } from './FailedLine.js';
@@ -177,7 +176,7 @@ export function FolderPalette({ inputId, value, onChange, onPick, onKnow, disabl
         {notice?.tone === 'loading' ? <LoadingLine what={notice.text} /> : null}
         {notice?.tone === 'info' ? (
           <div className="p-1">
-            <Banner tone="info">{notice.text} The path is used as typed.</Banner>
+            <Banner variant="info">{notice.text} The path is used as typed.</Banner>
           </div>
         ) : null}
         {notice?.tone === 'error' ? <FailedLine text={notice.text} onRetry={typed === undefined ? undefined : () => reload(typed.dir)} /> : null}

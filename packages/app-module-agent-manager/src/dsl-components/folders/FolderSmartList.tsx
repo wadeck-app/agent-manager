@@ -2,8 +2,7 @@ import { Pin, PinOff, Search } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useFolderRecent, useFolderSearch } from '../data/useFolders.js';
 import { folderName, pickOf, readFavorites, saveFavorites, samePath, toggleFavorite, type FolderPick } from '../logic/folderPicker.js';
-import { Banner } from '../ui/Banner.js';
-import { IconButton, Tooltip } from '@wadeck-app/dsl-ui';
+import { Banner, IconButton, Tooltip } from '@wadeck-app/dsl-ui';
 import { FOCUS_RING } from '../ui/focusRing.js';
 import { Highlight } from '../lists/Highlight.js';
 import { BranchBadge } from './BranchBadge.js';
@@ -186,9 +185,9 @@ export function FolderSmartList({ value, onPick, disabled }: SmartListProps) {
           className={`w-full rounded border border-border bg-surface py-1 pl-7 pr-2 text-sm text-content placeholder:text-muted ${FOCUS_RING}`}
         />
       </div>
-      {note !== '' ? <Banner tone="warning">{note}</Banner> : null}
+      {note !== '' ? <Banner variant="warning">{note}</Banner> : null}
       {warnings.map((warning) => (
-        <Banner key={warning} tone="warning">
+        <Banner key={warning} variant="warning">
           {warning}
         </Banner>
       ))}

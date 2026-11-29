@@ -13,7 +13,7 @@ export type { PermissionsView } from '../logic/permissions.js';
 export type { AgentRow } from '../data/types.js';
 export { row } from '../logic/fixtures.js';
 export { getErrorMessage } from '../logic/errorText.js';
-export { Banner } from '../ui/Banner.js';
+export { Banner } from '@wadeck-app/dsl-ui';
 export { FoldedBanner } from '../ui/FoldedBanner.js';
 export { StackedBanner } from '../ui/StackedBanner.js';
 export { DialogActions } from '../ui/DialogActions.js';

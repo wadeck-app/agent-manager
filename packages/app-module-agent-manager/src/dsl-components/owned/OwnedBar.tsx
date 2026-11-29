@@ -1,4 +1,4 @@
-import { ButtonAction, CompactSelect, IconButton } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, CompactSelect, IconButton } from '@wadeck-app/dsl-ui';
 import { CircleStop, RotateCcw, Square, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -9,7 +9,6 @@ import { MOVE_DAEMON_DOWN } from '../logic/adoptSwitch.js';
 import { PERMISSION_MODE_OPTIONS } from '../logic/launchForm.js';
 import { isBgOwned, isLiveBg, isLiveWeb, isOwned } from '../logic/owned.js';
 import type { OwnedForgetResponse, OwnedInterruptResponse, OwnedPermissionModeResponse, OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
-import { Banner } from '../ui/Banner.js';
 import { ConfirmDialog } from '../ui/ConfirmDialog.js';
 import { useMediaQuery } from '../ui/hooks.js';
 import { BgAttach } from './BgAttach.js';
@@ -212,29 +211,29 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
   return (
     <div data-owned-bar="" className="mt-1.5 flex flex-col gap-1.5">
       {session.ownedState === 'interrupted' ? (
-        <Banner tone="warning">
+        <Banner variant="warning">
           <p className="font-medium">This session was interrupted: the daemon that ran it ended while it was live.</p>
           {/* The daemon's own note says the same in its words; the fixed text only fills in while it is not known yet. */}
           {dto?.note !== undefined && dto.note !== '' ? <p>{dto.note}</p> : dto === undefined || resumable ? <p>{RESUME_TEXT}</p> : null}
         </Banner>
       ) : null}
       {session.switchFailure !== undefined && !session.alive ? (
-        <Banner tone="warning">
+        <Banner variant="warning">
           <p className="font-medium">{`The last hand-over to ${session.switchFailure.target === 'hc' ? 'Terminal' : 'Web'} failed after the old host was stopped.`}</p>
           <p>{session.switchFailure.reason}</p>
           <p>Nothing runs now. Use the Start button to try again on that host.</p>
         </Banner>
       ) : null}
       {session.ownedState === 'exited' && dto?.exit !== undefined ? (
-        <Banner tone="info">
+        <Banner variant="info">
           <p>{`The claude process ended (${dto.exit.cause}${dto.exit.code === null ? '' : `, exit code ${dto.exit.code}`}).`}</p>
           {dto.exit.stderrTail !== '' ? <pre className={STDERR_TAIL}>{dto.exit.stderrTail}</pre> : null}
         </Banner>
       ) : null}
-      {session.ownedState === 'exited' && dto !== undefined && !resumable && dto.note !== undefined && dto.note !== '' ? <Banner tone="info">{dto.note}</Banner> : null}
-      {readError !== '' && (session.host === 'stream-json' || bg) ? <Banner tone="warning">{`The daemon record of this session could not be read, so some actions may be missing. ${readError}`}</Banner> : null}
+      {session.ownedState === 'exited' && dto !== undefined && !resumable && dto.note !== undefined && dto.note !== '' ? <Banner variant="info">{dto.note}</Banner> : null}
+      {readError !== '' && (session.host === 'stream-json' || bg) ? <Banner variant="warning">{`The daemon record of this session could not be read, so some actions may be missing. ${readError}`}</Banner> : null}
 
-      {bg && dto?.observeError !== undefined ? <Banner tone="warning">{`The daemon could not read the state of background sessions (claude agents --json), so the state shown may be stale: ${dto.observeError}`}</Banner> : null}
+      {bg && dto?.observeError !== undefined ? <Banner variant="warning">{`The daemon could not read the state of background sessions (claude agents --json), so the state shown may be stale: ${dto.observeError}`}</Banner> : null}
       {liveBg ? <BgAttach command={dto?.attachCommand} waitingFor={session.ownedState === 'requires_action' ? (dto?.waitingFor ?? 'prompt') : undefined} permissionMode={dto?.permissionMode} compact={bgCompact} /> : null}
 
       {inline === undefined ? (
@@ -288,7 +287,7 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
       ) : null}
       {error !== '' ? (
         <Banner
-          tone="error"
+          variant="danger"
           action={
             <ButtonAction variant="secondary" size="sm" label="Dismiss" onClick={() => setError('')} />
           }

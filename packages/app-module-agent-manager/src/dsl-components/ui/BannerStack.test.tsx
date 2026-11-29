@@ -11,8 +11,8 @@ const SOCKET = 'the socket transport cannot reach this session: the session publ
 function page(retry = vi.fn()) {
   render(
     <BannerStackProvider>
-      <StackedBanner id="a" tone="info" text={WAITS} />
-      <StackedBanner id="b" tone="warning" text={SOCKET} action={{ label: 'Retry', onClick: retry }} />
+      <StackedBanner id="a" variant="info" text={WAITS} />
+      <StackedBanner id="b" variant="warning" text={SOCKET} action={{ label: 'Retry', onClick: retry }} />
       <BannerStackSlot className="slot" />
     </BannerStackProvider>,
   );
@@ -57,7 +57,7 @@ describe('BannerStack: one banner for every message of the pane', () => {
   it('a single short message has no toggle, a single long one has "Show more"', () => {
     const { unmount } = render(
       <BannerStackProvider>
-        <StackedBanner id="a" tone="warning" text="the transport is off" />
+        <StackedBanner id="a" variant="warning" text="the transport is off" />
         <BannerStackSlot className="slot" />
       </BannerStackProvider>,
     );
@@ -66,7 +66,7 @@ describe('BannerStack: one banner for every message of the pane', () => {
     unmount();
     render(
       <BannerStackProvider>
-        <StackedBanner id="a" tone="warning" text={SOCKET} />
+        <StackedBanner id="a" variant="warning" text={SOCKET} />
         <BannerStackSlot className="slot" />
       </BannerStackProvider>,
     );
@@ -76,7 +76,7 @@ describe('BannerStack: one banner for every message of the pane', () => {
   it('draws nothing when a message goes away', () => {
     const { rerender } = render(
       <BannerStackProvider>
-        <StackedBanner id="a" tone="warning" text="the transport is off" />
+        <StackedBanner id="a" variant="warning" text="the transport is off" />
         <BannerStackSlot className="slot" />
       </BannerStackProvider>,
     );
@@ -89,7 +89,7 @@ describe('BannerStack: one banner for every message of the pane', () => {
   });
 
   it('without a stack above it, a message is a folded banner of its own (it never goes missing)', () => {
-    render(<StackedBanner id="a" tone="warning" text="the transport is off" action={{ label: 'Retry', onClick: () => undefined }} />);
+    render(<StackedBanner id="a" variant="warning" text="the transport is off" action={{ label: 'Retry', onClick: () => undefined }} />);
     expect(screen.getByRole('status')).toHaveTextContent('The transport is off');
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
   });

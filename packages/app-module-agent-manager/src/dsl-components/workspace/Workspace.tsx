@@ -1,4 +1,4 @@
-import { ButtonAction, Skeleton, SplitPane, useFillContentArea, useUrlParam } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, Skeleton, SplitPane, useFillContentArea, useUrlParam } from '@wadeck-app/dsl-ui';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { requestJson } from '../data/http.js';
 import { AgentDetail } from '../detail/AgentDetail.js';
@@ -21,7 +21,6 @@ import { ChatLayoutProvider } from '../ui/ChatLayoutContext.js';
 import { readRowLook, rowLookProblemText, saveRowLook, type RowLook } from '../logic/rowLook.js';
 import { readViewOptions, saveViewOptions, type ViewOptions } from '../logic/viewOptions.js';
 import { MODE_LABEL, SHOW_ALL_LABEL, type ApiError, type CustomGroupDto, type ModeId, type OwnedSessionDto, type SessionRowDto } from '../shared.js';
-import { Banner } from '../ui/Banner.js';
 import { NoticesButton } from '../ui/Notices.js';
 import { actionSummary, workspaceNotices, type NoticeItem } from '../logic/notices.js';
 import { focusComposer, useNow } from '../ui/hooks.js';
@@ -408,7 +407,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
   } else if (selectedId !== undefined && !loading) {
     detail = (
       <div className="flex flex-1 flex-col items-start gap-3 p-4">
-        <Banner tone="warning">The session {selectedId} is not in the list: it may have ended, or the filter above hides the ended sessions.</Banner>
+        <Banner variant="warning">The session {selectedId} is not in the list: it may have ended, or the filter above hides the ended sessions.</Banner>
         <ButtonAction variant="secondary" label="Close this session" onClick={() => setSessionParam('')} />
       </div>
     );

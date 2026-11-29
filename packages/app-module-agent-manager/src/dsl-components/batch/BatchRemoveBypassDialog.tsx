@@ -1,11 +1,10 @@
-import { ButtonAction, Tooltip } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, Tooltip } from '@wadeck-app/dsl-ui';
 import { CircleAlert, CircleCheck, CircleX, LoaderCircle, ShieldOff } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
 import { CopyButton } from '../detail/log/CopyButton.js';
 import type { BatchRevokeOk, BatchRevokeResult, BatchRevokeStatus, CliGrantDto } from '../shared.js';
-import { Banner } from '../ui/Banner.js';
 import { DialogActions } from '../ui/DialogActions.js';
 import { Modal } from '../ui/Modal.js';
 import { StyledCheckbox } from '../ui/StyledCheckbox.js';
@@ -147,9 +146,9 @@ export function BatchRemoveBypassDialog({ rows, onClose }: BatchRemoveBypassDial
             {`Reading the bypasses: ${grants.done} of ${grants.total} sessions...`}
           </p>
         ) : null}
-        <ReadProblems tone="error" intro="" outro="The bypasses of these sessions are not listed below." problems={grants.problems} />
+        <ReadProblems variant="danger" intro="" outro="The bypasses of these sessions are not listed below." problems={grants.problems} />
         {grants.loading || grants.empty.length === 0 ? null : <p className="text-sm text-muted">{`${grants.empty.join(', ')} ${grants.empty.length === 1 ? 'has' : 'have'} no active bypass.`}</p>}
-        {!grants.loading && grants.entries.length === 0 && grants.problems.length === 0 ? <Banner tone="info">None of the selected sessions has an active bypass: there is nothing to remove.</Banner> : null}
+        {!grants.loading && grants.entries.length === 0 && grants.problems.length === 0 ? <Banner variant="info">None of the selected sessions has an active bypass: there is nothing to remove.</Banner> : null}
         {groups.map((group) => {
           const keys = group.entries.map(keyOf);
           const all = keys.every((key) => ticked.has(key));
@@ -177,7 +176,7 @@ export function BatchRemoveBypassDialog({ rows, onClose }: BatchRemoveBypassDial
         })}
         {chosen.length === 0 ? null : <p className="text-sm font-medium text-content">{revokeConfirmLine(chosen)}</p>}
         {tooMany || (block !== '' && !grants.loading && chosen.length > MAX_BATCH_REVOKE_ITEMS) ? <p className="text-xs text-warning-text">{block}</p> : null}
-        {error === '' ? null : <Banner tone="error">{error}</Banner>}
+        {error === '' ? null : <Banner variant="danger">{error}</Banner>}
         {busy ? (
           <p role="status" className="flex items-center gap-2 text-sm text-muted">
             <LoaderCircle aria-hidden="true" className="h-am-icon-sm w-am-icon-sm animate-spin motion-reduce:animate-none" />

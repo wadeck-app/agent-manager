@@ -1,10 +1,10 @@
 import { createContext } from 'react';
 import { prose } from '../logic/prose.js';
-import type { BannerTone } from './Banner.js';
+import type { BannerVariant } from '@wadeck-app/dsl-ui';
 
-/** What a banner of the stack says: the tone, the text (a server text, made a sentence on display) and an optional action ("Retry"). */
+/** What a banner of the stack says: the variant, the text (a server text, made a sentence on display) and an optional action ("Retry"). */
 export interface StackedItem {
-  tone: BannerTone;
+  variant: BannerVariant;
   text: string;
   actionLabel?: string | undefined;
 }
@@ -22,7 +22,7 @@ export interface StackView {
 export const SetterContext = createContext<StackSetter | null>(null);
 export const ViewContext = createContext<StackView | null>(null);
 
-export const TONE_RANK: Record<BannerTone, number> = { error: 0, warning: 1, info: 2 };
+export const VARIANT_RANK: Record<BannerVariant, number> = { danger: 0, warning: 1, info: 2 };
 /**
  * The first clause of a text, as a title: what comes before the first colon or full stop ("The socket transport cannot reach this session"). A text with no
  * colon and a single sentence is its own title (nothing to unfold).

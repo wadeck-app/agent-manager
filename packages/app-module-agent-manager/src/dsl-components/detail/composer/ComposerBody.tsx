@@ -202,18 +202,18 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
       {block !== undefined ? (
         <StackedBanner
           id="composer-block"
-          tone={block.kind === 'checking' ? 'info' : 'warning'}
+          variant={block.kind === 'checking' ? 'info' : 'warning'}
           text={block.text}
           action={block.kind === 'blocked' && status === undefined ? { label: 'Retry', onClick: live.refresh } : undefined}
         />
       ) : null}
       {problems.map((problem) => (
-        <Banner key={problem} tone="error">
+        <Banner key={problem} variant="danger">
           {problem}
         </Banner>
       ))}
       {notes.map((note) => (
-        <Banner key={note} tone="info">
+        <Banner key={note} variant="info">
           {note}
         </Banner>
       ))}

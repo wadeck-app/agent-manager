@@ -21,7 +21,7 @@ export function BannerStackProvider({ children }: { children: ReactNode }) {
         const { [id]: _gone, ...rest } = before;
         return rest;
       }
-      if (same !== undefined && same.tone === item.tone && same.text === item.text && same.actionLabel === item.actionLabel) {
+      if (same !== undefined && same.variant === item.variant && same.text === item.text && same.actionLabel === item.actionLabel) {
         return before;
       }
       return { ...before, [id]: item };

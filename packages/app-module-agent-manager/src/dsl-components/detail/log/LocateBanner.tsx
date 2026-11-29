@@ -45,7 +45,7 @@ export function LocateBanner({ feed }: { feed: LocateFeed }) {
       return (
         <div className="shrink-0 border-b border-border p-2">
           <Banner
-            tone="warning"
+            variant="warning"
             action={
               <span className="flex shrink-0 items-center gap-1.5">
                 {state.canSearchAgain ? (
@@ -65,7 +65,7 @@ export function LocateBanner({ feed }: { feed: LocateFeed }) {
       return (
         <div className="shrink-0 border-b border-border p-2">
           <Banner
-            tone="error"
+            variant="danger"
             action={
               <span className="flex shrink-0 items-center gap-1.5">
 <ButtonAction variant="secondary" size="sm" label="Try again" onClick={feed.retry} />

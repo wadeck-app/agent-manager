@@ -1,4 +1,4 @@
-import { ButtonAction, FieldSelect, FieldText, TabButton, Tooltip } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, FieldSelect, FieldText, TabButton, Tooltip } from '@wadeck-app/dsl-ui';
 import { CircleAlert, CircleCheck, CircleX, Clock, LoaderCircle, ShieldPlus } from 'lucide-react';
 import { useId, useState } from 'react';
 import { requestJson } from '../data/http.js';
@@ -6,7 +6,6 @@ import type { AgentRow } from '../data/types.js';
 import { CopyButton } from '../detail/log/CopyButton.js';
 import { categoryOptions, MODE_CHOICES, rationaleProblem } from '../logic/grantForm.js';
 import type { BatchGrantResult, BatchGrantStatus, BatchGrantsOk, GrantModeDto } from '../shared.js';
-import { Banner } from '../ui/Banner.js';
 import { DialogActions } from '../ui/DialogActions.js';
 import { Modal } from '../ui/Modal.js';
 import { grantBlockText, grantConfirmLine, grantResultsText, grantSummaryText, retryableGrantIds, sessionsOf } from './batchBypass.js';
@@ -99,7 +98,7 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
           <p role="status" data-batch-summary="" className="text-sm font-medium text-content">
             {grantSummaryText(results)}
           </p>
-          {error === '' ? null : <Banner tone="error">{error}</Banner>}
+          {error === '' ? null : <Banner variant="danger">{error}</Banner>}
           <ul aria-label="Results" className="flex flex-col divide-y divide-border rounded border border-border">
             {results.map((result) => {
               const look = STATUS_LOOK[result.status];
@@ -154,7 +153,7 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
           </p>
         ) : null}
         <ReadProblems
-          tone="warning"
+          variant="warning"
           intro={`The categories could not be read for ${sessionsOf(rules.problems.reduce((total, item) => total + item.names.length, 0))}.`}
           outro="They are not part of the list below; the server refuses them one by one if they stay in the batch."
           problems={rules.problems}
@@ -178,7 +177,7 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
         <FieldText label="Reason" value={reason} onChange={change(setReason)} disabled={busy} autoComplete="off" required error={problem} description="It is stored as plain text and shown in the plugin journal of every session." />
         {category === '' ? null : <p className="text-sm font-medium text-content">{grantConfirmLine(category, mode, rows.length)}</p>}
         {structural === '' || rules.loading ? null : <p className="text-xs text-warning-text">{structural}</p>}
-        {error === '' ? null : <Banner tone="error">{error}</Banner>}
+        {error === '' ? null : <Banner variant="danger">{error}</Banner>}
         {busy ? (
           <p role="status" className="flex items-center gap-2 text-sm text-muted">
             <LoaderCircle aria-hidden="true" className="h-am-icon-sm w-am-icon-sm animate-spin motion-reduce:animate-none" />

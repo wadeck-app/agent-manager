@@ -1,6 +1,6 @@
 import { ScrollText } from 'lucide-react';
 import type { ProjectConfigDto } from '../shared.js';
-import { Banner } from '../ui/Banner.js';
+import { Banner } from '@wadeck-app/dsl-ui';
 import { Empty } from './Empty.js';
 import { Section } from './Section.js';
 
@@ -13,14 +13,14 @@ export function RulesSection({ configs, projects, note }: { configs: readonly Pr
   return (
     <Section id="guardrails-rules" icon={ScrollText} title="Project rules" count={configs.length}>
       <div className="flex flex-col gap-3 p-3">
-        <Banner tone="info">{note}</Banner>
+        <Banner variant="info">{note}</Banner>
         {configs.length === 0 ? <Empty title="No project has a rules file" hint="Every scanned project uses the plugin defaults." /> : null}
         {configs.map((config) => (
           <article key={config.project} aria-label={`Rules of ${config.project}`} className="rounded border border-border p-3">
             <h3 className="break-all font-mono text-am-mono font-medium text-content">{config.project}</h3>
             {config.state === 'malformed' || config.state === 'unreadable' ? (
               <div className="mt-2">
-                <Banner tone="error">
+                <Banner variant="danger">
                   {config.state === 'malformed' ? 'The plugin IGNORES this file and uses its defaults. ' : 'This file cannot be read. '}
                   {config.errorText} ({config.file})
                 </Banner>
@@ -30,7 +30,7 @@ export function RulesSection({ configs, projects, note }: { configs: readonly Pr
               <ul aria-label="Warnings" className="mt-2 flex flex-col gap-1">
                 {config.warnings.map((warning) => (
                   <li key={warning}>
-                    <Banner tone="warning">{warning}</Banner>
+                    <Banner variant="warning">{warning}</Banner>
                   </li>
                 ))}
               </ul>

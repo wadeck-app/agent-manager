@@ -10,8 +10,7 @@ import { useOwnedSession } from '../owned/useOwnedSession.js';
 import { DaemonNotRunning } from './DaemonNotRunning.js';
 import { ModelModeOptions } from './ModelModeOptions.js';
 import type { OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
-import { Banner } from '../ui/Banner.js';
-import { ButtonAction, FieldText, Tooltip } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, FieldText, Tooltip } from '@wadeck-app/dsl-ui';
 import { DialogActions } from '../ui/DialogActions.js';
 import { Modal } from '../ui/Modal.js';
 import { TIP_FIT } from '../ui/tipWrap.js';
@@ -89,8 +88,8 @@ export function ForkDialog({ session, onClose, onForked }: ForkDialogProps) {
       >
         <p className="text-sm text-content">{FORK_MEANING}</p>
         {daemonDown ? <DaemonNotRunning what="fork a session" enables="Fork" /> : null}
-        {recordPending && !daemonDown ? (readError !== '' ? <Banner tone="error">{`The daemon record of this session could not be read, so Fork stays off: its model and permission mode are not known. ${readError}`}</Banner> : <p role="status" className="text-sm text-muted">Reading the model and permission mode of this session...</p>) : null}
-        {busyWarning !== undefined ? <Banner tone="warning">{busyWarning}</Banner> : null}
+        {recordPending && !daemonDown ? (readError !== '' ? <Banner variant="danger">{`The daemon record of this session could not be read, so Fork stays off: its model and permission mode are not known. ${readError}`}</Banner> : <p role="status" className="text-sm text-muted">Reading the model and permission mode of this session...</p>) : null}
+        {busyWarning !== undefined ? <Banner variant="warning">{busyWarning}</Banner> : null}
 
         <FieldText label="Name" value={name} onChange={setName} disabled={forking} autoComplete="off" error={nameText} />
 
@@ -99,7 +98,7 @@ export function ForkDialog({ session, onClose, onForked }: ForkDialogProps) {
         <Tooltip className={TIP_FIT} content={`Folder: ${session.cwd}`} describe={false}>
           <p data-tip-fit="" className="truncate text-xs text-muted">{`Folder: ${session.cwd}`}</p>
         </Tooltip>
-        {error !== '' ? <Banner tone="error">{error}</Banner> : null}
+        {error !== '' ? <Banner variant="danger">{error}</Banner> : null}
         {forking ? (
           <p role="status" className="flex items-center gap-2 text-sm text-muted">
             <LoaderCircle aria-hidden="true" className="h-am-icon-sm w-am-icon-sm animate-spin motion-reduce:animate-none" />

@@ -12,8 +12,7 @@ import { DaemonNotRunning } from './DaemonNotRunning.js';
 import { ModelModeOptions } from './ModelModeOptions.js';
 import { threadNameOf } from '../shared.js';
 import type { OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
-import { Banner } from '../ui/Banner.js';
-import { ButtonAction, FieldText, Tooltip } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, FieldText, Tooltip } from '@wadeck-app/dsl-ui';
 import { DialogActions } from '../ui/DialogActions.js';
 import { Modal } from '../ui/Modal.js';
 import { TIP_FIT } from '../ui/tipWrap.js';
@@ -101,7 +100,7 @@ export function ThreadDialog({ session, anchor, onClose, onStarted }: ThreadDial
           ) : null}
         </div>
         {daemonDown ? <DaemonNotRunning what="start a thread" enables="Start thread" /> : null}
-        {recordPending && !daemonDown ? (readError !== '' ? <Banner tone="error">{`The daemon record of this session could not be read, so the thread stays off: its model and permission mode are not known. ${readError}`}</Banner> : <p role="status" className="text-sm text-muted">Reading the model and permission mode of this session...</p>) : null}
+        {recordPending && !daemonDown ? (readError !== '' ? <Banner variant="danger">{`The daemon record of this session could not be read, so the thread stays off: its model and permission mode are not known. ${readError}`}</Banner> : <p role="status" className="text-sm text-muted">Reading the model and permission mode of this session...</p>) : null}
 
         <FieldText label="Name" value={name} onChange={setName} disabled={starting} autoComplete="off" error={nameText} />
 
@@ -128,7 +127,7 @@ export function ThreadDialog({ session, anchor, onClose, onStarted }: ThreadDial
             {limit.text}
           </p>
         )}
-        {error !== '' ? <Banner tone="error">{error}</Banner> : null}
+        {error !== '' ? <Banner variant="danger">{error}</Banner> : null}
         {starting ? (
           <p role="status" className="flex items-center gap-2 text-sm text-muted">
             <LoaderCircle aria-hidden="true" className="h-am-icon-sm w-am-icon-sm animate-spin motion-reduce:animate-none" />

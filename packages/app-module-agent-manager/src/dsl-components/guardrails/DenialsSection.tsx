@@ -1,9 +1,8 @@
 import { History, Lock, LockOpen, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { DenialRow } from './DenialRow.js';
-import { Banner } from '../ui/Banner.js';
 import { BareInput } from '../ui/BareInput.js';
-import { CompactSelect, IconButton, TabButton } from '@wadeck-app/dsl-ui';
+import { Banner, CompactSelect, IconButton, TabButton } from '@wadeck-app/dsl-ui';
 import { Empty } from './Empty.js';
 import { FIELD, MONO, TH } from './parts.js';
 import { Section } from './Section.js';
@@ -80,14 +79,14 @@ export function DenialsSection() {
         </label>
       </div>
       <div className="flex flex-col gap-2 px-3 pt-3">
-        {loaded.error !== '' ? <Banner tone="error">{loaded.error}</Banner> : null}
-        {loaded.commandsError !== '' ? <Banner tone="warning">The command texts are not shown: {loaded.commandsError}</Banner> : null}
+        {loaded.error !== '' ? <Banner variant="danger">{loaded.error}</Banner> : null}
+        {loaded.commandsError !== '' ? <Banner variant="warning">The command texts are not shown: {loaded.commandsError}</Banner> : null}
         {value?.problems.map((item) => (
-          <Banner key={`${item.file}|${item.message}`} tone="warning">
+          <Banner key={`${item.file}|${item.message}`} variant="warning">
             {item.file} {item.message}. {item.hint}
           </Banner>
         ))}
-        {value !== undefined && value.withCommands ? <Banner tone="warning">{value.note}</Banner> : null}
+        {value !== undefined && value.withCommands ? <Banner variant="warning">{value.note}</Banner> : null}
       </div>
       {value === undefined && loaded.error === '' ? (
         <div role="status" aria-busy="true" className="p-3 text-sm text-muted">

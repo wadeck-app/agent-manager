@@ -4,7 +4,7 @@ import { failureText, requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
 import { isLiveWeb } from '../logic/owned.js';
 import type { OwnedDecisionResponse, OwnedPermissionDto } from '../shared.js';
-import { Banner } from '../ui/Banner.js';
+import { Banner } from '@wadeck-app/dsl-ui';
 import { PermissionRequest } from './PermissionRequest.js';
 import { usePermissions } from './usePermissions.js';
 
@@ -64,8 +64,8 @@ export function PermissionCard({ session }: { session: AgentRow }) {
   }
   return (
     <section aria-label="Permission requests" data-permission-card="" className="flex shrink-0 flex-col gap-1.5 border-t border-hue-red bg-hue-red-bg px-4 py-2">
-      {pollError !== '' ? <Banner tone="error">{`The permission requests of this session could not be read, so a request may be waiting that you cannot see. ${pollError}`}</Banner> : null}
-      {failure !== '' ? <Banner tone="error">{failure}</Banner> : null}
+      {pollError !== '' ? <Banner variant="danger">{`The permission requests of this session could not be read, so a request may be waiting that you cannot see. ${pollError}`}</Banner> : null}
+      {failure !== '' ? <Banner variant="danger">{failure}</Banner> : null}
       {feedback !== '' ? (
         <p role="status" className="flex items-center gap-1.5 text-sm text-content">
           <Check aria-hidden="true" className="h-am-icon-sm w-am-icon-sm shrink-0 text-hue-green" />

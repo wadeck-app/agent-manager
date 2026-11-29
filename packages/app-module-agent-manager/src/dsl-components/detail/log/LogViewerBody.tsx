@@ -40,14 +40,14 @@ export const ANCHOR_NOT_IN_LOG =
   'The message this thread was started from is not in the log: the transcript of the original may have been rewritten, or the message is further back than the pages searched. Open the original and scroll to it by hand.';
 
 /** What the banner says when the search for the anchor row ended without it: the three outcomes are told apart, each with what to do. */
-function anchorNoteOf(ended: { kind: 'exhausted' | 'bound' | 'error'; message?: string; hint?: string }): { tone: 'warning' | 'error'; text: string } {
+function anchorNoteOf(ended: { kind: 'exhausted' | 'bound' | 'error'; message?: string; hint?: string }): { variant: 'warning' | 'danger'; text: string } {
   if (ended.kind === 'error') {
-    return { tone: 'error', text: `Looking for the message this thread was started from failed: ${ended.message ?? 'unknown error'} ${ended.hint ?? ''}`.trim() };
+    return { variant: 'danger', text: `Looking for the message this thread was started from failed: ${ended.message ?? 'unknown error'} ${ended.hint ?? ''}`.trim() };
   }
   if (ended.kind === 'bound') {
-    return { tone: 'warning', text: `The search stopped after ${LOCATE_MAX_PAGES} pages without finding the message this thread was started from. Use "Load older entries" at the top of the log to keep going, or open the original and scroll to it by hand.` };
+    return { variant: 'warning', text: `The search stopped after ${LOCATE_MAX_PAGES} pages without finding the message this thread was started from. Use "Load older entries" at the top of the log to keep going, or open the original and scroll to it by hand.` };
   }
-  return { tone: 'warning', text: ANCHOR_NOT_IN_LOG };
+  return { variant: 'warning', text: ANCHOR_NOT_IN_LOG };
 }
 
 export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogViewerProps) {
@@ -289,7 +289,7 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
         {items.length === 0 && state.subagentsNote !== '' ? <p className={`border-b border-border px-3 py-1.5 ${LOG_META} text-warning-text`}>{state.subagentsNote}</p> : null}
         {anchorNote !== undefined ? (
           <div className="px-3 pt-2">
-            <Banner tone={anchorNote.tone}>{anchorNote.text}</Banner>
+            <Banner variant={anchorNote.variant}>{anchorNote.text}</Banner>
           </div>
         ) : null}
         <LocateBanner feed={locate} />
@@ -298,7 +298,7 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
         </p>
         {problem !== undefined ? (
           <div className="px-3 pt-2">
-            <Banner tone="error" action={retryButton}>
+            <Banner variant="danger" action={retryButton}>
               <span className="font-medium">{problem.source === 'older' ? 'Older entries could not be loaded. ' : state.loaded ? 'The log could not be refreshed, the entries below are the last ones received. ' : 'The log could not be loaded. '}</span>
               {problem.message} {problem.hint}
             </Banner>

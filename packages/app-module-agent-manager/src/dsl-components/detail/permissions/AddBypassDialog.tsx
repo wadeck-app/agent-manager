@@ -63,8 +63,8 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
       >
         <p className="text-sm text-content">Lift one guardrail for this session only. You are asked for your PIN when you confirm.</p>
         {rules.kind === 'loading' ? <p role="status" className="text-sm text-muted">Reading the categories from the plugin...</p> : null}
-        {rules.kind === 'error' ? <Banner tone="error">{`The categories could not be read from the plugin: ${rules.text}`}</Banner> : null}
-        {rules.kind === 'ok' && categories.length === 0 ? <Banner tone="warning">The plugin lists no category that a bypass can lift for this folder.</Banner> : null}
+        {rules.kind === 'error' ? <Banner variant="danger">{`The categories could not be read from the plugin: ${rules.text}`}</Banner> : null}
+        {rules.kind === 'ok' && categories.length === 0 ? <Banner variant="warning">The plugin lists no category that a bypass can lift for this folder.</Banner> : null}
         <FieldSelect label="Category" value={category} onChange={setChosen} options={categoryOptions(categories)} disabled={busy || categories.length === 0} />
         <div role="group" aria-label="Duration" className="flex flex-wrap items-center gap-1.5">
           {MODE_CHOICES.map((choice) => (
@@ -78,7 +78,7 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
         </div>
         <FieldText label="Reason" value={reason} onChange={setReason} disabled={busy} autoComplete="off" required error={problem} description="It is stored as plain text and shown in the plugin journal." />
         {category === '' ? null : <p className="text-sm font-medium text-content">{confirmLine(category, mode, sessionName, folder)}</p>}
-        {error === '' ? null : <Banner tone="error">{error}</Banner>}
+        {error === '' ? null : <Banner variant="danger">{error}</Banner>}
         {busy ? (
           <p role="status" className="flex items-center gap-2 text-sm text-muted">
             <LoaderCircle aria-hidden="true" className="h-am-icon-sm w-am-icon-sm animate-spin motion-reduce:animate-none" />

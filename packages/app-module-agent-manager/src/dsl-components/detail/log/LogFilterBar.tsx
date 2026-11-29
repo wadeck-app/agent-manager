@@ -14,7 +14,7 @@ export function LogFilterBar({ feed, filtered }: { feed: LogFiltersFeed; filtere
       {feed.showBar ? <FilterToggles feed={feed} filtered={filtered} /> : null}
       {feed.problem !== '' ? (
         <div className="px-3 pt-2">
-          <Banner tone="warning" action={<ButtonAction variant="secondary" size="sm" label="Dismiss" onClick={feed.dismissProblem} />}>
+          <Banner variant="warning" action={<ButtonAction variant="secondary" size="sm" label="Dismiss" onClick={feed.dismissProblem} />}>
             {feed.problem}
           </Banner>
         </div>

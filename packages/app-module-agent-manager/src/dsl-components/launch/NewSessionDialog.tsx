@@ -15,8 +15,7 @@ import {
 } from '../logic/launchForm.js';
 import type { FolderPick } from '../logic/folderPicker.js';
 import type { ApiError, OwnedHostKind, OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
-import { Banner } from '../ui/Banner.js';
-import { ButtonAction, FieldSelect, FieldText, FieldWrapper } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, FieldSelect, FieldText, FieldWrapper } from '@wadeck-app/dsl-ui';
 import { DialogActions } from '../ui/DialogActions.js';
 import { Modal } from '../ui/Modal.js';
 import { StyledRadio } from '../ui/StyledRadio.js';
@@ -89,7 +88,7 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
           void launch();
         }}
       >
-        {daemonDown ? <DaemonNotRunning /> : ownedError !== null ? <Banner tone="error">{ownedErrorText !== '' ? ownedErrorText : `${ownedError.message}. ${ownedError.hint}`}</Banner> : null}
+        {daemonDown ? <DaemonNotRunning /> : ownedError !== null ? <Banner variant="danger">{ownedErrorText !== '' ? ownedErrorText : `${ownedError.message}. ${ownedError.hint}`}</Banner> : null}
 
         <FieldWrapper label="Folder" error={cwdText} description="The absolute path of the project folder: type it, or choose it below. It must exist, and Claude Code asks for its trust the first time.">
           {(control) => (
@@ -148,8 +147,8 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
             The folder must already be trusted by Claude Code: claude --bg refuses an untrusted folder. If it does, the error here says how to trust it (run claude once in that folder).
           </p>
         ) : null}
-        {prefsNote !== '' ? <Banner tone="warning">{prefsNote}</Banner> : null}
-        {error !== '' ? <Banner tone="error">{error}</Banner> : null}
+        {prefsNote !== '' ? <Banner variant="warning">{prefsNote}</Banner> : null}
+        {error !== '' ? <Banner variant="danger">{error}</Banner> : null}
         {launching ? (
           <p role="status" className="flex items-center gap-2 text-sm text-muted">
             <LoaderCircle aria-hidden="true" className="h-am-icon-sm w-am-icon-sm animate-spin motion-reduce:animate-none" />

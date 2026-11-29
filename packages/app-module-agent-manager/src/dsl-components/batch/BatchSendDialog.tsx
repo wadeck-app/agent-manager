@@ -1,4 +1,4 @@
-import { ButtonAction, FieldTextarea, Tooltip } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, FieldTextarea, Tooltip } from '@wadeck-app/dsl-ui';
 import { CircleAlert, CircleCheck, CircleHelp, CircleX, Clock, Send } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { requestJson } from '../data/http.js';
@@ -6,7 +6,6 @@ import type { AgentRow } from '../data/types.js';
 import { CopyButton } from '../detail/log/CopyButton.js';
 import { agentId } from '../logic/states.js';
 import type { BatchRecipientResult, BatchRecipientState, BatchReplyResponse } from '../shared.js';
-import { Banner } from '../ui/Banner.js';
 import { DialogActions } from '../ui/DialogActions.js';
 import { prose } from '../logic/prose.js';
 import { Modal } from '../ui/Modal.js';
@@ -105,7 +104,7 @@ export function BatchSendDialog({ rows, onClose }: BatchSendDialogProps) {
           <p role="status" data-batch-summary="" className="text-sm font-medium text-content">
             {summaryText(results)}
           </p>
-          {maybe > 0 ? <Banner tone="warning">{maybe === 1 ? '1 recipient may' : `${maybe} recipients may`} have the message: the connection ended before the answer. Open their logs to check before sending it again, the module never retries them by itself.</Banner> : null}
+          {maybe > 0 ? <Banner variant="warning">{maybe === 1 ? '1 recipient may' : `${maybe} recipients may`} have the message: the connection ended before the answer. Open their logs to check before sending it again, the module never retries them by itself.</Banner> : null}
           <ul aria-label="Results" className="flex flex-col divide-y divide-border rounded border border-border">
             {results.map((result) => {
               const look = STATE_ICON[result.state];
@@ -172,7 +171,7 @@ export function BatchSendDialog({ rows, onClose }: BatchSendDialogProps) {
           {previewText(included.length, skipped)}
           <span className="text-muted">{` (at most ${MAX_BATCH_RECIPIENTS} per batch)`}</span>
         </p>
-        {error === '' ? null : <Banner tone="error">{error}</Banner>}
+        {error === '' ? null : <Banner variant="danger">{error}</Banner>}
         {block === '' || text.trim() === '' ? null : <p className="text-xs text-warning-text">{block}</p>}
         <DialogActions>
           <ButtonAction variant="secondary" label="Cancel" disabled={sending} onClick={onClose} />
