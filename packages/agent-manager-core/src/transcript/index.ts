@@ -8,7 +8,7 @@ export { MAX_RANGE_BYTES, pageBackwards, readRange, readTail } from './windows.j
 export type { WindowOptions } from './windows.js';
 export { createTailerState, DEFAULT_MAX_BYTES, DEFAULT_MAX_LINE_BYTES } from './lines.js';
 export { mergeToolCallEntries } from './merge.js';
-export { SKIPPED_LINE_TYPES, summarizeToolInput } from './normalize.js';
+export { resultParts, SKIPPED_LINE_TYPES, summarizeToolInput } from './normalize.js';
 export { agentCallOwners, buildAgentTree, linkSubagents, listSubagents, SubagentTailer } from './subagents.js';
 export type { ListSubagentsResult, SubagentFileProblem } from './subagents.js';
 export { ActivityAccumulator, summarizeActivity, toolSummary } from './activity.js';

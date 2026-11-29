@@ -353,8 +353,18 @@ export interface SessionStatusDto {
 //   `scope` ('session' | 'default') is set for a command. Render it as a visible notice row (like a system notice), never hidden.
 // - The activity of a `before` answer describes the older window: ignore it, keep the one of the newest answers.
 
-/** A transcript entry in JSON (the Entry type of the core transcript reader, see packages/agent-manager-core/src/transcript/types.ts). */
-export type LogEntry = import('@wadeck-app/agent-manager-core/transcript').Entry;
+type CoreEntry = import('@wadeck-app/agent-manager-core/transcript').Entry;
+
+/**
+ * A tool call as the log route sends it: the core entry plus `inputPreview`.
+ * When the serialised input is longer than `limits.inputChars` the route sends `input: {}`, `inputTruncated: true` and `inputPreview`: the FIRST 200 characters
+ * of the raw JSON text of the input (JSON.stringify, compact), so a row can show what the call was about instead of nothing. Absent when the input is sent whole.
+ * The whole input is one request away: GET /sessions/:sessionId/log/entry (see EntryOk).
+ */
+export type LogToolCallEntry = Extract<CoreEntry, { kind: 'tool-call' }> & { inputPreview?: string };
+
+/** A transcript entry in JSON (the Entry type of the core transcript reader, see packages/agent-manager-core/src/transcript/types.ts; a tool call also has `inputPreview`). */
+export type LogEntry = Exclude<CoreEntry, { kind: 'tool-call' }> | LogToolCallEntry;
 
 /**
  * What the transcript of one sub-agent says about its model and size: the SAME definitions and the same code as the header of the session (SessionStatusDto):
@@ -461,9 +471,9 @@ export interface LogTruncation {
 export interface LogLimits {
   /** Text of a prompt, an assistant text or a thinking block. */
   textChars: number;
-  /** Serialised tool input beyond this is replaced by `{}` (inputSummary stays). */
+  /** Serialised tool input beyond this is replaced by `{}` (`inputSummary` stays, `inputPreview` holds its first 200 characters). */
   inputChars: number;
-  /** Tool result preview. */
+  /** Tool result preview (the full result is one request away, see GET /sessions/:sessionId/log/entry). */
   resultPreviewChars: number;
   /** Largest `limit`. */
   maxEntries: number;
@@ -500,6 +510,44 @@ export interface LogOk {
 
 /** Codes of LogFailed: 'unknown-session' (404), 'bad-request' (400), 'registry-unreadable', 'transcript-unreadable', 'cursor-stale' (reload without cursor), 'cursor-invalid' (400). */
 export type LogResponse = LogOk | ApiFailure;
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// GET /sessions/:sessionId/log/entry?key=<key>&offset=<offset>[&resultOffset=<offset>]
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+//
+// The whole content of ONE entry the log route shortened (a prompt, an assistant text or a thinking block cut at `limits.textChars`; a tool call whose input
+// was replaced by `inputPreview`; a tool result cut at `limits.resultPreviewChars`). `key` and `offset` are those of the entry in the log answer; for a tool
+// call that has a result also pass its `resultOffset`. The line is read at its byte offset (never a scan of the transcript) and the entry is built from that
+// line alone, so a request costs one line, at most about 1 MiB.
+// The answer is the entry unshrunk, EXCEPT where a cap of the reader still applies, and then the flag stays set (never a silent cut):
+//   text      at most `limits.textChars` characters (20 000), `textTruncated` stays true when the transcript holds more (`textBytes` is the full size)
+//   input     the input as the reader keeps it, `inputTruncated` stays true when it is cut at `limits.inputChars` (8192)
+//   result    `resultPreview` holds the FULL result text up to `limits.resultChars` (100 000), `resultPreviewTruncated` stays true when it is cut there
+// A line longer than 1 MiB is refused ('entry-too-large'): the log shows it as an 'oversize' entry already.
+//
+// Failures ({ ok: false, error } as the other routes): 'unknown-session' (404), 'bad-request' (400: missing or malformed key / offset), 'registry-unreadable',
+// 'transcript-unreadable', 'entry-not-found' (404: the offset is not the start of a line, the line holds no entry with that key, or the result offset is not
+// the result of the call: the transcript changed, reload the log), 'entry-too-large'.
+
+/** What GET /sessions/:sessionId/log/entry applies, in characters. */
+export interface EntryLimits {
+  /** Text of a prompt, an assistant text or a thinking block. */
+  textChars: number;
+  /** Serialised tool input. */
+  inputChars: number;
+  /** Full tool result. */
+  resultChars: number;
+}
+
+export interface EntryOk {
+  ok: true;
+  sessionId: string;
+  /** The entry with its whole content (see the caps above). A tool call carries `resultPreview` = the full result and never `inputPreview`. */
+  entry: LogEntry;
+  limits: EntryLimits;
+}
+
+export type EntryResponse = EntryOk | ApiFailure;
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // POST /sessions/:sessionId/reply

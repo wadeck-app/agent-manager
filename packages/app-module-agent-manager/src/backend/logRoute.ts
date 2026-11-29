@@ -29,6 +29,7 @@ import {
 import { subagentUsageOf, type SubagentUsageAnswer } from './subagentUsage.js';
 import type { LogActivity, LogEntry, LogLimits, LogOk, LogTruncation, SessionStatusDto, SubagentDto } from '../commons/api.js';
 import { CodedRequestError, fail, shaped } from './apiError.js';
+import { registerEntryRoute } from './entryRoute.js';
 import { registerLocateRoute } from './locateCall.js';
 import { sessionCostOf } from './sessionCost.js';
 import { statusOf } from './sessionStatus.js';
@@ -46,6 +47,9 @@ export const LOG_LIMITS: LogLimits = {
   maxEntries: 500,
   maxBodyBytes: 1_000_000,
 };
+
+/** Characters of the raw JSON text of a tool input kept as `inputPreview` when the input is too large to send. */
+export const INPUT_PREVIEW_CHARS = 200;
 
 const DEFAULT_ENTRIES = 100;
 /** Bytes of one backwards page; a request reads at most MAX_PAGES of them (1.5 MiB) however large the transcript is. */
@@ -195,8 +199,12 @@ function shrink(entry: Entry): Entry {
   let out = entry;
   if ((entry.kind === 'user-prompt' || entry.kind === 'assistant-text' || entry.kind === 'thinking') && entry.text.length > LOG_LIMITS.textChars) {
     out = { ...entry, text: entry.text.slice(0, LOG_LIMITS.textChars), textTruncated: true };
-  } else if (isCall(entry) && JSON.stringify(entry.input).length > LOG_LIMITS.inputChars) {
-    out = { ...entry, input: {}, inputTruncated: true };
+  } else if (isCall(entry)) {
+    const raw = JSON.stringify(entry.input);
+    if (raw.length > LOG_LIMITS.inputChars) {
+      // The first characters of the raw JSON text stay (see LogToolCallEntry): the row shows what the call was about, the whole input is one request away.
+      out = { ...entry, input: {}, inputTruncated: true, inputPreview: raw.slice(0, INPUT_PREVIEW_CHARS) } as Entry;
+    }
   }
   if (out !== entry) {
     SHORTENED.add(out);
@@ -404,6 +412,7 @@ function capBody(entries: Entry[], from: 'newest' | 'oldest'): { kept: Entry[]; 
 
 export function registerLogRoute(kit: RouteKit, owned: OwnedSource): void {
   registerLocateRoute(kit, owned);
+  registerEntryRoute(kit, owned);
   kit.route(
     'GET',
     '/sessions/:sessionId/log',

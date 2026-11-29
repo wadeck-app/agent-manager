@@ -30,6 +30,7 @@
  * | GET /guardrails/sessions/:sessionId/grants | not sensitive | read-only list of the bypasses of one session, through the plugin's CLI (the same data GET /guardrails/overview gives from the files) |
  * | GET /guardrails/denials/commands        | sensitive     | the unmasked command text of blocked calls       |
  * | GET /guardrails/overview, /denials      | not sensitive | read-only, no command text (see threat-model T-13) |
+ * | GET /sessions/:sessionId/log/entry      | not sensitive (read) | the whole content of ONE entry the log shortened, from one transcript line, see below (T-25) |
  *
  * Why the folder reads carry no PIN: a PIN dialog per click would make a folder tree unusable, and what they answer is bounded by construction, not by the PIN:
  * folder NAMES (never a file or a content) inside the roots of the user's choice (`launchRoots`) and the parents of the folders his sessions already run in;
@@ -98,3 +99,13 @@ export const NOT_SENSITIVE_READ_ROUTES: readonly string[] = ['GET /folders/roots
  * POST /sessions/:sessionId/hc-permission, PIN-sensitive (SENSITIVE_ROUTES). Threat-model line: T-15.
  */
 export const NOT_SENSITIVE_APPROVAL_READ_ROUTES: readonly string[] = ['GET /sessions/:sessionId/hc-permission'];
+
+/**
+ * GET /sessions/:sessionId/log/entry answers the whole content of ONE entry the log shortened (a text up to 20000 characters, a tool input up to 8192, a tool
+ * result up to 100000), read at its byte offset in the transcript of the session, and is deliberately without a PIN: it is the click "Shortened: show the full
+ * text" on a row of the log, and a PIN dialog per click would make the log unusable. GET /sessions/:sessionId/log answers the same entries, shortened and
+ * without a PIN, and the transcript file is readable by any process of the same user; the route adds the rest of ONE line per request (at most about 1 MiB,
+ * never a scan), only from the transcript of a session of the registry (the id is checked, the path comes from the registry, never from the caller). It
+ * writes nothing. Threat-model line: T-25.
+ */
+export const NOT_SENSITIVE_ENTRY_READ_ROUTES: readonly string[] = ['GET /sessions/:sessionId/log/entry'];

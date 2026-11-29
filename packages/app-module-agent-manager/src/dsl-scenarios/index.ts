@@ -5,7 +5,9 @@ import type {
   HcPermissionOk,
   LogEntry,
   LogOk,
+  LogToolCallEntry,
   OwnedListOk,
+  EntryOk,
   OwnedSessionDto,
   ReplyStatusOk,
   SessionRowDto,
@@ -239,9 +241,74 @@ function ownedList(dtos: OwnedSessionDto[]): OwnedListOk {
   };
 }
 
+/** Numbered sentences, so that a cut text and the whole text are told apart at a glance. */
+function filler(chars: number): string {
+  const sentences: string[] = [];
+  for (let i = 1; sentences.join(' ').length < chars; i += 1) {
+    sentences.push(`Step ${i}: check the billing migration and keep the rollback path of this step in view.`);
+  }
+  return sentences.join(' ').slice(0, chars);
+}
+
+/** What the log route keeps of what it cuts (the first characters; the flag; the full size). */
+const LOG_TEXT_CHARS = 4000;
+const LOG_PREVIEW_CHARS = 500;
+const INPUT_PREVIEW_CHARS = 200;
+
+interface ShortenedSet {
+  /** What the log answer holds (cut). */
+  cut: LogEntry[];
+  /** What the entry route answers, by key (whole). */
+  whole: Record<string, LogEntry>;
+}
+
+/** A prompt of 6000 characters, an answer of 5000 and a tool call with an input of about 5000 characters and an output of 3000, all cut as the log route does. */
+function shortenedSet(): ShortenedSet {
+  const prompt = filler(6000);
+  const answer = filler(5000);
+  const input = { file_path: 'src/billing/migration.ts', content: filler(4900) };
+  const output = filler(3000);
+  const promptEntry = userPrompt(1, 'u-sh-1', prompt);
+  const answerEntry = assistantText(2, 'u-sh-2', answer);
+  const call: LogToolCallEntry = {
+    key: 'call:toolu_write_1',
+    offset: 300,
+    timestamp: Date.now() - 17 * MINUTE,
+    kind: 'tool-call',
+    id: 'toolu_write_1',
+    name: 'Write',
+    inputSummary: 'src/billing/migration.ts',
+    input,
+    inputTruncated: false,
+    status: 'ok',
+    startedAt: Date.now() - 17 * MINUTE,
+    finishedAt: Date.now() - 17 * MINUTE + 800,
+    durationMs: 800,
+    resultPreview: output,
+    resultPreviewTruncated: false,
+    resultBytes: output.length,
+    resultOffset: 400,
+  };
+  const cutCall: LogToolCallEntry = {
+    ...call,
+    input: {},
+    inputTruncated: true,
+    inputPreview: JSON.stringify(input).slice(0, INPUT_PREVIEW_CHARS),
+    resultPreview: output.slice(0, LOG_PREVIEW_CHARS),
+    resultPreviewTruncated: true,
+  };
+  const cutPrompt = { ...promptEntry, text: prompt.slice(0, LOG_TEXT_CHARS), textTruncated: true } as LogEntry;
+  const cutAnswer = { ...answerEntry, text: answer.slice(0, LOG_TEXT_CHARS), textTruncated: true } as LogEntry;
+  return { cut: [cutPrompt, cutAnswer, cutCall], whole: { [promptEntry.key]: promptEntry, [answerEntry.key]: answerEntry, [call.key]: call } };
+}
+
 interface ScenarioData {
   rows: SessionRowDto[];
   entries: Record<string, LogEntry[]>;
+  /** Whole entries by session id and key: what GET /sessions/:id/log/entry answers. */
+  wholeEntries?: Record<string, Record<string, LogEntry>>;
+  /** Answer the first request of every key with an error (the next one succeeds), to see the error path of "Shortened: show the full text". */
+  failFirstEntryRequest?: boolean;
   owned?: OwnedSessionDto[];
   replyStatuses?: Record<string, ReplyStatusOk>;
   hcPermissions?: Record<string, HcPermissionOk | { ok: false; error: { code: string; message: string; hint: string } }>;
@@ -250,6 +317,7 @@ interface ScenarioData {
 // The routes the Agents page calls on load and on a selection, answered from `data`; every write answers a plain ok (the page is a mock).
 function routesOf(data: ScenarioData): Record<string, ScenarioHandler> {
   const none = (): { body: { ok: true } } => ({ body: { ok: true } });
+  const failedOnce = new Set<string>();
   const table: Record<string, ScenarioHandler> = {
     [`GET ${BASE}/csrf`]: () => ({ body: { ok: true, header: 'X-Agent-Manager-Csrf', token: 'mock-token' } }),
     [`GET ${BASE}/sessions`]: () => ({ body: sessionsBody(data.rows) }),
@@ -257,6 +325,24 @@ function routesOf(data: ScenarioData): Record<string, ScenarioHandler> {
       const id = params['id'] ?? '';
       const entries = query.get('after') === null ? (data.entries[id] ?? []) : [];
       return { body: logBody(id, entries) };
+    },
+    [`GET ${BASE}/sessions/:id/log/entry`]: ({ params, query }: ScenarioRequest) => {
+      const id = params['id'] ?? '';
+      const key = query.get('key') ?? '';
+      const whole = data.wholeEntries?.[id]?.[key];
+      if (whole === undefined) {
+        return { status: 404, body: { ok: false, error: { code: 'entry-not-found', message: `The mock transcript has no entry '${key}'`, hint: 'Reload the log and try again.' } } };
+      }
+      if (data.failFirstEntryRequest === true && !failedOnce.has(key)) {
+        failedOnce.add(key);
+        return {
+          status: 404,
+          body: { ok: false, error: { code: 'entry-not-found', message: `The line at offset ${query.get('offset') ?? '?'} holds no entry '${key}'`, hint: 'The transcript may have been rewritten since the log was loaded: reload the log and try again.' } },
+        };
+      }
+      const body: EntryOk = { ok: true, sessionId: id, entry: whole, limits: { textChars: 20_000, inputChars: 8192, resultChars: 100_000 } };
+      // A short delay so the loading state of the button can be seen.
+      return { delayMs: 700, body };
     },
     [`GET ${BASE}/sessions/:id/reply/status`]: ({ params }: ScenarioRequest) => {
       const id = params['id'] ?? '';
@@ -277,6 +363,41 @@ function routesOf(data: ScenarioData): Record<string, ScenarioHandler> {
 const PAGES = ['/agents'];
 
 export default defineScenarios([
+  {
+    id: 'shortened-entries',
+    label: 'Shortened entries (prompt, answer, tool call)',
+    hint: 'Select "Shortened entries": a 6000-character prompt, a 5000-character answer and a Write call (input of about 5000 characters, output of 3000) are cut by the log; open the Write call, click "Shortened: show the full ..." on each, then "Show less".',
+    pages: PAGES,
+    create: () => {
+      const id = '00000000-0000-4000-8000-000000000006';
+      const set = shortenedSet();
+      return {
+        routes: routesOf({
+          rows: [row({ id, name: 'Shortened entries', state: 'idle', status: 'idle', minutesAgo: 2 })],
+          entries: { [id]: set.cut },
+          wholeEntries: { [id]: set.whole },
+        }),
+      };
+    },
+  },
+  {
+    id: 'shortened-entries-failing',
+    label: 'Shortened entries, first fetch fails',
+    hint: 'Select "Shortened failing": the same entries, but the first click on each "Shortened: show the full ..." fails with the server message and hint; click again to load it.',
+    pages: PAGES,
+    create: () => {
+      const id = '00000000-0000-4000-8000-000000000007';
+      const set = shortenedSet();
+      return {
+        routes: routesOf({
+          rows: [row({ id, name: 'Shortened failing', state: 'idle', status: 'idle', minutesAgo: 2 })],
+          entries: { [id]: set.cut },
+          wholeEntries: { [id]: set.whole },
+          failFirstEntryRequest: true,
+        }),
+      };
+    },
+  },
   {
     id: 'thread-long-quote',
     label: 'Thread dialog with a long quote',

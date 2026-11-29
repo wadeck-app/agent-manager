@@ -11,6 +11,7 @@ import { summariseGroup, type Row, type ToolCall } from './grouping.js';
 import { MetaChips } from './MetaChips.js';
 import { callChips, groupChips, groupTooltip, toolLabel } from './toolChips.js';
 import { Markdown } from './markdown.js';
+import { ShortenedText } from './ShortenedText.js';
 import { LOG_ICON, LOG_META, LOG_MONO } from './sizes.js';
 import { ToolBody, durationText } from './ToolBody.js';
 import { ToolStatusIcon } from './ToolStatusIcon.js';
@@ -60,10 +61,6 @@ export interface RowModel {
 /** The body of a row adds something to its one-line summary: more lines, a cut summary, or more than the text. */
 function exceeds(text: string, summary: string): boolean {
   return text.trim() !== summary;
-}
-
-function truncatedNote(truncated: boolean, bytes: number, shownChars: number): ReactNode {
-  return truncated ? <p className={`${LOG_META} text-muted`}>Shortened: the message is {formatBytes(bytes)}, {shownChars} characters are shown.</p> : null;
 }
 
 /** The server's record of a message (state, priority), by the client message id of the marker. */
@@ -122,9 +119,8 @@ function promptModel(entry: Extract<LogEntry, { kind: 'user-prompt' }>, delivery
   const images = entry.images.length > 0 ? <p className={`${LOG_META} text-muted`}>{entry.images.length} image(s) attached, not shown.</p> : null;
   const body = (): ReactNode => (
     <div className="flex flex-col gap-1">
-      <p className="whitespace-pre-wrap break-words text-sm leading-am-log">{entry.text}</p>
+      <ShortenedText entry={entry} render={(text) => <p className="whitespace-pre-wrap break-words text-sm leading-am-log">{text}</p>} />
       {images}
-      {truncatedNote(entry.textTruncated, entry.textBytes, entry.text.length)}
     </div>
   );
   // Text Claude Code wrote itself (a slash command, its output, a caveat): a quiet notice with a readable label, collapsed, the inner text one click away.
@@ -197,8 +193,7 @@ function describeEntryBase(entry: LogEntry, deliveryOf?: DeliveryLookup): RowMod
         ...at,
         body: () => (
           <div className="flex flex-col gap-1">
-            <Markdown text={entry.text} />
-            {truncatedNote(entry.textTruncated, entry.textBytes, entry.text.length)}
+            <ShortenedText entry={entry} render={(text) => <Markdown text={text} />} />
           </div>
         ),
       };
@@ -217,8 +212,7 @@ function describeEntryBase(entry: LogEntry, deliveryOf?: DeliveryLookup): RowMod
         ...(entry.durationMs === undefined ? {} : { trailing: <span className={`${LOG_META} text-muted`}>{formatDuration(entry.durationMs)}</span> }),
         body: () => (
           <div className="flex flex-col gap-1">
-            <p className="whitespace-pre-wrap break-words text-sm leading-am-log italic text-muted">{entry.text}</p>
-            {truncatedNote(entry.textTruncated, entry.textBytes, entry.text.length)}
+            <ShortenedText entry={entry} render={(text) => <p className="whitespace-pre-wrap break-words text-sm leading-am-log italic text-muted">{text}</p>} />
           </div>
         ),
       };

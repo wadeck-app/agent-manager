@@ -179,11 +179,13 @@ describe('GET /sessions/:sessionId/log: reading', () => {
     expect(body.truncated.fieldsCut).toBe(1);
   });
 
-  it('replaces a large tool input by its summary and flags it', async () => {
+  it('replaces a large tool input by its summary and the first 200 characters of its JSON, and flags it', async () => {
     const id = putSession(box, process.pid);
-    writeLines(transcriptFile(box, id), [toolUseLine(1, 'toolu_1', 'Write', { file_path: 'a.ts', content: 'q'.repeat(LOG_LIMITS.inputChars + 100) })]);
+    const input = { file_path: 'a.ts', content: 'q'.repeat(LOG_LIMITS.inputChars + 100) };
+    writeLines(transcriptFile(box, id), [toolUseLine(1, 'toolu_1', 'Write', input)]);
     const body = (await log()).body;
-    expect(body.entries[0]).toMatchObject({ input: {}, inputTruncated: true, inputSummary: 'a.ts' });
+    expect(body.entries[0]).toMatchObject({ input: {}, inputTruncated: true, inputSummary: 'a.ts', inputPreview: JSON.stringify(input).slice(0, 200) });
+    expect(body.entries[0].inputPreview).toHaveLength(200);
     expect(body.truncated.fieldsCut).toBe(1);
   });
 

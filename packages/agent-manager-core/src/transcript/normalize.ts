@@ -546,7 +546,8 @@ function applyResult(call: ToolCallEntry, ctx: LineContext, line: Record<string,
   }
 }
 
-function resultParts(content: unknown): { text: string; images: ImageRef[] } {
+/** The text (blocks joined by a newline, not cut, ANSI not stripped) and the images of the `content` of a tool_result block. */
+export function resultParts(content: unknown): { text: string; images: ImageRef[] } {
   if (typeof content === 'string') {
     return { text: content, images: [] };
   }

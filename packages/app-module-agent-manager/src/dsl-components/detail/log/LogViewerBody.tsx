@@ -17,6 +17,7 @@ import { useRailRequests } from '../railRequest.js';
 import { describePending, describeRow, type OpenContext } from './rowModel.js';
 import { BOTTOM_SLACK_PX, LOCATE_MAX_PAGES, LOG_ICON, LOG_META, TOP_LOAD_PX } from './sizes.js';
 import { LocateBanner, locateAnnouncement } from './LocateBanner.js';
+import { LogSessionContext } from './LogSessionContext.js';
 import { publishLogStatus } from '../status/useSessionStatus.js';
 import { SubagentAside, type RailTab } from './SubagentAside.js';
 import { useSessionGrants } from '../permissions/useSessionGrants.js';
@@ -263,7 +264,6 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
   const retryButton = (
 <ButtonAction variant="secondary" size="sm" icon={<RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />} label="Retry" onClick={retry} />
   );
-  const cut = state.truncated;
   // The rail always exists: the Permissions tab has something to say for every session (its bypasses, or that there are none).
   const showAside = true;
   const subagentProps = {
@@ -281,6 +281,7 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
   };
 
   return (
+    <LogSessionContext.Provider value={sessionId}>
     <div className="relative flex min-h-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Hidden by default (the filter button of the header holds the same options); the sentence about unreadable or unsaved choices shows either way. */}
@@ -355,18 +356,6 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
                 </div>
               ))}
             </div>
-            {cut !== undefined && (cut.fieldsCut > 0 || cut.bodyCapped || cut.unreadableLines > 0) ? (
-              <p className={`mt-2 ${LOG_META} text-muted`}>
-                {[
-                  cut.fieldsCut > 0 ? `${cut.fieldsCut} ${cut.fieldsCut === 1 ? 'entry was' : 'entries were'} shortened by the server` : '',
-                  cut.bodyCapped ? 'the answer was cut at its size limit, older entries load with the button above' : '',
-                  cut.unreadableLines > 0 ? `${cut.unreadableLines} lines of the transcript could not be read (shown as unrecognised entries)` : '',
-                ]
-                  .filter(Boolean)
-                  .join('; ')}
-                .
-              </p>
-            ) : null}
           </div>
           {unseen > 0 ? (
             <span className="absolute bottom-3 left-1/2 -translate-x-1/2 shadow-lg">
@@ -397,5 +386,6 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
         />
       ) : null}
     </div>
+    </LogSessionContext.Provider>
   );
 }
