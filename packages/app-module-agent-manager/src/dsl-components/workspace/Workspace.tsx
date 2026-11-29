@@ -1,4 +1,4 @@
-import { ButtonAction, Skeleton, SplitPane, useFillContentArea, useUrlParam } from '@wadeck-app/dsl-ui';
+import { ButtonAction, Skeleton, useUrlParam } from '@wadeck-app/dsl-ui';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { requestJson } from '../data/http.js';
 import { AgentDetail } from '../detail/AgentDetail.js';
@@ -25,6 +25,8 @@ import { Banner } from '../ui/Banner.js';
 import { NoticesButton } from '../ui/Notices.js';
 import { actionSummary, workspaceNotices, type NoticeItem } from '../logic/notices.js';
 import { focusComposer, useNow } from '../ui/hooks.js';
+import { useFillContentArea } from '../ui/useFillContentArea.js';
+import { SplitPane } from '../ui/SplitPane.js';
 import { SelectionProvider } from '../lists/selection.js';
 import { SelectedBar } from '../batch/SelectedBar.js';
 import { SelectionKeys } from '../batch/SelectionKeys.js';
@@ -455,9 +457,6 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
       {launchOpen ? <NewSessionDialog ownedError={ownedError} ownedErrorText={ownedErrorText} onClose={() => setLaunchOpen(false)} onLaunched={launched} /> : null}
       <div className="min-h-0 flex-1">
         <SplitPane
-          // The key of the first library-less version: users keep the width they chose.
-          storageKey="agent-manager.listWidth.v2"
-          separatorLabel="Resize the agent list"
           list={
             <>
               {/* The list (or its loading and empty states) takes the room, the footer keeps its own line under it. */}

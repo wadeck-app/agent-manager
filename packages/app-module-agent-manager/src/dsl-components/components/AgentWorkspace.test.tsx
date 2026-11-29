@@ -7,6 +7,7 @@ import { failureText } from '../data/http.js';
 import { row } from '../logic/fixtures.js';
 import { MODE_STORAGE_KEY } from '../logic/mode.js';
 import { VIEW_OPTIONS_STORAGE_KEY } from '../logic/viewOptions.js';
+import { clampWidth, DEFAULT_LIST_WIDTH, MAX_LIST_WIDTH, MIN_LIST_WIDTH, SplitPane } from '../ui/SplitPane.js';
 import { tabbableId } from '../ui/hooks.js';
 import { TrailSlot } from '../ui/TrailSlot.js';
 import { expectNoticeDetails } from '../ui/noticeTestKit.js';
@@ -265,8 +266,55 @@ describe('helpers', () => {
   });
 });
 
-// The split itself (limits, keys, drag, stacking) is tested in dsl-ui; here only what the workspace gives it: our storage key, the label and the default shares.
-describe('the workspace split', () => {
+describe('SplitPane', () => {
+  afterEach(() => window.localStorage.clear());
+
+  it('clamps the width', () => {
+    expect(clampWidth(10)).toBe(MIN_LIST_WIDTH);
+    expect(clampWidth(9999)).toBe(MAX_LIST_WIDTH);
+    expect(clampWidth(300.4)).toBe(300);
+  });
+
+  it('resizes from the keyboard, keeps the width, and exposes the separator to assistive technology', () => {
+    const { unmount } = render(<SplitPane list={<div>list</div>} detail={<div>detail</div>} detailOpen={false} />);
+    const separator = screen.getByRole('separator', { name: 'Resize the agent list' });
+    expect(separator).toHaveAttribute('aria-valuenow', String(DEFAULT_LIST_WIDTH));
+    fireEvent.keyDown(separator, { key: 'ArrowRight' });
+    expect(separator).toHaveAttribute('aria-valuenow', String(DEFAULT_LIST_WIDTH + 16));
+    fireEvent.keyDown(separator, { key: 'End' });
+    expect(separator).toHaveAttribute('aria-valuenow', String(MAX_LIST_WIDTH));
+    fireEvent.keyDown(separator, { key: 'Home' });
+    expect(separator).toHaveAttribute('aria-valuenow', String(MIN_LIST_WIDTH));
+    unmount();
+    render(<SplitPane list={<div>list</div>} detail={<div>detail</div>} detailOpen={false} />);
+    expect(screen.getByRole('separator')).toHaveAttribute('aria-valuenow', String(MIN_LIST_WIDTH));
+  });
+
+  it('stacks on a narrow screen: the list hides when a session is open', () => {
+    const { container } = render(<SplitPane list={<div>list</div>} detail={<div>detail</div>} detailOpen />);
+    expect(container.querySelector('[data-pane=list]')?.className).toContain('hidden lg:flex');
+    expect(container.querySelector('[data-pane=detail]')?.className).toContain('flex');
+  });
+});
+
+describe('SplitPane width on a wide screen', () => {
+  it('grows with the workspace (22 %, between 300 and 640 px) until the user chooses', async () => {
+    const { autoListWidth, AUTO_LIST_SHARE } = await import('../ui/SplitPane.js');
+    expect(AUTO_LIST_SHARE).toBe(0.22);
+    expect(autoListWidth(1200)).toBe(300);
+    expect(autoListWidth(1680)).toBe(370);
+    expect(autoListWidth(2320)).toBe(510);
+    expect(autoListWidth(9000)).toBe(MAX_LIST_WIDTH);
+    expect(autoListWidth(0)).toBe(DEFAULT_LIST_WIDTH);
+  });
+
+  it('keeps the detail pane at least 55 % of the workspace when the width is known', () => {
+    expect(clampWidth(900, 1200)).toBe(540);
+    expect(clampWidth(900, 0)).toBe(MAX_LIST_WIDTH);
+  });
+});
+
+describe('SplitPane saved width and dragging', () => {
   const KEY = 'agent-manager.listWidth.v2';
   let restore: (() => void) | undefined;
 
@@ -284,47 +332,52 @@ describe('the workspace split', () => {
   afterEach(() => {
     restore?.();
     restore = undefined;
-    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     window.localStorage.clear();
   });
 
-  it('shows the width saved under the first-version key, so the choice of the users survives', () => {
-    stubFetch();
-    window.localStorage.setItem(KEY, '400');
-    stubWorkspaceWidth(2000);
-    render(
-      <Page>
-        <AgentWorkspace sessions={[SHOP, DOCS]} />
-      </Page>,
-    );
-    expect(screen.getByRole('separator', { name: 'Resize the agent list' })).toHaveAttribute('aria-valuenow', '400');
+  it('shows a saved 640 px as 540 px (45 %) on a 1200 px workspace, and merely opening does not rewrite the saved value', () => {
+    window.localStorage.setItem(KEY, '640');
+    stubWorkspaceWidth(1200);
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    render(<SplitPane list={<div>list</div>} detail={<div>detail</div>} detailOpen={false} />);
+    expect(screen.getByRole('separator')).toHaveAttribute('aria-valuenow', '540');
+    expect(window.localStorage.getItem(KEY)).toBe('640');
+    expect(setItem).not.toHaveBeenCalled();
   });
 
-  it('takes 22 % of the workspace until the user chooses, without saving it', () => {
-    stubFetch();
+  it('starts a key step from the width that is shown, and that step is then the saved choice', () => {
+    window.localStorage.setItem(KEY, '640');
+    stubWorkspaceWidth(1200);
+    render(<SplitPane list={<div>list</div>} detail={<div>detail</div>} detailOpen={false} />);
+    fireEvent.keyDown(screen.getByRole('separator'), { key: 'ArrowLeft' });
+    expect(screen.getByRole('separator')).toHaveAttribute('aria-valuenow', '524');
+    expect(window.localStorage.getItem(KEY)).toBe('524');
+  });
+
+  it('shows the automatic width until the user chooses, without saving it', () => {
     stubWorkspaceWidth(2320);
-    render(
-      <Page>
-        <AgentWorkspace sessions={[SHOP, DOCS]} />
-      </Page>,
-    );
-    const separator = screen.getByRole('separator', { name: 'Resize the agent list' });
-    expect(separator).toHaveAttribute('aria-valuenow', '510');
+    render(<SplitPane list={<div>list</div>} detail={<div>detail</div>} detailOpen={false} />);
+    expect(screen.getByRole('separator')).toHaveAttribute('aria-valuenow', '510');
     expect(window.localStorage.getItem(KEY)).toBeNull();
   });
 
-  it('keeps the detail pane at least 55 % of the workspace: End stops at 45 % of 1200 px', () => {
-    stubFetch();
-    stubWorkspaceWidth(1200);
-    render(
-      <Page>
-        <AgentWorkspace sessions={[SHOP, DOCS]} />
-      </Page>,
-    );
-    const separator = screen.getByRole('separator', { name: 'Resize the agent list' });
-    fireEvent.keyDown(separator, { key: 'End' });
-    expect(separator).toHaveAttribute('aria-valuenow', '540');
-    expect(window.localStorage.getItem(KEY)).toBe('540');
+  it('follows the pointer while dragging but saves once, when the pointer is released', () => {
+    stubWorkspaceWidth(2000);
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    render(<SplitPane list={<div>list</div>} detail={<div>detail</div>} detailOpen={false} />);
+    const separator = screen.getByRole('separator');
+    separator.setPointerCapture = () => undefined;
+    const start = Number(separator.getAttribute('aria-valuenow'));
+    fireEvent.pointerDown(separator, { clientX: 400, pointerId: 1 });
+    fireEvent.pointerMove(separator, { clientX: 430, pointerId: 1 });
+    fireEvent.pointerMove(separator, { clientX: 460, pointerId: 1 });
+    expect(separator).toHaveAttribute('aria-valuenow', String(start + 60));
+    expect(setItem).not.toHaveBeenCalled();
+    fireEvent.pointerUp(separator, { pointerId: 1 });
+    expect(setItem).toHaveBeenCalledTimes(1);
+    expect(window.localStorage.getItem(KEY)).toBe(String(start + 60));
+    expect(separator).toHaveAttribute('aria-valuenow', String(start + 60));
   });
 });
 
