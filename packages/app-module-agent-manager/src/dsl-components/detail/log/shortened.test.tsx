@@ -240,9 +240,10 @@ describe('a shortened message in a layout that clamps long messages', () => {
     expect(clamp?.contains(note)).toBe(false);
     fireEvent.click(note);
     expect(await screen.findByText('preview and the rest')).toBeInTheDocument();
-    expect(document.querySelector('[data-clamped="true"]')).toBeNull();
+    // failed once on the macOS runner (run 46268768735, line 243) while the same test passed on 2 other OS and in earlier runs: wait for the DOM instead of reading it at once
+    await waitFor(() => expect(document.querySelector('[data-clamped="true"]')).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: 'Show less' }));
     expect(screen.getByText('preview')).toBeInTheDocument();
-    expect(document.querySelector('[data-clamped="true"]')).not.toBeNull();
+    await waitFor(() => expect(document.querySelector('[data-clamped="true"]')).not.toBeNull());
   });
 });
