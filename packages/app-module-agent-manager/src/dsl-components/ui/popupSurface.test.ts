@@ -21,6 +21,15 @@ describe('the popup surface', () => {
     }
   });
 
+  it('the rule of styles/agents.css for the portaled library popover uses the same values', () => {
+    const css = fs.readFileSync(path.join(import.meta.dirname, '..', 'styles', 'agents.css'), 'utf8');
+    const rule = css.slice(css.indexOf("[data-testid='popover-content']:has([data-am-popover]) {"));
+    expect(rule.length).toBeGreaterThan(0);
+    for (const value of [POPUP_BORDER, POPUP_BG, POPUP_SHADOW]) {
+      expect(rule).toContain(value);
+    }
+  });
+
   it('the rule of styles/agents.css for the portaled library menu uses the same values', () => {
     const css = fs.readFileSync(path.join(import.meta.dirname, '..', 'styles', 'agents.css'), 'utf8');
     const rule = css.slice(css.indexOf("[data-testid='context-menu-content']:has([data-am-menu]) {"));

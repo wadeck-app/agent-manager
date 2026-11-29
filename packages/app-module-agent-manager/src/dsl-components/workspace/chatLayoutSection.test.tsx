@@ -60,7 +60,10 @@ describe('the Chat setting', () => {
     fireEvent.click(within(log).getByRole('radio', { name: /^Bubbles/ }));
     expect(onSave).toHaveBeenLastCalledWith('bubbles');
     expect(screen.getByTestId('layout')).toHaveTextContent('bubbles');
-    expect(within(list).getByRole('radio', { name: /^Bubbles/ })).toBeChecked();
+    // Opening the log popup moved the focus out of the list popover, which closed it (the library popover closes when the focus leaves): open it again.
+    fireEvent.click(screen.getByRole('button', { name: 'List layout and view options' }));
+    const reopened = document.querySelector<HTMLElement>('[data-section="chat"]') as HTMLElement;
+    expect(within(reopened).getByRole('radio', { name: /^Bubbles/ })).toBeChecked();
   });
 
   it('without a provider the control fails loudly instead of looking as if it worked', () => {

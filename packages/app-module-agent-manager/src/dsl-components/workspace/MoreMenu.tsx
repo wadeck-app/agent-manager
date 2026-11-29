@@ -2,12 +2,13 @@ import { CompactSelect, IconButton } from '@wadeck-app/dsl-ui';
 import { Ellipsis, Keyboard } from 'lucide-react';
 import { DensityChoices } from '../ui/DensityChoices.js';
 import { FOCUS_RING } from '../ui/focusRing.js';
-import { POPUP_SECTION, POPUP_SURFACE } from '../ui/popupSurface.js';
+import { POPUP_SECTION } from '../ui/popupSurface.js';
 import { RowButton } from '../ui/RowButton.js';
 import { ShortcutsHelp } from '../ui/ShortcutsHelp.js';
-import { usePopover } from '../ui/usePopover.js';
+import { PanelPopover } from '../ui/PanelPopover.js';
+import { useState } from 'react';
 
-const PANEL = `fixed inset-x-2 z-30 mt-1 flex max-h-[calc(100vh-12rem)] flex-col gap-2 overflow-y-auto ${POPUP_SURFACE} p-2`;
+const PANEL = 'flex w-[calc(100vw-1rem)] max-h-[calc(100vh-12rem)] flex-col gap-2 overflow-y-auto p-2';
 const SECTION_TITLE = 'px-1 text-xs font-semibold text-muted';
 const SHORTCUTS_ROW = `flex min-h-am-hit w-full items-center gap-2 rounded px-3 py-1 text-left text-sm text-content hover:bg-muted-bg ${FOCUS_RING}`;
 
@@ -26,23 +27,22 @@ export interface MoreMenuProps {
  * (it is also opened by the ? key) and the menu closes when it opens. Escape or a click outside closes the menu and the focus goes back to its button.
  */
 export function MoreMenu({ countText, show, onShow, helpOpen, onHelpOpenChange }: MoreMenuProps) {
-  const { open, setOpen, box, panelId } = usePopover('select');
-  return (
-    <div ref={box} className="relative shrink-0">
-      <IconButton
+  const [open, setOpen] = useState(false);
+  const trigger = (
+    <IconButton
         size="icon-sm"
         variant={open ? 'neutral' : 'ghost'}
         aria-label="More options"
         tooltip={countText}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        onClick={() => setOpen(!open)}
         icon={<Ellipsis aria-hidden="true" className="h-4 w-4" />}
       />
+  );
+  return (
+    <div className="relative shrink-0">
       <ShortcutsHelp open={helpOpen} onOpenChange={onHelpOpenChange} hideButton />
-      {open ? (
-        <div id={panelId} role="dialog" aria-label="More options" className={PANEL}>
+      <PanelPopover trigger={trigger} open={open} onOpenChange={setOpen} label="More options" focusOnOpen="select" align="end" className={PANEL}>
           <p role="status" className="px-1 text-sm text-muted">
             {countText}
           </p>
@@ -73,8 +73,7 @@ export function MoreMenu({ countText, show, onShow, helpOpen, onHelpOpenChange }
               Keyboard shortcuts
             </RowButton>
           </div>
-        </div>
-      ) : null}
+      </PanelPopover>
     </div>
   );
 }

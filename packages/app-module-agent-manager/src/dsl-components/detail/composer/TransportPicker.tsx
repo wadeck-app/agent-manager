@@ -3,7 +3,7 @@ import { Keyboard, Plug } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { RowButton, FOCUS_RING, Tooltip, failureText, requestJson } from '../deps.js';
 import type { ReplyDefaultTransportSetResponse, ReplyStatusOk, ReplyTransportSetResponse } from '../deps.js';
-import { POPUP_SURFACE, usePopover } from '../deps.js';
+import { PanelPopover } from '../deps.js';
 import { TransportRow } from './TransportRow.js';
 
 export interface TransportPickerProps {
@@ -21,7 +21,7 @@ export interface TransportPickerProps {
  * truth: nothing is kept here, the status is asked again after a change. A refused change is written in the popover with its hint.
  */
 export function TransportPicker({ sessionId, status, onChanged, onOpenChange }: TransportPickerProps) {
-  const { open, setOpen, box, panelId } = usePopover('button:not([disabled])');
+  const [open, setOpen] = useState(false);
   const openRef = useRef(open);
   useEffect(() => {
     if (openRef.current !== open) {
@@ -70,8 +70,6 @@ export function TransportPicker({ sessionId, status, onChanged, onOpenChange }: 
       type="button"
       aria-label={`Transport: ${selected.transportId}`}
       aria-expanded={open}
-      aria-controls={open ? panelId : undefined}
-      onClick={() => setOpen(!open)}
       className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-muted hover:bg-muted-bg hover:text-content ${open ? 'bg-muted-bg text-content' : ''} ${FOCUS_RING}`}
     >
       <Icon aria-hidden="true" className="h-am-icon-sm w-am-icon-sm" />
@@ -80,15 +78,18 @@ export function TransportPicker({ sessionId, status, onChanged, onOpenChange }: 
   );
 
   return (
-    <div ref={box} data-transport-picker="" className="relative">
+    <div data-transport-picker="" className="relative">
       {/* While the popover is open the tooltip would sit on top of it: the button alone then. */}
-      {open ? (
-        trigger
-      ) : (
-        <Tooltip content={`Sent through the ${selected.transportId} transport: ${selected.deliveredAsText}. Click to change it.`}>{trigger}</Tooltip>
-      )}
-      {open ? (
-        <div id={panelId} role="dialog" aria-label="Transport" className={`absolute bottom-full right-0 z-30 mb-1 flex w-[26rem] max-w-[92vw] flex-col gap-2 ${POPUP_SURFACE} p-2 text-content`}>
+      <PanelPopover
+        trigger={open ? trigger : <Tooltip content={`Sent through the ${selected.transportId} transport: ${selected.deliveredAsText}. Click to change it.`}>{trigger}</Tooltip>}
+        open={open}
+        onOpenChange={setOpen}
+        label="Transport"
+        focusOnOpen="button:not([disabled])"
+        side="top"
+        align="end"
+        className="flex w-[26rem] max-w-[92vw] flex-col gap-2 p-2 text-content"
+      >
           <Tooltip content="The setting is kept by the module, the same as the transport command of the CLI.">
             <p className="px-1 text-xs text-muted">How replies reach this session</p>
           </Tooltip>
@@ -107,8 +108,7 @@ export function TransportPicker({ sessionId, status, onChanged, onOpenChange }: 
               <ButtonAction variant="secondary" size="sm" disabled={busy} onClick={() => void setSession(null)} label={`Follow the default (${status.defaultTransportId})`} />
             </span>
           ) : null}
-        </div>
-      ) : null}
+      </PanelPopover>
     </div>
   );
 }

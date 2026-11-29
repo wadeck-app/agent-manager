@@ -1,10 +1,10 @@
 import { IconButton } from '@wadeck-app/dsl-ui';
 import { Check, FolderKanban, Inbox, LayoutList, LayoutPanelLeft, ListTree, type LucideIcon } from 'lucide-react';
-import type { KeyboardEvent } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { MODE_LABEL, MODES, type ModeId } from '../shared.js';
 import type { TreeExpansion, TreeGrouping, ViewOptions } from '../logic/viewOptions.js';
-import { POPUP_SECTION, POPUP_SURFACE } from '../ui/popupSurface.js';
-import { usePopover } from '../ui/usePopover.js';
+import { POPUP_SECTION } from '../ui/popupSurface.js';
+import { PanelPopover } from '../ui/PanelPopover.js';
 import { OptionChoice } from './OptionChoice.js';
 import { OptionGroup } from './OptionGroup.js';
 import { OptionToggle } from './OptionToggle.js';
@@ -20,6 +20,9 @@ const MODE_HINT: Record<ModeId, string> = {
   inbox: 'What needs you first, in tabs',
   custom: 'Every agent inside your own groups (Herdr style), ungrouped ones last',
 };
+
+// Narrow screens: spans the window; from sm: 20 rem, the popover keeps it inside the window.
+const PANEL = 'flex max-h-[calc(100vh-12rem)] w-[calc(100vw-1rem)] flex-col overflow-y-auto p-1 sm:w-80';
 
 const CHECKED_ITEM = '[role="radio"][aria-checked="true"]';
 
@@ -39,7 +42,7 @@ export interface ListLayoutMenuProps {
  * they keep their own buttons in the toolbar.
  */
 export function ListLayoutMenu({ mode, onMode, options, onOptions }: ListLayoutMenuProps) {
-  const { open, setOpen, box, panelId } = usePopover(CHECKED_ITEM);
+  const [open, setOpen] = useState(false);
   const tree = options.tree;
   const setTree = (patch: Partial<{ grouping: TreeGrouping; expansion: TreeExpansion }>): void => onOptions({ ...options, tree: { ...tree, ...patch } });
 
@@ -61,7 +64,7 @@ export function ListLayoutMenu({ mode, onMode, options, onOptions }: ListLayoutM
               : undefined;
     if (target !== undefined) {
       event.preventDefault();
-      box.current?.querySelector<HTMLElement>(`#agents-mode-${target}`)?.focus();
+      document.getElementById(`agents-mode-${target}`)?.focus();
       return;
     }
     if (event.key === 'Enter' || event.key === ' ') {
@@ -72,16 +75,13 @@ export function ListLayoutMenu({ mode, onMode, options, onOptions }: ListLayoutM
     // Tab leaves the layout list for the options below: the popup stays open (it holds controls after the list).
   };
 
-  return (
-    <div ref={box} className="relative shrink-0">
-      <IconButton
+  const trigger = (
+    <IconButton
         size="icon-sm"
         variant={open ? 'neutral' : 'ghost'}
         aria-label="List layout and view options"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        onClick={() => setOpen(!open)}
         onKeyDown={(event) => {
           if (event.key === 'ArrowDown' && !open) {
             event.preventDefault();
@@ -90,14 +90,11 @@ export function ListLayoutMenu({ mode, onMode, options, onOptions }: ListLayoutM
         }}
         icon={<LayoutPanelLeft aria-hidden="true" className="h-4 w-4" />}
       />
-      {open ? (
-        <div
-          id={panelId}
-          role="dialog"
-          aria-label="List layout and view options"
-          // Narrow screens: spans the window below the button; from sm: hangs from the left edge of the button.
-          className={`fixed inset-x-2 z-30 mt-1 flex max-h-[calc(100vh-12rem)] flex-col overflow-y-auto ${POPUP_SURFACE} p-1 sm:absolute sm:inset-x-auto sm:left-0 sm:w-80 sm:max-w-[calc(100vw-1rem)]`}
-        >
+  );
+
+  return (
+    <div className="relative shrink-0">
+      <PanelPopover trigger={trigger} open={open} onOpenChange={setOpen} label="List layout and view options" focusOnOpen={CHECKED_ITEM} className={PANEL}>
           <p data-section-title="" className="px-2 pb-1 pt-1.5 text-xs font-semibold text-muted">
             Layout
           </p>
@@ -167,8 +164,7 @@ export function ListLayoutMenu({ mode, onMode, options, onOptions }: ListLayoutM
             <ChatLayoutChoices name="list-chat-layout" />
           </div>
           <RowLookSection />
-        </div>
-      ) : null}
+      </PanelPopover>
     </div>
   );
 }

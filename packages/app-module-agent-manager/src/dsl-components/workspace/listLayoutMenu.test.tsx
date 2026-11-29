@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_VIEW_OPTIONS, type ViewOptions } from '../logic/viewOptions.js';
 import { MODE_LABEL, MODES, type ModeId } from '../shared.js';
@@ -55,13 +56,14 @@ describe('ListLayoutMenu: the one configuration control of the list', () => {
     expect(items.filter((item) => item.querySelectorAll('svg').length === 2)).toEqual([current]);
   });
 
-  it('a click on a layout picks it and closes the popup, the focus goes back to the button', () => {
+  it('a click on a layout picks it and closes the popup, the focus goes back to the button', async () => {
     const { onMode } = menu('tree');
     fireEvent.click(button());
     fireEvent.click(screen.getByRole('radio', { name: /^Custom/ }));
     expect(onMode).toHaveBeenCalledWith('custom');
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(button()).toHaveFocus();
+    // The library gives the focus back after the panel is gone (a timer).
+    await waitFor(() => expect(button()).toHaveFocus());
   });
 
   it('the arrow keys move the focus (wrapping, Home and End too) without picking', () => {
@@ -80,47 +82,48 @@ describe('ListLayoutMenu: the one configuration control of the list', () => {
     expect(onMode).not.toHaveBeenCalled();
   });
 
-  it.each(['Enter', ' '])('the key %j picks the focused layout and closes the popup', (key) => {
+  it.each(['Enter', ' '])('the key %j picks the focused layout and closes the popup', async (key) => {
     const { onMode } = menu('tree');
     fireEvent.click(button());
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
     fireEvent.keyDown(document.activeElement!, { key });
     expect(onMode).toHaveBeenCalledExactlyOnceWith('groups');
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(button()).toHaveFocus();
+    await waitFor(() => expect(button()).toHaveFocus());
   });
 
-  it('ArrowDown on the closed button opens it; Escape closes it with the focus back on the button, nothing picked', () => {
+  it('ArrowDown on the closed button opens it; Escape closes it with the focus back on the button, nothing picked', async () => {
     const { onMode } = menu('tree');
     fireEvent.keyDown(button(), { key: 'ArrowDown' });
     expect(screen.getByRole('dialog', { name: TRIGGER })).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(button()).toHaveFocus();
+    await waitFor(() => expect(button()).toHaveFocus());
     expect(onMode).not.toHaveBeenCalled();
   });
 
-  it('a press outside closes it', () => {
+  it('a press outside closes it', async () => {
     render(
       <div>
         <p>elsewhere</p>
         <ListLayoutMenu mode="tree" onMode={vi.fn()} options={DEFAULT_VIEW_OPTIONS} onOptions={vi.fn()} />
       </div>,
     );
-    fireEvent.click(button());
-    fireEvent.pointerDown(screen.getByText('elsewhere'));
-    expect(screen.queryByRole('dialog')).toBeNull();
+    const user = userEvent.setup();
+    await user.click(button());
+    await user.click(screen.getByText('elsewhere'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
-  it('keeps inside a 390 px window: spans the window below sm, hangs from the button from sm, with the shared popup surface', () => {
+  it('keeps inside a 390 px window: spans the window below sm, 20 rem from sm (the library popover shifts it into the window), in the module scope', () => {
     menu('tree');
     fireEvent.click(button());
-    const classes = screen.getByRole('dialog').className;
-    expect(classes).toMatch(/\bfixed\b/);
-    expect(classes).toMatch(/\binset-x-2\b/);
-    expect(classes).toMatch(/\bsm:absolute\b/);
-    expect(classes).toMatch(/\bz-30\b/);
-    expect(classes).toContain('color-mix');
+    const panel = screen.getByRole('dialog').querySelector('[data-am-popover]');
+    const classes = panel?.className ?? '';
+    expect(classes).toContain('w-[calc(100vw-1rem)]');
+    expect(classes).toMatch(/\bsm:w-80\b/);
+    // The panel is portaled out of the page: its own scope wrapper carries the scoped utilities.
+    expect(panel?.closest('.agents-scope')).not.toBeNull();
   });
 });
 

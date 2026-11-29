@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AUTO_L_FROM_PX,
@@ -100,7 +100,7 @@ describe('density setting', () => {
     expect(scopeOf(container)).toHaveAttribute('data-density', 's');
   });
 
-  it('is changed from the keyboard in the popover of the toolbar button, and Escape gives the focus back', () => {
+  it('is changed from the keyboard in the popover of the toolbar button, and Escape gives the focus back', async () => {
     const { container } = render(
       <Scope>
         <DensityControl />
@@ -124,7 +124,7 @@ describe('density setting', () => {
     expect(window.localStorage.getItem(DENSITY_STORAGE_KEY)).toBe('auto');
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('radiogroup')).toBeNull();
-    expect(document.activeElement).toBe(button);
+    await waitFor(() => expect(document.activeElement).toBe(button));
   });
 
   it('the popover says what Auto currently is', () => {

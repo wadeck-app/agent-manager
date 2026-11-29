@@ -218,3 +218,10 @@
 [data-radix-popper-content-wrapper] [data-testid='context-menu-content']:has([data-am-menu]) [role='separator'] {
   border-color: color-mix(in srgb, var(--color-border) 60%, var(--color-muted));
 }
+
+/* The small popovers of the module are the library Popover, portaled to the body like the row menu above: the same surface, through the same kind of rule (a panel that holds data-am-popover, set by ui/PanelPopover.tsx). The library panel keeps its own p-4 off (padded=false) and the module panel inside carries its padding. */
+[data-radix-popper-content-wrapper] [data-testid='popover-content']:has([data-am-popover]) {
+  border-color: color-mix(in srgb, var(--color-border) 40%, var(--color-muted));
+  background-color: color-mix(in srgb, var(--color-surface) 50%, var(--color-muted-bg));
+  box-shadow: 0 12px 32px -4px rgb(0 0 0 / 0.28), 0 2px 6px rgb(0 0 0 / 0.14);
+}

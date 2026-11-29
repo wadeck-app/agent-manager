@@ -1,11 +1,10 @@
 import { ButtonAction, IconButton } from '@wadeck-app/dsl-ui';
 import { TriangleAlert } from 'lucide-react';
-import { useCallback, useLayoutEffect, useMemo, useState, type RefObject } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { dismissNotice, isDismissed, readDismissed, restoreNotices, worstTone, type NoticeItem, type StoreResult } from '../logic/notices.js';
 import { CountBadge, type CountTone } from './CountBadge.js';
 import { NoticeRow } from './NoticeRow.js';
-import { usePopover } from './usePopover.js';
-import { POPUP_SURFACE } from './popupSurface.js';
+import { PanelPopover } from './PanelPopover.js';
 
 const NOTICES_ALERT = 'm-2 rounded border border-warning bg-warning-bg px-2 py-1 text-xs text-warning-text';
 
@@ -24,38 +23,8 @@ const BADGE_TONE: Record<'error' | 'warning' | 'info', CountTone> = { error: 'da
 /** One or two digits fit the 16 px badge; above 9 it reads "9+" (the button name keeps the real number). */
 const badgeText = (count: number): string => (count > 9 ? '9+' : String(count));
 
-/** The panel width as a class and as a number: 520 px, or the window minus a 12 px margin each side. Keep both in step. */
+/** The panel width: 520 px, or the window minus a 12 px margin each side. */
 const PANEL_WIDTH = 'w-[min(520px,calc(100vw-1.5rem))]';
-const PANEL_MAX = 520;
-const WINDOW_MARGIN = 12;
-
-/**
- * The `left` of the panel, relative to the button box it hangs from: right-aligned to the button, moved right when that would leave the window on the left
- * (a button near the left edge) and left when it would leave on the right. Measured when the panel opens and when the window is resized.
- */
-function useAnchorOffset(open: boolean, box: RefObject<HTMLDivElement | null>): number {
-  const [offset, setOffset] = useState(0);
-  useLayoutEffect(() => {
-    if (!open) {
-      return;
-    }
-    const measure = (): void => {
-      const rect = box.current?.getBoundingClientRect();
-      if (rect === undefined) {
-        return;
-      }
-      const width = Math.min(PANEL_MAX, window.innerWidth - 2 * WINDOW_MARGIN);
-      const rightAligned = rect.width - width;
-      const mostRight = window.innerWidth - WINDOW_MARGIN - width - rect.left;
-      const mostLeft = WINDOW_MARGIN - rect.left;
-      setOffset(Math.max(mostLeft, Math.min(rightAligned, mostRight)));
-    };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, [open, box]);
-  return offset;
-}
 
 const notRemembered =(result: StoreResult): string => (result.stored ? '' : result.reason);
 
@@ -67,8 +36,7 @@ const notRemembered =(result: StoreResult): string => (result.stored ? '' : resu
 export function NoticesButton({ items }: { items: readonly NoticeItem[] }) {
   const [dismissed, setDismissed] = useState<string[]>(readDismissed);
   const [problem, setProblem] = useState('');
-  const { open, setOpen, box, panelId } = usePopover('[role="dialog"]');
-  const offset = useAnchorOffset(open, box);
+  const [open, setOpen] = useState(false);
   const remember = useCallback((result: StoreResult): void => {
     const reason = notRemembered(result);
     if (reason !== '') {
@@ -93,40 +61,37 @@ export function NoticesButton({ items }: { items: readonly NoticeItem[] }) {
   }
   const tone = worstTone(visible);
   const count = plural(visible.length, 'notice', 'notices');
+  const trigger = (
+    <IconButton
+      size="icon-sm"
+      variant={open ? 'neutral' : 'ghost'}
+      aria-label={count}
+      aria-expanded={open}
+      className={`relative ${BUTTON_TONE[tone]}`}
+      icon={
+        <>
+          <TriangleAlert aria-hidden="true" className="h-4 w-4" />
+          {/* On the top right corner, mostly outside the 28 px button so it never covers the triangle (the toolbar has room above and beside it, nothing clips it). */}
+          <CountBadge data-notice-count="" aria-hidden="true" tone={BADGE_TONE[tone]} className="pointer-events-none absolute -right-2 -top-2 ring-2 ring-surface">
+            {badgeText(visible.length)}
+          </CountBadge>
+        </>
+      }
+    />
+  );
   return (
-    <div ref={box} data-notices="" className="relative">
-      <IconButton
-        size="icon-sm"
-        variant={open ? 'neutral' : 'ghost'}
-        aria-label={count}
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        onClick={() => setOpen(!open)}
-        className={`relative ${BUTTON_TONE[tone]}`}
-        icon={
-          <>
-            <TriangleAlert aria-hidden="true" className="h-4 w-4" />
-            {/* On the top right corner, mostly outside the 28 px button so it never covers the triangle (the toolbar has room above and beside it, nothing clips it). */}
-            <CountBadge data-notice-count="" aria-hidden="true" tone={BADGE_TONE[tone]} className="pointer-events-none absolute -right-2 -top-2 ring-2 ring-surface">
-              {badgeText(visible.length)}
-            </CountBadge>
-          </>
-        }
-      />
-      {/* Announced without opening the panel: an error assertively, the rest politely. */}
-      <span role={tone === 'error' ? 'alert' : 'status'} className="sr-only">
-        {count}
-      </span>
-      {open ? (
-        <div
-          id={panelId}
-          role="dialog"
-          aria-label="Notices"
-          tabIndex={-1}
-          // An overlay out of the flow, anchored under the button: `left` (measured, see useAnchorOffset) right-aligns it to the button and keeps it in the window.
-          className={`absolute top-full z-30 mt-1 flex max-h-[70vh] ${PANEL_WIDTH} flex-col overflow-hidden ${POPUP_SURFACE} text-content outline-none`}
-          style={{ left: offset }}
-        >
+    <div data-notices="" className="relative">
+      {/* An overlay out of the flow, anchored under the button and right-aligned to it; the popover keeps it inside the window. */}
+      <PanelPopover
+        trigger={trigger}
+        open={open}
+        onOpenChange={setOpen}
+        label="Notices"
+        focusOnOpen="[data-am-popover]"
+        align="end"
+        focusable
+        className={`flex max-h-[70vh] ${PANEL_WIDTH} flex-col overflow-hidden text-content`}
+      >
           {problem !== '' ? (
             <p role="alert" className={NOTICES_ALERT}>
               {`Not remembered: this browser refuses to store the dismissal (${problem}). The notice comes back after a reload.`}
@@ -155,8 +120,11 @@ export function NoticesButton({ items }: { items: readonly NoticeItem[] }) {
               {visible.length > 1 ? <ButtonAction variant="secondary" size="sm" label="Dismiss all" onClick={() => visible.forEach(dismiss)} /> : null}
             </div>
           ) : null}
-        </div>
-      ) : null}
+      </PanelPopover>
+      {/* Announced without opening the panel: an error assertively, the rest politely. */}
+      <span role={tone === 'error' ? 'alert' : 'status'} className="sr-only">
+        {count}
+      </span>
     </div>
   );
 }

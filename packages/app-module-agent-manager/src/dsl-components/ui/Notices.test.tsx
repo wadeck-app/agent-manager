@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NoticeItem } from '../logic/notices.js';
 import { detailsText } from './NoticeRow.js';
@@ -176,71 +177,41 @@ describe('NoticesButton', () => {
     expect(run).toHaveBeenCalled();
   });
 
-  it('Escape closes the panel and the focus goes back to the button', () => {
+  it('Escape closes the panel and the focus goes back to the button', async () => {
     render(<NoticesButton items={[A]} />);
     open();
     expect(screen.getByRole('dialog', { name: 'Notices' })).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Notices' })).toBeNull();
-    expect(screen.getByRole('button', { name: '1 notice' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('button', { name: '1 notice' })).toHaveFocus());
   });
 
-  it('a press outside closes the panel, a press inside does not', () => {
+  it('a press outside closes the panel, a press inside does not', async () => {
     render(
       <div>
         <p>elsewhere</p>
         <NoticesButton items={[A]} />
       </div>,
     );
-    open();
-    fireEvent.pointerDown(screen.getByText(A.summary));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /notices?$/ }));
+    await user.click(screen.getByText(A.summary));
     expect(screen.getByRole('dialog', { name: 'Notices' })).toBeInTheDocument();
-    fireEvent.pointerDown(screen.getByText('elsewhere'));
-    expect(screen.queryByRole('dialog', { name: 'Notices' })).toBeNull();
+    await user.click(screen.getByText('elsewhere'));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Notices' })).toBeNull());
   });
 
-  it('is an overlay anchored to the button (absolute, out of the flow), wide enough, scrolling inside past 70% of the window', () => {
+  it('is a panel out of the page flow (the library popover, which keeps it inside the window), wide enough, scrolling inside past 70% of the window', () => {
     render(<NoticesButton items={[A]} />);
     open();
     const panel = screen.getByRole('dialog', { name: 'Notices' });
-    expect(panel.className).toMatch(/\babsolute\b/);
-    expect(panel.className).not.toMatch(/\b(fixed|static|relative)\b/);
-    expect(panel.className).toContain('w-[min(520px,calc(100vw-1.5rem))]');
-    expect(panel.className).toMatch(/\bmax-h-\[70vh\]/);
-    expect(screen.getByRole('list').parentElement!.className).toMatch(/\boverflow-y-auto\b/);
-  });
-
-  it.each([
-    { name: '390 px window, button at the right edge', width: 390, left: 330 },
-    { name: '390 px window, button near the left', width: 390, left: 20 },
-    { name: '700 px window, button in the middle', width: 700, left: 430 },
-    { name: '1280 px window', width: 1280, left: 1100 },
-  ])('never leaves the window: $name', ({ width, left }) => {
-    const boxWidth = 36;
-    const realWidth = window.innerWidth;
-    Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
-    const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      const isBox = this.hasAttribute('data-notices');
-      return { x: 0, y: 0, top: 0, bottom: 36, left: isBox ? left : 0, right: isBox ? left + boxWidth : 0, width: isBox ? boxWidth : 0, height: 36, toJSON: () => ({}) } as DOMRect;
-    });
-    try {
-      render(<NoticesButton items={[A]} />);
-      open();
-      const panel = screen.getByRole('dialog', { name: 'Notices' });
-      const panelWidth = Math.min(520, width - 24);
-      // The offset is relative to the button box (the panel is absolute inside it).
-      const offset = Number.parseFloat(panel.style.left);
-      expect(Number.isFinite(offset)).toBe(true);
-      expect(left + offset).toBeGreaterThanOrEqual(12 - 0.5);
-      expect(left + offset + panelWidth).toBeLessThanOrEqual(width - 12 + 0.5);
-      // Right-aligned to the button whenever it fits.
-      if (left + boxWidth - panelWidth >= 12) {
-        expect(left + offset + panelWidth).toBeCloseTo(left + boxWidth, 0);
-      }
-    } finally {
-      spy.mockRestore();
-      Object.defineProperty(window, 'innerWidth', { value: realWidth, configurable: true });
-    }
+    // The library portals the panel: it is not inside the button box, and the module scope wrapper inside it carries the scoped utilities.
+    expect(document.querySelector('[data-notices]')?.contains(panel)).toBe(false);
+    const inner = panel.querySelector<HTMLElement>('[data-am-popover]');
+    expect(inner?.closest('.agents-scope')).not.toBeNull();
+    expect(inner?.className).toContain('w-[min(520px,calc(100vw-1.5rem))]');
+    expect(inner?.className).toContain('max-h-[70vh]');
+    expect(screen.getByRole('list').parentElement!.className).toContain('overflow-y-auto');
   });
 
   it('dismiss removes the notice, the button counts the rest, and the dismissal is stored for the browser session', () => {
