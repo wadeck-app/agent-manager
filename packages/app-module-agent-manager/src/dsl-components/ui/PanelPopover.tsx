@@ -8,7 +8,7 @@ export interface PanelPopoverProps {
   trigger: ReactNode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The accessible name of the panel (the library Popover has no prop for it: it is set on its dialog element). */
+  /** The accessible name of the panel : the `ariaLabel` of the library Popover (it warns in development when it is missing). */
   label: string;
   /** CSS selector of the element of the panel that takes the focus when it opens. */
   focusOnOpen: string;
@@ -28,9 +28,9 @@ export interface PanelPopoverProps {
  */
 export function PanelPopover({ trigger, open, onOpenChange, label, focusOnOpen, side = 'bottom', align = 'start', className, focusable = false, children }: PanelPopoverProps) {
   return (
-    <Popover trigger={trigger} open={open} onOpenChange={onOpenChange} side={side} align={align} focusOnOpen={focusOnOpen} padded={false}>
+    <Popover trigger={trigger} open={open} onOpenChange={onOpenChange} side={side} align={align} focusOnOpen={focusOnOpen} padded={false} ariaLabel={label}>
       <Scope>
-        <NamedPanel label={label} className={className} focusable={focusable}>
+        <NamedPanel className={className} focusable={focusable}>
           {children}
         </NamedPanel>
       </Scope>

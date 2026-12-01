@@ -17,7 +17,7 @@ export { Banner } from '@wadeck-app/dsl-ui';
 export { FoldedBanner } from '../ui/FoldedBanner.js';
 export { StackedBanner } from '../ui/StackedBanner.js';
 export { DialogActions } from '../ui/DialogActions.js';
-export { Modal } from '../ui/Modal.js';
+export { AppDialog } from '../ui/AppDialog.js';
 export { FOCUS_RING } from '../ui/focusRing.js';
 export { RowButton } from '../ui/RowButton.js';
 export { useMediaQuery, useMinWidth, useNow, WIDE_SCREEN_PX } from '../ui/hooks.js';

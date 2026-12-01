@@ -1,7 +1,7 @@
 import { ButtonAction, FieldSelect, FieldText, TabButton } from '@wadeck-app/dsl-ui';
 import { LoaderCircle, ShieldPlus } from 'lucide-react';
 import { useState } from 'react';
-import { addableCategories, Banner, categoryOptions, confirmLine, DialogActions, failureText, MODE_CHOICES, Modal, rationaleProblem, requestJson, Tooltip, type AgentRow, type GrantAddedDto, type GrantModeDto } from '../deps.js';
+import { addableCategories, Banner, categoryOptions, confirmLine, DialogActions, failureText, MODE_CHOICES, AppDialog, rationaleProblem, requestJson, Tooltip, type AgentRow, type GrantAddedDto, type GrantModeDto } from '../deps.js';
 import type { RulesState } from './useSessionRules.js';
 
 export interface AddBypassDialogProps {
@@ -53,7 +53,7 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
   };
 
   return (
-    <Modal title="Add a bypass" onClose={onClose} dismissible={!busy} size="narrow">
+    <AppDialog title="Add a bypass" onClose={onClose} dismissible={!busy} size="narrow">
       <form
         className="flex flex-col gap-3"
         onSubmit={(event) => {
@@ -90,6 +90,6 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
           <ButtonAction variant="primary" type="submit" icon={<ShieldPlus aria-hidden="true" className="h-4 w-4" />} label="Add bypass" disabled={!ready || busy} />
         </DialogActions>
       </form>
-    </Modal>
+    </AppDialog>
   );
 }

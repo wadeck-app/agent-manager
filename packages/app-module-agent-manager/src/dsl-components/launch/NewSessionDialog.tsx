@@ -17,7 +17,7 @@ import type { FolderPick } from '../logic/folderPicker.js';
 import type { ApiError, OwnedHostKind, OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
 import { Banner, ButtonAction, FieldSelect, FieldText, FieldWrapper } from '@wadeck-app/dsl-ui';
 import { DialogActions } from '../ui/DialogActions.js';
-import { Modal } from '../ui/Modal.js';
+import { AppDialog } from '../ui/AppDialog.js';
 import { StyledRadio } from '../ui/StyledRadio.js';
 import { DaemonNotRunning } from './DaemonNotRunning.js';
 import { FolderPicker } from '../folders/FolderPicker.js';
@@ -80,7 +80,7 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
   };
 
   return (
-    <Modal title="New session" onClose={onClose} dismissible={!launching}>
+    <AppDialog title="New session" onClose={onClose} dismissible={!launching}>
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {
@@ -165,6 +165,6 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
           <ButtonAction variant="primary" type="submit" icon={<Rocket aria-hidden="true" className="h-4 w-4" />} label="Launch" disabled={blocked} />
         </DialogActions>
       </form>
-    </Modal>
+    </AppDialog>
   );
 }

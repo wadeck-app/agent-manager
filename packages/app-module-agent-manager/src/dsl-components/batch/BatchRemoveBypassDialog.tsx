@@ -6,7 +6,7 @@ import type { AgentRow } from '../data/types.js';
 import { CopyButton } from '../detail/log/CopyButton.js';
 import type { BatchRevokeOk, BatchRevokeResult, BatchRevokeStatus, CliGrantDto } from '../shared.js';
 import { DialogActions } from '../ui/DialogActions.js';
-import { Modal } from '../ui/Modal.js';
+import { AppDialog } from '../ui/AppDialog.js';
 import { StyledCheckbox } from '../ui/StyledCheckbox.js';
 import { bypassesOf, groupGrants, MAX_BATCH_GRANT_SESSIONS, MAX_BATCH_REVOKE_ITEMS, revokeConfirmLine, revokeResultsText, revokeSummaryText, sessionsOf, type GrantEntry } from './batchBypass.js';
 import { ReadProblems } from './ReadProblems.js';
@@ -101,7 +101,7 @@ export function BatchRemoveBypassDialog({ rows, onClose }: BatchRemoveBypassDial
 
   if (results !== undefined) {
     return (
-      <Modal title={title} size="wide" onClose={onClose}>
+      <AppDialog title={title} size="wide" onClose={onClose}>
         <div className="flex flex-col gap-3" data-batch-results="">
           <p role="status" data-batch-summary="" className="text-sm font-medium text-content">
             {revokeSummaryText(results)}
@@ -127,12 +127,12 @@ export function BatchRemoveBypassDialog({ rows, onClose }: BatchRemoveBypassDial
             <ButtonAction variant="primary" label="Close" onClick={onClose} />
           </DialogActions>
         </div>
-      </Modal>
+      </AppDialog>
     );
   }
 
   return (
-    <Modal title={title} size="wide" onClose={onClose} dismissible={!busy}>
+    <AppDialog title={title} size="wide" onClose={onClose} dismissible={!busy}>
       <form
         className="flex flex-col gap-3"
         onSubmit={(event) => {
@@ -192,6 +192,6 @@ export function BatchRemoveBypassDialog({ rows, onClose }: BatchRemoveBypassDial
           </Tooltip>
         </DialogActions>
       </form>
-    </Modal>
+    </AppDialog>
   );
 }

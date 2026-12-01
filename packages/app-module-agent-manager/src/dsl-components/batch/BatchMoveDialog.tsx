@@ -4,7 +4,7 @@ import { agentId } from '../logic/states.js';
 import type { GroupsApi } from '../lists/common.js';
 import { GroupDot } from '../lists/GroupDot.js';
 import { FOCUS_RING } from '../ui/focusRing.js';
-import { Modal } from '../ui/Modal.js';
+import { AppDialog } from '../ui/AppDialog.js';
 import { RowButton } from '../ui/RowButton.js';
 
 const OPTION = `flex min-h-am-hit w-full items-center gap-2 rounded border border-border px-3 py-1.5 text-left text-sm text-content hover:bg-muted-bg ${FOCUS_RING}`;
@@ -23,7 +23,7 @@ export function BatchMoveDialog({ rows, groups, onClose, onMoved }: { rows: read
   };
   const sessions = rows.length === 1 ? '1 selected session' : `${rows.length} selected sessions`;
   return (
-    <Modal title={`Move ${sessions} to a group`} size="narrow" onClose={onClose}>
+    <AppDialog title={`Move ${sessions} to a group`} size="narrow" onClose={onClose}>
       <div className="flex flex-col gap-2">
         {groups.groups.length === 0 ? <p className="text-sm text-muted">There is no group yet: create one with New group in the toolbar, then move the selection.</p> : null}
         {groups.groups.map((group, index) => (
@@ -37,6 +37,6 @@ export function BatchMoveDialog({ rows, groups, onClose, onMoved }: { rows: read
           <span className="flex-1">Ungrouped: take them out of their group</span>
         </RowButton>
       </div>
-    </Modal>
+    </AppDialog>
   );
 }

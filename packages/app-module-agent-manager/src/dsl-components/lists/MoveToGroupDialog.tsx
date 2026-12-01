@@ -3,7 +3,7 @@ import { Check, FolderPlus, FolderX } from 'lucide-react';
 import { useState } from 'react';
 import type { AgentRow } from '../data/types.js';
 import { checkGroupName } from '../shared.js';
-import { Modal } from '../ui/Modal.js';
+import { AppDialog } from '../ui/AppDialog.js';
 import type { GroupsApi } from './common.js';
 import { GroupDot } from './GroupDot.js';
 import { RowButton } from '../ui/RowButton.js';
@@ -53,7 +53,7 @@ export function MoveToGroupDialog({ session, groups, onClose }: { session: Agent
   };
 
   return (
-    <Modal title={`Move ${session.displayName} to a group`} size="narrow" onClose={onClose}>
+    <AppDialog title={`Move ${session.displayName} to a group`} size="narrow" onClose={onClose}>
       <div className="flex flex-col gap-2">
         {groups.groups.map((group) => {
           const here = group.id === current;
@@ -95,6 +95,6 @@ export function MoveToGroupDialog({ session, groups, onClose }: { session: Agent
           ) : null}
         </form>
       </div>
-    </Modal>
+    </AppDialog>
   );
 }

@@ -113,7 +113,7 @@ describe('BatchAddBypassDialog', () => {
     render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
     const dialog = await screen.findByRole('dialog');
     expect(dialog.contains(document.activeElement)).toBe(true);
-    expect(document.activeElement).not.toBe(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(document.activeElement).not.toBe(within(dialog).getByRole('button', { name: 'Close dialog' }));
   });
 
   it('the confirm line follows the choices; the button needs a reason', async () => {

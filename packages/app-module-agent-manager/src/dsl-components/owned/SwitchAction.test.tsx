@@ -102,7 +102,8 @@ describe('the hand-over button: busy', () => {
       // The words of the daemon are shown as a sentence: no backticks.
       expect(within(dialog).getByText(prose(reason))).toBeInTheDocument();
     }
-    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    // The library Dialog moves the focus on the next animation frame.
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus());
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).toBeNull();

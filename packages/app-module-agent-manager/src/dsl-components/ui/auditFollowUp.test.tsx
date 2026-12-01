@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { groupReasons, visibleReasonGroups } from '../logic/adoptSwitch.js';
@@ -76,7 +76,7 @@ describe('the reasons of a Move that is not free', () => {
 });
 
 describe('the dialog button row', () => {
-  it('sticks to the bottom of the scrolling body, with Cancel first and a red confirm for a destructive action', () => {
+  it('sticks to the bottom of the scrolling body, with Cancel first and a red confirm for a destructive action', async () => {
     render(
       <ConfirmDialog title="Move?" confirmLabel="Move anyway" danger onConfirm={vi.fn()} onCancel={vi.fn()}>
         <p>text</p>
@@ -87,6 +87,7 @@ describe('the dialog button row', () => {
     expect(buttons.map((button) => button.textContent)).toEqual(['Cancel', 'Move anyway']);
     expect(buttons[0]?.closest('[class*="sticky"]')).not.toBeNull();
     expect(buttons[1]?.className).toContain('bg-danger');
-    expect(buttons[0]).toHaveFocus();
+    // The library Dialog moves the focus on the next animation frame.
+    await waitFor(() => expect(buttons[0]).toHaveFocus());
   });
 });

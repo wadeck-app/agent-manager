@@ -7,7 +7,7 @@ import { CopyButton } from '../detail/log/CopyButton.js';
 import { categoryOptions, MODE_CHOICES, rationaleProblem } from '../logic/grantForm.js';
 import type { BatchGrantResult, BatchGrantStatus, BatchGrantsOk, GrantModeDto } from '../shared.js';
 import { DialogActions } from '../ui/DialogActions.js';
-import { Modal } from '../ui/Modal.js';
+import { AppDialog } from '../ui/AppDialog.js';
 import { grantBlockText, grantConfirmLine, grantResultsText, grantSummaryText, retryableGrantIds, sessionsOf } from './batchBypass.js';
 import { ReadProblems } from './ReadProblems.js';
 import { SessionNames } from './SessionNames.js';
@@ -93,7 +93,7 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
     const retryable = retryableGrantIds(results);
     const onlyNotAttempted = results.filter((result) => retryable.includes(result.sessionId)).every((result) => result.status === 'not-attempted');
     return (
-      <Modal title={title} size="wide" onClose={onClose} dismissible={!busy}>
+      <AppDialog title={title} size="wide" onClose={onClose} dismissible={!busy}>
         <div className="flex flex-col gap-3" data-batch-results="">
           <p role="status" data-batch-summary="" className="text-sm font-medium text-content">
             {grantSummaryText(results)}
@@ -127,12 +127,12 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
             <ButtonAction variant="primary" label="Close" disabled={busy} onClick={onClose} />
           </DialogActions>
         </div>
-      </Modal>
+      </AppDialog>
     );
   }
 
   return (
-    <Modal title={title} size="wide" onClose={onClose} dismissible={!busy}>
+    <AppDialog title={title} size="wide" onClose={onClose} dismissible={!busy}>
       <form
         className="flex flex-col gap-3"
         onSubmit={(event) => {
@@ -193,6 +193,6 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
           </Tooltip>
         </DialogActions>
       </form>
-    </Modal>
+    </AppDialog>
   );
 }

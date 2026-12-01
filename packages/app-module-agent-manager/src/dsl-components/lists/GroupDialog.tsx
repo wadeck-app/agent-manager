@@ -5,7 +5,7 @@ import { checkGroupName, GROUP_COLORS, type CustomGroupDto, type GroupColor } fr
 import { stepGroupIds } from '../logic/customGroups.js';
 import { GROUP_LOOK } from '../ui/groupLook.js';
 import { DialogActions } from '../ui/DialogActions.js';
-import { Modal } from '../ui/Modal.js';
+import { AppDialog } from '../ui/AppDialog.js';
 import type { GroupsApi } from './common.js';
 import { RowButton } from '../ui/RowButton.js';
 
@@ -40,7 +40,7 @@ export function GroupDialog({ group, memberCount, groups, onClose }: { group: Cu
   };
 
   return (
-    <Modal title={`Group ${group.name}`} size="narrow" onClose={onClose}>
+    <AppDialog title={`Group ${group.name}`} size="narrow" onClose={onClose}>
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {
@@ -107,6 +107,6 @@ export function GroupDialog({ group, memberCount, groups, onClose }: { group: Cu
           <ButtonAction variant="primary" type="submit" label="Save" disabled={!checked.ok} />
         </DialogActions>
       </form>
-    </Modal>
+    </AppDialog>
   );
 }

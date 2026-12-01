@@ -14,7 +14,7 @@ import { threadNameOf } from '../shared.js';
 import type { OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
 import { Banner, ButtonAction, FieldText, Tooltip } from '@wadeck-app/dsl-ui';
 import { DialogActions } from '../ui/DialogActions.js';
-import { Modal } from '../ui/Modal.js';
+import { AppDialog } from '../ui/AppDialog.js';
 import { TIP_FIT } from '../ui/tipWrap.js';
 
 const QUOTE_BOX = 'rounded border-l-2 border-primary bg-muted-bg px-2.5 py-1.5 text-sm text-content';
@@ -77,7 +77,7 @@ export function ThreadDialog({ session, anchor, onClose, onStarted }: ThreadDial
   };
 
   return (
-    <Modal title="Start a side thread" onClose={onClose} dismissible={!starting} size="narrow">
+    <AppDialog title="Start a side thread" onClose={onClose} dismissible={!starting} size="narrow">
       <form
         className="flex flex-col gap-3"
         onSubmit={(event) => {
@@ -140,6 +140,6 @@ export function ThreadDialog({ session, anchor, onClose, onStarted }: ThreadDial
           <ButtonAction variant="primary" type="submit" icon={<MessageSquareShare aria-hidden="true" className="h-4 w-4" />} label="Start thread" disabled={blocked} />
         </DialogActions>
       </form>
-    </Modal>
+    </AppDialog>
   );
 }

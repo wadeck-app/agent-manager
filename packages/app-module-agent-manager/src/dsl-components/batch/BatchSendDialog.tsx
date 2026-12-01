@@ -8,7 +8,7 @@ import { agentId } from '../logic/states.js';
 import type { BatchRecipientResult, BatchRecipientState, BatchReplyResponse } from '../shared.js';
 import { DialogActions } from '../ui/DialogActions.js';
 import { prose } from '../logic/prose.js';
-import { Modal } from '../ui/Modal.js';
+import { AppDialog } from '../ui/AppDialog.js';
 import { StyledCheckbox } from '../ui/StyledCheckbox.js';
 import { MAX_BATCH_RECIPIENTS, previewText, resultsText, retryableIds, sendBlockText, STATE_WORDS, summaryText } from './batchModel.js';
 import { useRecipientChecks } from './useRecipientChecks.js';
@@ -99,7 +99,7 @@ export function BatchSendDialog({ rows, onClose }: BatchSendDialogProps) {
     const retryable = retryableIds(results).length;
     const maybe = results.filter((result) => result.state === 'maybe-sent').length;
     return (
-      <Modal title="Message sent to the selection" size="wide" onClose={onClose}>
+      <AppDialog title="Message sent to the selection" size="wide" onClose={onClose}>
         <div className="flex flex-col gap-3" data-batch-results="">
           <p role="status" data-batch-summary="" className="text-sm font-medium text-content">
             {summaryText(results)}
@@ -127,13 +127,13 @@ export function BatchSendDialog({ rows, onClose }: BatchSendDialogProps) {
             <ButtonAction variant="primary" label="Close" onClick={onClose} />
           </DialogActions>
         </div>
-      </Modal>
+      </AppDialog>
     );
   }
 
   const sending = phase === 'sending';
   return (
-    <Modal title={`Send a message to ${rows.length} selected`} size="wide" onClose={onClose} dismissible={!sending}>
+    <AppDialog title={`Send a message to ${rows.length} selected`} size="wide" onClose={onClose} dismissible={!sending}>
       <div className="flex flex-col gap-3">
         <FieldTextarea label="Message" value={text} onChange={changeText} rows={5} placeholder="The same text is sent to every ticked session" disabled={sending} />
         <div>
@@ -182,6 +182,6 @@ export function BatchSendDialog({ rows, onClose }: BatchSendDialogProps) {
           </Tooltip>
         </DialogActions>
       </div>
-    </Modal>
+    </AppDialog>
   );
 }

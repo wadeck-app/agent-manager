@@ -12,7 +12,7 @@ import { ModelModeOptions } from './ModelModeOptions.js';
 import type { OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
 import { Banner, ButtonAction, FieldText, Tooltip } from '@wadeck-app/dsl-ui';
 import { DialogActions } from '../ui/DialogActions.js';
-import { Modal } from '../ui/Modal.js';
+import { AppDialog } from '../ui/AppDialog.js';
 import { TIP_FIT } from '../ui/tipWrap.js';
 
 export interface ForkDialogProps {
@@ -78,7 +78,7 @@ export function ForkDialog({ session, onClose, onForked }: ForkDialogProps) {
   };
 
   return (
-    <Modal title={`Fork ${session.displayName}`} onClose={onClose} dismissible={!forking} size="narrow">
+    <AppDialog title={`Fork ${session.displayName}`} onClose={onClose} dismissible={!forking} size="narrow">
       <form
         className="flex flex-col gap-3"
         onSubmit={(event) => {
@@ -111,6 +111,6 @@ export function ForkDialog({ session, onClose, onForked }: ForkDialogProps) {
           <ButtonAction variant="primary" type="submit" icon={<GitFork aria-hidden="true" className="h-4 w-4" />} label="Fork" disabled={blocked} />
         </DialogActions>
       </form>
-    </Modal>
+    </AppDialog>
   );
 }

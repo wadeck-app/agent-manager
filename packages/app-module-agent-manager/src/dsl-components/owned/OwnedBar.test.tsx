@@ -58,7 +58,8 @@ describe('OwnedBar: a live Web session', () => {
     expect(dialog).toHaveTextContent('The session ends');
     // Nothing was sent by opening the dialog, and the focus starts on Cancel.
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
-    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    // The library Dialog moves the focus on the next animation frame.
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus());
     await userEvent.click(within(dialog).getByRole('button', { name: 'Stop the session' }));
     await waitFor(() => expect(onChange).toHaveBeenCalledWith({ kind: 'updated', session: exited }));
     expect(screen.queryByRole('dialog')).toBeNull();
