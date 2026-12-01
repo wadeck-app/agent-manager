@@ -1,0 +1,99 @@
+#!/usr/bin/env node
+'use strict';
+// Shim of the `{{CLI_NAME}}` command (package @wadeck-app/{{PKG_PREFIX}}, bin/{{CLI_NAME}}.js), generated from
+// ci/templates/bin-shim.js.tmpl. NO native file and NO platform package: the CLI is the JavaScript bundle, run by the Node
+// that runs this shim (the Go launcher was removed: a company MDM flags an unsigned executable).
+// Self-contained CommonJS: the logic is in run(deps) so tests can inject every side effect; the real wiring is at the
+// bottom and only runs when this file is the entry point.
+//
+// Contract:
+//  - Supported hosts: exactly the PLATFORMS list below. Any other host is refused first thing, for every command, with exit 1.
+//  - Every command, `start` included, runs `node <bundle> <args>` (the bundle spawns its own detached daemon).
+//  - --cli-background / --cli-foreground set the stdio of the command (last flag wins, default inherit).
+//  - A failure is NEVER silent: the shim prints what failed, the paths involved and the command that fixes it.
+
+const BUNDLE_FILE = '{{CLI_NAME}}.cjs';
+const WRAPPER_PKG = '@wadeck-app/{{PKG_PREFIX}}';
+const PLATFORMS = ['win32-x64', 'darwin-arm64', 'linux-x64'];
+
+/**
+ * @param {object} deps injected side effects
+ * @param {string} deps.platform process.platform
+ * @param {string} deps.arch os.arch()
+ * @param {string[]} deps.args process.argv.slice(2)
+ * @param {NodeJS.ProcessEnv} deps.env
+ * @param {string} deps.nodePath process.execPath
+ * @param {string} deps.bundlePath absolute path of the CLI bundle
+ * @param {(p: string) => boolean} deps.exists
+ * @param {(bin: string, args: string[], opts: object) => void} deps.execFile execFileSync; throws on failure
+ * @param {NodeJS.WritableStream} deps.stderr only write(string) is used
+ * @returns {number} the exit code
+ */
+function run(deps) {
+  const say = (line) => deps.stderr.write('{{CLI_NAME}}: ' + line + '\n');
+  const key = deps.platform + '-' + deps.arch;
+
+  // Before anything else: an unsupported host runs nothing.
+  if (PLATFORMS.indexOf(key) === -1) {
+    say('unsupported platform ' + key + '. Supported: ' + PLATFORMS.join(', ') + '.');
+    return 1;
+  }
+
+  // A package without its bundle is an incomplete install, and Node's MODULE_NOT_FOUND stack never says so.
+  if (!deps.exists(deps.bundlePath)) {
+    say('the CLI bundle ' + deps.bundlePath + ' is missing: the installation is incomplete.');
+    say('reinstall it with: npm install -g ' + WRAPPER_PKG);
+    return 1;
+  }
+
+  // Last flag wins. Default: inherit, so `agent-manager list | grep` reaches the pipe instead of being discarded.
+  const rawArgs = deps.args;
+  const args = rawArgs.filter((a) => a !== '--cli-background' && a !== '--cli-foreground');
+  let stdio = 'inherit';
+  for (const a of rawArgs) {
+    if (a === '--cli-background') stdio = 'ignore';
+    if (a === '--cli-foreground') stdio = 'inherit';
+  }
+
+  try {
+    deps.execFile(deps.nodePath, [deps.bundlePath].concat(args), {
+      stdio,
+      windowsHide: true,
+      env: Object.assign({}, deps.env, { LAUNCHER_BUNDLE_OVERRIDE: deps.bundlePath }),
+    });
+    return 0;
+  } catch (err) {
+    if (err != null && typeof err === 'object' && typeof err.status === 'number') return err.status;
+    const code = err != null && typeof err === 'object' && typeof err.code === 'string' ? err.code : undefined;
+    const signal = err != null && typeof err === 'object' && typeof err.signal === 'string' ? err.signal : undefined;
+    const reason =
+      signal !== undefined
+        ? 'terminated by signal ' + signal
+        : (code !== undefined ? code + ': ' : '') + (err instanceof Error ? err.message : String(err));
+    say('cannot run node on the CLI bundle ' + deps.bundlePath + ' (' + deps.nodePath + ') on ' + key + ': ' + reason);
+    say('check that node is installed and on PATH, or reinstall: npm install -g ' + WRAPPER_PKG);
+    return 1;
+  }
+}
+
+module.exports = { run };
+
+if (require.main === module) {
+  const cp = require('child_process');
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  process.exitCode = run({
+    platform: process.platform,
+    arch: os.arch(),
+    args: process.argv.slice(2),
+    env: process.env,
+    nodePath: process.execPath,
+    bundlePath: path.join(__dirname, '..', BUNDLE_FILE),
+    exists: (p) => fs.existsSync(p),
+    execFile: (bin, binArgs, opts) => {
+      cp.execFileSync(bin, binArgs, opts);
+    },
+    stderr: process.stderr,
+  });
+}

@@ -98,11 +98,6 @@ jobs:
                   registry-url: 'https://npm.pkg.github.com'
                   scope: '@wadeck-app'
 
-            # The Go launcher is built by the build.sh of @wadeck-app/singleton-daemon-kit
-            - uses: actions/setup-go@v5
-              with:
-                  go-version: '1.26'
-
             - name: Install dependencies
               run: npm ci
               env:
@@ -110,9 +105,6 @@ jobs:
 
             - name: Build TypeScript
               run: npm run build
-
-            - name: Build Go launchers
-              run: npm run build-launcher
 
             # Unpinned on purpose, as in the sibling repositories: wadeck-app/ci-templates has no tag or release to pin to. Pin to a sha or a tag once it publishes one.
             - name: Compute version
@@ -127,38 +119,33 @@ jobs:
               env:
                   BUNDLE_VERSION: ${{ steps.version.outputs.version }}
 
-            # Windows, Apple silicon and Linux x64 only: the shim refuses every other host with a clear message.
-            # PKG_VERSION pins the platform packages to this build: the range >=0.0.0-0 does not match a prerelease version, so npm would install none
-            - name: Generate platform package directories
-              env:
-                  PLATFORMS: win32-x64,darwin-arm64,linux-x64
-                  PKG_VERSION: ${{ steps.version.outputs.version }}
-              run: bash packages/agent-manager-cli/ci/scripts/generate-platform-packages.sh agent-manager:app-module/
+            - name: Generate the package directory
+              run: bash packages/agent-manager-cli/ci/scripts/generate-dist-package.sh
 
-            - name: Copy artifacts to platform packages
-              run: bash packages/agent-manager-cli/ci/scripts/copy-binaries.sh
+            - name: Copy the bundles into the package
+              run: bash packages/agent-manager-cli/ci/scripts/copy-bundles.sh
 
-            # A launcher packed without its exec bit makes every command fail on macOS and Linux (it happened to the task CLI on macOS): refuse to publish it
-            - name: Check the exec bit of the packed macOS and Linux launchers and shim
+            - name: Set the version
+              run: (cd packages/agent-manager-cli-dist && npm pkg set version="${{ steps.version.outputs.version }}")
+
+            # The package is plain JavaScript (a company MDM flags an unsigned executable): refuse to publish a tarball that holds a native file, by name or by magic bytes
+            # (PE "MZ", ELF, Mach-O), or that declares a dependency on a platform package
+            - name: Check that the package carries no native file
               run: |
                   out="$(mktemp -d)"
-                  (cd packages/agent-manager-cli-darwin-arm64 && npm pack --silent --pack-destination "$out" >/dev/null)
-                  (cd packages/agent-manager-cli-linux-x64 && npm pack --silent --pack-destination "$out" >/dev/null)
                   (cd packages/agent-manager-cli-dist && npm pack --silent --pack-destination "$out" >/dev/null)
+                  tgz="$(ls "$out"/*.tgz)"
+                  tar -tvzf "$tgz"
+                  mkdir "$out/unpacked"
+                  tar -xzf "$tgz" -C "$out/unpacked"
                   fail=0
-                  for t in "$out"/*.tgz; do
-                    for line in $(tar -tvzf "$t" | grep -E 'package/(agent-manager|bin/agent-manager\.js)$' | awk '{print $1 "@" $NF}'); do
-                      mode="${line%%@*}"
-                      case "$mode" in *x*x*x*) echo "ok   $mode ${line#*@} ($(basename "$t"))" ;; *) echo "FAIL $mode ${line#*@} ($(basename "$t")): no exec bit" >&2; fail=1 ;; esac
-                    done
-                  done
+                  if tar -tzf "$tgz" | grep -E '\.(exe|node|dll|dylib|so|a|lib)$'; then echo "FAIL the tarball carries a native file (by name)" >&2; fail=1; fi
+                  while IFS= read -r -d '' f; do
+                    magic="$(head -c 4 "$f" | od -An -tx1 | tr -d ' \n')"
+                    case "$magic" in 4d5a??00|7f454c46|feedface|feedfacf|cefaedfe|cffaedfe|cafebabe|bebafeca) echo "FAIL native file (magic $magic): $f" >&2; fail=1 ;; esac
+                  done < <(find "$out/unpacked" -type f -print0)
+                  if grep -q 'optionalDependencies' "$out/unpacked/package/package.json"; then echo "FAIL package.json declares optionalDependencies (a platform package)" >&2; fail=1; fi
                   test "$fail" = 0
-
-            - name: Set version in all generated packages
-              run: |
-                  for pkg in agent-manager-cli-dist agent-manager-cli-win32-x64 agent-manager-cli-darwin-arm64 agent-manager-cli-linux-x64; do
-                    (cd "packages/$pkg" && npm pkg set version="${{ steps.version.outputs.version }}")
-                  done
 
             # What gets published must run and know its version, or the auto-update of the installed CLIs would loop on it
             - name: Verify the generated bundle prints the stamped version
@@ -175,14 +162,6 @@ jobs:
                     exit 1
                   fi
                   node packages/agent-manager-cli-dist/agent-manager.cjs cli self-check
-
-            - name: Publish platform packages
-              run: |
-                  for pkg in agent-manager-cli-win32-x64 agent-manager-cli-darwin-arm64 agent-manager-cli-linux-x64; do
-                    (cd "packages/$pkg" && npm publish --tag ${{ steps.version.outputs.dist_tag }})
-                  done
-              env:
-                  NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Publish main package (@wadeck-app/agent-manager-cli)
               working-directory: packages/agent-manager-cli-dist

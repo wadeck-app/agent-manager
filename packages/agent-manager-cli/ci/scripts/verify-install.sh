@@ -20,7 +20,7 @@ isolate_env
 
 step "(a) npm install -g @wadeck-app/agent-manager-cli@$VERSION"
 install_global "@wadeck-app/agent-manager-cli@$VERSION"
-assert_platform_package_installed
+assert_no_platform_package_installed
 first_run
 
 step "(b) agent-manager --version prints exactly the version"

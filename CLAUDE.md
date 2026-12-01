@@ -25,7 +25,7 @@ Spec folder: `.claude/specs/2026-11-14_agent-fleet-manager/`.
 | `packages/app-module-agent-manager` | app-core module `agent-manager` (title Agents): routes `/sessions`, `/summary`, pages `/agents` (workspace: Tree/Groups/Inbox toggle `?mode=`, search, sub-agent A/B tests) and `/table` (nav "Table", a sibling path: the shell highlights every entry whose path is a prefix of the URL); `npm run check`, `npm run bundle` (needs `APP_CORE_PORT` on a dead port) |
 | `packages/app-module-agent-manager/src/dsl-scenarios` | mock-data scenarios of the app-core Scenarios feature (dev server or `--scenarios` only, chosen in the dock row "Scenario"): five states the fixtures cannot reach (long thread quote, 7 hand-over reasons, long permission command, stacked banners); add one here before a visual check of a hard-to-reach state |
 | `packages/agent-manager-cli` | source package (private). CI publishes the generated `@wadeck-app/agent-manager-cli` (dist wrapper + `-win32-x64`, `-darwin-arm64`, `-linux-x64`) |
-| `packages/agent-manager-cli/ci/` | bundle, Go launcher build, platform package generation, install/update checks |
+| `packages/agent-manager-cli/ci/` | bundle, the JS shim template and the dist package generation (ONE package, no native file), install/update checks |
 | `test-support/` | test isolation: redirects HOME, XDG, `AGENT_MANAGER_CONFIG_DIR`, app-core; guard fails a run that changes the real config folder |
 | `poc/` | M0 measurement scripts (throwaway) |
 
@@ -35,7 +35,7 @@ Config dir: `$AGENT_MANAGER_CONFIG_DIR`, else `$XDG_CONFIG_HOME/agent-manager`, 
 
 1. Verify locally: `npm test`, `npm run build`, `BUNDLE_VERSION=0.0.0-local npm run bundle`, `violations check`. The tags `ts`, `cli`, `react`, `tailwind`, `shared` are all enabled (`.violations/config.ts`): no bare button or text input in product code (use the dsl-ui base components; the bare cases go through `ui/RowButton.tsx` and `ui/BareInput.tsx`, the only exemptions), no static className over 80 characters (named constant). CI runs `violations check` (ubuntu job).
 2. Run the bundle only in an isolated env (temp HOME/USERPROFILE, `AGENT_MANAGER_CONFIG_DIR`, `XDG_CONFIG_HOME`, `autoUpdate: false` in its `config.yml`).
-3. Commit and push to `main`. CI (`.github/workflows/publish.yml`) tests on 3 OS, builds the Go launcher, computes the CalVer version, publishes the platform packages then the main package, then `verify-install` installs the published version on 3 OS.
+3. Commit and push to `main`. CI (`.github/workflows/publish.yml`) tests on 3 OS, computes the CalVer version, generates and publishes the ONE plain-JavaScript package (since 2026-12-01: no Go launcher, no platform package; the publish job refuses a tarball with a native file or an optionalDependency; `bin/agent-manager.js` runs the bundle with node), then `verify-install` installs the published version on 3 OS.
 4. Wait for CI: `queue wait ci <sha> --name agent-manager.ci-<sha7> --cli-foreground` (run in background, ALONE: never append `; echo $?`, the notification would show the echo's 0; read the printed verdict and cross-check the run with the Actions API, see `.claude/kb/lessons-learned.md`).
 5. Check the registry: `npm view @wadeck-app/agent-manager-cli versions --registry=https://npm.pkg.github.com`.
 6. Update the local app: `UPDATER_MANUAL=1 agent-manager cli update`, then `agent-manager -v`.

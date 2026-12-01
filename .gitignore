@@ -11,8 +11,7 @@ dist-types/
 _secrets_/
 # Git Bash (MSYS2) crash dumps
 *.stackdump
-# Go launcher binaries and the packages generated for publishing (ci/scripts)
-launcher-go/
+# The package generated for publishing (ci/scripts)
 packages/agent-manager-cli-*/
 packages/app-module-agent-manager/src/dsl-components/style.css
 

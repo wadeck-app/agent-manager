@@ -64,13 +64,20 @@ fail() {
   exit 1
 }
 
-# The platform package (the Go launcher) must come with the install: its optionalDependencies range must match the version
-# (the range >=0.0.0-0 does not match a prerelease version, npm then silently installs none and only `start` would fetch it).
-assert_platform_package_installed() {
-  local listed
-  listed="$(npm ls -g --all --parseable 2>/dev/null | grep -c 'agent-manager-cli-\(win32\|darwin\|linux\)-' || true)"
-  [ "$listed" -ge 1 ] || fail "no platform package (@wadeck-app/agent-manager-cli-<os>-<cpu>) was installed with the CLI: check the optionalDependencies of the published main package"
-  echo "ok: a platform package is installed ($listed)"
+# The package is ONE plain-JavaScript package: no platform package (the old Go launcher, an unsigned executable a company MDM flags) may come with the install,
+# and no native file (.exe or ELF / Mach-O / PE magic bytes) may sit in the installed package.
+assert_no_platform_package_installed() {
+  local listed pkg_dir f magic
+  listed="$(npm ls -g --all --parseable 2>/dev/null | grep -c -E 'agent-manager-cli-(win32|darwin|linux)-' || true)"
+  [ "$listed" -eq 0 ] || fail "$listed platform package(s) (@wadeck-app/agent-manager-cli-<os>-<cpu>) were installed with the CLI: the published main package must not declare optionalDependencies"
+  pkg_dir="$(installed_package_dir)"
+  while IFS= read -r -d '' f; do
+    magic="$(head -c 4 "$f" | od -An -tx1 | tr -d ' \n')"
+    case "$magic" in
+      4d5a??00|7f454c46|feedface|feedfacf|cefaedfe|cffaedfe|cafebabe|bebafeca) fail "native file in the installed package (magic $magic): $f" ;;
+    esac
+  done < <(find "$pkg_dir" -type f -not -path '*/node_modules/*' -print0)
+  echo "ok: no platform package and no native file in the installed package"
 }
 
 assert_equals() {
@@ -163,10 +170,9 @@ run_cli() {
   return $status
 }
 
-# The very first run of the bin launcher installs its platform package and prints npm's output before the answer of the command:
-# it is run once, under its own label, so that no later check has to deal with that noise.
+# The very first run of the bin shim, under its own label (an installed version that cannot even start is reported here, not by a later check).
 first_run() {
-  step "first run: the launcher may install its platform package"
+  step "first run: the shim starts node on the bundle"
   local status=0
   run_cli --version || status=$?
   if [ "$status" -ne 0 ]; then

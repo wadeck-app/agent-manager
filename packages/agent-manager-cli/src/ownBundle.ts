@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { resolveOwnBundlePath } from '@wadeck-app/shared-cli/resolveOwnBundlePath';
 
-/** Basename of the bundle this CLI is shipped as, to tell its own LAUNCHER_BUNDLE_OVERRIDE from one leaked by another CLI's launcher. */
+/** Basename of the bundle this CLI is shipped as, to tell its own LAUNCHER_BUNDLE_OVERRIDE from one leaked by another CLI's shim. */
 export const AGENT_MANAGER_BUNDLE_NAME = 'agent-manager.cjs';
 export const UPDATER_BUNDLE_NAME = 'agent-manager-updater.cjs';
 export const PACKAGE_NAME = '@wadeck-app/agent-manager-cli';

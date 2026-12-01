@@ -50,7 +50,7 @@ export function spawnDetachedProcess(options: { env: NodeJS.ProcessEnv; cwd: str
   const log = system.openLog(options.logFile);
   let child: ReturnType<typeof spawn>;
   try {
-    // `process.execPath` is node; the script is this bundle (the Go launcher only starts node on it). Hidden window, no console, survives this process.
+    // `process.execPath` is node; the script is this bundle (the bin shim starts node on it the same way). Hidden window, no console, survives this process.
     child = system.spawn(process.execPath, [system.script(), 'start'], { detached: true, stdio: ['ignore', log, log], windowsHide: true, env: options.env, cwd: options.cwd, shell: false });
   } finally {
     // The child has its own copy of the descriptor: this process does not keep the log file open (a leak, and a lock on the file on Windows).

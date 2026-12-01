@@ -30,7 +30,7 @@ async function results() {
 describe('selfChecks', () => {
   it('all pass on a machine where the app-module was never registered', async () => {
     const all = await results();
-    expect(all.map((r) => r.name)).toEqual(['Version', 'Duration parser', 'Staged app-module (when registered)']);
+    expect(all.map((r) => r.name)).toEqual(['Version', 'Duration parser', 'Staged app-module (when registered)', 'Old platform package (leftover)']);
     expect(all.filter((r) => !r.ok)).toEqual([]);
   });
 
