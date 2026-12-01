@@ -253,6 +253,85 @@ describe('parsePermissionDialog (the layout measured on Claude Code 2.1.330)', (
     });
   });
 
+  describe('the real dialog of a hook ask, drawn with a left gutter (hc read of 2026-11-29, 116 columns)', () => {
+    const BAR = '\u2502';
+    const REAL_RULE = '\u2500'.repeat(116);
+    const REAL_DASHES = '\u254c'.repeat(116);
+    const realDialog = (notice: string[]): string =>
+      [
+        '\u25cf Bash(node "${USERPROFILE:-$HOME}/.claude/plugins/local-marketplace/plugins/w-guardrails/scripts/request-bypass.js"',
+        '  \u23bf  Waiting\u2026',
+        '',
+        REAL_RULE,
+        ' Bash command',
+        ' Run shell command',
+        REAL_DASHES,
+        ` ${BAR} node "\${USERPROFILE:-$HOME}/.claude/plugins/local-marketplace/plugins/w-guardrails/scripts/request-bypass.js"`,
+        ` ${BAR} --category git-commit-push --mode 30m --session 5b53bdd3-c08c-4b64-b25c-6d4c65860d80 --token`,
+        ` ${BAR} 66128b86cb19324adc317f1d7799fdbf --rationale "Autonomous role: commit and push #84"`,
+        REAL_DASHES,
+        ...notice,
+        '',
+        ' Do you want to proceed?',
+        ` ${CURSOR} 1. Yes`,
+        '   2. No',
+        '',
+        ' Esc to cancel \u00b7 Tab to amend',
+      ].join('\n');
+    const REAL_NOTICE = [
+      ` ${BAR} Hook PreToolUse:Bash requires confirmation for this command:`,
+      ` ${BAR} BYPASS REQUEST for THIS agent \u00b7 session 5b53bdd3`,
+      ` ${BAR}   Category  git-commit-push`,
+      ` ${BAR}   Duration  30m, starts now`,
+      ` ${BAR}   Reason    Autonomous role: commit and push #84 (Dialog focus restore, Escape`,
+      ` ${BAR}             capture) requested by agent-manager-owner [plugin:w-guardrails]`,
+      ' plugin hooks.json to update hooks',
+    ];
+
+    it('is read, with the notice shown without the gutters', () => {
+      const dialog = parsePermissionDialog(realDialog(REAL_NOTICE), 116);
+      expect(dialog).toMatchObject({ ok: true, question: 'Do you want to proceed?' });
+      if (dialog.ok) {
+        expect(dialog.notice).toBe(
+          [
+            'Hook PreToolUse:Bash requires confirmation for this command:',
+            'BYPASS REQUEST for THIS agent \u00b7 session 5b53bdd3',
+            '  Category  git-commit-push',
+            '  Duration  30m, starts now',
+            '  Reason    Autonomous role: commit and push #84 (Dialog focus restore, Escape',
+            '            capture) requested by agent-manager-owner [plugin:w-guardrails]',
+            'plugin hooks.json to update hooks',
+          ].join('\n'),
+        );
+        expect(dialog.notice).not.toContain(BAR);
+        expect(assertAnswerable(dialog)).toBeUndefined();
+      }
+    });
+
+    it('keeps a gutter without a trailing space and a blank gutter line', () => {
+      const dialog = parsePermissionDialog(realDialog([` ${BAR}first`, ` ${BAR}`, ` ${BAR} second`]), 116);
+      expect(dialog).toMatchObject({ ok: true, notice: 'first\nsecond' });
+    });
+
+    it('refuses a gutter line that imitates an option, the question or the footer', () => {
+      for (const line of [` ${BAR} 1. Yes`, ` ${BAR} ${CURSOR} 1. Yes`, ` ${BAR} Do you want to run this?`, ` ${BAR} Esc to cancel`]) {
+        expect(parsePermissionDialog(realDialog([...REAL_NOTICE, line]), 116), line).toMatchObject({ ok: false, reason: expect.stringMatching(/between the closing rule/) });
+      }
+    });
+
+    it('refuses a box character elsewhere in a line, a double gutter and a rule behind a gutter', () => {
+      for (const line of [` ${BAR} left ${BAR} right`, ` ${BAR} left \u2500 right`, ` ${BAR}${BAR} double`, ` ${BAR} ${BAR} double`, ` ${BAR} ${'\u254c'.repeat(12)}`, ` \u2503 heavy gutter`]) {
+        expect(parsePermissionDialog(realDialog([...REAL_NOTICE, line]), 116), line).toMatchObject({ ok: false, reason: expect.stringMatching(/between the closing rule/) });
+      }
+    });
+
+    it('changes the prompt text when the notice changes', () => {
+      const one = parsePermissionDialog(realDialog(REAL_NOTICE), 116);
+      const two = parsePermissionDialog(realDialog(REAL_NOTICE.map((line) => line.replace('30m', '24h'))), 116);
+      expect(one.ok && two.ok && one.text !== two.text).toBe(true);
+    });
+  });
+
   it('refuses a screen with no dialog, a dialog with no question or with a question that is not "Do you want to"', () => {
     expect(parsePermissionDialog('just a prompt\n> ')).toMatchObject({ ok: false });
     expect(parsePermissionDialog(dialogScreen({ question: 'Select a model?' }))).toMatchObject({ ok: false, reason: expect.stringMatching(/not a "Do you want to/) });

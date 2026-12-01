@@ -34,6 +34,20 @@ Not tested: digit keys (`1`, `3`), `shift+tab`, a person typing at the same mome
  Esc to cancel . Tab to amend
 ```
 
+## Dialog of a hook ask [M 2026-11-29]
+
+Capture `hc read t7` of the guardrails `request-bypass` hook (62 lines, terminal 116 columns: every rule is 116 characters). Claude Code version: unknown (not in the capture). Layout between the solid rule and the question:
+
+| Part | Lines | Left side |
+|---|---|---|
+| Header, description | `Bash command`, `Run shell command` | one space |
+| Body (the command, wrapped) | 4 lines between two dashed rules | one space, U+2502, one space |
+| Hook reason | 6 lines (`Hook PreToolUse:Bash requires confirmation...`, `BYPASS REQUEST`, Category, Duration, Reason on 2 lines) | same gutter: one space, U+2502, one space |
+| Last notice line (`plugin hooks.json to update hooks`) | 1 line | one space, no gutter |
+| Blank, question, options, footer | as before | as before |
+
+The only box characters in those lines are the leading gutter U+2502 (one per line); the dashed rules are exact width. The parser refused it ("a line has box-drawing characters"). Fix: a single leading gutter (U+2502 plus at most one space after the indentation) is stripped from the notice lines before the checks; the body is not stripped (it still shows the gutter in the page, to decide separately).
+
 ## Findings that shaped the code
 
 | Finding | Consequence |
@@ -60,7 +74,7 @@ Prompt id of #1: `6c5dc04d143654c5`, status message `approve Bash: touch am-allo
 
 ## UNKNOWN
 
-- Dialog of a hook `ask` (2026-11-22): a user report says there is text between the closing dashed rule and the question. Not captured (terminal t15 no longer showed it, no blocked terminal to read); the hook reason is a 4 to 5 row text (`ask-messages.js`: title, Category, Duration, Reason). The parser accepts such text as a plain-text `notice` under bounds (no box character, option, question or footer line, 12 lines, 2000 characters) and refuses the rest. To verify on the next real one: `hc read --json -- <t>` while blocked, read only.
+- Dialog of a hook `ask`: captured 2026-11-29 (section above); other hooks may draw a different layout and stay refused.
 - Other dialog layouts (file edit, MCP tool, plan approval): only Bash was measured; any other layout that does not match the parser is refused with a visible reason.
 - Behaviour with a person typing in the terminal at the same moment (window of a few tens of milliseconds between the last `hc get` and the keys).
 - macOS and Linux hosts; hc versions other than 0.1.21.

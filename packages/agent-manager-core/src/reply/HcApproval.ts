@@ -178,6 +178,13 @@ export const MAX_NOTICE_LINES = 12;
 export const MAX_NOTICE_CHARS = 2_000;
 const BOX_CHARACTER = /[\u2500-\u257f]/;
 
+// Claude Code draws the reason of a hook "ask" with a left gutter: one U+2502 and a space after the indentation (measured 2026-11-29). Only that exact gutter is removed.
+const GUTTER = new RegExp(String.raw`^(\s*)${String.fromCodePoint(0x2502)} ?`);
+
+function stripGutter(line: string): string {
+  return line.replace(GUTTER, '$1');
+}
+
 /** Why a block of lines between the closing rule and the question is not accepted, undefined when it is plain text. */
 function noticeFault(lines: readonly string[]): string | undefined {
   if (lines.length > MAX_NOTICE_LINES || lines.join('\n').length > MAX_NOTICE_CHARS) {
@@ -242,7 +249,8 @@ export function parsePermissionDialog(screen: string, columns?: number): ParsedD
   const [bodyStart, bodyEnd] = [dashed[0]!, dashed[1]!];
   // Text between the closing rule and the question (measured source: the reason of a hook "ask"). Accepted only as plain text that cannot imitate a part of the
   // dialog: no box character, no numbered option, no question, no footer, bounded. It is shown whole by the page and is part of the prompt id.
-  const noticeLines = inside.slice(bodyEnd + 1).filter((line) => line.trim() !== '');
+  // A gutter (one U+2502 and one optional space after the indentation) is removed first; any other box character, even a second gutter, is still refused.
+  const noticeLines = inside.slice(bodyEnd + 1).map(stripGutter).filter((line) => line.trim() !== '');
   const noticeProblem = noticeFault(noticeLines);
   if (noticeProblem !== undefined) {
     return { ok: false, code: 'dialog-not-recognized', reason: `there is text between the closing rule of the command and the question that is not plain text (${noticeProblem})` };
