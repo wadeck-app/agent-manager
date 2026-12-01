@@ -48,6 +48,8 @@ Capture `hc read t7` of the guardrails `request-bypass` hook (62 lines, terminal
 
 The only box characters in those lines are the leading gutter U+2502 (one per line); the dashed rules are exact width. The parser refused it ("a line has box-drawing characters"). Fix: a single leading gutter (U+2502 plus at most one space after the indentation) is stripped from the notice lines before the checks; the body is not stripped (it still shows the gutter in the page, to decide separately).
 
+2026-12-01 [M]: every body line is drawn with the same gutter (one space, U+2502, one space). Rule D36: the body gutter (one U+2502 and at most one space, after the common indentation) is stripped only when EVERY non-blank body line has it; one line without it leaves the body untouched; a second U+2502 is command content and stays. `text` (prompt id) stays the raw dialog; the page, the audit command and the length cap all read `body` from the parser.
+
 ## Findings that shaped the code
 
 | Finding | Consequence |

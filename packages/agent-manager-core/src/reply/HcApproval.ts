@@ -181,6 +181,9 @@ const BOX_CHARACTER = /[\u2500-\u257f]/;
 // Claude Code draws the reason of a hook "ask" with a left gutter: one U+2502 and a space after the indentation (measured 2026-11-29). Only that exact gutter is removed.
 const GUTTER = new RegExp(String.raw`^(\s*)${String.fromCodePoint(0x2502)} ?`);
 
+// The gutter of a body line, once the common indentation is removed: one U+2502 and at most one space.
+const BODY_GUTTER = new RegExp(String.raw`^${String.fromCodePoint(0x2502)} ?`);
+
 function stripGutter(line: string): string {
   return line.replace(GUTTER, '$1');
 }
@@ -263,8 +266,11 @@ export function parsePermissionDialog(screen: string, columns?: number): ParsedD
   const description = head.slice(headerIndex + 1).map((line) => line.trim()).filter((line) => line !== '').join(' ');
   const bodyLines = inside.slice(bodyStart + 1, bodyEnd);
   const indent = Math.min(...bodyLines.filter((line) => line.trim() !== '').map((line) => /^ */.exec(line)![0].length));
-  const body = bodyLines
-    .map((line) => line.slice(Number.isFinite(indent) ? indent : 0).replace(/\s+$/, ''))
+  const dedented = bodyLines.map((line) => line.slice(Number.isFinite(indent) ? indent : 0).replace(/\s+$/, ''));
+  // Decision D36 (measured 2026-11-29, same capture as the notice gutter): a hook ask draws every body line with the gutter. It is removed only when EVERY non-blank line has it (exactly one
+  // U+2502 and at most one space, nothing more: a second U+2502 is command content); a single line without it leaves the body untouched, never a guess per line.
+  const guttered = dedented.every((line) => line === '' || BODY_GUTTER.test(line));
+  const body = (guttered && dedented.some((line) => line !== '') ? dedented.map((line) => line.replace(BODY_GUTTER, '')) : dedented)
     .join('\n')
     .replace(/^\n+|\n+$/g, '');
   return { ok: true, header, description, body, notice, question: questionMatch[1]!, options, text: lines.slice(rule + 1, footer + 1).join('\n') };

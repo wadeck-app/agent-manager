@@ -257,7 +257,17 @@ describe('parsePermissionDialog (the layout measured on Claude Code 2.1.330)', (
     const BAR = '\u2502';
     const REAL_RULE = '\u2500'.repeat(116);
     const REAL_DASHES = '\u254c'.repeat(116);
-    const realDialog = (notice: string[]): string =>
+    const REAL_BODY = [
+      ` ${BAR} node "\${USERPROFILE:-$HOME}/.claude/plugins/local-marketplace/plugins/w-guardrails/scripts/request-bypass.js"`,
+      ` ${BAR} --category git-commit-push --mode 30m --session 5b53bdd3-c08c-4b64-b25c-6d4c65860d80 --token`,
+      ` ${BAR} 66128b86cb19324adc317f1d7799fdbf --rationale "Autonomous role: commit and push #84"`,
+    ];
+    const REAL_COMMAND = [
+      'node "${USERPROFILE:-$HOME}/.claude/plugins/local-marketplace/plugins/w-guardrails/scripts/request-bypass.js"',
+      '--category git-commit-push --mode 30m --session 5b53bdd3-c08c-4b64-b25c-6d4c65860d80 --token',
+      '66128b86cb19324adc317f1d7799fdbf --rationale "Autonomous role: commit and push #84"',
+    ];
+    const realDialog = (notice: string[], body: string[] = REAL_BODY): string =>
       [
         '\u25cf Bash(node "${USERPROFILE:-$HOME}/.claude/plugins/local-marketplace/plugins/w-guardrails/scripts/request-bypass.js"',
         '  \u23bf  Waiting\u2026',
@@ -266,9 +276,7 @@ describe('parsePermissionDialog (the layout measured on Claude Code 2.1.330)', (
         ' Bash command',
         ' Run shell command',
         REAL_DASHES,
-        ` ${BAR} node "\${USERPROFILE:-$HOME}/.claude/plugins/local-marketplace/plugins/w-guardrails/scripts/request-bypass.js"`,
-        ` ${BAR} --category git-commit-push --mode 30m --session 5b53bdd3-c08c-4b64-b25c-6d4c65860d80 --token`,
-        ` ${BAR} 66128b86cb19324adc317f1d7799fdbf --rationale "Autonomous role: commit and push #84"`,
+        ...body,
         REAL_DASHES,
         ...notice,
         '',
@@ -306,6 +314,30 @@ describe('parsePermissionDialog (the layout measured on Claude Code 2.1.330)', (
         expect(dialog.notice).not.toContain(BAR);
         expect(assertAnswerable(dialog)).toBeUndefined();
       }
+    });
+
+    it('removes the gutter of the body when every line has it: the body is the command text', () => {
+      const dialog = parsePermissionDialog(realDialog(REAL_NOTICE), 116);
+      expect(dialog).toMatchObject({ ok: true, body: REAL_COMMAND.join('\n') });
+      // The text (hashed into the prompt id) stays the raw dialog, gutters included.
+      expect(dialog.ok && dialog.text).toContain(` ${BAR} --category`);
+    });
+
+    it('leaves the body untouched when one line has no gutter', () => {
+      const body = [REAL_BODY[0]!, ' --category git-commit-push', REAL_BODY[2]!];
+      const dialog = parsePermissionDialog(realDialog(REAL_NOTICE, body), 116);
+      expect(dialog).toMatchObject({ ok: true, body: [`${BAR} ${REAL_COMMAND[0]}`, '--category git-commit-push', `${BAR} ${REAL_COMMAND[2]}`].join('\n') });
+    });
+
+    it('removes exactly one gutter per line: a box character of the command is kept', () => {
+      const body = [` ${BAR} echo a`, ` ${BAR} ${BAR} echo b`, ` ${BAR}${BAR}c`];
+      const dialog = parsePermissionDialog(realDialog(REAL_NOTICE, body), 116);
+      expect(dialog).toMatchObject({ ok: true, body: [`echo a`, `${BAR} echo b`, `${BAR}c`].join('\n') });
+    });
+
+    it('keeps the body as before when the dialog has no gutter (older layout)', () => {
+      const dialog = parsePermissionDialog(realDialog([], [' echo one', ' echo two']), 116);
+      expect(dialog).toMatchObject({ ok: true, body: 'echo one\necho two' });
     });
 
     it('keeps a gutter without a trailing space and a blank gutter line', () => {
