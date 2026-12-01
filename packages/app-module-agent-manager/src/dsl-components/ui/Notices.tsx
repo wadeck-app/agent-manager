@@ -92,34 +92,34 @@ export function NoticesButton({ items }: { items: readonly NoticeItem[] }) {
         focusable
         className={`flex max-h-[70vh] ${PANEL_WIDTH} flex-col overflow-hidden text-content`}
       >
-          {problem !== '' ? (
-            <p role="alert" className={NOTICES_ALERT}>
-              {`Not remembered: this browser refuses to store the dismissal (${problem}). The notice comes back after a reload.`}
-            </p>
-          ) : null}
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <div role="list" className="flex flex-col">
-              {visible.map((item) => (
-                <NoticeRow key={item.key} item={item} onDismiss={dismiss} />
-              ))}
-            </div>
+        {problem !== '' ? (
+          <p role="alert" className={NOTICES_ALERT}>
+            {`Not remembered: this browser refuses to store the dismissal (${problem}). The notice comes back after a reload.`}
+          </p>
+        ) : null}
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div role="list" className="flex flex-col">
+            {visible.map((item) => (
+              <NoticeRow key={item.key} item={item} onDismiss={dismiss} />
+            ))}
           </div>
-          {hidden > 0 || visible.length > 1 ? (
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-2 py-1.5">
-              {hidden > 0 ? (
-                <ButtonAction
-                  variant="secondary"
-                  size="sm"
-                  label={`Restore ${hidden} dismissed`}
-                  onClick={() => {
-                    remember(restoreNotices());
-                    setDismissed([]);
-                  }}
-                />
-              ) : null}
-              {visible.length > 1 ? <ButtonAction variant="secondary" size="sm" label="Dismiss all" onClick={() => visible.forEach(dismiss)} /> : null}
-            </div>
-          ) : null}
+        </div>
+        {hidden > 0 || visible.length > 1 ? (
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-2 py-1.5">
+            {hidden > 0 ? (
+              <ButtonAction
+                variant="secondary"
+                size="sm"
+                label={`Restore ${hidden} dismissed`}
+                onClick={() => {
+                  remember(restoreNotices());
+                  setDismissed([]);
+                }}
+              />
+            ) : null}
+            {visible.length > 1 ? <ButtonAction variant="secondary" size="sm" label="Dismiss all" onClick={() => visible.forEach(dismiss)} /> : null}
+          </div>
+        ) : null}
       </PanelPopover>
       {/* Announced without opening the panel: an error assertively, the rest politely. */}
       <span role={tone === 'error' ? 'alert' : 'status'} className="sr-only">

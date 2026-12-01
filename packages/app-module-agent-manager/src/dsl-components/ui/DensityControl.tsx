@@ -15,14 +15,14 @@ export function DensityControl() {
 
   const trigger = (
     <IconButton
-        size="icon-sm"
-        variant={open ? 'neutral' : 'ghost'}
-        aria-label={problem === '' ? 'Text size' : 'Text size (a note about the saved setting)'}
-        tooltip={problem === '' ? 'Text size' : `Text size: ${problem}`}
-        aria-expanded={open}
-        className={problem === '' ? '' : 'text-warning-text'}
-        icon={problem === '' ? <ALargeSmall aria-hidden="true" className="h-4 w-4" /> : <TriangleAlert aria-hidden="true" className="h-4 w-4" />}
-      />
+      size="icon-sm"
+      variant={open ? 'neutral' : 'ghost'}
+      aria-label={problem === '' ? 'Text size' : 'Text size (a note about the saved setting)'}
+      tooltip={problem === '' ? 'Text size' : `Text size: ${problem}`}
+      aria-expanded={open}
+      className={problem === '' ? '' : 'text-warning-text'}
+      icon={problem === '' ? <ALargeSmall aria-hidden="true" className="h-4 w-4" /> : <TriangleAlert aria-hidden="true" className="h-4 w-4" />}
+    />
   );
 
   return (

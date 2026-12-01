@@ -90,24 +90,24 @@ export function TransportPicker({ sessionId, status, onChanged, onOpenChange }: 
         align="end"
         className="flex w-[26rem] max-w-[92vw] flex-col gap-2 p-2 text-content"
       >
-          <Tooltip content="The setting is kept by the module, the same as the transport command of the CLI.">
-            <p className="px-1 text-xs text-muted">How replies reach this session</p>
-          </Tooltip>
-          {error !== '' ? (
-            <p role="alert" className="rounded border border-danger bg-danger-bg px-2 py-1 text-xs text-danger-text">
-              {error}
-            </p>
-          ) : null}
-          <ul className="flex flex-col gap-1.5">
-            {status.transports.map((transport) => (
-              <TransportRow key={transport.transportId} transport={transport} busy={busy} onSession={(id) => void setSession(id)} onDefault={(id) => void setDefault(id)} />
-            ))}
-          </ul>
-          {status.sessionOverrideTransportId !== null ? (
-            <span className="self-start">
-              <ButtonAction variant="secondary" size="sm" disabled={busy} onClick={() => void setSession(null)} label={`Follow the default (${status.defaultTransportId})`} />
-            </span>
-          ) : null}
+        <Tooltip content="The setting is kept by the module, the same as the transport command of the CLI.">
+          <p className="px-1 text-xs text-muted">How replies reach this session</p>
+        </Tooltip>
+        {error !== '' ? (
+          <p role="alert" className="rounded border border-danger bg-danger-bg px-2 py-1 text-xs text-danger-text">
+            {error}
+          </p>
+        ) : null}
+        <ul className="flex flex-col gap-1.5">
+          {status.transports.map((transport) => (
+            <TransportRow key={transport.transportId} transport={transport} busy={busy} onSession={(id) => void setSession(id)} onDefault={(id) => void setDefault(id)} />
+          ))}
+        </ul>
+        {status.sessionOverrideTransportId !== null ? (
+          <span className="self-start">
+            <ButtonAction variant="secondary" size="sm" disabled={busy} onClick={() => void setSession(null)} label={`Follow the default (${status.defaultTransportId})`} />
+          </span>
+        ) : null}
       </PanelPopover>
     </div>
   );

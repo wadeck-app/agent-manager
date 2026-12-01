@@ -30,49 +30,49 @@ export function MoreMenu({ countText, show, onShow, helpOpen, onHelpOpenChange }
   const [open, setOpen] = useState(false);
   const trigger = (
     <IconButton
-        size="icon-sm"
-        variant={open ? 'neutral' : 'ghost'}
-        aria-label="More options"
-        tooltip={countText}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        icon={<Ellipsis aria-hidden="true" className="h-4 w-4" />}
-      />
+      size="icon-sm"
+      variant={open ? 'neutral' : 'ghost'}
+      aria-label="More options"
+      tooltip={countText}
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      icon={<Ellipsis aria-hidden="true" className="h-4 w-4" />}
+    />
   );
   return (
     <div className="relative shrink-0">
       <ShortcutsHelp open={helpOpen} onOpenChange={onHelpOpenChange} hideButton />
       <PanelPopover trigger={trigger} open={open} onOpenChange={setOpen} label="More options" focusOnOpen="select" align="end" className={PANEL}>
-          <p role="status" className="px-1 text-sm text-muted">
-            {countText}
-          </p>
-          <CompactSelect
-            ariaLabel="Sessions to show"
-            size="sm"
-            value={show}
-            onChange={(next) => onShow(next === 'all' ? 'all' : 'alive')}
-            options={[
-              { value: 'alive', label: 'Alive' },
-              { value: 'all', label: 'Alive + ended' },
-            ]}
-          />
-          <div className={`flex flex-col gap-1 ${POPUP_SECTION} pt-1`}>
-            <p className={SECTION_TITLE}>Text size</p>
-            <DensityChoices />
-          </div>
-          <div className={POPUP_SECTION}>
-            <RowButton
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                onHelpOpenChange(true);
-              }}
-              className={SHORTCUTS_ROW}
-            >
-              <Keyboard aria-hidden="true" className="h-am-icon-sm w-am-icon-sm shrink-0" />
-              Keyboard shortcuts
-            </RowButton>
-          </div>
+        <p role="status" className="px-1 text-sm text-muted">
+          {countText}
+        </p>
+        <CompactSelect
+          ariaLabel="Sessions to show"
+          size="sm"
+          value={show}
+          onChange={(next) => onShow(next === 'all' ? 'all' : 'alive')}
+          options={[
+            { value: 'alive', label: 'Alive' },
+            { value: 'all', label: 'Alive + ended' },
+          ]}
+        />
+        <div className={`flex flex-col gap-1 ${POPUP_SECTION} pt-1`}>
+          <p className={SECTION_TITLE}>Text size</p>
+          <DensityChoices />
+        </div>
+        <div className={POPUP_SECTION}>
+          <RowButton
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onHelpOpenChange(true);
+            }}
+            className={SHORTCUTS_ROW}
+          >
+            <Keyboard aria-hidden="true" className="h-am-icon-sm w-am-icon-sm shrink-0" />
+            Keyboard shortcuts
+          </RowButton>
+        </div>
       </PanelPopover>
     </div>
   );

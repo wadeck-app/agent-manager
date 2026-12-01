@@ -77,93 +77,93 @@ export function ListLayoutMenu({ mode, onMode, options, onOptions }: ListLayoutM
 
   const trigger = (
     <IconButton
-        size="icon-sm"
-        variant={open ? 'neutral' : 'ghost'}
-        aria-label="List layout and view options"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onKeyDown={(event) => {
-          if (event.key === 'ArrowDown' && !open) {
-            event.preventDefault();
-            setOpen(true);
-          }
-        }}
-        icon={<LayoutPanelLeft aria-hidden="true" className="h-4 w-4" />}
-      />
+      size="icon-sm"
+      variant={open ? 'neutral' : 'ghost'}
+      aria-label="List layout and view options"
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      onKeyDown={(event) => {
+        if (event.key === 'ArrowDown' && !open) {
+          event.preventDefault();
+          setOpen(true);
+        }
+      }}
+      icon={<LayoutPanelLeft aria-hidden="true" className="h-4 w-4" />}
+    />
   );
 
   return (
     <div className="relative shrink-0">
       <PanelPopover trigger={trigger} open={open} onOpenChange={setOpen} label="List layout and view options" focusOnOpen={CHECKED_ITEM} className={PANEL}>
-          <p data-section-title="" className="px-2 pb-1 pt-1.5 text-xs font-semibold text-muted">
-            Layout
-          </p>
-          <div role="radiogroup" aria-label="Layout" className="flex flex-col gap-0.5">
-            {MODES.map((id) => {
-              const Icon = MODE_ICON[id];
-              const active = id === mode;
-              return (
-                <RowButton
-                  key={id}
-                  id={`agents-mode-${id}`}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  tabIndex={active ? 0 : -1}
-                  onClick={() => pick(id)}
-                  onKeyDown={(event) => onItemKeyDown(event, id)}
-                  className={`flex w-full items-start gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-muted-bg ${active ? 'bg-muted-bg' : ''}`}
-                >
-                  <Icon aria-hidden="true" className="mt-0.5 h-am-icon-sm w-am-icon-sm shrink-0" />
-                  <span className="min-w-0 flex-1">
-                    <span data-mode-name="" className={`block ${active ? 'font-medium' : ''} text-content`}>
-                      {MODE_LABEL[id]}
-                    </span>
-                    <span data-mode-hint="" className="block text-xs text-muted-tint">
-                      {MODE_HINT[id]}
-                    </span>
+        <p data-section-title="" className="px-2 pb-1 pt-1.5 text-xs font-semibold text-muted">
+          Layout
+        </p>
+        <div role="radiogroup" aria-label="Layout" className="flex flex-col gap-0.5">
+          {MODES.map((id) => {
+            const Icon = MODE_ICON[id];
+            const active = id === mode;
+            return (
+              <RowButton
+                key={id}
+                id={`agents-mode-${id}`}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                tabIndex={active ? 0 : -1}
+                onClick={() => pick(id)}
+                onKeyDown={(event) => onItemKeyDown(event, id)}
+                className={`flex w-full items-start gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-muted-bg ${active ? 'bg-muted-bg' : ''}`}
+              >
+                <Icon aria-hidden="true" className="mt-0.5 h-am-icon-sm w-am-icon-sm shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span data-mode-name="" className={`block ${active ? 'font-medium' : ''} text-content`}>
+                    {MODE_LABEL[id]}
                   </span>
-                  {active ? <Check aria-hidden="true" className="mt-0.5 h-am-icon-sm w-am-icon-sm shrink-0 text-primary" /> : null}
-                </RowButton>
-              );
-            })}
-          </div>
-          <div data-section="view" className={`mt-1.5 flex flex-col gap-2 ${POPUP_SECTION} pt-1`}>
-            <p data-section-title="" className="px-2 pb-0 pt-1.5 text-xs font-semibold text-muted">
-              View
-            </p>
-            <p className="px-2 text-xs text-muted">Options of the {MODE_LABEL[mode]} layout</p>
-            {mode === 'tree' ? (
-              <>
-                <OptionGroup label="Grouping">
-                  <OptionChoice name="tree-grouping" checked={tree.grouping === 'workspace'} onSelect={() => setTree({ grouping: 'workspace' })} label="By workspace" hint="Working directories as parents" />
-                  <OptionChoice name="tree-grouping" checked={tree.grouping === 'none'} onSelect={() => setTree({ grouping: 'none' })} label="None" hint="One flat list of agents, sub-agents nested" />
-                </OptionGroup>
-                <OptionGroup label="Expansion">
-                  <OptionChoice name="tree-expansion" checked={tree.expansion === 'all'} onSelect={() => setTree({ expansion: 'all' })} label="All expanded" hint="Sub-agents load when you open an agent" />
-                  <OptionChoice name="tree-expansion" checked={tree.expansion === 'attention'} onSelect={() => setTree({ expansion: 'attention' })} label="Only what needs attention" hint="Needs you, Done and unknown status stay open" />
-                </OptionGroup>
-              </>
-            ) : null}
-            {mode === 'tree' || mode === 'custom' ? (
-              <OptionToggle checked={options.subagents.show} onToggle={(show) => onOptions({ ...options, subagents: { show } })} label="Show sub-agents under each agent" hint="Off: the sub-agents of an agent are listed in the right panel of the open agent (Sub-agents tab)" />
-            ) : null}
-            {mode === 'groups' ? (
-              <OptionToggle checked={options.groups.preview} onToggle={(preview) => onOptions({ ...options, groups: { preview } })} label="Show the last activity" hint="A second line with why it needs you or what it did last" />
-            ) : null}
-            {mode === 'custom' ? <p className="px-2 pb-1 text-xs text-muted">The order and the colors are set per group, with the Group settings button of its header.</p> : null}
-            {mode === 'inbox' ? (
-              <OptionToggle checked={options.inbox.autoNext} onToggle={(autoNext) => onOptions({ ...options, inbox: { autoNext } })} label="Open the next agent after a reply" hint="When the agent you are on stops needing you, the next one that does opens by itself" />
-            ) : null}
-          </div>
-          <div data-section="chat" className={`mt-1.5 flex flex-col gap-1 ${POPUP_SECTION} pt-1`}>
-            <p data-section-title="" className="px-2 pb-0 pt-1.5 text-xs font-semibold text-muted">
-              Chat
-            </p>
-            <p className="px-2 text-xs text-muted">How the messages of the conversation are drawn in the log of the open agent.</p>
-            <ChatLayoutChoices name="list-chat-layout" />
-          </div>
-          <RowLookSection />
+                  <span data-mode-hint="" className="block text-xs text-muted-tint">
+                    {MODE_HINT[id]}
+                  </span>
+                </span>
+                {active ? <Check aria-hidden="true" className="mt-0.5 h-am-icon-sm w-am-icon-sm shrink-0 text-primary" /> : null}
+              </RowButton>
+            );
+          })}
+        </div>
+        <div data-section="view" className={`mt-1.5 flex flex-col gap-2 ${POPUP_SECTION} pt-1`}>
+          <p data-section-title="" className="px-2 pb-0 pt-1.5 text-xs font-semibold text-muted">
+            View
+          </p>
+          <p className="px-2 text-xs text-muted">Options of the {MODE_LABEL[mode]} layout</p>
+          {mode === 'tree' ? (
+            <>
+              <OptionGroup label="Grouping">
+                <OptionChoice name="tree-grouping" checked={tree.grouping === 'workspace'} onSelect={() => setTree({ grouping: 'workspace' })} label="By workspace" hint="Working directories as parents" />
+                <OptionChoice name="tree-grouping" checked={tree.grouping === 'none'} onSelect={() => setTree({ grouping: 'none' })} label="None" hint="One flat list of agents, sub-agents nested" />
+              </OptionGroup>
+              <OptionGroup label="Expansion">
+                <OptionChoice name="tree-expansion" checked={tree.expansion === 'all'} onSelect={() => setTree({ expansion: 'all' })} label="All expanded" hint="Sub-agents load when you open an agent" />
+                <OptionChoice name="tree-expansion" checked={tree.expansion === 'attention'} onSelect={() => setTree({ expansion: 'attention' })} label="Only what needs attention" hint="Needs you, Done and unknown status stay open" />
+              </OptionGroup>
+            </>
+          ) : null}
+          {mode === 'tree' || mode === 'custom' ? (
+            <OptionToggle checked={options.subagents.show} onToggle={(show) => onOptions({ ...options, subagents: { show } })} label="Show sub-agents under each agent" hint="Off: the sub-agents of an agent are listed in the right panel of the open agent (Sub-agents tab)" />
+          ) : null}
+          {mode === 'groups' ? (
+            <OptionToggle checked={options.groups.preview} onToggle={(preview) => onOptions({ ...options, groups: { preview } })} label="Show the last activity" hint="A second line with why it needs you or what it did last" />
+          ) : null}
+          {mode === 'custom' ? <p className="px-2 pb-1 text-xs text-muted">The order and the colors are set per group, with the Group settings button of its header.</p> : null}
+          {mode === 'inbox' ? (
+            <OptionToggle checked={options.inbox.autoNext} onToggle={(autoNext) => onOptions({ ...options, inbox: { autoNext } })} label="Open the next agent after a reply" hint="When the agent you are on stops needing you, the next one that does opens by itself" />
+          ) : null}
+        </div>
+        <div data-section="chat" className={`mt-1.5 flex flex-col gap-1 ${POPUP_SECTION} pt-1`}>
+          <p data-section-title="" className="px-2 pb-0 pt-1.5 text-xs font-semibold text-muted">
+            Chat
+          </p>
+          <p className="px-2 text-xs text-muted">How the messages of the conversation are drawn in the log of the open agent.</p>
+          <ChatLayoutChoices name="list-chat-layout" />
+        </div>
+        <RowLookSection />
       </PanelPopover>
     </div>
   );
