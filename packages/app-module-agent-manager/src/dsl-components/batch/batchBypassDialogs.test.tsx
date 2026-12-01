@@ -112,7 +112,8 @@ describe('BatchAddBypassDialog', () => {
     stubFetch({ ...CSRF, ...rulesRoutes() });
     render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
     const dialog = await screen.findByRole('dialog');
-    expect(dialog.contains(document.activeElement)).toBe(true);
+    // the dialog moves the focus on the next animation frame (failed once on the Ubuntu runner, run 46758254431, when read at once): wait for it
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
     expect(document.activeElement).not.toBe(within(dialog).getByRole('button', { name: 'Close dialog' }));
   });
 
