@@ -55,7 +55,7 @@ export function Toolbar({ count, hiddenDead, show, onShow, mode, onMode, options
   const compactContent = (
     <>
       <h1 className="sr-only">Agents</h1>
-      {selectableIds === undefined ? null : <SelectionEntry ids={selectableIds} reserveSlot={false} />}
+      {selectableIds === undefined ? null : <SelectionEntry ids={selectableIds} compact />}
       <ListLayoutMenu mode={mode} onMode={onMode} options={options} onOptions={onOptions} />
       <SearchBox {...search} compact />
       {/* Empty (and so hidden) while no notice is active: no extra gap in the row. */}

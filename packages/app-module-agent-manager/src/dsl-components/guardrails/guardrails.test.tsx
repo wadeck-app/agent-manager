@@ -290,6 +290,52 @@ describe('GuardrailsPage', () => {
     expect(screen.getByText(/Older records exist that were not read/)).toBeInTheDocument();
   });
 
+  it('Blocked sessions: 175 sessions show 20 rows and a toggle with the hidden count, the heading keeps the total, expanding shows all', async () => {
+    stub();
+    const many = Array.from({ length: 175 }, (_, index) => ({ ...OVERVIEW.sessions[0]!, sessionId: `${String(index).padStart(8, '0')}-77b9-418b-bd68-c242d65b4d67`, sessionName: `agent ${index}`, blocks: [{ category: 'rm', count: 1 }] }));
+    render(<GuardrailsPage overview={{ ...OVERVIEW, sessions: many }} />);
+    const blocked = await screen.findByRole('table', { name: 'Blocked sessions' });
+    expect(within(blocked).getAllByRole('row')).toHaveLength(21);
+    expect(screen.getByRole('heading', { name: /Blocked sessions/ }).parentElement).toHaveTextContent('175');
+    const toggle = screen.getByRole('button', { name: 'Show 155 more sessions' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(within(screen.getByRole('table', { name: 'Blocked sessions' })).getAllByRole('row')).toHaveLength(176);
+    const fewer = screen.getByRole('button', { name: 'Show fewer sessions' });
+    expect(fewer).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(fewer);
+    expect(within(screen.getByRole('table', { name: 'Blocked sessions' })).getAllByRole('row')).toHaveLength(21);
+  });
+
+  it('Blocked sessions: a cell lists 3 categories and "+K more" opens that cell only', async () => {
+    stub();
+    const blocks = ['a', 'b', 'c', 'd', 'e'].map((category) => ({ category, count: 2 }));
+    const two = [OVERVIEW.sessions[0]!, { ...OVERVIEW.sessions[0]!, sessionId: 'ffffffff-77b9-418b-bd68-c242d65b4d67', sessionName: 'other', blocks: [{ category: 'rm', count: 1 }] }];
+    two[0] = { ...two[0]!, blocks };
+    render(<GuardrailsPage overview={{ ...OVERVIEW, sessions: two }} />);
+    const blocked = await screen.findByRole('table', { name: 'Blocked sessions' });
+    expect(within(blocked).getByText('on c')).toBeInTheDocument();
+    expect(within(blocked).queryByText('on d')).toBeNull();
+    const more = within(blocked).getByRole('button', { name: '+2 more' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(more);
+    expect(within(blocked).getByText('on e')).toBeInTheDocument();
+    fireEvent.click(within(blocked).getByRole('button', { name: 'Show fewer' }));
+    expect(within(blocked).queryByText('on d')).toBeNull();
+    // A session with one category has no toggle.
+    expect(within(blocked).queryAllByRole('button', { name: /more$/ })).toHaveLength(1);
+  });
+
+  it('Recent denials: shows the first 20 then a toggle with the hidden count', async () => {
+    stub({ plain: () => json(denials({ denials: Array.from({ length: 45 }, (_, index) => ({ ...DENIAL, at: DENIAL.at - index })) })) });
+    render(<GuardrailsPage overview={OVERVIEW} />);
+    const table = await screen.findByRole('table', { name: 'Recent denials' });
+    expect(within(table).getAllByRole('row')).toHaveLength(21);
+    fireEvent.click(screen.getByRole('button', { name: 'Show 25 more denials' }));
+    expect(within(screen.getByRole('table', { name: 'Recent denials' })).getAllByRole('row')).toHaveLength(46);
+    expect(screen.getByRole('button', { name: 'Show fewer denials' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('uses no UPPERCASE text and no glyph arrows', async () => {
     stub();
     const { container } = render(<GuardrailsPage overview={OVERVIEW} />);

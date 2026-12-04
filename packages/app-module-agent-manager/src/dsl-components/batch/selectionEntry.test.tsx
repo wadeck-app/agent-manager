@@ -72,6 +72,24 @@ describe('the entry point of the selection mode (one icon toggle, settled)', () 
     expect(toggle().compareDocumentPosition(slot as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('compact (narrow header): the slot is reserved at icon width and Select all is icon-only, so the header cannot wrap when the mode turns on', () => {
+    const { container } = render(
+      <SelectionProvider existing={new Set(IDS)}>
+        <SelectionEntry ids={IDS} compact />
+      </SelectionProvider>,
+    );
+    const slot = container.querySelector<HTMLElement>('[data-select-all-slot]');
+    expect(slot?.className).toContain('min-w-7');
+    expect(slot?.className).not.toContain('empty:hidden');
+    expect(slot?.childElementCount).toBe(0);
+    fireEvent.click(toggle());
+    const button = screen.getByRole('button', { name: 'Select all' });
+    expect(button).not.toHaveTextContent('Select');
+    expect(button.className).toContain('w-7');
+    fireEvent.click(button);
+    expect(screen.getByRole('button', { name: 'Select none' })).toBeTruthy();
+  });
+
   it('the pressed state is the primary fill, and Select all has its own icon (not the toggle one)', () => {
     render(<Toolbar />);
     const off = toggle().className;

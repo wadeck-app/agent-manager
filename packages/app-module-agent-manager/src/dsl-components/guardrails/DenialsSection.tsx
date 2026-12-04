@@ -6,6 +6,7 @@ import { Banner, CompactSelect, IconButton, TabButton } from '@wadeck-app/dsl-ui
 import { Empty } from './Empty.js';
 import { FIELD, MONO, TH } from './parts.js';
 import { Section } from './Section.js';
+import { PAGE_ROWS, ShowMoreToggle } from './ShowMoreToggle.js';
 import { ScrollTable } from '../ui/ScrollTable.js';
 import { useDenials, type DenialFilter } from './useGuardrails.js';
 
@@ -19,6 +20,7 @@ const SESSION_OK = /^[0-9a-f]{0,8}$/i;
 export function DenialsSection() {
   const [filter, setFilter] = useState<DenialFilter>({ day: '', category: '', session: '', limit: 100 });
   const [wantCommands, setWantCommands] = useState(false);
+  const [allRows, setAllRows] = useState(false);
   const loaded = useDenials(filter, wantCommands);
   const value = loaded.value;
   // A chosen day stays in the list even when a refresh does not return it.
@@ -108,11 +110,16 @@ export function DenialsSection() {
             </tr>
           </thead>
           <tbody>
-            {value.denials.map((denial, index) => (
+            {(allRows ? value.denials : value.denials.slice(0, PAGE_ROWS)).map((denial, index) => (
               <DenialRow key={`${denial.at}|${denial.session}|${index}`} denial={denial} withCommands={value.withCommands} />
             ))}
           </tbody>
         </ScrollTable>
+      ) : null}
+      {value !== undefined && value.denials.length > PAGE_ROWS ? (
+        <div className="border-t border-border px-3 py-2">
+          <ShowMoreToggle hidden={value.denials.length - PAGE_ROWS} open={allRows} onToggle={() => setAllRows(!allRows)} noun="denials" />
+        </div>
       ) : null}
       {value !== undefined ? (
         <p className="border-t border-border px-3 py-2 text-xs text-muted">

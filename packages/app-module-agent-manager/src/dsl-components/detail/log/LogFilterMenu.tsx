@@ -58,7 +58,8 @@ export function LogFilterMenu({ sessionId }: { sessionId: string }) {
             {LOG_CATEGORIES.map((category) => (
               <div key={category} data-filter-row={category} className="flex items-center justify-between gap-2 rounded px-1 py-1 hover:bg-muted-bg">
                 <Switch size="sm" label={NAME[category].label} checked={feed.prefs[category]} onChange={(on) => feed.change({ [category]: on })} />
-                <Tooltip content={`${summary?.counts[category] ?? 'No'} ${NAME[category].plural} in the loaded entries`}>
+                {/* Beside the popup (left of the count), not above it: a tooltip on top would cover the row over it. */}
+                <Tooltip side="left" content={`${summary?.counts[category] ?? 'No'} ${NAME[category].plural} in the loaded entries`}>
                   <span className="text-xs tabular-nums text-muted">{summary === undefined ? '-' : summary.counts[category]}</span>
                 </Tooltip>
               </div>
