@@ -215,7 +215,8 @@ if (scenario === 'hang') {
   out({ schema: 'w-guardrails.error/1', error: `--cwd "${cwd}" does not exist. Pass the project directory that contains .claude/.` }, 1);
 } else if (sub === 'list') {
   const session = flag('session');
-  const grants = grantsOf().filter((g) => !session || g.session_id === session);
+  // read under the same lock as grant and revoke: a read during another revoke's truncate-and-write saw a partial file (Linux CI, run 47500549055)
+  const grants = withLock(() => grantsOf()).filter((g) => !session || g.session_id === session);
   out({ schema: 'w-guardrails.bypass-list/1', cwd, now: new Date().toISOString(), grants }, 0);
 } else if (sub === 'grant') {
   grant();
