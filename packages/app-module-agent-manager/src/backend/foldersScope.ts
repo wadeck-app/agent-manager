@@ -2,9 +2,10 @@ import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import { realpathSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
-import { getErrorMessage, readSessionRegistry, resolveSessionsDir } from '@wadeck-app/agent-manager-core';
+import { getErrorMessage, resolveSessionsDir } from '@wadeck-app/agent-manager-core';
 import { FolderError, checkAbsolutePath, isFilesystemRoot, isInside, parentOf, pathKey, readLaunchRoots } from '@wadeck-app/agent-manager-core/folders';
 import type { OwnedSource } from './daemon/ownedSource.js';
+import { readRegistry } from './registryRead.js';
 
 /**
  * WHERE THE PAGE MAY LOOK. The folder routes answer to any page that can reach app-core on this machine and have no PIN (a PIN on every click of a tree would make
@@ -77,7 +78,7 @@ export async function readKnownFolders(owned: OwnedSource): Promise<Known> {
     const current = folders.get(key);
     folders.set(key, { path: current?.path ?? path, lastUsedAt: Math.max(current?.lastUsedAt ?? 0, at), uses: (current?.uses ?? 0) + 1 });
   };
-  const registry = await readSessionRegistry(resolveSessionsDir(process.env));
+  const registry = await readRegistry(resolveSessionsDir(process.env));
   if (registry.ok) {
     for (const session of registry.sessions) {
       add(session.cwd, session.statusUpdatedAt ?? session.updatedAt ?? session.startedAt ?? 0);

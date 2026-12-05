@@ -16,11 +16,16 @@ afterEach(async () => {
 });
 
 const EXT = '0c9d2a5e-1111-4222-8333-444455556666';
+const PROC_START = '134392256073260642';
 
 describe('HTTP status of the adoption error codes', () => {
   it.each([
     ['adopt-owned', 409],
     ['adopt-process-alive', 409],
+    ['adopt-kill-refused', 409],
+    ['adopt-kill-not-needed', 409],
+    ['adopt-confirm-mismatch', 400],
+    ['adopt-kill-failed', 422],
     ['session-held', 409],
     ['switch-not-ready', 409],
     ['adopt-no-conversation', 422],
@@ -38,12 +43,14 @@ interface World {
   alive: boolean;
   inHc: boolean;
   calls: string[];
+  /** What the fake OS says the program of pid 5001 is (slice B). */
+  program: { name: string; startFileTime: string };
 }
 
 async function adoptDaemon(): Promise<{ daemon: TestDaemon; world: World }> {
   const root = tempRoot();
   const transcript = join(root, 'transcript.jsonl');
-  const world: World = { alive: true, inHc: true, calls: [] };
+  const world: World = { alive: true, inHc: true, calls: [], program: { name: 'claude', startFileTime: PROC_START } };
   const daemon = await startTestDaemon({
     hostSeams: {
       hcControl: {
@@ -68,7 +75,15 @@ async function adoptDaemon(): Promise<{ daemon: TestDaemon; world: World }> {
           return Promise.resolve();
         },
       },
-      readRegistry: () => Promise.resolve({ ok: true as const, dir: '(test)', sessions: world.alive ? [{ file: '5001.json', pid: 5001, sessionId: EXT, cwd: daemonCwd(), folder: 'p', status: 'idle', statusGroup: 'idle' as const, statusAgeMs: 60_000, alive: true, livenessCheck: 'pid-only' as const }] : [], unreadable: [] }),
+      readRegistry: () => Promise.resolve({ ok: true as const, dir: '(test)', sessions: world.alive ? [{ file: '5001.json', pid: 5001, sessionId: EXT, cwd: daemonCwd(), folder: 'p', status: 'idle', statusGroup: 'idle' as const, statusAgeMs: 60_000, alive: true, livenessCheck: 'pid-only' as const, procStart: PROC_START }] : [], unreadable: [] }),
+      // The fake OS: nothing real is inspected or ended.
+      processInspector: { inspect: (pids) => Promise.resolve(new Map(pids.map((pid) => [pid, world.alive && pid === 5001 ? { state: 'found' as const, pid, ...{ name: world.program.name, startFileTime: world.program.startFileTime } } : { state: 'absent' as const, pid }]))) },
+      isPidAlive: (pid) => world.alive && pid === 5001,
+      terminateProcess: (pid) => {
+        world.calls.push(`terminate ${pid}`);
+        world.alive = false;
+        return Promise.resolve('fake end request');
+      },
       locateTranscript: () => Promise.resolve({ ok: true as const, path: transcript, projectDir: join(root, 'projects'), via: 'slug' as const }),
       trustCheck: () => Promise.resolve({ trusted: true as const }),
       bgLauncher: { launch: () => Promise.reject(new Error('no bg here')), list: () => Promise.resolve([]), stop: () => Promise.resolve(), respawn: () => Promise.resolve(), remove: () => Promise.resolve() },
@@ -154,5 +169,48 @@ describe('POST /sessions/:id/adopt', () => {
       expect(response.body.error.fix.length).toBeGreaterThan(10);
     }
     expect((await daemon.call('GET', `/sessions/${EXT}/adopt`)).status).toBe(405);
+  });
+});
+
+describe('POST /sessions/:id/adopt-kill (slice B)', () => {
+  it('another terminal and the right typed confirmation: 200, the process is ended once, the session is a Web session', async () => {
+    const { daemon, world } = await adoptDaemon();
+    world.inHc = false;
+    const check = await daemon.call('GET', `/sessions/${EXT}/adopt-check`);
+    expect(check.body.check).toMatchObject({ state: 'other-terminal', kill: { available: true, processName: 'claude', confirmWith: ['0c9d2a5e', '5001'] } });
+    const response = await daemon.call('POST', `/sessions/${EXT}/adopt-kill`, { confirm: '0c9d2a5e' });
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    expect(response.body).toMatchObject({ from: 'other-terminal', session: { id: EXT, hostKind: 'stream-json', status: 'live' } });
+    expect(world.calls.filter((call) => call.startsWith('terminate'))).toEqual(['terminate 5001']);
+  }, 20_000);
+
+  it('a wrong confirmation is 400 and ends nothing; a reused pid is 409 and ends nothing', async () => {
+    const { daemon, world } = await adoptDaemon();
+    world.inHc = false;
+    const wrong = await daemon.call('POST', `/sessions/${EXT}/adopt-kill`, { confirm: 'nope' });
+    expect(wrong.status).toBe(400);
+    expect(wrong.body.error.code).toBe('adopt-confirm-mismatch');
+    world.program = { name: 'Docker Desktop', startFileTime: '134392164939424371' };
+    const reused = await daemon.call('POST', `/sessions/${EXT}/adopt-kill`, { confirm: '5001' });
+    expect(reused.status).toBe(409);
+    expect(reused.body.error.code).toBe('adopt-kill-refused');
+    expect(reused.body.error.reason).toContain('Docker Desktop');
+    expect(world.calls.filter((call) => call.startsWith('terminate'))).toEqual([]);
+    expect((await daemon.call('GET', '/sessions')).body.sessions).toEqual([]);
+  });
+
+  it('validates the body (400 with the fix), the method (405) and a session that needs no kill (409)', async () => {
+    const { daemon, world } = await adoptDaemon();
+    for (const body of [{}, { confirm: '' }, { confirm: 5001 }, { confirm: 'a', pid: 1 }, { confirm: 'a', force: 'yes' }]) {
+      const response = await daemon.call('POST', `/sessions/${EXT}/adopt-kill`, body);
+      expect(response.status, JSON.stringify(body)).toBe(400);
+      expect(response.body.error.fix.length).toBeGreaterThan(10);
+    }
+    expect((await daemon.call('GET', `/sessions/${EXT}/adopt-kill`)).status).toBe(405);
+    // In an hc terminal: the plain adoption is the way, a typed kill is refused.
+    const inHc = await daemon.call('POST', `/sessions/${EXT}/adopt-kill`, { confirm: '5001' });
+    expect(inHc.status).toBe(409);
+    expect(inHc.body.error.code).toBe('adopt-kill-not-needed');
+    expect(world.calls.filter((call) => call.startsWith('terminate') || call.startsWith('keys'))).toEqual([]);
   });
 });

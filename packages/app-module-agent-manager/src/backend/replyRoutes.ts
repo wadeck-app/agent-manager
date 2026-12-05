@@ -1,6 +1,6 @@
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { defaultConfigDir, getErrorMessage, readSessionRegistry, resolveSessionsDir, type RegistryResult, type Session } from '@wadeck-app/agent-manager-core';
+import { defaultConfigDir, getErrorMessage, resolveSessionsDir, type RegistryResult, type Session } from '@wadeck-app/agent-manager-core';
 import {
   DEFAULT_REPLY_CONFIG,
   DELIVERED_AS_TEXT,
@@ -39,6 +39,7 @@ import type { GuardrailsOptions } from './guardrailsRoutes.js';
 import { findSession } from './sessionLookup.js';
 import type { RouteAnswer, RouteKit } from './routeKit.js';
 import { RequestError, ok, queryValue } from './routeKit.js';
+import { readRegistry } from './registryRead.js';
 
 /** What a test (or a future caller) can replace; app-core calls the module with the context only. */
 export interface ModuleOptions {
@@ -308,7 +309,7 @@ function serviceFactory(options: ModuleOptions, owned: OwnedSource, problems: Ma
   const preferredTransport = (session: Session): Promise<string | undefined> => (transports.some((transport) => transport.id === OWNED_TRANSPORT_ID) ? askOwned(session) : Promise.resolve(undefined));
   // The registry sessions plus the owned live ones that have no registry file yet (a stream-json child writes it with its first message).
   const readSessions = async (): Promise<RegistryResult> => {
-    const registry = await readSessionRegistry(resolveSessionsDir(process.env));
+    const registry = await readRegistry(resolveSessionsDir(process.env));
     if (!registry.ok) {
       return registry;
     }

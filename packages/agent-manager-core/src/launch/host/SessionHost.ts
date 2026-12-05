@@ -4,6 +4,8 @@ import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { getErrorMessage } from '../../errors.js';
 import { isPidAlive } from '../../pidAlive.js';
+import { createProcessInspector, judgeIdentity, proveKillTarget, terminateProcess } from '../../processIdentity.js';
+import type { ProcessInspector } from '../../processIdentity.js';
 import { readSessionRegistry } from '../../readSessionRegistry.js';
 import type { RegistryResult, Session } from '../../session.js';
 import { resolveSessionsDir } from '../../sessionsDir.js';
@@ -124,6 +126,10 @@ export interface SessionHostOptions {
   clock?: () => number;
   daemonPid?: number;
   isPidAlive?: (pid: number) => boolean;
+  /** Test seam: the OS start time of a pid (the pid-reuse check, decision 30). Default: the PowerShell inspector on Windows (`unknown` elsewhere). Also used by the registry read of the host. */
+  processInspector?: ProcessInspector;
+  /** Test seam: ends a process and its children (Windows: the OS tree kill through an argv array; elsewhere SIGTERM then SIGKILL). Resolves with what was run. Tests never give it a real pid. */
+  terminateProcess?: (pid: number) => Promise<string>;
   /** Called for every problem the host cannot raise to a caller (a state or audit write that failed after the fact). Also emitted as `host.warning`. */
   onWarning?: (text: string) => void;
 }
@@ -181,6 +187,12 @@ export interface AdoptCheck {
   terminal?: string;
   /** other-terminal: why the process is not proved to be in a herdr-core terminal. */
   hcReason?: string;
+  /**
+   * other-terminal: whether `Stop this process and adopt` is offered (slice B): the process is a `claude` program whose start time matches the registry `procStart`.
+   * `available: false` carries the reason (pid reused, identity unproved). The daemon proves it again right before it acts; this field is only for the page.
+   * `confirmWith`: the words the person may type to confirm (the short session id, the pid).
+   */
+  kill?: { available: boolean; reason?: string; processName?: string; startedAt?: string; confirmWith: string[] };
   /** The folder, the model and the permission mode a resume passes (from the registry and the transcript). */
   cwd?: string;
   model?: string;
@@ -194,8 +206,8 @@ export interface AdoptCheck {
 export interface AdoptResult {
   /** The adopted session, now a Web session (same id). */
   session: OwnedSessionView;
-  /** Where it ran: a herdr-core terminal (stopped by the adoption) or nowhere (its process had ended). */
-  from: 'hc' | 'ended';
+  /** Where it ran: a herdr-core terminal (stopped by the adoption), a process in another terminal (ended by pid after a typed confirmation) or nowhere (its process had ended). */
+  from: 'hc' | 'other-terminal' | 'ended';
   forced: boolean;
   readiness: AdoptReadiness;
   /** What stays to know (the model or mode that could not be passed, a stale registry file, the terminal left in hc, an orphaned tool). */
@@ -305,6 +317,8 @@ export class SessionHost {
   readonly #clock: () => number;
   readonly #daemonPid: number;
   readonly #isAlive: (pid: number) => boolean;
+  readonly #processes: ProcessInspector;
+  readonly #terminate: (pid: number) => Promise<string>;
   readonly #onWarning: (text: string) => void;
   readonly #records = new Map<string, OwnedSessionRecord>();
   readonly #live = new Map<string, Live>();
@@ -328,7 +342,9 @@ export class SessionHost {
     this.#hcLauncher = options.hcLauncher ?? new HcLauncher();
     this.#hcControl = options.hcControl ?? (options.hcLauncher === undefined ? new HcControl() : undefined);
     const claudeEnv = this.#claude.env ?? process.env;
-    this.#readRegistry = options.readRegistry ?? (() => readSessionRegistry(resolveSessionsDir(claudeEnv)));
+    this.#processes = options.processInspector ?? createProcessInspector();
+    this.#terminate = options.terminateProcess ?? ((pid) => terminateProcess(pid));
+    this.#readRegistry = options.readRegistry ?? (() => readSessionRegistry(resolveSessionsDir(claudeEnv), { inspector: this.#processes }));
     this.#trustCheck = options.trustCheck ?? ((cwd) => checkFolderTrust(cwd, claudeJsonPath(claudeEnv)));
     this.#sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
     this.#switchStopTimeoutMs = options.switchStopTimeoutMs ?? DEFAULT_SWITCH_STOP_TIMEOUT_MS;
@@ -877,16 +893,17 @@ export class SessionHost {
    * is never re-enabled. The record is created only when a process was started, or when the old process was stopped and the start failed (then it is `exited`, and
    * Resume offers the way back).
    */
-  async adopt(id: string, options: { force?: boolean } = {}): Promise<AdoptResult> {
+  async adopt(id: string, options: { force?: boolean; stopProcess?: { confirm: string } } = {}): Promise<AdoptResult> {
     const force = options.force === true;
+    const stopProcess = options.stopProcess;
     const steps: string[] = [];
     let state: string = 'unknown';
     const details = (extra: Record<string, string | number | boolean | null> = {}): Record<string, string | number | boolean | null> => ({ state, forced: force, steps: steps.join('; '), ...extra });
     try {
-      const result = await this.#runAdopt(id, force, steps, (value) => {
+      const result = await this.#runAdopt(id, force, stopProcess, steps, (value) => {
         state = value;
       });
-      await this.#writeAudit('adopt', id, 'ok', details({ from: result.from, readiness: result.readiness.state, reasons: result.readiness.reasons.length }));
+      await this.#writeAudit('adopt', id, 'ok', details({ killed: stopProcess !== undefined && result.from === 'other-terminal', from: result.from, readiness: result.readiness.state, reasons: result.readiness.reasons.length }));
       return result;
     } catch (error) {
       await this.#writeAudit('adopt', id, `failed: ${truncate(getErrorMessage(error), 300)}`, details());
@@ -894,7 +911,7 @@ export class SessionHost {
     }
   }
 
-  async #runAdopt(id: string, force: boolean, steps: string[], setState: (state: string) => void): Promise<AdoptResult> {
+  async #runAdopt(id: string, force: boolean, stopProcess: { confirm: string } | undefined, steps: string[], setState: (state: string) => void): Promise<AdoptResult> {
     this.#assertRunning();
     assertResumeId(id);
     if (this.#switching.has(id) || this.#starting.has(id)) {
@@ -905,7 +922,7 @@ export class SessionHost {
     this.#switching.add(id);
     const releaseCount = this.#reserve({ stream: true, created: true });
     let stopped = false;
-    let stoppedFrom: { hcAddress: string; cwd: string; model?: string; permissionMode?: string } | undefined;
+    let stoppedFrom: { what: string; cwd: string; model?: string; permissionMode?: string } | undefined;
     try {
       const look = await this.#adoptLook(id);
       const { check } = look;
@@ -916,8 +933,14 @@ export class SessionHost {
       if (check.state === 'held') {
         throw new LaunchError('session-held', `the session ${id} is held by several live processes: ${check.message}`, 'exit all but one of them in their terminals (Ctrl+C twice), then adopt; two claude processes on one conversation lose messages (nothing was stopped)');
       }
-      if (check.state === 'other-terminal') {
-        throw new LaunchError('adopt-process-alive', `the session ${id} still runs in a process agent-manager did not start (pid ${check.pid ?? '?'}${check.hcReason === undefined ? '' : `; not in a herdr-core terminal: ${check.hcReason}`})`, 'exit it yourself in its terminal (press Ctrl+C twice, or type /exit), then adopt again; agent-manager never ends a process it does not own (nothing was stopped)');
+      if (check.state === 'other-terminal' && stopProcess !== undefined) {
+        // Slice B: the typed confirmation is checked first; the identity of the process is proved again right before the kill.
+        this.#assertKillConfirmed(id, check, stopProcess.confirm);
+      } else if (check.state === 'other-terminal') {
+        throw new LaunchError('adopt-process-alive', `the session ${id} still runs in a process agent-manager did not start (pid ${check.pid ?? '?'}${check.hcReason === undefined ? '' : `; not in a herdr-core terminal: ${check.hcReason}`})`, 'exit it yourself in its terminal (press Ctrl+C twice, or type /exit), then adopt again; or use "Stop this process and adopt" (typed confirmation) to end it by pid (nothing was stopped)');
+      }
+      if (stopProcess !== undefined && check.state !== 'other-terminal') {
+        throw new LaunchError('adopt-kill-not-needed', `the session ${id} is ${check.state === 'hc' ? 'in a herdr-core terminal' : 'not held by a live process'}: there is no process in another terminal to stop`, 'use the plain adoption (no typed confirmation is needed; nothing was stopped)');
       }
       if (check.blocked !== undefined) {
         throw new LaunchError(check.blocked.code, check.blocked.reason, check.blocked.fix);
@@ -931,8 +954,9 @@ export class SessionHost {
       // Readiness: only a live process can be busy. Computed here, never trusted from the page.
       let readiness: AdoptReadiness = { state: 'free', reasons: [] };
       const info = look.info;
-      const source: SwitchSource = check.state === 'hc' && info !== undefined && check.pid !== undefined ? { live: true, pids: [check.pid], info } : { live: false, pids: [] };
-      const external: OwnedSessionRecord = { id, hostKind: 'hc', cwd, ...(info === undefined ? {} : { hcAddress: info.address }), claudeVersion: '', startedAt: this.#clock(), status: source.live ? 'live' : 'exited' };
+      const killing = check.state === 'other-terminal' && stopProcess !== undefined && check.pid !== undefined;
+      const source: SwitchSource = check.state === 'hc' && info !== undefined && check.pid !== undefined ? { live: true, pids: [check.pid], info } : killing && check.pid !== undefined ? { live: true, pids: [check.pid] } : { live: false, pids: [] };
+      const external: OwnedSessionRecord = { id, hostKind: killing ? 'stream-json' : 'hc', cwd, ...(info === undefined ? {} : { hcAddress: info.address }), claudeVersion: '', startedAt: this.#clock(), status: source.live ? 'live' : 'exited' };
       if (source.live) {
         readiness = await this.#readiness(external, source, located);
         if (readiness.state !== 'free' && !force) {
@@ -952,8 +976,12 @@ export class SessionHost {
         // The terminal the daemon did NOT start: it is ended (keys, or kill after the confirmation) but never removed from hc (hc rm is the user's call).
         await this.#stopSource(external, source, readiness.state === 'free', force, 'stream-json', steps, notes, 'adopt');
         stopped = true;
-        stoppedFrom = { hcAddress: info.address, cwd, ...(look.model === undefined ? {} : { model: look.model }), ...(look.permissionMode === undefined ? {} : { permissionMode: look.permissionMode }) };
+        stoppedFrom = { what: `terminal ${info.address}`, cwd, ...(look.model === undefined ? {} : { model: look.model }), ...(look.permissionMode === undefined ? {} : { permissionMode: look.permissionMode }) };
         notes.push(`the finished terminal ${info.address} was left in herdr-core (it was not started by agent-manager): remove it with hc rm ${info.address} when you no longer need it`);
+      } else if (killing && look.entry !== undefined) {
+        await this.#endExternal(id, look.entry, steps, notes);
+        stopped = true;
+        stoppedFrom = { what: `process ${look.entry.pid}`, cwd, ...(look.model === undefined ? {} : { model: look.model }), ...(look.permissionMode === undefined ? {} : { permissionMode: look.permissionMode }) };
       } else {
         steps.push('no process holds the session, nothing to stop');
       }
@@ -1011,7 +1039,7 @@ export class SessionHost {
           claudeVersion: '',
           startedAt: now,
           status: 'exited',
-          exit: { cause: 'closed', code: null, signal: null, by: 'user', stderrTail: `ended by an adoption (terminal ${stoppedFrom.hcAddress}); the Web session did not start`, at: now },
+          exit: { cause: 'closed', code: null, signal: null, by: 'user', stderrTail: `ended by an adoption (${stoppedFrom.what}); the Web session did not start`, at: now },
         });
         await this.#persistOrWarn();
       }
@@ -1023,7 +1051,7 @@ export class SessionHost {
   }
 
   /** The facts of an adoption: registry entries of the id, the herdr-core terminal of the process, the transcript, what a resume would pass. Read-only. */
-  async #adoptLook(id: string): Promise<{ check: AdoptCheck; info?: HcTerminalInfo; located?: { path: string; projectDir: string }; model?: string; permissionMode?: string; resumeNotes: string[] }> {
+  async #adoptLook(id: string): Promise<{ check: AdoptCheck; entry?: Session; info?: HcTerminalInfo; located?: { path: string; projectDir: string }; model?: string; permissionMode?: string; resumeNotes: string[] }> {
     assertResumeId(id);
     const known = this.#records.get(id);
     if (known !== undefined) {
@@ -1053,6 +1081,7 @@ export class SessionHost {
       }
     }
     const pid = live[0]?.pid;
+    const kill = state === 'other-terminal' && live[0] !== undefined ? await this.#killAvailability(id, live[0]) : undefined;
     const located = await this.#locateTranscript(mine.find((session) => session.cwd !== '')?.cwd ?? '', id, this.#projectsDir());
     const resumeNotes: string[] = [];
     let cwd = mine.find((session) => session.cwd !== '')?.cwd;
@@ -1080,7 +1109,7 @@ export class SessionHost {
     }
     const messages: Record<AdoptCheck['state'], string> = {
       hc: `The session runs in the herdr-core terminal ${info?.address ?? '?'} (pid ${pid ?? '?'}). Adopting ends it there and resumes the same conversation as a Web session.`,
-      'other-terminal': `The session runs in a process agent-manager did not start (pid ${pid ?? '?'}). agent-manager never ends it: exit it in its terminal (press Ctrl+C twice, or type /exit), then adopt.`,
+      'other-terminal': `The session runs in a process agent-manager did not start (pid ${pid ?? '?'}). agent-manager never ends a process it does not own by itself: exit it in its terminal (press Ctrl+C twice, or type /exit), then adopt.`,
       ended: 'No process holds the session any more. Adopting resumes the same conversation as a Web session.',
       held: `${live.length} live processes hold the session (pids ${live.map((session) => session.pid).join(', ')}): exit all but one of them in their terminals (Ctrl+C twice).`,
       owned: '',
@@ -1092,12 +1121,13 @@ export class SessionHost {
       ...(pid === undefined ? {} : { pid }),
       ...(info === undefined ? {} : { terminal: info.address }),
       ...(hcReason === undefined ? {} : { hcReason }),
+      ...(kill === undefined ? {} : { kill }),
       ...(cwd === undefined ? {} : { cwd }),
       ...(model === undefined ? {} : { model }),
       ...(permissionMode === undefined ? {} : { permissionMode }),
       ...(blocked === undefined ? {} : { blocked }),
     };
-    return { check, ...(info === undefined ? {} : { info }), ...(located.ok ? { located: { path: located.path, projectDir: located.projectDir } } : {}), ...(model === undefined ? {} : { model }), ...(permissionMode === undefined ? {} : { permissionMode }), resumeNotes };
+    return { check, ...(state === 'other-terminal' && live[0] !== undefined ? { entry: live[0] } : {}), ...(info === undefined ? {} : { info }), ...(located.ok ? { located: { path: located.path, projectDir: located.projectDir } } : {}), ...(model === undefined ? {} : { model }), ...(permissionMode === undefined ? {} : { permissionMode }), resumeNotes };
   }
 
   /** The model and permission mode a resume passes, from the transcript. What cannot be passed safely is left out and SAID in the notes (never a silent default). */
@@ -1325,6 +1355,95 @@ export class SessionHost {
     }
     await this.#writeAudit('stop', id, 'ok', { hostKind: 'hc', via, hcAddress: address, how, ...(source.pids[0] === undefined ? {} : { pid: source.pids[0] }) });
     return address;
+  }
+
+  /** The short id and the pid are what the person types before a process is ended by pid. */
+  #confirmWords(id: string, pid: number | undefined): string[] {
+    return [id.slice(0, 8).toLowerCase(), ...(pid === undefined ? [] : [String(pid)])];
+  }
+
+  #assertKillConfirmed(id: string, check: AdoptCheck, confirm: string): void {
+    const words = this.#confirmWords(id, check.pid);
+    if (!words.includes(confirm.trim().toLowerCase())) {
+      throw new LaunchError('adopt-confirm-mismatch', `the typed confirmation does not match: type the short session id (${words[0] ?? '?'}) or the pid (${check.pid ?? '?'}) to end the process`, 'nothing was stopped; type one of them exactly as shown');
+    }
+  }
+
+  /** What the page needs to offer (or grey out) the danger action: the identity proof of the moment, with the reason when it fails. */
+  async #killAvailability(id: string, entry: Session): Promise<NonNullable<AdoptCheck['kill']>> {
+    const confirmWith = this.#confirmWords(id, entry.pid);
+    let facts;
+    try {
+      facts = (await this.#processes.inspect([entry.pid])).get(entry.pid);
+    } catch (error) {
+      return { available: false, reason: `the process start time cannot be read (${getErrorMessage(error)})`, confirmWith };
+    }
+    if (facts === undefined) {
+      return { available: false, reason: 'the process start time was not answered', confirmWith };
+    }
+    const proof = proveKillTarget(entry.procStart, facts);
+    return proof.ok ? { available: true, processName: proof.name, startedAt: proof.startedAt, confirmWith } : { available: false, reason: proof.reason, confirmWith };
+  }
+
+  /**
+   * Ends the process of an external session by pid (slice B, threat-model T-27). Right before it acts the registry is read again and the process is inspected
+   * WITHOUT cache: it must still be the one live entry of the id (same pid, same procStart), a `claude` program, with a start time equal to the procStart. Then
+   * the process and its children are ended and the death is awaited. Never signals anything else.
+   */
+  async #endExternal(id: string, entry: Session, steps: string[], notes: string[]): Promise<void> {
+    const pid = entry.pid;
+    const audit = (outcome: string, extra: Record<string, string | number | boolean | null> = {}): Promise<void> => this.#writeAudit('stop', id, outcome, { hostKind: 'external', via: 'adopt', how: 'by-pid', pid, ...extra });
+    const current = (await this.#registryEntries(id)).filter((candidate) => candidate.pid === pid && candidate.procStart === entry.procStart);
+    if (current.length !== 1) {
+      await audit('refused: the registry entry changed');
+      throw new LaunchError('adopt-kill-refused', `the registry no longer shows the process ${pid} as the one live holder of the session ${id}`, 'look at the session again (it may have ended or restarted); nothing was ended');
+    }
+    let facts;
+    try {
+      facts = (await this.#processes.inspect([pid], { fresh: true })).get(pid);
+    } catch (error) {
+      await audit(`refused: ${truncate(getErrorMessage(error), 200)}`);
+      throw new LaunchError('adopt-kill-refused', `the process ${pid} cannot be inspected (${getErrorMessage(error)})`, 'exit it yourself in its terminal (Ctrl+C twice); nothing was ended');
+    }
+    const proof = facts === undefined ? ({ ok: false, reason: 'the OS did not answer for this pid' } as const) : proveKillTarget(entry.procStart, facts);
+    if (!proof.ok) {
+      await audit(`refused: ${truncate(proof.reason, 250)}`);
+      throw new LaunchError('adopt-kill-refused', `the process ${pid} is not ended: ${proof.reason}`, 'exit the session yourself in its terminal (Ctrl+C twice), then adopt; nothing was ended');
+    }
+    let how: string;
+    try {
+      how = await this.#terminate(pid);
+    } catch (error) {
+      if (this.#isAlive(pid)) {
+        await audit(`failed: ${truncate(getErrorMessage(error), 250)}`, { processName: proof.name });
+        throw new LaunchError('adopt-kill-failed', `the process ${pid} could not be ended (${getErrorMessage(error)})`, 'exit it yourself in its terminal (Ctrl+C twice) or end it in Task Manager, then adopt; nothing else was changed');
+      }
+      how = 'the process ended while the end request was refused';
+    }
+    steps.push(`ended the process ${pid} (${how})`);
+    const deadline = this.#clock() + this.#switchStopTimeoutMs;
+    while (!(await this.#pidGone(pid, entry.procStart))) {
+      if (this.#clock() >= deadline) {
+        await audit(`failed: still running after ${this.#switchStopTimeoutMs} ms`, { processName: proof.name });
+        throw new LaunchError('switch-stop-timeout', `the process ${pid} still runs ${this.#switchStopTimeoutMs} ms after it was ended`, 'end it in Task Manager, then adopt; the Web session was NOT started');
+      }
+      await this.#sleep(this.#switchPollMs);
+    }
+    await audit('ok', { processName: proof.name, startedAt: proof.startedAt });
+    notes.push(`the process ${pid} was ended by pid with its children: a tool it ran may have been interrupted at any point (its result never reached the conversation), and a command that detached itself from claude may still run`);
+  }
+
+  /** True when no process with this pid runs, or the pid is now another program (reused). */
+  async #pidGone(pid: number, procStart: string | undefined): Promise<boolean> {
+    if (!this.#isAlive(pid)) {
+      return true;
+    }
+    const facts = (await this.#processes.inspect([pid], { fresh: true })).get(pid);
+    if (facts === undefined || facts.state === 'unknown') {
+      return false;
+    }
+    const verdict = judgeIdentity(procStart, facts).verdict;
+    return verdict === 'absent' || verdict === 'mismatch';
   }
 
   async #assertNoDraft(control: HcControlLike, address: string): Promise<void> {

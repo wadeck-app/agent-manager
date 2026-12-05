@@ -1002,6 +1002,8 @@ export interface AdoptCheckDto {
   pid?: number;
   terminal?: string;
   hcReason?: string;
+  /** other-terminal: the proof behind the danger action "Stop this process and adopt" (the daemon proves it again before it acts), and what may be typed to confirm. */
+  kill?: { available: boolean; reason?: string; processName?: string; startedAt?: string; confirmWith: string[] };
   cwd?: string;
   model?: string;
   permissionMode?: string;
@@ -1019,11 +1021,17 @@ export interface OwnedAdoptRequest {
   force?: boolean;
 }
 
-/** POST /owned/:id/adopt answer: the adopted session, now a Web session with the same id. `from` is where it ran (a herdr-core terminal that was ended, or nowhere). */
+/** Body of POST /owned/:id/adopt-kill (slice B): `confirm` is what the person typed (the short session id or the pid); `force` as for the plain adoption. */
+export interface OwnedAdoptKillRequest {
+  confirm: string;
+  force?: boolean;
+}
+
+/** POST /owned/:id/adopt answer: the adopted session, now a Web session with the same id. `from` is where it ran (a herdr-core terminal that was ended, a process in another terminal ended by pid, or nowhere). */
 export interface OwnedAdoptOk {
   ok: true;
   session: OwnedSessionDto;
-  from: 'hc' | 'ended';
+  from: 'hc' | 'other-terminal' | 'ended';
   forced: boolean;
   readiness: AdoptReadinessDto;
   notes: string[];

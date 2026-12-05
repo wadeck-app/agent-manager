@@ -2,11 +2,14 @@
 export type StatusGroup = 'busy' | 'idle' | 'other';
 
 /**
- * How `alive` was decided. Only 'pid-only' exists in M1b: the process exists. NOT implemented yet (decision 30 of the spec): the comparison of the
- * registry `procStart` (a Windows FILETIME) with the start time of the process, which is what detects a pid reused by another program. Until then a
- * dead session whose pid was taken by an unrelated process is shown alive.
+ * How `alive` was decided.
+ *   - 'pid-only': the process exists (no start-time comparison was asked: callers that did not give an inspector, or a dead pid).
+ *   - 'proc-start': the registry `procStart` was compared with the OS start time (decision 30). A match is alive; a mismatch (pid reused) or a vanished process
+ *     is NOT alive and `livenessDetail` says why.
+ *   - 'unknown': the comparison was asked and could not be made (no procStart in the file, PowerShell failed, a platform where the format is not measured).
+ *     `alive` keeps the pid answer so that nothing is shown dead, adopted or resumed on a guess, but no destructive action may rely on it: only 'proc-start' proves it.
  */
-export type LivenessCheck = 'pid-only';
+export type LivenessCheck = 'pid-only' | 'proc-start' | 'unknown';
 
 /** One `<pid>.json` of the Claude Code session registry, plus what is derived from it. Unknown fields of the file are ignored. */
 export interface Session {
@@ -19,7 +22,7 @@ export interface Session {
   folder: string;
   /** Epoch ms. */
   startedAt?: number;
-  /** Process start time as the registry writes it (a Windows FILETIME as text). Read but not yet compared (see LivenessCheck). */
+  /** Process start time as the registry writes it (a Windows FILETIME as text). Compared with the OS start time when the reader is given an inspector (see LivenessCheck). */
   procStart?: string;
   /** Claude Code version. */
   version?: string;
@@ -43,6 +46,8 @@ export interface Session {
   messagingSocketPath?: string;
   alive: boolean;
   livenessCheck: LivenessCheck;
+  /** Why the check says 'unknown', or why a process that exists is not this session (pid reused). */
+  livenessDetail?: string;
 }
 
 /** A registry file that could not become a Session: shown by the UI, never dropped silently. */

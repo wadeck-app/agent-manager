@@ -1,4 +1,4 @@
-import { LaunchError, MAX_QUOTE_CHARS, assertResumeSessionAt, parseDecisionBody, parseLaunchBody, parsePermissionModeBody, parseSwitchBody, parseAdoptBody } from '@wadeck-app/agent-manager-core/launch';
+import { LaunchError, MAX_QUOTE_CHARS, assertResumeSessionAt, parseDecisionBody, parseLaunchBody, parsePermissionModeBody, parseSwitchBody, parseAdoptBody, parseAdoptKillBody } from '@wadeck-app/agent-manager-core/launch';
 import { SAFE_ID } from '@wadeck-app/agent-manager-core/reply';
 import { forkNameOf } from '../commons/forkName.js';
 import type { OwnedAdoptCheckOk, OwnedAdoptOk, OwnedDecisionOk, OwnedForgetOk, OwnedForkOk, OwnedInterruptOk, OwnedListResponse, OwnedPermissionModeOk, OwnedPermissionsOk, OwnedSessionDto, OwnedSessionOk, OwnedSwitchOk } from '../commons/api.js';
@@ -344,6 +344,25 @@ export function registerOwnedRoutes(kit: RouteKit, source: OwnedSource): void {
       const id = sessionIdOf(req);
       const { force } = parseAdoptBody(req.body ?? {});
       const answer = await source.daemon.adopt(id, force);
+      return ok({ ok: true, session: toOwnedDto(answer.session), from: answer.from, forced: answer.forced, readiness: answer.readiness, notes: answer.notes } satisfies OwnedAdoptOk);
+    }),
+    { sensitive: true },
+  );
+
+  /*
+   * POST /owned/:id/adopt-kill {confirm, force?}: slice B of the adoption (threat-model T-27). The process of an EXTERNAL session runs in ANOTHER terminal: this
+   * ends it by pid, with its children, then adopts the session. The DAEMON decides: it checks the typed `confirm` (the short session id or the pid, from the
+   * registry, never from this body), proves right before it acts that the pid is still the `claude` process that wrote the registry file (procStart and
+   * program name, 409 `adopt-kill-refused` otherwise), recomputes the readiness (409 `switch-not-ready` unless `force`), waits for the death and resumes as X1.
+   * It ends a process the daemon did not start: PIN class, and the CSRF guard of every write route.
+   */
+  kit.route(
+    'POST',
+    '/owned/:id/adopt-kill',
+    writing(async (req) => {
+      const id = sessionIdOf(req);
+      const { confirm, force } = parseAdoptKillBody(req.body ?? {});
+      const answer = await source.daemon.adoptKill(id, confirm, force);
       return ok({ ok: true, session: toOwnedDto(answer.session), from: answer.from, forced: answer.forced, readiness: answer.readiness, notes: answer.notes } satisfies OwnedAdoptOk);
     }),
     { sensitive: true },

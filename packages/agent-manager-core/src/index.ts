@@ -5,6 +5,8 @@ export { isPidAlive } from './pidAlive.js';
 export { lastDirectory } from './folder.js';
 export { readSessionRegistry, sortByStatusUpdatedDesc } from './readSessionRegistry.js';
 export type { ReadOptions } from './readSessionRegistry.js';
+export { applyIdentity, createProcessInspector, isClaudeProcessName, judgeIdentity, proveKillTarget, terminateProcess } from './processIdentity.js';
+export type { CommandRunner, IdentityVerdict, KillProof, ProcessFacts, ProcessInspector } from './processIdentity.js';
 export { SESSIONS_DIR_ENV, resolveSessionsDir } from './sessionsDir.js';
 export type { LivenessCheck, RegistryError, RegistryErrorCode, RegistryResult, Session, StatusGroup, UnreadableFile } from './session.js';
 export { DurationError, parseDuration } from './duration.js';

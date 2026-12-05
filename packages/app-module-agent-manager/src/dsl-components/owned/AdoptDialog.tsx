@@ -1,10 +1,10 @@
-import { ButtonAction } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, FieldText } from '@wadeck-app/dsl-ui';
 import { useEffect, useRef, useState } from 'react';
 import { failureText, requestJson } from '../data/http.js';
-import { ADOPT_POLL_MS, adoptViewOf } from '../logic/adoptExternal.js';
+import { ADOPT_POLL_MS, adoptViewOf, confirmsStop } from '../logic/adoptExternal.js';
 import type { AdoptView } from '../logic/adoptExternal.js';
 import { prose } from '../logic/prose.js';
-import type { AdoptCheckDto, AdoptReadinessDto, OwnedAdoptCheckResponse, OwnedAdoptResponse, OwnedSessionDto } from '../shared.js';
+import type { AdoptCheckDto, AdoptReadinessDto, OwnedAdoptCheckResponse, OwnedAdoptKillRequest, OwnedAdoptResponse, OwnedSessionDto } from '../shared.js';
 import { AppDialog } from '../ui/AppDialog.js';
 import { DialogActions } from '../ui/DialogActions.js';
 import { ReasonList } from './ReasonList.js';
@@ -67,8 +67,9 @@ function useAdoptLook(sessionId: string): Look {
 /**
  * The adoption of an external session as a Web session (research/adopt-external.md). The dialog is hosted by the workspace, not by the header, so it stays open
  * when the session leaves the list (the user exits its process in another terminal and the registry file goes). Free to adopt: one click. Something runs, or the
- * daemon finds more than the page showed: the reasons, and only "Adopt anyway" sends `force`. A process outside herdr-core is NEVER ended from here: the dialog says
- * how to exit it and waits.
+ * daemon finds more than the page showed: the reasons, and only "Adopt anyway" sends `force`. A process outside herdr-core is ended only by the clearly marked
+ * danger action "Stop this process and adopt" (slice B): a typed confirmation, then the daemon proves the identity of the process and ends it; by default the
+ * dialog says how to exit it and waits.
  */
 export function AdoptDialog({ target, onAdopted, onClose }: AdoptDialogProps) {
   const look = useAdoptLook(target.sessionId);
@@ -76,7 +77,10 @@ export function AdoptDialog({ target, onAdopted, onClose }: AdoptDialogProps) {
   const [error, setError] = useState('');
   // The daemon found something the page did not show: its words replace the hint, and the confirm button becomes "Adopt anyway".
   const [serverReasons, setServerReasons] = useState('');
-  const [done, setDone] = useState<{ notes: string[]; from: 'hc' | 'ended' } | undefined>(undefined);
+  const [done, setDone] = useState<{ notes: string[]; from: 'hc' | 'other-terminal' | 'ended' } | undefined>(undefined);
+  // Slice B: what was typed to confirm the end of the process, and whether the daemon said something runs (then the stop is sent with force after a second confirmation).
+  const [typed, setTyped] = useState('');
+  const [stopForce, setStopForce] = useState(false);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -85,10 +89,11 @@ export function AdoptDialog({ target, onAdopted, onClose }: AdoptDialogProps) {
     };
   }, []);
 
-  const send = async (force: boolean): Promise<void> => {
+  const send = async (force: boolean, stop?: { confirm: string }): Promise<void> => {
     setSending(true);
     setError('');
-    const result = await requestJson<OwnedAdoptResponse>(`/owned/${encodeURIComponent(target.sessionId)}/adopt`, { method: 'POST', body: { force } });
+    const body: { force: boolean } | OwnedAdoptKillRequest = stop === undefined ? { force } : { confirm: stop.confirm, force };
+    const result = await requestJson<OwnedAdoptResponse>(`/owned/${encodeURIComponent(target.sessionId)}/${stop === undefined ? 'adopt' : 'adopt-kill'}`, { method: 'POST', body });
     if (!mounted.current) {
       return;
     }
@@ -96,6 +101,9 @@ export function AdoptDialog({ target, onAdopted, onClose }: AdoptDialogProps) {
     if (!result.ok) {
       if (!force && (result.code === 'switch-not-ready' || result.code === 'switch-draft')) {
         setServerReasons(result.text);
+        if (stop !== undefined) {
+          setStopForce(true);
+        }
         return;
       }
       setError(result.text);
@@ -116,6 +124,7 @@ export function AdoptDialog({ target, onAdopted, onClose }: AdoptDialogProps) {
           <div data-adopt-done="" className="flex flex-col gap-2 text-sm text-content">
             <p>The session now runs as a Web session: same session id, same conversation. You can answer it in this page.</p>
             {done.from === 'hc' ? <p>Its herdr-core terminal was ended by the adoption.</p> : null}
+            {done.from === 'other-terminal' ? <p>The process that ran it in another terminal was ended by pid.</p> : null}
             {done.notes.length > 0 ? <ul className="list-disc pl-5">{done.notes.map((note) => <li key={note}>{prose(note)}</li>)}</ul> : null}
           </div>
           <DialogActions>
@@ -129,10 +138,12 @@ export function AdoptDialog({ target, onAdopted, onClose }: AdoptDialogProps) {
   let view: AdoptView | undefined;
   if (look.kind === 'found') {
     view = adoptViewOf(look.check, target.hint);
-    if (serverReasons !== '') {
+    if (serverReasons !== '' && view.kind !== 'waiting') {
       view = { ...view, danger: true, confirmLabel: 'Adopt anyway', reasons: [] };
     }
   }
+  const stop = view?.stop;
+  const stopTyped = stop !== undefined && stop.available && confirmsStop(typed, stop.words);
   const title = view?.title ?? `Adopt ${target.name}`;
   return (
     <AppDialog title={title} onClose={onClose} dismissible={!sending} size="narrow">
@@ -148,6 +159,18 @@ export function AdoptDialog({ target, onAdopted, onClose }: AdoptDialogProps) {
           {view?.kind === 'waiting' ? <p role="status" data-adopt-waiting="" className="text-muted">Waiting for the process to exit...</p> : null}
           {view !== undefined && view.reasons.length > 0 && serverReasons === '' ? <ReasonList reasons={view.reasons} /> : null}
           {serverReasons === '' ? null : <p data-adopt-server-reasons="">{prose(serverReasons)}</p>}
+          {stop === undefined ? null : (
+            <section data-adopt-stop="" aria-label={stop.label} className="mt-2 flex flex-col gap-2 rounded border border-danger px-3 py-3">
+              <p className="font-medium text-danger-text">Or end the process from here (danger)</p>
+              {stop.lines.map((line) => <p key={line}>{prose(line)}</p>)}
+              {stop.available ? (
+                <FieldText label={stop.fieldLabel} value={typed} onChange={setTyped} disabled={sending} autoComplete="off" />
+              ) : (
+                <Banner variant="warning">{`${stop.label} is not offered: ${stop.reason}`}</Banner>
+              )}
+              {stop.available && stopForce ? <p data-adopt-stop-server-reasons="">The daemon found something running: confirm again to end it anyway.</p> : null}
+            </section>
+          )}
           {view !== undefined && view.canConfirm ? <p className="text-xs text-muted">agent-manager checks again when you confirm: if the session changed meanwhile, you see the new list instead.</p> : null}
         </div>
         {error === '' ? null : (
@@ -157,6 +180,7 @@ export function AdoptDialog({ target, onAdopted, onClose }: AdoptDialogProps) {
         )}
         <DialogActions>
           <ButtonAction variant="secondary" label={view?.canConfirm === true ? 'Cancel' : 'Close'} disabled={sending} onClick={onClose} autoFocus />
+          {stop === undefined ? null : <ButtonAction variant="danger" label={stopForce ? `${stop.label} anyway` : stop.label} disabled={!stopTyped} loading={sending} onClick={() => void send(stopForce, { confirm: typed.trim() })} />}
           {view === undefined || view.kind === 'refused' ? null : <ButtonAction variant={view.danger ? 'danger' : 'primary'} label={view.confirmLabel} disabled={!view.canConfirm} loading={sending} onClick={() => void send(view.danger)} />}
         </DialogActions>
       </div>

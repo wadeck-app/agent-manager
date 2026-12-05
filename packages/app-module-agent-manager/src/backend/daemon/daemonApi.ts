@@ -86,7 +86,7 @@ export interface SwitchAnswer {
 /** What the daemon answers an adoption: the session as a Web session, where it ran, what stays to know. */
 export interface AdoptAnswer {
   session: OwnedView;
-  from: 'hc' | 'ended';
+  from: 'hc' | 'other-terminal' | 'ended';
   forced: boolean;
   readiness: { state: 'free' | 'busy' | 'unknown'; reasons: string[] };
   notes: string[];
@@ -109,6 +109,8 @@ export interface DaemonApi {
   adoptCheck(id: string): Promise<AdoptCheckDto>;
   /** Adopts an external session as a Web session, same id (research/adopt-external.md). Refused 409 `adopt-process-alive` when the process runs outside herdr-core: the user exits it. */
   adopt(id: string, force: boolean): Promise<AdoptAnswer>;
+  /** Slice B: the process runs in ANOTHER terminal; the daemon checks the typed `confirm`, proves the identity of the process (procStart, program name), ends it by pid and adopts. Refused 409 `adopt-kill-refused` when the proof fails. */
+  adoptKill(id: string, confirm: string, force: boolean): Promise<AdoptAnswer>;
   permissions(id: string): Promise<PendingPermission[]>;
   decide(id: string, requestId: string, body: { decision: 'allow' | 'deny'; message?: string }): Promise<{ requestId: string; decision: 'allow' | 'deny' }>;
 }
@@ -344,6 +346,19 @@ export function createDaemonApi(options: DaemonApiOptions = {}): DaemonApi {
 
   const isStrings = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === 'string');
 
+  /** One adoption call (plain or with a typed kill): the answer is checked, a daemon of another version fails loudly. */
+  function adoptCall(id: string, route: 'adopt' | 'adopt-kill', requestBody: Record<string, unknown>): Promise<AdoptAnswer> {
+    return write(async () => {
+      const answer = await call<unknown>('POST', `/sessions/${enc(id)}/${route}`, { body: requestBody, switching: true });
+      const readiness = isRecord(answer) ? answer['readiness'] : undefined;
+      const state = isRecord(readiness) ? readiness['state'] : undefined;
+      if (!isRecord(answer) || !isRecord(answer['session']) || typeof answer['session']['id'] !== 'string' || !isRecord(readiness) || (state !== 'free' && state !== 'busy' && state !== 'unknown') || !isStrings(readiness['reasons']) || !isStrings(answer['notes']) || (answer['from'] !== 'hc' && answer['from'] !== 'other-terminal' && answer['from'] !== 'ended') || typeof answer['forced'] !== 'boolean') {
+        throw badWriteAnswer('the adoption', '{"session", "from", "forced", "readiness", "notes"}');
+      }
+      return { session: normalizeView(answer['session'] as unknown as OwnedSessionView), from: answer['from'], forced: answer['forced'], readiness: { state, reasons: readiness['reasons'] }, notes: answer['notes'] };
+    });
+  }
+
   return {
     async status() {
       const answer = await call<unknown>('GET', '/status');
@@ -419,16 +434,8 @@ export function createDaemonApi(options: DaemonApiOptions = {}): DaemonApi {
       }
       return check as unknown as AdoptCheckDto;
     },
-    adopt: (id, force) =>
-      write(async () => {
-        const answer = await call<unknown>('POST', `/sessions/${enc(id)}/adopt`, { body: { force }, switching: true });
-        const readiness = isRecord(answer) ? answer['readiness'] : undefined;
-        const state = isRecord(readiness) ? readiness['state'] : undefined;
-        if (!isRecord(answer) || !isRecord(answer['session']) || typeof answer['session']['id'] !== 'string' || !isRecord(readiness) || (state !== 'free' && state !== 'busy' && state !== 'unknown') || !isStrings(readiness['reasons']) || !isStrings(answer['notes']) || (answer['from'] !== 'hc' && answer['from'] !== 'ended') || typeof answer['forced'] !== 'boolean') {
-          throw badWriteAnswer('the adoption', '{"session", "from", "forced", "readiness", "notes"}');
-        }
-        return { session: normalizeView(answer['session'] as unknown as OwnedSessionView), from: answer['from'], forced: answer['forced'], readiness: { state, reasons: readiness['reasons'] }, notes: answer['notes'] };
-      }),
+    adopt: (id, force) => adoptCall(id, 'adopt', { force }),
+    adoptKill: (id, confirm, force) => adoptCall(id, 'adopt-kill', { confirm, force }),
     async permissions(id) {
       return arrayOf<PendingPermission>(await call<unknown>('GET', `/sessions/${enc(id)}/permissions`), 'permissions', 'the permission list');
     },

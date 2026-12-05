@@ -23,7 +23,7 @@ const BUSY: AdoptReadinessDto = { state: 'busy', reasons: ['Tool Bash `node wait
 
 const checkOf = (over: Partial<AdoptCheckDto>): AdoptCheckDto => ({ id: ID, state: 'hc', pid: 5001, terminal: 't7', cwd: '/work/shop', model: 'haiku', permissionMode: 'plan', message: 'm', ...over });
 const checkAnswer = (over: Partial<AdoptCheckDto>) => ({ body: { ok: true, check: checkOf(over) } });
-const adopted = (notes: string[] = [], from: 'hc' | 'ended' = 'hc') => ({ body: { ok: true, session: ownedDto({ id: ID, hostKind: 'stream-json', state: 'idle' }), from, forced: false, readiness: FREE, notes } });
+const adopted = (notes: string[] = [], from: 'hc' | 'other-terminal' | 'ended' = 'hc') => ({ body: { ok: true, session: ownedDto({ id: ID, hostKind: 'stream-json', state: 'idle' }), from, forced: false, readiness: FREE, notes } });
 
 function header(session: ReturnType<typeof row>, onAdopted = vi.fn(), down = false) {
   render(
@@ -195,5 +195,111 @@ describe('a session that left the list', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Adopt' }));
     await waitFor(() => expect(onAdopted).toHaveBeenCalled());
     expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ force: false }]);
+  });
+});
+
+describe('stopping a process in another terminal (slice B)', () => {
+  const KILL_PATH = `POST /owned/${ID}/adopt-kill`;
+  const SHORT = ID.slice(0, 8);
+  const KILL_OK: AdoptCheckDto['kill'] = { available: true, processName: 'claude', startedAt: '2026-11-15T14:13:27.326Z', confirmWith: [SHORT, '5001'] };
+  const other = (kill: AdoptCheckDto['kill'] | undefined) => checkAnswer({ state: 'other-terminal', terminal: undefined, ...(kill === undefined ? {} : { kill }) });
+  const stopButton = (dialog: HTMLElement): HTMLElement => within(dialog).getByRole('button', { name: /^Stop this process and adopt/ });
+
+  it('the danger section says what is ended and what is lost, the button stays off until the short id or the pid is typed, then one POST carries the typed words', async () => {
+    const { calls } = stubFetch({ [CHECK]: other(KILL_OK), [KILL_PATH]: adopted(['the process 5001 was ended by pid with its children'], 'other-terminal') });
+    const { onAdopted } = header(row({ sessionId: ID, alive: true }));
+    await userEvent.click(adoptButton());
+    const dialog = await screen.findByRole('dialog', { name: 'Exit the session first' });
+    const section = dialog.querySelector('[data-adopt-stop]') as HTMLElement;
+    expect(section).not.toBeNull();
+    expect(within(section).getByText(/Or end the process from here \(danger\)/)).toBeInTheDocument();
+    expect(within(section).getByText(/the claude process \(pid 5001 started 2026-11-15T14:13:27\.326Z\) and every process it started/)).toBeInTheDocument();
+    expect(within(section).getByText(/cut half-way or keep running unseen/)).toBeInTheDocument();
+    expect(stopButton(dialog)).toBeDisabled();
+    const field = within(section).getByLabelText(`Type ${SHORT} or 5001 to confirm`);
+    await userEvent.type(field, 'yes');
+    expect(stopButton(dialog)).toBeDisabled();
+    await userEvent.clear(field);
+    await userEvent.type(field, ` ${SHORT.toUpperCase()} `);
+    expect(stopButton(dialog)).toBeEnabled();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    await userEvent.click(stopButton(dialog));
+    const done = await screen.findByRole('dialog', { name: 'Session adopted' });
+    expect(within(done).getByText(/ran it in another terminal was ended by pid/)).toBeInTheDocument();
+    expect(within(done).getByText(/ended by pid with its children/)).toBeInTheDocument();
+    expect(calls.filter((call) => call.method === 'POST')).toMatchObject([{ path: `/owned/${ID}/adopt-kill`, body: { confirm: SHORT.toUpperCase(), force: false } }]);
+    expect(onAdopted).toHaveBeenCalled();
+  });
+
+  it('the pid works as well', async () => {
+    const { calls } = stubFetch({ [CHECK]: other(KILL_OK), [KILL_PATH]: adopted([], 'other-terminal') });
+    header(row({ sessionId: ID, alive: true }));
+    await userEvent.click(adoptButton());
+    const dialog = await screen.findByRole('dialog', { name: 'Exit the session first' });
+    await userEvent.type(within(dialog).getByLabelText(`Type ${SHORT} or 5001 to confirm`), '5001');
+    await userEvent.click(stopButton(dialog));
+    await screen.findByRole('dialog', { name: 'Session adopted' });
+    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ confirm: '5001', force: false }]);
+  });
+
+  it('an identity that is not proved (pid reused, no start time): no field, the reason in words, the danger button off', async () => {
+    stubFetch({ [CHECK]: other({ available: false, reason: 'the pid 5001 is now Docker Desktop started 2026-11-15T11:41:33.942Z, not the process that wrote the registry file: the pid was reused', confirmWith: [SHORT, '5001'] }) });
+    header(row({ sessionId: ID, alive: true }));
+    await userEvent.click(adoptButton());
+    const dialog = await screen.findByRole('dialog', { name: 'Exit the session first' });
+    expect(await within(dialog).findByText(/is not offered: the pid 5001 is now Docker Desktop/)).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText(/to confirm/)).toBeNull();
+    expect(stopButton(dialog)).toBeDisabled();
+    expect(within(dialog).getByText(/Ctrl\+C twice/)).toBeInTheDocument();
+  });
+
+  it('a daemon that does not report the identity says so and how to fix it (never a silent missing button)', async () => {
+    stubFetch({ [CHECK]: other(undefined) });
+    header(row({ sessionId: ID, alive: true }));
+    await userEvent.click(adoptButton());
+    const dialog = await screen.findByRole('dialog', { name: 'Exit the session first' });
+    expect(await within(dialog).findByText(/did not report whether this process can be identified: update agent-manager/)).toBeInTheDocument();
+    expect(stopButton(dialog)).toBeDisabled();
+  });
+
+  it('the daemon finds something running (switch-not-ready): its words, then a second confirmation sends force', async () => {
+    let attempt = 0;
+    const { calls } = stubFetch({
+      [CHECK]: other(KILL_OK),
+      [KILL_PATH]: () => {
+        attempt += 1;
+        return attempt === 1 ? { status: 409, body: { ok: false, error: { code: 'switch-not-ready', message: 'the session is not free to be adopted: A turn is running', hint: 'confirm and adopt again with force: true' } } } : adopted([], 'other-terminal');
+      },
+    });
+    header(row({ sessionId: ID, alive: true }));
+    await userEvent.click(adoptButton());
+    const dialog = await screen.findByRole('dialog', { name: 'Exit the session first' });
+    await userEvent.type(within(dialog).getByLabelText(`Type ${SHORT} or 5001 to confirm`), SHORT);
+    await userEvent.click(stopButton(dialog));
+    expect(await within(dialog).findByText(/A turn is running/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Stop this process and adopt anyway' }));
+    await screen.findByRole('dialog', { name: 'Session adopted' });
+    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ confirm: SHORT, force: false }, { confirm: SHORT, force: true }]);
+  });
+
+  it('a refusal of the daemon (identity proof failed) stays in the dialog with its text and fix', async () => {
+    stubFetch({ [CHECK]: other(KILL_OK), [KILL_PATH]: { status: 409, body: { ok: false, error: { code: 'adopt-kill-refused', message: 'The process 5001 is not ended: the pid 5001 is now node', hint: 'Exit the session yourself in its terminal (Ctrl+C twice), then adopt; nothing was ended' } } } });
+    header(row({ sessionId: ID, alive: true }));
+    await userEvent.click(adoptButton());
+    const dialog = await screen.findByRole('dialog', { name: 'Exit the session first' });
+    await userEvent.type(within(dialog).getByLabelText(`Type ${SHORT} or 5001 to confirm`), SHORT);
+    await userEvent.click(stopButton(dialog));
+    const alert = await within(dialog).findByRole('alert');
+    expect(alert).toHaveTextContent('the pid 5001 is now node');
+    expect(alert).toHaveTextContent('nothing was ended');
+  });
+
+  it('no danger section for a session in a herdr-core terminal or one that has ended', async () => {
+    stubFetch({ [CHECK]: checkAnswer({}) });
+    header(row({ sessionId: ID, alive: true, adoptReadiness: FREE }));
+    await userEvent.click(adoptButton());
+    const dialog = await screen.findByRole('dialog', { name: 'Adopt this session into Web?' });
+    expect(dialog.querySelector('[data-adopt-stop]')).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: /Stop this process/ })).toBeNull();
   });
 });

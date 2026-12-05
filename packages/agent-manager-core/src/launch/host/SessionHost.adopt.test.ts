@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { isPidAlive } from '../../pidAlive.js';
+import type { ProcessFacts } from '../../processIdentity.js';
 import type { Session } from '../../session.js';
 import { removeDir } from '../../testFixtures.js';
 import { assistantLine, humanPrompt, jsonl, textBlock, toolUseBlock } from '../../transcript/testFixtures.js';
@@ -55,6 +56,18 @@ interface World {
   startGate?: Promise<void>;
   startError?: Error;
   startOptions: StreamJsonSessionOptions[];
+  /** The OS facts per pid (slice B). A pid not in the map does not exist. */
+  procs: Map<number, ProcessFacts>;
+  /** Pids the fake OS says are running (isPidAlive). */
+  alivePids: Set<number>;
+  /** Every pid the host asked to end (the fake never ends anything real). */
+  terminated: number[];
+  /** The end request throws this (the process stays). */
+  terminateError?: string;
+  /** The end request is accepted but the process keeps running. */
+  survives?: boolean;
+  /** Every inspect call: the pids and whether it was fresh. */
+  inspected: { pids: number[]; fresh: boolean }[];
 }
 
 const regSession = (pid: number, sessionId: string, over: Partial<Session> = {}): Session => ({ file: `${pid}.json`, pid, sessionId, cwd: '/work', folder: 'work', status: 'idle', statusGroup: 'idle', statusAgeMs: 60_000, alive: true, livenessCheck: 'pid-only', ...over });
@@ -104,6 +117,10 @@ async function setup(options: Partial<SessionHostOptions> = {}, maxLive?: number
     transcriptFile: join(root, 'transcript.jsonl'),
     onKeys: 'exit',
     startOptions: [],
+    procs: new Map(),
+    alivePids: new Set(),
+    terminated: [],
+    inspected: [],
   };
   const writeTranscript = (): void => writeFileSync(world.transcriptFile, jsonl(world.transcript));
   writeTranscript();
@@ -160,6 +177,25 @@ async function setup(options: Partial<SessionHostOptions> = {}, maxLive?: number
     hcLauncher: { launch: () => Promise.reject(new Error('the adoption never launches an hc terminal')) },
     hcControl: control,
     bgLauncher: { launch: () => Promise.reject(new Error('no bg launch in these tests')), list: () => Promise.resolve(world.bgAgents.map((agent) => ({ ...agent, cwd, kind: 'interactive' }))), stop: () => Promise.resolve(), respawn: () => Promise.resolve(), remove: () => Promise.resolve() },
+    processInspector: {
+      inspect: (pids, inspectOptions) => {
+        world.inspected.push({ pids: [...pids], fresh: inspectOptions?.fresh === true });
+        return Promise.resolve(new Map(pids.map((pid) => [pid, world.procs.get(pid) ?? ({ state: 'absent', pid } as ProcessFacts)])));
+      },
+    },
+    isPidAlive: (pid) => world.alivePids.has(pid),
+    terminateProcess: (pid) => {
+      world.terminated.push(pid);
+      if (world.terminateError !== undefined) {
+        return Promise.reject(new Error(world.terminateError));
+      }
+      if (world.survives !== true) {
+        world.alivePids.delete(pid);
+        world.procs.delete(pid);
+        world.registry = world.registry.map((session) => (session.pid === pid ? { ...session, alive: false } : session));
+      }
+      return Promise.resolve('fake end request');
+    },
     readRegistry: () => Promise.resolve({ ok: true as const, dir: '(test)', sessions: [...world.registry], unreadable: [] }),
     locateTranscript: () => Promise.resolve(world.located ? { ok: true as const, path: world.transcriptFile, projectDir: join(root, 'projects'), via: 'search' as const } : { ok: false as const, error: { code: 'not-found' as const, message: 'no transcript', fix: 'send a message first', tried: [] } }),
     trustCheck: () => Promise.resolve({ trusted: true as const }),
@@ -505,5 +541,246 @@ describe('adoptCheck (read-only)', () => {
     const f = await setup();
     f.world.located = false;
     expect(await f.host.adoptCheck(EXT)).toMatchObject({ state: 'ended', blocked: { code: 'adopt-no-conversation' } });
+  });
+});
+
+/*
+ * Slice B (#71): ending the process of an external session in ANOTHER terminal by pid, behind a typed confirmation and the procStart proof (threat-model T-27).
+ * The fake OS (world.procs, world.alivePids) answers every question; the end request is a fake that records the pid: no real process is ever signalled.
+ */
+const FT = '134392256073260642';
+const OTHER_FT = '134392164939424371';
+const facts = (pid: number, name = 'claude', startFileTime = FT): ProcessFacts => ({ state: 'found', pid, name, startFileTime });
+
+/** The external session of another terminal, with a procStart in its registry file and a live `claude` process of the same start time. */
+function killable(f: Fixture): number {
+  const { pid } = f.external({ terminal: false });
+  f.world.registry = f.world.registry.map((session) => ({ ...session, procStart: FT }));
+  f.world.procs.set(pid, facts(pid));
+  f.world.alivePids.add(pid);
+  return pid;
+}
+
+const SHORT = EXT.slice(0, 8);
+
+describe('adopt: stop this process and adopt (slice B)', () => {
+  it('a typed short id: the identity is re-proved without cache, the process is ended once, the session resumes as a Web session', async () => {
+    const f = await setup();
+    const pid = killable(f);
+    const result = await f.host.adopt(EXT, { stopProcess: { confirm: SHORT } });
+    expect(result).toMatchObject({ from: 'other-terminal', forced: false, session: { id: EXT, hostKind: 'stream-json', status: 'live' } });
+    expect(f.world.terminated).toEqual([pid]);
+    // The proof right before the kill is fresh (the check shown to the person may be cached).
+    expect(f.world.inspected.some((call) => call.fresh && call.pids.includes(pid))).toBe(true);
+    expect(f.world.startOptions[0]).toMatchObject({ resume: EXT });
+    expect(f.world.hcCalls.some((call) => call.startsWith('keys') || call.startsWith('kill'))).toBe(false);
+    expect(result.notes.join(' ')).toMatch(/ended by pid with its children/);
+    const lines = f.audit();
+    expect(lines.find((line) => line.action === 'stop')).toMatchObject({ outcome: 'ok', details: { hostKind: 'external', via: 'adopt', how: 'by-pid', pid, processName: 'claude' } });
+    expect(lines.find((line) => line.action === 'adopt')).toMatchObject({ outcome: 'ok', details: { killed: true, from: 'other-terminal' } });
+    expect(lines.filter((line) => line.action === 'resume')).toHaveLength(1);
+  });
+
+  it('the pid, or the short id in capitals with spaces, confirms as well', async () => {
+    const f = await setup();
+    killable(f);
+    await f.host.adopt(EXT, { stopProcess: { confirm: ' 5001 ' } });
+    const g = await setup();
+    killable(g);
+    await g.host.adopt(EXT, { stopProcess: { confirm: SHORT.toUpperCase() } });
+    expect(f.world.terminated).toEqual([5001]);
+    expect(g.world.terminated).toEqual([5001]);
+  });
+
+  it('a wrong or empty confirmation: adopt-confirm-mismatch naming what to type, nothing inspected or ended', async () => {
+    const f = await setup();
+    killable(f);
+    for (const confirm of ['', 'yes', EXT, '5002', SHORT.slice(0, 4)]) {
+      const error = await rejection(f.host.adopt(EXT, { stopProcess: { confirm } }));
+      expect(error.code).toBe('adopt-confirm-mismatch');
+      expect(error.reason).toContain(SHORT);
+      expect(error.reason).toContain('5001');
+    }
+    expect(f.world.terminated).toEqual([]);
+    expect(f.world.inspected.filter((call) => call.fresh)).toEqual([]);
+    expect(f.world.startOptions).toEqual([]);
+  });
+
+  it('the pid was reused by another program: adopt-kill-refused naming it, nothing ended, nothing started, a refusal line in the audit', async () => {
+    const f = await setup();
+    const pid = killable(f);
+    f.world.procs.set(pid, facts(pid, 'Docker Desktop', OTHER_FT));
+    const error = await rejection(f.host.adopt(EXT, { stopProcess: { confirm: SHORT } }));
+    expect(error.code).toBe('adopt-kill-refused');
+    expect(error.reason).toContain('Docker Desktop');
+    expect(error.reason).toContain('reused');
+    expect(f.world.terminated).toEqual([]);
+    expect(f.world.startOptions).toEqual([]);
+    expect(f.host.list()).toEqual([]);
+    expect(f.audit().find((line) => line.action === 'stop')).toMatchObject({ outcome: expect.stringContaining('refused:') });
+  });
+
+  it('the start time matches but the program is not claude: refused', async () => {
+    const f = await setup();
+    const pid = killable(f);
+    f.world.procs.set(pid, facts(pid, 'node'));
+    const error = await rejection(f.host.adopt(EXT, { stopProcess: { confirm: SHORT } }));
+    expect(error.code).toBe('adopt-kill-refused');
+    expect(error.reason).toContain('not a claude program');
+    expect(f.world.terminated).toEqual([]);
+  });
+
+  it('an identity that cannot be proved is refused, never guessed: no procStart in the file, an OS that cannot answer', async () => {
+    const f = await setup();
+    const pid = killable(f);
+    f.world.registry = f.world.registry.map((session) => {
+      const { procStart: _procStart, ...rest } = session;
+      return rest;
+    });
+    const noStart = await rejection(f.host.adopt(EXT, { stopProcess: { confirm: SHORT } }));
+    expect(noStart.code).toBe('adopt-kill-refused');
+    expect(noStart.reason).toContain('procStart');
+    f.world.registry = f.world.registry.map((session) => ({ ...session, procStart: FT }));
+    f.world.procs.set(pid, { state: 'unknown', pid, reason: 'powershell.exe is not available' });
+    const unknown = await rejection(f.host.adopt(EXT, { stopProcess: { confirm: SHORT } }));
+    expect(unknown.code).toBe('adopt-kill-refused');
+    expect(unknown.reason).toContain('powershell.exe is not available');
+    expect(f.world.terminated).toEqual([]);
+  });
+
+  it('busy: switch-not-ready until the person confirms (force), nothing ended before; forced, it ends and resumes', async () => {
+    const f = await setup();
+    killable(f);
+    f.world.registry = f.world.registry.map((session) => ({ ...session, status: 'busy', statusGroup: 'busy' as const, statusAgeMs: 100 }));
+    const error = await rejection(f.host.adopt(EXT, { stopProcess: { confirm: SHORT } }));
+    expect(error.code).toBe('switch-not-ready');
+    expect(f.world.terminated).toEqual([]);
+    const result = await f.host.adopt(EXT, { force: true, stopProcess: { confirm: SHORT } });
+    expect(result).toMatchObject({ from: 'other-terminal', forced: true, readiness: { state: 'busy' } });
+    expect(f.world.terminated).toEqual([5001]);
+  });
+
+  it('two live processes hold the id: session-held, nothing ended', async () => {
+    const f = await setup();
+    killable(f);
+    f.world.registry.push(regSession(5002, EXT, { cwd: f.cwd }));
+    const error = await rejection(f.host.adopt(EXT, { stopProcess: { confirm: SHORT } }));
+    expect(error.code).toBe('session-held');
+    expect(f.world.terminated).toEqual([]);
+  });
+
+  it('a session that is in an hc terminal or ended needs no kill: adopt-kill-not-needed, nothing touched', async () => {
+    const f = await setup();
+    f.external();
+    const inHc = await rejection(f.host.adopt(EXT, { stopProcess: { confirm: SHORT } }));
+    expect(inHc.code).toBe('adopt-kill-not-needed');
+    const g = await setup();
+    const ended = await rejection(g.host.adopt(EXT, { stopProcess: { confirm: SHORT } }));
+    expect(ended.code).toBe('adopt-kill-not-needed');
+    expect(f.world.terminated).toEqual([]);
+    expect(f.world.hcCalls.some((call) => call.startsWith('keys') || call.startsWith('kill'))).toBe(false);
+  });
+
+  it('the end request is refused and the process still runs: adopt-kill-failed, nothing started, no record', async () => {
+    const f = await setup();
+    killable(f);
+    f.world.terminateError = 'Access is denied.';
+    const error = await rejection(f.host.adopt(EXT, { stopProcess: { confirm: SHORT } }));
+    expect(error.code).toBe('adopt-kill-failed');
+    expect(error.reason).toContain('Access is denied');
+    expect(f.world.startOptions).toEqual([]);
+    expect(f.host.list()).toEqual([]);
+    expect(f.audit().find((line) => line.action === 'stop')).toMatchObject({ outcome: expect.stringContaining('failed:') });
+  });
+
+  it('the end request reports an error but the process is gone: the adoption goes on', async () => {
+    const gone: { fixture?: Fixture } = {};
+    const f = await setup({
+      terminateProcess: (target) => {
+        const world = gone.fixture!.world;
+        world.alivePids.delete(target);
+        world.registry = world.registry.map((session) => ({ ...session, alive: false }));
+        return Promise.reject(new Error('process not found'));
+      },
+    });
+    gone.fixture = f;
+    killable(f);
+    const result = await f.host.adopt(EXT, { stopProcess: { confirm: SHORT } });
+    expect(result.from).toBe('other-terminal');
+  });
+
+  it('the process keeps running after the end request: switch-stop-timeout, the Web session is NOT started and nothing is listed as exited (it still runs)', async () => {
+    const f = await setup();
+    killable(f);
+    f.world.survives = true;
+    const error = await rejection(f.host.adopt(EXT, { stopProcess: { confirm: SHORT } }));
+    expect(error.code).toBe('switch-stop-timeout');
+    expect(error.fix).toContain('Task Manager');
+    expect(f.world.startOptions).toEqual([]);
+    expect(f.host.list()).toEqual([]);
+  });
+
+  it('the pid is taken by another program right after the end request: that counts as gone (never waits on a stranger)', async () => {
+    const holder: { fixture?: Fixture } = {};
+    const f = await setup({
+      terminateProcess: (target) => {
+        const world = holder.fixture!.world;
+        world.terminated.push(target);
+        world.procs.set(target, facts(target, 'Docker Desktop', OTHER_FT));
+        world.registry = world.registry.map((session) => ({ ...session, alive: false }));
+        return Promise.resolve('fake');
+      },
+    });
+    holder.fixture = f;
+    killable(f);
+    const result = await f.host.adopt(EXT, { stopProcess: { confirm: SHORT } });
+    expect(result.from).toBe('other-terminal');
+    expect(f.world.terminated).toEqual([5001]);
+  });
+
+  it('the Web child cannot start after the end: adopt-target-failed says the old process is gone, the session is listed as exited', async () => {
+    const f = await setup();
+    killable(f);
+    f.world.startError = new Error('spawn claude ENOENT');
+    const error = await rejection(f.host.adopt(EXT, { stopProcess: { confirm: SHORT } }));
+    expect(error.code).toBe('adopt-target-failed');
+    expect(error.fix).toContain('the old process is gone');
+    expect(f.host.list()).toMatchObject([{ id: EXT, status: 'exited' }]);
+    expect(f.world.terminated).toEqual([5001]);
+  });
+
+  it('without stopProcess nothing changes: the same live process is still adopt-process-alive and is never ended', async () => {
+    const f = await setup();
+    killable(f);
+    const error = await rejection(f.host.adopt(EXT));
+    expect(error.code).toBe('adopt-process-alive');
+    expect(error.fix).toContain('Stop this process and adopt');
+    expect(f.world.terminated).toEqual([]);
+  });
+});
+
+describe('adoptCheck: the identity proof shown to the person (slice B)', () => {
+  it('a proved claude process: kill available with the name, the start and the words that confirm', async () => {
+    const f = await setup();
+    killable(f);
+    const check = await f.host.adoptCheck(EXT);
+    expect(check).toMatchObject({ state: 'other-terminal', kill: { available: true, processName: 'claude', startedAt: '2026-11-15T14:13:27.326Z', confirmWith: [SHORT, '5001'] } });
+  });
+
+  it('a reused pid or an unproved identity: kill unavailable with the reason', async () => {
+    const f = await setup();
+    const pid = killable(f);
+    f.world.procs.set(pid, facts(pid, 'Docker Desktop', OTHER_FT));
+    expect(await f.host.adoptCheck(EXT)).toMatchObject({ kill: { available: false, reason: expect.stringContaining('Docker Desktop') } });
+    f.world.procs.set(pid, { state: 'unknown', pid, reason: 'no powershell' });
+    expect(await f.host.adoptCheck(EXT)).toMatchObject({ kill: { available: false, reason: expect.stringContaining('no powershell') } });
+  });
+
+  it('no kill field when the process is in an hc terminal or has ended', async () => {
+    const f = await setup();
+    f.external();
+    expect((await f.host.adoptCheck(EXT)).kill).toBeUndefined();
+    const g = await setup();
+    expect((await g.host.adoptCheck(EXT)).kill).toBeUndefined();
   });
 });

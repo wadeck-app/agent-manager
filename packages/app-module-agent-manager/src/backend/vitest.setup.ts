@@ -14,3 +14,8 @@ for (const name of ['XDG_CONFIG_HOME', 'HOME', 'USERPROFILE', 'APP_CORE_CONFIG_D
 if (process.env['APP_CORE_PORT'] === undefined || process.env['APP_CORE_PORT'] === '4850') {
   throw new Error(`APP_CORE_PORT is ${JSON.stringify(process.env['APP_CORE_PORT'])}: tests must never use the port of the real app-core (4850)`);
 }
+
+// The registry reads of the module compare the procStart of each file with the OS (PowerShell on Windows, see registryRead.ts). Tests use fake pids and files: the check
+// is switched off here (liveness stays pid-only) WITHOUT importing the core package, which would load it before a test file's vi.mock of node:fs/promises applies.
+// The tests of the check install a fake inspector themselves (registryRead.test.ts).
+process.env['AGENT_MANAGER_PROC_CHECK'] = 'off';

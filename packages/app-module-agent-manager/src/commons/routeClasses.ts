@@ -9,6 +9,7 @@
  * | POST /owned/:id/resume                  | sensitive     | starts an agent process                          |
  * | POST /owned/:id/switch                  | sensitive     | stops the process that hosts a session and starts it on another host (threat-model T-20) |
  * | POST /owned/:id/adopt                   | sensitive     | ends the herdr-core terminal of an EXTERNAL session and resumes it as a Web session, or resumes an ended one (threat-model T-26) |
+ * | POST /owned/:id/adopt-kill              | sensitive     | ends a process by pid (and its children) in a terminal agent-manager does not own, after a typed confirmation and the procStart proof, then resumes the session as a Web session (threat-model T-27) |
  * | GET /owned/:id/adopt-check              | not sensitive (read) | where the process of an external session runs (pid, terminal address, folder, model, mode): the same facts the session list already shows; starts and stops nothing |
  * | POST /owned/:id/stop                    | sensitive     | kills a running session                          |
  * | POST /owned/:id/interrupt               | sensitive     | cancels the running turn                         |
@@ -47,6 +48,7 @@ export const SENSITIVE_ROUTES: readonly string[] = [
   'POST /owned/:id/resume',
   'POST /owned/:id/switch',
   'POST /owned/:id/adopt',
+  'POST /owned/:id/adopt-kill',
   'POST /owned/:id/stop',
   'POST /owned/:id/interrupt',
   'POST /owned/:id/forget',

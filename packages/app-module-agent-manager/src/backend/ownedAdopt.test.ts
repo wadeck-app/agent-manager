@@ -135,3 +135,60 @@ describe('POST /owned/:id/adopt', () => {
     expect(answer.body).toMatchObject({ ok: false, error: { code: 'csrf-required' } });
   });
 });
+
+describe('POST /owned/:id/adopt-kill (slice B)', () => {
+  it('passes the typed confirmation and force to the daemon and answers the Web session, where it ran and the notes', async () => {
+    daemon = await startFakeDaemon(box.config);
+    daemon.external[EXTERNAL] = { state: 'other-terminal', pid: 5001 };
+    const { status, body } = await mod().call('POST', `/owned/${EXTERNAL}/adopt-kill`, { body: { confirm: EXTERNAL.slice(0, 8), force: true } });
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ ok: true, from: 'other-terminal', forced: true, notes: ['fake adoption by pid'], session: { id: EXTERNAL, hostKind: 'stream-json' } });
+    expect(daemon.requests.at(-1)).toMatchObject({ method: 'POST', path: `/sessions/${EXTERNAL}/adopt-kill`, body: { confirm: EXTERNAL.slice(0, 8), force: true } });
+  });
+
+  it('refuses a body without the typed confirmation, or with another field, without calling the daemon', async () => {
+    daemon = await startFakeDaemon(box.config);
+    const m = mod();
+    const before = daemon.requests.length;
+    for (const [body, code] of [
+      [{}, 'invalid-field'],
+      [{ confirm: '' }, 'invalid-field'],
+      [{ confirm: 5001 }, 'invalid-field'],
+      [{ confirm: 'a', pid: 5001 }, 'unknown-field'],
+      [{ confirm: 'a', force: 'yes' }, 'invalid-field'],
+    ] as const) {
+      const answer = await m.call('POST', `/owned/${EXTERNAL}/adopt-kill`, { body });
+      expect(answer.status, JSON.stringify(body)).toBe(400);
+      expect(answer.body.error.code).toBe(code);
+      expect(answer.body.error.hint.length).toBeGreaterThan(10);
+    }
+    expect((await m.call('POST', '/owned/not-an-id/adopt-kill', { body: { confirm: 'a' } })).body.error.code).toBe('invalid-id');
+    expect(daemon.requests.length).toBe(before);
+  });
+
+  it('keeps the refusal of the daemon (the identity proof failed) with its code, reason and fix', async () => {
+    daemon = await startFakeDaemon(box.config);
+    daemon.fail.set(`POST /sessions/${EXTERNAL}/adopt-kill`, { status: 409, code: 'adopt-kill-refused', reason: 'the process 5001 is not ended: the pid 5001 is now Docker Desktop, the pid was reused', fix: 'exit the session yourself in its terminal (Ctrl+C twice), then adopt; nothing was ended' });
+    const answer = await mod().call('POST', `/owned/${EXTERNAL}/adopt-kill`, { body: { confirm: '5001' } });
+    expect(answer.status).toBe(409);
+    expect(answer.body.error).toMatchObject({ code: 'adopt-kill-refused', message: expect.stringContaining('Docker Desktop'), hint: expect.stringContaining('Ctrl+C twice') });
+  });
+
+  it('says the daemon is not running with the command to start it', async () => {
+    daemon = await startFakeDaemon(box.config);
+    await daemon.stopCleanly();
+    daemon = undefined;
+    const down = await mod().call('POST', `/owned/${EXTERNAL}/adopt-kill`, { body: { confirm: 'a' } });
+    expect(down.status).toBe(409);
+    expect(down.body.error).toMatchObject({ code: 'daemon-not-running', hint: expect.stringContaining(START) });
+  });
+
+  it('is sensitive (PIN) and needs the CSRF header like every write route', async () => {
+    expect(SENSITIVE_ROUTES).toContain('POST /owned/:id/adopt-kill');
+    expect(NOT_SENSITIVE_ROUTES).not.toContain('POST /owned/:id/adopt-kill');
+    expect(makeModule().registered.find((route) => route.key === 'POST /owned/:id/adopt-kill')?.effect).toBe('sensitive');
+    const answer = await makeModule().call('POST', `/owned/${EXTERNAL}/adopt-kill`, { body: { confirm: 'a' }, headers: { 'sec-fetch-site': undefined } });
+    expect(answer.status).toBe(403);
+    expect(answer.body).toMatchObject({ ok: false, error: { code: 'csrf-required' } });
+  });
+});

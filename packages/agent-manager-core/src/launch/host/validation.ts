@@ -176,6 +176,29 @@ export interface AdoptRequest {
 }
 
 /** The body of an adoption of an external session: only `force`. The target is always the Web host (X1); the folder, model and mode never come from the caller. */
+export interface AdoptKillRequest {
+  force: boolean;
+  /** What the person typed: the short session id or the pid. Compared by the daemon with the registry, never trusted. */
+  confirm: string;
+}
+
+/** The body of "stop this process and adopt" (slice B): the typed confirmation is required, `force` is the usual acknowledgement of what runs. */
+export function parseAdoptKillBody(value: unknown): AdoptKillRequest {
+  const body = objectBody(value, ['force', 'confirm'], '{"confirm":"<short session id or pid>"}');
+  const confirm = body['confirm'];
+  if (typeof confirm !== 'string' || confirm.trim() === '') {
+    return bad('invalid-field', 'confirm must be the short session id or the pid, typed by the person', 'send {"confirm": "<first 8 characters of the session id, or the pid>"}');
+  }
+  if (confirm.length > 64) {
+    return bad('invalid-field', 'confirm is too long', 'type the first 8 characters of the session id, or the pid');
+  }
+  const force = body['force'];
+  if (force !== undefined && typeof force !== 'boolean') {
+    return bad('invalid-field', 'force must be true or false', 'send force: true only after the user confirmed what is running, or leave it out');
+  }
+  return { force: force === true, confirm };
+}
+
 export function parseAdoptBody(value: unknown): AdoptRequest {
   const body = objectBody(value, ['force'], '{"force":true}');
   const force = body['force'];

@@ -1,8 +1,9 @@
-import { readSessionRegistry, resolveSessionsDir, type Session } from '@wadeck-app/agent-manager-core';
+import { resolveSessionsDir, type Session } from '@wadeck-app/agent-manager-core';
 import { sessionFromOwned } from './daemon/ownedJoin.js';
 import { errorTextOf, type OwnedSource } from './daemon/ownedSource.js';
 import { SESSION_ID_PATTERN } from './userState.js';
 import { RequestError } from './routeKit.js';
+import { readRegistry } from './registryRead.js';
 
 /** The sentence that says why the daemon could not tell whether a session is owned (for the 404 of an unknown id), with its fix. */
 export function daemonNote(error: { message: string; hint: string }): string {
@@ -19,7 +20,7 @@ export async function findSession(rawId: string | undefined, owned?: OwnedSource
     throw new RequestError(404, `'${String(rawId).slice(0, 80)}' is not a session id of the registry`, 'Use the sessionId of GET /sessions (8-4-4-4-12 hexadecimal characters).');
   }
   const dir = resolveSessionsDir(process.env);
-  const registry = await readSessionRegistry(dir);
+  const registry = await readRegistry(dir);
   if (!registry.ok) {
     return { registryError: registry.error };
   }

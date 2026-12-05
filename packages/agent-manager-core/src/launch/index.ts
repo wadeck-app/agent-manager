@@ -69,5 +69,6 @@ export {
   parseSendBody,
   parseSwitchBody,
   parseAdoptBody,
+  parseAdoptKillBody,
 } from './host/validation.js';
-export type { AdoptRequest, DecisionRequest, LaunchRequest, SendRequest, SwitchRequest } from './host/validation.js';
+export type { AdoptKillRequest, AdoptRequest, DecisionRequest, LaunchRequest, SendRequest, SwitchRequest } from './host/validation.js';

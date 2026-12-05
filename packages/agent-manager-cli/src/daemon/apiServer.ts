@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
-import { LaunchError, parseAdoptBody, parseDecisionBody, parseLaunchBody, parsePermissionModeBody, parseSendBody, parseSwitchBody } from '@wadeck-app/agent-manager-core/launch';
+import { LaunchError, parseAdoptBody, parseAdoptKillBody, parseDecisionBody, parseLaunchBody, parsePermissionModeBody, parseSendBody, parseSwitchBody } from '@wadeck-app/agent-manager-core/launch';
 import type { SessionHost } from '@wadeck-app/agent-manager-core/launch';
 import { SAFE_ID } from '@wadeck-app/agent-manager-core/reply';
 import { getErrorMessage } from '../errors.js';
@@ -78,6 +78,8 @@ const CONFLICT = new Set([
   'switch-host-stopping',
   'adopt-owned',
   'adopt-process-alive',
+  'adopt-kill-refused',
+  'adopt-kill-not-needed',
 ]);
 const NOT_FOUND = new Set(['unknown-session', 'unknown-permission-request', 'fork-source-not-found', 'fork-anchor-not-found']);
 const VALIDATION = new Set([
@@ -116,6 +118,7 @@ const VALIDATION = new Set([
   'invalid-switch-target',
   'switch-host-unsupported',
   'invalid-terminal-address',
+  'adopt-confirm-mismatch',
 ]);
 const SERVER_SIDE = new Set(['state-file-write-failed', 'state-file-unreadable', 'kill-failed', 'host-not-ready', 'host-already-initialized', 'fork-anchor-unreadable', 'hc-control-unavailable']);
 
@@ -341,7 +344,7 @@ export function createApiServer(options: ApiServerOptions): ApiServer {
       sendJson(res, 200, await host.decide(id, requestId, parseDecisionBody(await readJson(req, true))));
       return;
     }
-    if (parts.length === 3 && method !== 'POST' && ['send', 'interrupt', 'permission-mode', 'stop', 'resume', 'forget', 'switch', 'adopt'].includes(third ?? '')) {
+    if (parts.length === 3 && method !== 'POST' && ['send', 'interrupt', 'permission-mode', 'stop', 'resume', 'forget', 'switch', 'adopt', 'adopt-kill'].includes(third ?? '')) {
       notAllowed('POST');
     }
     if (parts.length === 3 && method === 'POST') {
@@ -384,11 +387,17 @@ export function createApiServer(options: ApiServerOptions): ApiServer {
           sendJson(res, 200, await host.adopt(id, { force: parseAdoptBody(body ?? {}).force }));
           return;
         }
+        case 'adopt-kill': {
+          // Slice B: an external session in ANOTHER terminal, ended by pid after a typed confirmation and the procStart proof (threat-model T-27). The body is {confirm, force?}.
+          const request = parseAdoptKillBody(await readJson(req, true));
+          sendJson(res, 200, await host.adopt(id, { force: request.force, stopProcess: { confirm: request.confirm } }));
+          return;
+        }
         default:
           throw new HttpError(404, 'not-found', `no route ${method} ${path}`, 'see GET /status for the daemon and the routes in the architecture document');
       }
     }
-    throw new HttpError(404, 'not-found', `no route ${method} ${path}`, 'routes: GET /sessions, GET /sessions/:id, POST /sessions/launch, POST /sessions/:id/{send,interrupt,permission-mode,stop,resume,forget,switch,adopt}, GET /sessions/:id/permissions, GET /sessions/:id/adopt-check, POST /sessions/:id/permissions/:requestId, GET /events, GET /status');
+    throw new HttpError(404, 'not-found', `no route ${method} ${path}`, 'routes: GET /sessions, GET /sessions/:id, POST /sessions/launch, POST /sessions/:id/{send,interrupt,permission-mode,stop,resume,forget,switch,adopt,adopt-kill}, GET /sessions/:id/permissions, GET /sessions/:id/adopt-check, POST /sessions/:id/permissions/:requestId, GET /events, GET /status');
   }
 
   const server: Server = createServer((req, res) => {

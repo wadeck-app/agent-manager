@@ -6,7 +6,7 @@ import { MAX_TEXT_CHARS } from '../../reply/compose.js';
 import { MAX_UPLOAD_BYTES } from '../../reply/uploads.js';
 import { removeDir } from '../../testFixtures.js';
 import { LaunchError } from '../errors.js';
-import { DEFAULT_DENY_MESSAGE, MAX_IMAGES, parseAdoptBody, parseDecisionBody, parseLaunchBody, parsePermissionModeBody, parseSendBody, parseSwitchBody } from './validation.js';
+import { DEFAULT_DENY_MESSAGE, MAX_IMAGES, parseAdoptBody, parseAdoptKillBody, parseDecisionBody, parseLaunchBody, parsePermissionModeBody, parseSendBody, parseSwitchBody } from './validation.js';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -194,5 +194,22 @@ describe('parseAdoptBody', () => {
     expect(() => parseAdoptBody({ cwd: '/x' })).toThrow(/not accepted/);
     expect(() => parseAdoptBody({ model: 'haiku' })).toThrow(/not accepted/);
     expect(() => parseAdoptBody(null)).toThrow(/JSON object/);
+  });
+});
+
+describe('parseAdoptKillBody', () => {
+  it('needs the typed confirmation: a non-empty string', () => {
+    expect(parseAdoptKillBody({ confirm: 'abcd1234' })).toEqual({ force: false, confirm: 'abcd1234' });
+    expect(parseAdoptKillBody({ confirm: '5001', force: true })).toEqual({ force: true, confirm: '5001' });
+    expect(() => parseAdoptKillBody({})).toThrow(/confirm must be the short session id or the pid/);
+    expect(() => parseAdoptKillBody({ confirm: '  ' })).toThrow(/confirm must be/);
+    expect(() => parseAdoptKillBody({ confirm: 5001 })).toThrow(/confirm must be/);
+    expect(() => parseAdoptKillBody({ confirm: 'x'.repeat(65) })).toThrow(/too long/);
+  });
+
+  it('refuses a non boolean force and every other field', () => {
+    expect(() => parseAdoptKillBody({ confirm: 'a', force: 'yes' })).toThrow(/force must be true or false/);
+    expect(() => parseAdoptKillBody({ confirm: 'a', pid: 1 })).toThrow(/not accepted/);
+    expect(() => parseAdoptKillBody(null)).toThrow(/JSON object/);
   });
 });

@@ -14,7 +14,7 @@ An EXTERNAL session (in the Claude Code registry, not in `owned-sessions.json`) 
 | `ended`: no live entry | Resumes as it is (a stale registry file of a dead pid is ignored and noted) |
 | `held` (2+ live entries), `owned` (daemon lists it) | Refuses `session-held` / `adopt-owned` |
 
-No kill by pid exists in this slice: it needs the `procStart` pid-reuse check first (decision 30, a23 of `adopt-host-switch.md`).
+Slice A has no end-by-pid. Slice B adds it behind the `procStart` proof and a typed confirmation: see `proc-start.md` (T-27).
 
 ## Design
 
@@ -45,7 +45,7 @@ Core `SessionHost.adopt.test.ts` (25: hc idle, shell terminal, busy refused and 
 
 ## Not done
 
-- Kill by pid of a process in another terminal (slice B): needs `procStart`.
+- (Done in slice B, see `proc-start.md`: end by pid of a process in another terminal.)
 - bg sessions (`claude stop`), a claude that is not the foreground program of its hc terminal (reported `other-terminal`), other machines (`machine/t7`).
 - An ended session is adoptable only while the dialog is open or from its "not in the list" page by URL; the list does not show ended external sessions.
 - Real-claude integration of the hc case (shell terminal, then adopt): [U] e2.

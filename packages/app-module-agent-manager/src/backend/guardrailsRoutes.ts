@@ -1,7 +1,7 @@
 import { homedir } from 'node:os';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
-import { defaultConfigDir, getErrorMessage, readSessionRegistry, resolveSessionsDir, type Session } from '@wadeck-app/agent-manager-core';
+import { defaultConfigDir, getErrorMessage, resolveSessionsDir, type Session } from '@wadeck-app/agent-manager-core';
 import { FolderError, checkAbsolutePath, isInside, pathKey, readLaunchRoots } from '@wadeck-app/agent-manager-core/folders';
 import { RECENT_BLOCK_WINDOW_MS, type DenialDto, type DenialsDto, type GrantDto, type GuardrailBlocksDto, type GuardrailsOverviewDto, type GuardrailsProblem, type ProjectConfigDto, type ScannedProject, type SessionBlocksDto } from '../commons/guardrails.js';
 import { errorTextOf, type OwnedSource } from './daemon/ownedSource.js';
@@ -12,6 +12,7 @@ import { createGrantCore, registerAddRoutes } from './guardrailsAddRoutes.js';
 import { registerBatchGrantRoutes } from './guardrailsBatchRoutes.js';
 import { registerGrantsRoutes, type GrantsOptions } from './guardrailsGrantsRoutes.js';
 import { RequestError, type RouteKit, ok, queryValue } from './routeKit.js';
+import { readRegistry } from './registryRead.js';
 
 /** What a test replaces; app-core gives the module nothing of this. */
 export interface GuardrailsOptions extends GrantsOptions {
@@ -94,7 +95,7 @@ async function discoverUncached(options: GuardrailsOptions, source: OwnedSource,
   };
 
   const sessionsDir = resolveSessionsDir(process.env);
-  const registry = await readSessionRegistry(sessionsDir, { now });
+  const registry = await readRegistry(sessionsDir, { now });
   let sessions: Session[] = [];
   if (registry.ok) {
     sessions = registry.sessions;
@@ -345,7 +346,7 @@ async function buildDenials(options: GuardrailsOptions, query: Parameters<typeof
   const problems = [...tail.problems];
   // Names are a convenience: the registry failing is said, the denials stay.
   let sessions: Session[] = [];
-  const registry = await readSessionRegistry(resolveSessionsDir(process.env));
+  const registry = await readRegistry(resolveSessionsDir(process.env));
   if (registry.ok) {
     sessions = registry.sessions;
   } else {

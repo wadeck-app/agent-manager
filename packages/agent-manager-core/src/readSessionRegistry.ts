@@ -2,6 +2,8 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { getErrorMessage } from './errors.js';
 import { isPidAlive } from './pidAlive.js';
+import { applyIdentity } from './processIdentity.js';
+import type { ProcessInspector } from './processIdentity.js';
 import { SessionFormatError, parseSession } from './parseSession.js';
 import type { RegistryError, RegistryResult, Session, UnreadableFile } from './session.js';
 
@@ -12,6 +14,11 @@ export interface ReadOptions {
   isAlive?: (pid: number) => boolean;
   /** A file that does not parse (Claude Code may be rewriting it) is read once more after this delay, then reported. Default 50 ms. */
   retryDelayMs?: number;
+  /**
+   * The pid-reuse check of decision 30: for every session whose pid exists, the registry `procStart` is compared with the OS start time. Without it the
+   * liveness stays `pid-only` (a pid taken by another program shows a dead session alive). A comparison that cannot be made is `livenessCheck: 'unknown'`.
+   */
+  inspector?: ProcessInspector;
 }
 
 const REGISTRY_FILE = /^\d+\.json$/;
@@ -69,8 +76,8 @@ async function readJsonFile(path: string, retryDelayMs: number): Promise<FileRea
  * - One bad file never fails the read: it is listed in `unreadable` with its name and the reason. Files that are not `*.json` (Claude Code also
  *   leaves `<pid>.<hash>.key` files here) are not registry entries and are ignored; a `*.json` whose name is not `<pid>.json` is reported.
  * - A file that vanishes between the listing and the read is a session that just ended: it is not an error and not reported.
- * - Liveness is `pid-only` (see LivenessCheck in session.ts). NOT implemented yet: the `procStart` pid-reuse check of decision 30; a dead session
- *   whose pid was taken by another program is reported alive.
+ * - Liveness is `pid-only` unless an `inspector` is given: then the `procStart` pid-reuse check of decision 30 runs for the pids that exist (one question
+ *   for all of them), and a pid taken by another program is reported NOT alive with the reason (see LivenessCheck in session.ts).
  *
  * Sessions are returned sorted by pid; the presentation order is the caller's (see sortByStatusUpdatedDesc).
  */
@@ -107,9 +114,28 @@ export async function readSessionRegistry(dir: string, options: ReadOptions = {}
       unreadable.push({ file, reason: error instanceof SessionFormatError ? getErrorMessage(error) : `liveness check failed: ${getErrorMessage(error)}` });
     }
   }
-  const unique = oneBySessionId(sessions);
+  const checked = options.inspector === undefined ? sessions : await checkIdentities(sessions, options.inspector);
+  const unique = oneBySessionId(checked);
   unique.sort((a, b) => a.pid - b.pid);
   return { ok: true, dir, sessions: unique, unreadable };
+}
+
+/** One batched question to the OS for the sessions whose pid exists. An inspector that throws is not swallowed: it is `unknown` with the reason on every one of them. */
+async function checkIdentities(sessions: readonly Session[], inspector: ProcessInspector): Promise<Session[]> {
+  const pids = sessions.filter((session) => session.alive).map((session) => session.pid);
+  if (pids.length === 0) {
+    return [...sessions];
+  }
+  let facts: Awaited<ReturnType<ProcessInspector['inspect']>>;
+  try {
+    facts = await inspector.inspect(pids);
+  } catch (error) {
+    return sessions.map((session) => (session.alive ? { ...session, livenessCheck: 'unknown' as const, livenessDetail: `the process start time cannot be read (${getErrorMessage(error)})` } : session));
+  }
+  return sessions.map((session) => {
+    const answer = session.alive ? facts.get(session.pid) : undefined;
+    return answer === undefined ? session : applyIdentity(session, answer);
+  });
 }
 
 /**

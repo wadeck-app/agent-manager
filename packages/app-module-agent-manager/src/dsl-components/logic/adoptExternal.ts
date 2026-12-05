@@ -9,12 +9,29 @@ import { isOwned } from './owned.js';
 /** How often the dialog asks the daemon whether the process the user was told to exit has ended. */
 export const ADOPT_POLL_MS = 2000;
 
+export const STOP_LABEL = 'Stop this process and adopt';
+
 /** The header offers Adopt for a discovered session whose process is alive (an ended one is adopted from "not in the list"). */
 export function canAdopt(session: Pick<SessionRowDto, 'launchedBy' | 'alive'>): boolean {
   return !isOwned(session) && session.alive;
 }
 
 export type AdoptViewKind = 'ready' | 'waiting' | 'refused';
+
+/** Slice B: the danger action of a process in another terminal. The daemon proves the identity again when it is clicked; this is what the page shows. */
+export interface StopOffer {
+  label: string;
+  /** The identity proof of the moment holds (a claude program whose start time matches the registry): the typed confirmation is offered. */
+  available: boolean;
+  /** Why it is not offered. */
+  reason: string;
+  /** What ending it does, one paragraph each. */
+  lines: string[];
+  /** What the person may type to confirm: the short session id or the pid. */
+  words: string[];
+  /** The label of the typed field. */
+  fieldLabel: string;
+}
 
 export interface AdoptView {
   kind: AdoptViewKind;
@@ -28,6 +45,8 @@ export interface AdoptView {
   danger: boolean;
   /** The confirm button is enabled. */
   canConfirm: boolean;
+  /** Only for a process in another terminal: the danger action "Stop this process and adopt". */
+  stop?: StopOffer;
 }
 
 const EXIT_HOW = 'Exit it in its terminal: press Ctrl+C twice (or type /exit).';
@@ -36,6 +55,30 @@ function resumeLine(check: AdoptCheckDto): string {
   const model = check.model === undefined ? 'the Claude Code default (the transcript names none)' : check.model;
   const mode = check.permissionMode === undefined || check.permissionMode === 'bypassPermissions' ? 'the default mode (it asks in this page)' : check.permissionMode;
   return `It resumes in ${check.cwd ?? 'its folder'} with the model ${model} and the permission mode ${mode}.`;
+}
+
+/** Whether what the person typed confirms the end of the process: the words of the daemon, compared without case or spaces (the daemon checks again). */
+export function confirmsStop(typed: string, words: readonly string[]): boolean {
+  const value = typed.trim().toLowerCase();
+  return value !== '' && words.some((word) => word.toLowerCase() === value);
+}
+
+function stopOffer(check: AdoptCheckDto): StopOffer {
+  const kill = check.kill;
+  const words = kill?.confirmWith ?? [];
+  const named = kill?.processName === undefined ? 'the claude process' : `the ${kill.processName} process`;
+  const since = kill?.startedAt === undefined ? '' : ` started ${kill.startedAt}`;
+  return {
+    label: STOP_LABEL,
+    available: kill?.available === true,
+    reason: kill === undefined ? 'the daemon did not report whether this process can be identified: update agent-manager (agent-manager cli update) and restart the daemon' : (kill.reason ?? ''),
+    lines: [
+      `This ends ${named} (pid ${check.pid ?? '?'}${since}) and every process it started, by pid, from here. Only a claude program whose start time matches the registry is ended; agent-manager checks that again just before it acts.`,
+      'A tool it runs may be cut half-way or keep running unseen (a command that detached itself from claude survives), the prompt you are typing in its terminal is lost, and the result of a running turn never reaches the conversation. The terminal window of that process stays open at a shell prompt, or closes: it is not agent-manager\'s.',
+    ],
+    words,
+    fieldLabel: words.length === 0 ? 'Type the short session id or the pid to confirm' : `Type ${words.join(' or ')} to confirm`,
+  };
 }
 
 /** The dialog for what the daemon found. `hint` is the readiness of the list row: only a hint, the daemon computes it again at the click. */
@@ -54,11 +97,12 @@ export function adoptViewOf(check: AdoptCheckDto, hint: AdoptReadinessDto | unde
     return {
       kind: 'waiting',
       title: 'Exit the session first',
-      lines: [`It runs in a process agent-manager did not start (pid ${check.pid ?? '?'}), not in a herdr-core terminal${check.hcReason === undefined ? '' : ` (${check.hcReason})`}. agent-manager never ends a process it does not own.`, `${EXIT_HOW} This page checks every ${ADOPT_POLL_MS / 1000} seconds and enables Adopt as soon as the process has ended.`, resumeLine(check)],
+      lines: [`It runs in a process agent-manager did not start (pid ${check.pid ?? '?'}), not in a herdr-core terminal${check.hcReason === undefined ? '' : ` (${check.hcReason})`}. agent-manager never ends a process it does not own unless you ask below.`, `${EXIT_HOW} This page checks every ${ADOPT_POLL_MS / 1000} seconds and enables Adopt as soon as the process has ended.`, resumeLine(check)],
       reasons: [],
       confirmLabel: 'Waiting for the process to exit',
       danger: false,
       canConfirm: false,
+      stop: stopOffer(check),
     };
   }
   const reasons = check.state === 'hc' && hint !== undefined && hint.state !== 'free' ? hint.reasons : [];

@@ -1,4 +1,4 @@
-import { getErrorMessage, readSessionRegistry, resolveSessionsDir, sortByStatusUpdatedDesc } from '@wadeck-app/agent-manager-core';
+import { getErrorMessage, resolveSessionsDir, sortByStatusUpdatedDesc } from '@wadeck-app/agent-manager-core';
 import type { CsrfOk, SessionRowDto } from '../commons/api.js';
 import { CSRF_HEADER, CSRF_PATH } from '../commons/csrf.js';
 import { stateOf } from './agentState.js';
@@ -21,6 +21,7 @@ import { registerHcPermissionRoutes } from './hcPermissionRoutes.js';
 import { registerFoldersRoutes } from './foldersRoutes.js';
 import { daemonNote } from './sessionLookup.js';
 import { RequestError, type RouteKit, ok, queryValue } from './routeKit.js';
+import { readRegistry } from './registryRead.js';
 
 const SHOW_VALUES = ['alive', 'all'] as const;
 type Show = (typeof SHOW_VALUES)[number];
@@ -79,7 +80,7 @@ function registerSessions(kit: RouteKit, source: OwnedSource, guardrailsOptions:
     const now = Date.now();
     const generatedAt = new Date(now).toISOString();
     const dir = resolveSessionsDir(process.env);
-    const registry = await readSessionRegistry(dir, { now });
+    const registry = await readRegistry(dir, { now });
     if (!registry.ok) {
       const { message, hint } = registry.error;
       const errorText = `${message}. ${hint}`;
@@ -200,7 +201,7 @@ function registerSummary(kit: RouteKit, source: OwnedSource): void {
   kit.route('GET', '/summary', async () => {
     const now = Date.now();
     const dir = resolveSessionsDir(process.env);
-    const registry = await readSessionRegistry(dir, { now });
+    const registry = await readRegistry(dir, { now });
     const generatedAt = new Date(now).toISOString();
     if (!registry.ok) {
       const { message, hint } = registry.error;
@@ -221,7 +222,7 @@ function registerSummary(kit: RouteKit, source: OwnedSource): void {
 function registerHealth(kit: RouteKit): void {
   kit.route('GET', '/health', async () => {
     const dir = resolveSessionsDir(process.env);
-    const registry = await readSessionRegistry(dir, { now: Date.now() });
+    const registry = await readRegistry(dir, { now: Date.now() });
     const checks: { name: string; ok: boolean; detail?: string }[] = [];
     if (registry.ok) {
       const unreadable = registry.unreadable.length > 0 ? `; ${registry.unreadable.length} unreadable file(s)` : '';
@@ -263,7 +264,7 @@ function registerUserState(kit: RouteKit, source: OwnedSource): void {
     requireNoBody(req.body);
     const now = Date.now();
     const dir = resolveSessionsDir(process.env);
-    const registry = await readSessionRegistry(dir, { now });
+    const registry = await readRegistry(dir, { now });
     if (!registry.ok) {
       const { message, hint } = registry.error;
       throw new RequestError(409, `The session registry cannot be read: ${message}`, hint);
