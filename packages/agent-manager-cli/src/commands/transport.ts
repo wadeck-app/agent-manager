@@ -13,6 +13,7 @@ import {
 } from '@wadeck-app/agent-manager-core/reply';
 import type { Command, CommandOutput, Context } from '../command.js';
 import { CliError, UsageError, getErrorMessage } from '../errors.js';
+import { processInspector } from '../processInspector.js';
 
 const SESSION_OPTION = { session: { type: 'string', valueName: 'id', description: 'The session (its id, or the start of it when that is unambiguous); see the Agents page, or ~/.claude/sessions' } } as const;
 
@@ -40,10 +41,16 @@ async function readConfig(configDir: string): Promise<TransportsConfig> {
   return guarded(() => readTransportsConfig(configDir));
 }
 
-/** The session of `--session`: its full id, or a prefix that matches exactly one session of the registry. */
+/** The registry with the pid-reuse check (decision 30): a pid taken by another program is not alive, with the reason. */
+function readRegistry(context: Context): ReturnType<typeof readSessionRegistry> {
+  const inspector = processInspector(context.env);
+  return readSessionRegistry(resolveSessionsDir(context.env), inspector === undefined ? {} : { inspector });
+}
+
+/** The session of `--session`:its full id, or a prefix that matches exactly one session of the registry. */
 async function findSession(context: Context, wanted: string): Promise<Session> {
   const dir = resolveSessionsDir(context.env);
-  const registry = await readSessionRegistry(dir);
+  const registry = await readRegistry(context);
   if (!registry.ok) {
     const { message, hint } = registry.error;
     throw new CliError(`${message}. ${hint}`);
@@ -99,12 +106,22 @@ const listCommand: Command = {
       };
     }
     const session = await findSession(context, wanted);
-    const service = createReplyService({ configDir: context.configDir, transports: implementedTransports, readSessions: () => readSessionRegistry(resolveSessionsDir(context.env)) });
+    // No probe and no "available" for a session that is not running: a reused pid would make the probes talk to another program.
+    if (!session.alive) {
+      const why = session.livenessCheck === 'proc-start' && session.livenessDetail !== undefined ? session.livenessDetail : 'its registry entry is stale: no process has its pid';
+      throw new CliError(`session ${session.sessionId} is not running (${why}). Nothing was probed. Start or resume the session, then run this again; 'transport set' still works on it`);
+    }
+    const service = createReplyService({ configDir: context.configDir, transports: implementedTransports, readSessions: () => readRegistry(context) });
     const [status] = await guarded(() => service.getTransportStatus([session], { probe: 'all' }));
     if (status === undefined) {
       throw new CliError('the reply service returned no transport status (this is a bug of agent-manager, please report it)');
     }
     const lines = [`Session ${session.sessionId} (${session.name ?? session.folder}): selected transport ${status.selectedTransportId}${status.sessionOverrideTransportId === null ? ` (the default)` : ' (its own setting)'}`];
+    // The pid exists but nothing proves it is this session: never claim more than the pid answer.
+    const unproved = session.livenessCheck === 'unknown' ? `NOT proved to be running: ${session.livenessDetail ?? 'the process start time could not be compared'}. The pid exists, nothing more is known (a reused pid cannot be excluded)` : undefined;
+    if (unproved !== undefined) {
+      lines.push(`  Warning: the session is ${unproved}`);
+    }
     for (const entry of status.transports) {
       const selected = entry.transportId === status.selectedTransportId ? '*' : ' ';
       lines.push(`  ${selected} ${entry.transportId.padEnd(width)}  ${entry.probe.available ? 'available    ' : 'NOT available'}  delivered as: ${DELIVERED_AS_TEXT[entry.deliveredAs]}`);
@@ -120,6 +137,9 @@ const listCommand: Command = {
     return {
       json: {
         sessionId: session.sessionId,
+        livenessCheck: session.livenessCheck,
+        livenessProved: session.livenessCheck === 'proc-start',
+        ...(session.livenessDetail === undefined ? {} : { livenessDetail: session.livenessDetail }),
         selectedTransportId: status.selectedTransportId,
         defaultTransportId: status.defaultTransportId,
         sessionOverrideTransportId: status.sessionOverrideTransportId,

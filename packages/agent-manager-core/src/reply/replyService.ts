@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import * as realFs from 'node:fs/promises';
 import { getErrorMessage } from '../errors.js';
 import { readSessionRegistry } from '../readSessionRegistry.js';
+import type { ProcessInspector } from '../processIdentity.js';
 import type { RegistryResult, Session } from '../session.js';
 import { appendAudit, findMaybeSentInAudit, findSentInAudit } from './audit.js';
 import { assertTextLength, composeMessageText } from './compose.js';
@@ -46,6 +47,11 @@ export interface ReplyServiceDeps {
   /** The registry read. Default: readSessionRegistry(sessionsDir). Give `sessionsDir` or `readSessions`. */
   sessionsDir?: string;
   readSessions?: () => Promise<RegistryResult>;
+  /**
+   * The pid-reuse check of decision 30 for the default read of `sessionsDir` (ignored when `readSessions` is given: that reader owns its liveness). Without it
+   * the liveness of that default read is pid-only: a pid taken by another program would show a dead session alive.
+   */
+  inspector?: ProcessInspector;
   /** Default: Date.now. */
   clock?: () => number;
   fs?: ReplyFs;
@@ -92,6 +98,9 @@ export interface SessionTransportStatus {
   /** The override of this session in transports.json, null when it follows the default. */
   sessionOverrideTransportId: string | null;
   transports: TransportStatusEntry[];
+  /** How the liveness of the session was established (see LivenessCheck): `unknown` means that it was NOT proved. */
+  livenessCheck: Session['livenessCheck'];
+  livenessDetail?: string;
 }
 
 export interface ReplyService {
@@ -130,7 +139,7 @@ export function createReplyService(deps: ReplyServiceDeps): ReplyService {
     if (deps.sessionsDir === undefined) {
       throw new ReplyError('no-registry', 'the reply service has no way to read the session registry', 'pass sessionsDir or readSessions to createReplyService');
     }
-    return readSessionRegistry(deps.sessionsDir);
+    return readSessionRegistry(deps.sessionsDir, deps.inspector === undefined ? {} : { inspector: deps.inspector });
   });
   // In-flight and finished sends of this process, by message id. A promise is stored so that two concurrent sends of one id cannot both go out.
   const sent = new Map<string, SentEntry>();
@@ -186,7 +195,9 @@ export function createReplyService(deps: ReplyServiceDeps): ReplyService {
       throw new ReplyError('unknown-session', `no session ${sessionId} in the Claude Code registry`, 'refresh the session list; the session probably ended');
     }
     if (!session.alive) {
-      throw new ReplyError('session-dead', `the session ${sessionId} is not running (its registry entry is stale)`, 'start a new session; the stale entry disappears by itself');
+      // A pid taken by another program (proc-start check) says so: the detail names the new program.
+      const why = session.livenessCheck === 'proc-start' && session.livenessDetail !== undefined ? session.livenessDetail : 'its registry entry is stale';
+      throw new ReplyError('session-dead', `the session ${sessionId} is not running (${why})`,'start a new session; the stale entry disappears by itself');
     }
     return session;
   }
@@ -230,6 +241,10 @@ export function createReplyService(deps: ReplyServiceDeps): ReplyService {
       refundSlot = undefined;
       started = result.started;
       const record: DeliveryRecord = { id, sessionId: request.sessionId, state: transport.kind === 'mailbox' ? 'queued' : 'sent', transportId: transport.id, kind: transport.kind, sentAt: result.sentAt, priority, ...(result.handle === undefined ? {} : { handle: result.handle }) };
+      // The pid was not proved to be the session (no procStart comparison possible): the message went out on the pid answer alone, and the record says so.
+      if (session.livenessCheck === 'unknown') {
+        record.livenessWarning = `the session was not proved to be running (${session.livenessDetail ?? 'its liveness could not be checked'}): the reply was sent on the pid answer alone`;
+      }
       // The message is delivered from here on: a failing audit write is reported on the record, never thrown (a throw would free the id for a second send).
       try {
         await audit(transport.id, 'sent', imagePaths);
@@ -381,7 +396,7 @@ export function createReplyService(deps: ReplyServiceDeps): ReplyService {
             return { transportId: transport.id, description: transport.describe(), kind: transport.kind, deliveredAs: transport.deliveredAs, probe, probed: true };
           }),
         );
-        return { sessionId: session.sessionId, selectedTransportId: selectedId, defaultTransportId: transportsConfig.default, sessionOverrideTransportId: override, transports };
+        return { sessionId: session.sessionId, selectedTransportId: selectedId, defaultTransportId: transportsConfig.default, sessionOverrideTransportId: override, transports, livenessCheck: session.livenessCheck, ...(session.livenessDetail === undefined ? {} : { livenessDetail: session.livenessDetail }) };
       }),
     );
   }

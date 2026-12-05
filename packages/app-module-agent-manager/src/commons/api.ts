@@ -75,6 +75,14 @@ export interface SessionRowDto extends SessionStatusDto {
   status: string;
   /** The process of the session exists (pid-only check). */
   alive: boolean;
+  /**
+   * How `alive` was decided (decision 30): 'proc-start' = the start time of the process matches the registry (proved); 'pid-only' = the pid exists, no comparison was
+   * asked (check off, or a dead pid); 'unknown' = the comparison was asked and could not be made (`alive` keeps the pid answer, NOT proved). Absent on a row
+   * that comes from a source with no registry file.
+   */
+  livenessCheck?: 'pid-only' | 'proc-start' | 'unknown';
+  /** Why the check is 'unknown' (shown as text), or why a process that exists is not this session. */
+  livenessDetail?: string;
   /** Epoch ms of the last status change, absent when the registry has none. */
   statusUpdatedAt?: number;
   /** The state the list groups by (see AgentState). */

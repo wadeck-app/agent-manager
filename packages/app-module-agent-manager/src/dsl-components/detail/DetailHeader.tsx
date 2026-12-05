@@ -8,6 +8,7 @@ import { threadChipText } from '../logic/threadForm.js';
 import type { OwnedSessionDto } from '../shared.js';
 import { ButtonAction, IconButton, Tooltip } from '@wadeck-app/dsl-ui';
 import { BlockedChip } from './BlockedChip.js';
+import { LivenessChip } from './LivenessChip.js';
 import { LogFilterMenu } from './log/LogFilterMenu.js';
 import { AdoptAction } from '../owned/AdoptAction.js';
 import { OwnedBar } from '../owned/OwnedBar.js';
@@ -98,6 +99,7 @@ export function DetailHeader({ session, now, busy, onBack, onTogglePin, onMarkSe
         <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1">
           {/* The controls of an owned session are drawn here by its bar (a portal), as icons. */}
           <span ref={setSlot} className="contents" />
+          <LivenessChip session={session} />
           <AdoptAction session={session} />
           <BlockedChip sessionId={session.sessionId} blocks={session.guardrailBlocks} />
           {actions}

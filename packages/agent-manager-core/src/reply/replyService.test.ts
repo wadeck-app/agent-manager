@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readSessionRegistry } from '../readSessionRegistry.js';
+import type { ProcessFacts, ProcessInspector } from '../processIdentity.js';
 import type { Session } from '../session.js';
 import { removeDir } from '../testFixtures.js';
 import { readAudit } from './audit.js';
@@ -262,6 +263,54 @@ describe('ReplyService.send', () => {
     await expect(dead.service.send({ sessionId: session.sessionId, text: 'a' })).rejects.toMatchObject({ code: 'session-dead' });
     const none = serviceWith(undefined, [fakeTransport('socket')]);
     await expect(none.service.send({ sessionId: session.sessionId, text: 'a' })).rejects.toMatchObject({ code: 'unknown-session' });
+  });
+
+  describe('pid reuse (decision 30) through sessionsDir and an inspector', () => {
+    const START = '133800000000000000';
+    // A fake inspector: no PowerShell is spawned. The fixture session is this test process (alive by pid).
+    const inspector = (facts: ProcessFacts | undefined) => ({ inspect: (pids: readonly number[]) => (facts === undefined ? Promise.reject(new Error('powershell.exe not found')) : Promise.resolve(new Map(pids.map((pid) => [pid, { ...facts, pid }] as const)))) }) as ProcessInspector;
+    async function fixtureService(procStart: string | undefined, facts: ProcessFacts | undefined) {
+      const fixture = await makeFixture({ socketPath: 'unused', platform: 'win32', token: null, overrides: { procStart } });
+      cleanups.push(() => removeDir(fixture.dir));
+      const socket = fakeTransport('socket');
+      const configDir = tempDir();
+      const service = createReplyService({ configDir, transports: [socket], clock: () => 10_000, sessionsDir: fixture.dir, inspector: inspector(facts) });
+      return { service, socket, sessionId: fixture.sessionId, configDir };
+    }
+
+    it('a reused pid is session-dead with the new program named, and nothing is sent or probed', async () => {
+      const { service, socket, sessionId } = await fixtureService(START, { state: 'found', pid: 0, name: 'Docker Desktop', startFileTime: '133900000000000000' });
+      const error = await service.send({ sessionId, text: 'a' }).catch((caught: unknown) => caught);
+      expect(error).toMatchObject({ code: 'session-dead' });
+      expect((error as Error).message).toContain('Docker Desktop');
+      expect((error as Error).message).toContain('the pid was reused');
+      expect(socket.sent).toEqual([]);
+      expect(socket.probes).toBe(0);
+    });
+
+    it('a proved session is sent to, and the record carries no warning', async () => {
+      const { service, socket, sessionId } = await fixtureService(START, { state: 'found', pid: 0, name: 'claude', startFileTime: START });
+      const record = await service.send({ sessionId, text: 'a', id: 'p1' });
+      expect(record.livenessWarning).toBeUndefined();
+      expect(socket.sent).toHaveLength(1);
+    });
+
+    it.each([
+      ['no procStart in the file', undefined, { state: 'found', pid: 0, name: 'claude', startFileTime: START } as ProcessFacts, 'no procStart'],
+      ['the inspector fails', START, undefined, 'powershell.exe not found'],
+    ])('unknown (%s): sent on the pid answer, and the record says it was not proved', async (_label, procStart, facts, detail) => {
+      const { service, socket, sessionId } = await fixtureService(procStart, facts);
+      const record = await service.send({ sessionId, text: 'a', id: 'u1' });
+      expect(record.livenessWarning).toContain('not proved to be running');
+      expect(record.livenessWarning).toContain(detail);
+      expect(socket.sent).toHaveLength(1);
+    });
+
+    it('getTransportStatus reports how the liveness was established', async () => {
+      const { service } = await fixtureService(undefined, undefined);
+      const [status] = await service.getTransportStatus([{ ...(await liveSession()), livenessCheck: 'unknown', livenessDetail: 'why' }]);
+      expect(status).toMatchObject({ livenessCheck: 'unknown', livenessDetail: 'why' });
+    });
   });
 
   it('a hook transport stub is refused with its reason, never a fake success', async () => {

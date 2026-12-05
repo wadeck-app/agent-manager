@@ -36,6 +36,8 @@ export interface DeliveryRecord {
   started?: boolean;
   /** Present when the message WAS delivered but its audit line could not be written: the delivery stands, only the audit trail has a gap. */
   auditError?: { message: string; fix: string };
+  /** Present when the pid of the session was not proved to be the process that wrote the registry file (livenessCheck 'unknown'): the delivery went on the pid answer alone. */
+  livenessWarning?: string;
 }
 
 /** The part of a transcript line this function reads. Other fields are ignored. Entries without a parseable `timestamp` do not count as growth. */

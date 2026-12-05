@@ -64,6 +64,7 @@ interface RowInput {
   ownedState?: SessionRowDto['ownedState'];
   readiness?: SessionRowDto['adoptReadiness'];
   reason?: string;
+  liveness?: { check: NonNullable<SessionRowDto['livenessCheck']>; detail?: string };
 }
 
 function row(input: RowInput): SessionRowDto {
@@ -79,6 +80,7 @@ function row(input: RowInput): SessionRowDto {
     version: '2.1.330',
     status: input.status,
     alive: true,
+    ...(input.liveness === undefined ? {} : { livenessCheck: input.liveness.check, ...(input.liveness.detail === undefined ? {} : { livenessDetail: input.liveness.detail }) }),
     statusUpdatedAt: Date.now() - input.minutesAgo * MINUTE,
     state: input.state,
     pinned: false,
@@ -403,6 +405,7 @@ const ADOPT_HC_ID = '00000000-0000-4000-8000-000000000008';
 const ADOPT_OTHER_ID = '00000000-0000-4000-8000-000000000009';
 const ADOPT_REFUSED_PROOF_ID = '00000000-0000-4000-8000-000000000010';
 const ADOPT_ENDED_ID = '00000000-0000-4000-8000-000000000011';
+const LIVENESS_UNKNOWN_ID = '00000000-0000-4000-8000-000000000012';
 
 export default defineScenarios([
   {
@@ -648,5 +651,17 @@ export default defineScenarios([
           },
         },
       }),
+  },
+  {
+    id: 'liveness-unproved',
+    label: 'Liveness not proved (start time could not be compared)',
+    hint: 'Select "Liveness unproved": the detail header shows the warning chip "Not proved running"; hover or focus it for what is known and the reason (no procStart in the registry file).',
+    pages: PAGES,
+    create: () => ({
+      routes: routesOf({
+        rows: [row({ id: LIVENESS_UNKNOWN_ID, name: 'Liveness unproved', state: 'idle', status: 'idle', minutesAgo: 2, liveness: { check: 'unknown', detail: 'the registry file has no procStart: nothing proves that the pid is still the process that wrote it' } })],
+        entries: { [LIVENESS_UNKNOWN_ID]: [userPrompt(1, `u-${LIVENESS_UNKNOWN_ID}-1`, 'Review the migration plan'), assistantText(2, `u-${LIVENESS_UNKNOWN_ID}-2`, 'I will list the risks first.')] },
+      }),
+    }),
   },
 ]);

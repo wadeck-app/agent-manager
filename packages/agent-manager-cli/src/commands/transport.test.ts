@@ -2,7 +2,16 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ReplyTransport } from '@wadeck-app/agent-manager-core/reply';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ProcessFacts, ProcessInspector } from '@wadeck-app/agent-manager-core';
+import { useProcessInspector } from '../processInspector.js';
 import { type Harness, makeHarness } from '../testHelpers.js';
+
+// A fake inspector: no PowerShell is spawned in these tests. `answers` gives the OS facts by pid; a pid without an answer is `absent`.
+function fakeInspector(answers: Record<number, ProcessFacts>): ProcessInspector {
+  return { inspect: (pids) => Promise.resolve(new Map(pids.map((pid) => [pid, answers[pid] ?? { state: 'absent', pid }] as const))) };
+}
+
+const START = '133800000000000000';
 
 // The real hc transport would run the real `hc` to probe: the tests only ever see these two fakes, which send nothing.
 const fakes = vi.hoisted(() => {
@@ -38,6 +47,8 @@ describe('agent-manager transport', () => {
 
   beforeEach(() => {
     h = makeHarness();
+    // Never the real inspector (it would spawn PowerShell): the check is off unless a test gives a fake one.
+    useProcessInspector(null);
     fakes.state.hcAvailable = false;
     sessionsDir = join(h.configDir, '..', 'sessions');
     mkdirSync(sessionsDir, { recursive: true });
@@ -45,7 +56,62 @@ describe('agent-manager transport', () => {
       writeFileSync(join(sessionsDir, `${pid}.json`), JSON.stringify({ pid, sessionId: id, cwd: '/work/shop', status: 'idle', name: 'shop-owner' }));
     }
   });
-  afterEach(() => h.cleanup());
+  afterEach(() => {
+    useProcessInspector(undefined);
+    h.cleanup();
+  });
+
+  describe('liveness (pid reuse, decision 30)', () => {
+    const writeSession = (pid: number, id: string, procStart: string | undefined): void => {
+      writeFileSync(join(sessionsDir, `${pid}.json`), JSON.stringify({ pid, sessionId: id, cwd: '/work/shop', status: 'idle', name: 'shop-owner', ...(procStart === undefined ? {} : { procStart }) }));
+    };
+
+    it('a pid taken by another program is not alive: nothing is probed, the reason names the new program', async () => {
+      writeSession(process.pid, SESSION, START);
+      useProcessInspector(fakeInspector({ [process.pid]: { state: 'found', pid: process.pid, name: 'Docker Desktop', startFileTime: '133900000000000000' } }));
+      const result = await run(['transport', 'list', '--session', SESSION]);
+      expect(result.code).toBe(1);
+      expect(result.err).toContain('is not running');
+      expect(result.err).toContain('Docker Desktop');
+      expect(result.err).toContain('the pid was reused');
+      expect(result.err).toContain('Nothing was probed');
+    });
+
+    it('a proved session lists normally and says it is proved in --json', async () => {
+      writeSession(process.pid, SESSION, START);
+      useProcessInspector(fakeInspector({ [process.pid]: { state: 'found', pid: process.pid, name: 'claude', startFileTime: START } }));
+      const text = await run(['transport', 'list', '--session', SESSION]);
+      expect(text.code).toBe(0);
+      expect(text.out).not.toContain('NOT proved');
+      const json = JSON.parse((await run(['transport', 'list', '--session', SESSION, '--json'])).out) as { livenessCheck: string; livenessProved: boolean };
+      expect(json).toMatchObject({ livenessCheck: 'proc-start', livenessProved: true });
+    });
+
+    it('a session whose start time cannot be compared is listed with a warning that it is NOT proved, never as proved', async () => {
+      // No procStart in the file: the comparison is impossible.
+      writeSession(process.pid, SESSION, undefined);
+      useProcessInspector(fakeInspector({ [process.pid]: { state: 'found', pid: process.pid, name: 'claude', startFileTime: START } }));
+      const text = await run(['transport', 'list', '--session', SESSION]);
+      expect(text.code).toBe(0);
+      expect(text.out).toContain('Warning: the session is NOT proved to be running');
+      expect(text.out).toContain('no procStart');
+      const json = JSON.parse((await run(['transport', 'list', '--session', SESSION, '--json'])).out) as { livenessCheck: string; livenessProved: boolean; livenessDetail: string };
+      expect(json).toMatchObject({ livenessCheck: 'unknown', livenessProved: false });
+      expect(json.livenessDetail).toContain('no procStart');
+    });
+
+    it('an inspector that cannot answer is unknown with its reason, and a reused pid stays removable by transport set/unset', async () => {
+      writeSession(process.pid, SESSION, START);
+      useProcessInspector({ inspect: () => Promise.reject(new Error('powershell.exe not found')) });
+      const text = await run(['transport', 'list', '--session', SESSION]);
+      expect(text.out).toContain('NOT proved');
+      expect(text.out).toContain('powershell.exe not found');
+      // A stale session keeps its transport settings editable.
+      useProcessInspector(fakeInspector({ [process.pid]: { state: 'found', pid: process.pid, name: 'Docker Desktop', startFileTime: '133900000000000000' } }));
+      expect((await run(['transport', 'set', 'hc', '--session', SESSION])).code).toBe(0);
+      expect((await run(['transport', 'unset', '--session', SESSION])).code).toBe(0);
+    });
+  });
 
   describe('list', () => {
     it('lists the transports, how each delivers and the default, without a session', async () => {

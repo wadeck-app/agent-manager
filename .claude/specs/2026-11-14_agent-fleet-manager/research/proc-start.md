@@ -19,7 +19,7 @@ Date: 2026-12-05. Windows 10, Claude Code registry of this machine (8 files read
 - `processIdentity.ts` (core): `ProcessInspector.inspect(pids, {fresh})`, Windows only through `powershell.exe -NoProfile -NonInteractive` with an argv array; the script is built from validated integers. Answers are `found` (name, FILETIME), `absent`, or `unknown` with a reason; `unknown` is never cached. Other platforms answer `unknown` ("implemented on Windows only"): no guess.
 - Tolerance 1 s between registry and OS (measured 0).
 - `readSessionRegistry(dir, {inspector})`: opt-in, one batched question for the pids that exist. Match: `livenessCheck: 'proc-start'`, alive. Mismatch or absent: NOT alive, `livenessDetail` names the new program. Unknown (no procStart, PowerShell failed, other platform): `livenessCheck: 'unknown'`, `alive` keeps the pid answer, reason in `livenessDetail`. Reason for keeping alive: showing a live session dead would let an adoption resume it beside the running process (two writers); every destructive action requires `proc-start`, never `unknown`.
-- Without an inspector (CLI `transport`, reply service) the liveness stays `pid-only`: not wired in this slice.
+- Without an inspector the liveness stays `pid-only`. The CLI `transport` command (`processInspector.ts`, `AGENT_MANAGER_PROC_CHECK=off` as in the module) and the reply service (`inspector` dependency) use it: `transport list --session` refuses a reused pid ("not running", reason, nothing probed) and warns on `unknown`; `send` refuses it with `session-dead` and puts a `livenessWarning` on the delivery record for `unknown`.
 - Module: all registry reads go through `backend/registryRead.ts` (shared inspector, 10 s cache); the daemon's `SessionHost` default reader uses its own.
 - Cost: one spawn per cache expiry for the whole list, not one per session.
 
@@ -29,9 +29,12 @@ Date: 2026-12-05. Windows 10, Claude Code registry of this machine (8 files read
 
 Not measured [U]: what the user's terminal window shows afterwards; whether `/T` also ends a tool child detached from claude (the note says it may survive); a real end of a real claude was NOT run (tests use fakes only).
 
+## UI
+
+The detail header shows a warning chip "Not proved running" (tooltip: what is known and the reason) for an alive session with `livenessCheck: 'unknown'` (`LivenessChip.tsx`; scenario `liveness-unproved`).
+
 ## Not done
 
-- Display of `livenessCheck: 'unknown'` / `livenessDetail` in the UI (the fields reach the API rows; no badge yet).
-- Inspector in the CLI `transport` command and the reply service.
+- `HcLauncher` default registry reader (daemon) is still pid-only.
 - macOS / Linux format of `procStart` (p7): kill by pid is refused there with the reason.
 - bg sessions.
