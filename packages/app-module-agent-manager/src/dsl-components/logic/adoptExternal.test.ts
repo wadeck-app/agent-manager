@@ -39,8 +39,8 @@ describe('adoptViewOf', () => {
 
   it('never claims bypassPermissions or an unknown model: it says what is used instead', () => {
     const view = adoptViewOf(check({ state: 'ended', model: undefined, permissionMode: 'bypassPermissions' }), undefined);
-    expect(view.lines.join(' ')).toMatch(/Claude Code default \(the transcript names none\)/);
-    expect(view.lines.join(' ')).toMatch(/default mode \(it asks in this page\)/);
+    expect(view.lines.join(' ')).toMatch(/Claude Code default model \(the transcript names none\)/);
+    expect(view.lines.join(' ')).toMatch(/default permission mode \(it asks in this page\)/);
   });
 
   it('blocked, held and owned are refusals with the reason and what to do', () => {

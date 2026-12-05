@@ -2,10 +2,12 @@ import { defineScenarios } from '@wadeck-app/app-core-sdk/scenarios';
 import type { ScenarioHandler } from '@wadeck-app/app-core-sdk/scenarios';
 import type { ScenarioRequest } from '@wadeck-app/app-core-sdk/scenarios';
 import type {
+  AdoptCheckDto,
   HcPermissionOk,
   LogEntry,
   LogOk,
   LogToolCallEntry,
+  OwnedAdoptOk,
   OwnedListOk,
   EntryOk,
   OwnedSessionDto,
@@ -17,7 +19,7 @@ import type {
 
 /*
  * Mock backends of the Agents page for states that fixtures cannot reach: the folded texts behind "Show full", "Show N more", "Show all (N lines, M characters)" and
- * "Show all N" / "Show more". Every scenario lists one session to select (the others only fill the list). Nothing here is real: a write answers a plain ok.
+ * "Show all N" / "Show more", and the adoption of an external session (#71: hc terminal, another terminal with the kill offered, another terminal whose identity proof failed, an ended session that cannot be adopted). Every scenario lists one session to select (the others only fill the list). Nothing here is real: a write answers a plain ok.
  */
 
 const BASE = '/api/modules/agent-manager';
@@ -362,6 +364,46 @@ function routesOf(data: ScenarioData): Record<string, ScenarioHandler> {
 
 const PAGES = ['/agents'];
 
+interface AdoptScenarioInput {
+  id: string;
+  name: string;
+  check: AdoptCheckDto;
+  from: OwnedAdoptOk['from'];
+}
+
+/**
+ * An EXTERNAL session (discovered, not owned) with the adopt-check answer given. The two POST routes answer a plausible ok ONLY here (a mock, nothing real): the row
+ * of the session is replaced by a Web session with the same id, as the daemon does, so the page selects it.
+ */
+function adoptScenario(input: AdoptScenarioInput): { routes: Record<string, ScenarioHandler> } {
+  const rows = [row({ id: input.id, name: input.name, state: 'idle', status: 'idle', minutesAgo: 2 })];
+  const owned: OwnedSessionDto[] = [];
+  const adopted = (): { body: OwnedAdoptOk } => {
+    const dto = { ...ownedDto(input.id), name: input.name };
+    owned.push(dto);
+    rows.splice(0, rows.length, row({ id: input.id, name: input.name, state: 'idle', status: 'idle', minutesAgo: 0, owned: true, host: 'stream-json', ownedState: 'idle' }));
+    return { body: { ok: true, session: dto, from: input.from, forced: false, readiness: { state: 'free', reasons: [] }, notes: ['Mock: nothing was stopped or resumed.'] } };
+  };
+  const base = routesOf({
+    rows,
+    entries: { [input.id]: [userPrompt(1, `u-${input.id}-1`, 'Review the migration plan'), assistantText(2, `u-${input.id}-2`, 'I will list the risks first.')] },
+    owned,
+  });
+  return {
+    routes: {
+      ...base,
+      [`GET ${BASE}/owned/:id/adopt-check`]: () => ({ body: { ok: true, check: input.check } }),
+      [`POST ${BASE}/owned/:id/adopt`]: () => ({ delayMs: 500, ...adopted() }),
+      [`POST ${BASE}/owned/:id/adopt-kill`]: () => ({ delayMs: 500, ...adopted() }),
+    },
+  };
+}
+
+const ADOPT_HC_ID = '00000000-0000-4000-8000-000000000008';
+const ADOPT_OTHER_ID = '00000000-0000-4000-8000-000000000009';
+const ADOPT_REFUSED_PROOF_ID = '00000000-0000-4000-8000-000000000010';
+const ADOPT_ENDED_ID = '00000000-0000-4000-8000-000000000011';
+
 export default defineScenarios([
   {
     id: 'shortened-entries',
@@ -524,5 +566,87 @@ export default defineScenarios([
         }),
       };
     },
+  },
+  {
+    id: 'adopt-hc',
+    label: 'Adopt: external session in an hc terminal',
+    hint: 'Select "Adopt hc", click the Adopt into Web icon in the header: the session runs in the herdr-core terminal t21 and is free, so one click adopts it (the answer is a mock).',
+    pages: PAGES,
+    create: () =>
+      adoptScenario({
+        id: ADOPT_HC_ID,
+        name: 'Adopt hc',
+        from: 'hc',
+        check: { id: ADOPT_HC_ID, state: 'hc', pid: 4321, terminal: 't21', cwd: '/work/shop', model: 'claude-sonnet-5-5', permissionMode: 'default', message: 'The session runs in the herdr-core terminal t21.' },
+      }),
+  },
+  {
+    id: 'adopt-other-terminal',
+    label: 'Adopt: process in another terminal (kill offered)',
+    hint: 'Select "Adopt other", click Adopt into Web: the dialog says to exit the process and waits; the danger section offers "Stop this process and adopt" once the short id (00000000) or the pid (5150) is typed.',
+    pages: PAGES,
+    create: () =>
+      adoptScenario({
+        id: ADOPT_OTHER_ID,
+        name: 'Adopt other',
+        from: 'other-terminal',
+        check: {
+          id: ADOPT_OTHER_ID,
+          state: 'other-terminal',
+          pid: 5150,
+          hcReason: 'no herdr-core terminal holds this pid',
+          kill: { available: true, processName: 'claude', startedAt: '2026-12-05 09:41:12', confirmWith: ['00000000', '5150'] },
+          cwd: '/work/shop',
+          model: 'claude-sonnet-5-5',
+          permissionMode: 'default',
+          message: 'The session runs in a terminal agent-manager does not own.',
+        },
+      }),
+  },
+  {
+    id: 'adopt-other-terminal-proof-failed',
+    label: 'Adopt: process in another terminal (identity proof failed)',
+    hint: 'Select "Adopt proof failed", click Adopt into Web: the danger section is replaced by a warning that says the pid was reused; only exiting the process by hand is possible.',
+    pages: PAGES,
+    create: () =>
+      adoptScenario({
+        id: ADOPT_REFUSED_PROOF_ID,
+        name: 'Adopt proof failed',
+        from: 'other-terminal',
+        check: {
+          id: ADOPT_REFUSED_PROOF_ID,
+          state: 'other-terminal',
+          pid: 5150,
+          kill: {
+            available: false,
+            reason: 'the pid 5150 is now Docker Desktop (Docker Desktop.exe), not a claude program: the pid was reused, so the process that ran this session is gone and nothing is ended',
+            confirmWith: [],
+          },
+          cwd: '/work/shop',
+          message: 'The session runs in a terminal agent-manager does not own.',
+        },
+      }),
+  },
+  {
+    id: 'adopt-no-conversation',
+    label: 'Adopt: ended session without a conversation',
+    hint: 'Select "Adopt ended", click Adopt into Web: the dialog refuses ("This session cannot be adopted") with the reason and the fix; no confirm button.',
+    pages: PAGES,
+    create: () =>
+      adoptScenario({
+        id: ADOPT_ENDED_ID,
+        name: 'Adopt ended',
+        from: 'ended',
+        check: {
+          id: ADOPT_ENDED_ID,
+          state: 'ended',
+          message: 'The process of this session has ended.',
+          blocked: {
+            code: 'adopt-no-conversation',
+            reason: 'The transcript of this session holds no message yet, so there is no conversation to resume.',
+            fix: 'Start a new session in the folder instead (New session), or send a first message in the terminal before the process ends.',
+          },
+        },
+      }),
   },
 ]);

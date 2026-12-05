@@ -52,9 +52,9 @@ export interface AdoptView {
 const EXIT_HOW = 'Exit it in its terminal: press Ctrl+C twice (or type /exit).';
 
 function resumeLine(check: AdoptCheckDto): string {
-  const model = check.model === undefined ? 'the Claude Code default (the transcript names none)' : check.model;
-  const mode = check.permissionMode === undefined || check.permissionMode === 'bypassPermissions' ? 'the default mode (it asks in this page)' : check.permissionMode;
-  return `It resumes in ${check.cwd ?? 'its folder'} with the model ${model} and the permission mode ${mode}.`;
+  const model = check.model === undefined ? 'the Claude Code default model (the transcript names none)' : `the model ${check.model}`;
+  const mode = check.permissionMode === undefined || check.permissionMode === 'bypassPermissions' ? 'the default permission mode (it asks in this page)' : `the permission mode ${check.permissionMode}`;
+  return `It resumes in ${check.cwd ?? 'its folder'} with ${model} and ${mode}.`;
 }
 
 /** Whether what the person typed confirms the end of the process: the words of the daemon, compared without case or spaces (the daemon checks again). */
