@@ -30,9 +30,18 @@ export type ReadinessPreviewValue = (typeof READINESS_PREVIEW)[number];
 export const GROUP_HEADER = ['herdr', 'bar', 'pill'] as const;
 export type GroupHeaderVariant = (typeof GROUP_HEADER)[number];
 
-/** The surface of the agent messages in the log: the tokens are in styles/agents.css (`data-agent-look`). A local fork until dsl-ui has theme tokens for it. */
-export const LOG_AGENT_LOOKS = ['current', 'slate', 'ink', 'ink-violet', 'warm', 'green'] as const;
+/**
+ * The shade of the agent messages in the log: the background of the block darkened or lightened by a fixed percentage (color-mix with black or white, styles/agents.css, `data-agent-look`),
+ * from the surface behind it, so the hue family of the theme is kept and light and dark behave the same. A local fork until dsl-ui has theme tokens for it (request drafted for its owner).
+ */
+export const LOG_AGENT_LOOKS = ['current', 'darker-10', 'darker-20', 'darker-35', 'lighter-8', 'lighter-15'] as const;
 export type LogAgentLookVariant = (typeof LOG_AGENT_LOOKS)[number];
+
+/** The surface behind the log rows (second dimension, independent from the shade of the agent block): styles/agents.css, `data-log-surface`. */
+export const LOG_SURFACES = ['current', 'flat', 'flat-darker', 'flat-lighter'] as const;
+export type LogSurfaceVariant = (typeof LOG_SURFACES)[number];
+
+const LIGHT_NOOP = ' Light theme: the page surface is already white, so this step looks like Current there.';
 
 export const UI_QUESTIONS = {
   logAgentLook: {
@@ -40,21 +49,32 @@ export const UI_QUESTIONS = {
     label: 'Agent log block',
     initial: 'current',
     options: {
-      current: { label: 'Current', hint: 'As today: no surface of its own, the agent text sits on the page surface (white in light, slate 800 in dark) with the purple rail of the Rule layout.' },
-      slate: { label: 'Slate', hint: 'Dark: one step darker than the page (slate 900). Light: slate 200. Flat blue-grey with a grey rail; text 16:1 (dark) and 14:1 (light).' },
-      ink: { label: 'Ink', hint: 'Dark: exactly the colour of the search box (the darkest surface of the app, token bg, #020617), light rail, white text. Light: a cool pale grey-blue with near-black text. Highest contrast.' },
-      'ink-violet': { label: 'Ink violet', hint: 'Dark: the search box colour again with a violet rail and softer slate text, to stay apart from the blue-violet block of your messages. Light: a lavender surface, deep indigo text.' },
-      warm: { label: 'Warm paper', hint: 'Dark: a warm near-black (stone 900) with off-white text, like a dimmed page. Light: cream paper, dark brown text, bronze rail. Calmest, no blue.' },
-      green: { label: 'Deep green', hint: 'Dark: a very dark green-black with a mint rail. Light: a pale sage surface with dark green text. Clearly apart from your blue messages.' },
+      current: { label: 'Current', hint: 'As today: no surface of its own, the agent text sits on the page surface with the rail of the layout.' },
+      'darker-10': { label: 'Darker 10%', hint: 'The block background is the page surface mixed 10% with black: a quiet step darker. Only the background moves (rail, text colour, spacing unchanged).' },
+      'darker-20': { label: 'Darker 20%', hint: 'The page surface mixed 20% with black: clearly apart from the page.' },
+      'darker-35': { label: 'Darker 35%', hint: 'The page surface mixed 35% with black: the strongest step, text and secondary text stay AA in both themes.' },
+      'lighter-8': { label: 'Lighter 8%', hint: 'The page surface mixed 8% with white: a quiet step lighter, a raised block in the dark theme.' + LIGHT_NOOP },
+      'lighter-15': { label: 'Lighter 15%', hint: 'The page surface mixed 15% with white: the block comes forward in the dark theme.' + LIGHT_NOOP },
+    },
+  },
+  logSurface: {
+    id: 'ui-log-surface',
+    label: 'Log surface',
+    initial: 'current',
+    options: {
+      current: { label: 'Current', hint: 'As today: the log sits on the page surface, the system and tool rows have their own grey, opened tool boxes have a grey fill.' },
+      flat: { label: 'Flat', hint: 'One surface for the whole log (the page surface): system and tool rows without their own grey, opened tool boxes with a 1 px line instead of a grey fill, hover as a light veil. Combines with any shade of the agent block above.' },
+      'flat-darker': { label: 'Flat, darker 4%', hint: 'Like Flat, with the whole log surface mixed 4% with black. The agent block shade is taken from this surface.' },
+      'flat-lighter': { label: 'Flat, lighter 6%', hint: 'Like Flat, with the whole log surface mixed 6% with white.' + LIGHT_NOOP },
     },
   },
   switchReadiness: {
     id: 'ui-switch-readiness',
     label: 'Hand-over icon',
-    initial: 'hop',
+    initial: 'window',
     options: {
-      hop: { label: 'E Two slots (default)', hint: 'Two host slots (Web on the left, Terminal on the right) and a dot, the session, with a small hop arc to the other slot. Free: the dot in an empty slot. Busy: the slot is solid with a hole. Unknown: a dotted ring in the slot. No text, no extra row, no banner; the tooltip lists what a hand-over interrupts. HOW TO SEE IT: select any agent in the list, then pick Free, Busy or Unknown in "Preview hand-over" (next row of this dock); it also works on an agent that is not started here.' },
-      window: { label: 'A Destination window', hint: 'The window of the host the session goes TO (a terminal prompt when it goes to the Terminal, a browser bar when it goes to the Web), with a small arrow leaving through its corner. Free: the arrow alone. Busy: the arrow is filled and takes an amber tone. Unknown: the arrow is dotted and paler. No text, no extra row, no banner; the tooltip lists what a hand-over interrupts. HOW TO SEE IT: select any agent in the list, then pick Free, Busy or Unknown in "Preview hand-over" (next row of this dock); it also works on an agent that is not started here.' },
+      window: { label: 'A Destination window (default)', hint: 'The window of the host the session goes TO (a terminal prompt when it goes to the Terminal, a browser bar when it goes to the Web), with a small arrow leaving through its corner. Free: the arrow alone. Busy: the arrow is filled and takes an amber tone. Unknown: the arrow is dotted and paler. No text, no extra row, no banner; the tooltip lists what a hand-over interrupts. HOW TO SEE IT: select any agent in the list, then pick Free, Busy or Unknown in "Preview hand-over" (next row of this dock); it also works on an agent that is not started here.' },
+      hop: { label: 'E Two slots', hint: 'Two host slots (Web on the left, Terminal on the right) and a dot, the session, with a small hop arc to the other slot. Free: the dot in an empty slot. Busy: the slot is solid with a hole. Unknown: a dotted ring in the slot. No text, no extra row, no banner; the tooltip lists what a hand-over interrupts. HOW TO SEE IT: select any agent in the list, then pick Free, Busy or Unknown in "Preview hand-over" (next row of this dock); it also works on an agent that is not started here.' },
       wheel: { label: 'B Steering wheel', hint: 'A steering wheel, the known picture of taking over the controls: the other host takes the wheel. Free: an empty wheel. Busy: a solid wheel. Unknown: the rim is dotted. No text, no extra row, no banner; the tooltip lists what a hand-over interrupts. HOW TO SEE IT: select any agent in the list, then pick Free, Busy or Unknown in "Preview hand-over" (next row of this dock); it also works on an agent that is not started here.' },
       plug: { label: 'C Plug', hint: 'A plug: the session plugs into the other host. Free: a hollow plug. Busy: the plug body is solid. Unknown: the plug body is dotted. No text, no extra row, no banner; the tooltip lists what a hand-over interrupts. HOW TO SEE IT: select any agent in the list, then pick Free, Busy or Unknown in "Preview hand-over" (next row of this dock); it also works on an agent that is not started here.' },
       pill: { label: 'D Two hosts', hint: 'A split pill with the two hosts (Web on the left, Terminal on the right): the host the session is in is solid, the other is outlined with a chevron. Free: a solid half. Busy: the solid half has a big hole. Unknown: the half is dotted instead of solid. No text, no extra row, no banner; the tooltip lists what a hand-over interrupts. HOW TO SEE IT: select any agent in the list, then pick Free, Busy or Unknown in "Preview hand-over" (next row of this dock); it also works on an agent that is not started here.' },
@@ -76,6 +96,7 @@ export const UI_QUESTIONS = {
 export type UiQuestionKey = keyof typeof UI_QUESTIONS;
 export type UiVariantValues = {
   logAgentLook: LogAgentLookVariant;
+  logSurface: LogSurfaceVariant;
   /** Settled, not a dock question (see TREE_DENSITY). */
   treeDensity: TreeDensityVariant;
   switchReadiness: SwitchReadinessVariant;
@@ -87,6 +108,7 @@ export type UiVariantValues = {
 /** What every question shows when no dock chose (and in a build without the dock). */
 export const DEFAULT_UI_VARIANTS: UiVariantValues = {
   logAgentLook: UI_QUESTIONS.logAgentLook.initial,
+  logSurface: UI_QUESTIONS.logSurface.initial,
   treeDensity: 'herdr-tinted',
   switchReadiness: UI_QUESTIONS.switchReadiness.initial,
   groupHeader: 'herdr',

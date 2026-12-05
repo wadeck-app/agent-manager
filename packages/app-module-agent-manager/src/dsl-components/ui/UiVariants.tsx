@@ -18,15 +18,17 @@ function useQuestion<T extends string>(question: UiQuestion<T>) {
  */
 export function UiVariants({ children }: { children: ReactNode }) {
   const logAgentLook = useQuestion(UI_QUESTIONS.logAgentLook);
+  const logSurface = useQuestion(UI_QUESTIONS.logSurface);
   const switchReadiness = useQuestion(UI_QUESTIONS.switchReadiness);
   const readinessPreview = useQuestion(UI_QUESTIONS.readinessPreview);
-  useRegisterAbTests([logAgentLook, switchReadiness, readinessPreview]);
+  useRegisterAbTests([logAgentLook, logSurface, switchReadiness, readinessPreview]);
   // The preview forces what the header says about an agent: it must never act when the dock is off (the choice stays in localStorage, the dock does not read it then).
   const dockOn = useAbExperiments()?.enabled === true;
   const values: UiVariantValues = {
     ...DEFAULT_UI_VARIANTS,
     // Like the preview: a colour chosen in the dock must not act once the dock is off.
     logAgentLook: dockOn ? logAgentLook.value : DEFAULT_UI_VARIANTS.logAgentLook,
+    logSurface: dockOn ? logSurface.value : DEFAULT_UI_VARIANTS.logSurface,
     switchReadiness: switchReadiness.value,
     readinessPreview: dockOn ? readinessPreview.value : DEFAULT_UI_VARIANTS.readinessPreview,
   };

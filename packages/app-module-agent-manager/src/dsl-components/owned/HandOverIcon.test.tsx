@@ -58,9 +58,9 @@ describe('the hand-over icon', () => {
       expect(drawn(variant, 'free', 'stream-json').querySelector('g')?.getAttribute('transform')).toContain('matrix(-1');
     }
   });
-  it('Two slots (hop) is the default look, and the five looks stay in the dock', () => {
-    expect(DEFAULT_UI_VARIANTS.switchReadiness).toBe('hop');
-    expect(UI_QUESTIONS.switchReadiness.initial).toBe('hop');
+  it('Destination window is the default look (chosen by the user, D49), and the five looks stay in the dock until the hand-over is tested', () => {
+    expect(DEFAULT_UI_VARIANTS.switchReadiness).toBe('window');
+    expect(UI_QUESTIONS.switchReadiness.initial).toBe('window');
     expect([...SWITCH_READINESS].sort()).toEqual(['hop', 'pill', 'plug', 'wheel', 'window']);
     expect(Object.keys(UI_QUESTIONS.switchReadiness.options).sort()).toEqual(['hop', 'pill', 'plug', 'wheel', 'window']);
   });

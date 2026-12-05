@@ -80,10 +80,11 @@ describe('the preview question in the dock', () => {
     for (const option of Object.values(UI_QUESTIONS.switchReadiness.options)) {
       expect(option.hint).toContain('select any agent in the list, then pick Free, Busy or Unknown');
     }
-    expect(Object.keys(UI_QUESTIONS.switchReadiness.options)).toEqual([...SWITCH_READINESS]);
+    // The first option is the default of the dock (the dock test of uiVariants.test.tsx), so the order of the options is not the order of the type
+    expect(Object.keys(UI_QUESTIONS.switchReadiness.options).sort()).toEqual([...SWITCH_READINESS].sort());
     expect(SWITCH_READINESS).toHaveLength(5);
-    expect(UI_QUESTIONS.switchReadiness.initial).toBe('hop');
-    expect(DEFAULT_UI_VARIANTS.switchReadiness).toBe('hop');
+    expect(UI_QUESTIONS.switchReadiness.initial).toBe('window');
+    expect(DEFAULT_UI_VARIANTS.switchReadiness).toBe('window');
     for (const option of Object.values(UI_QUESTIONS.switchReadiness.options)) {
       expect(option.hint).toMatch(/No text, no extra row, no banner/);
       expect(option.hint).toContain('Free:');

@@ -112,8 +112,8 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
   );
   const rows = useMemo(() => mergeSystemRows(buildRows(filtered.entries, filters.grouped)), [filtered.entries, filters.grouped]);
   const chatLayout = CHAT_LAYOUTS[useChatLayout()];
-  // The surface of the whole scroll area follows the look chosen for the agent block (A/B question ui-log-agent-look; tokens in styles/agents.css).
-  const agentLook = useUiVariant('logAgentLook');
+  // The surface of the whole scroll area (A/B question ui-log-surface; styles/agents.css).
+  const logSurface = useUiVariant('logSurface');
   // The header owns the filter button: it counts with what this log loaded.
   const { counts, hidden, hiddenTotal } = filtered;
   useEffect(() => {
@@ -307,7 +307,7 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
           </div>
         ) : null}
         <div className="relative min-h-0 flex-1">
-          <div ref={scroller} onScroll={onScroll} role="log" aria-label={`Log of ${session.displayName}`} aria-live="off" tabIndex={0} {...(agentLook === 'current' ? {} : { 'data-log-look': agentLook })} className={`am-log-font absolute inset-0 flex flex-col overflow-y-auto px-4 py-3 ${FOCUS_RING}`}>
+          <div ref={scroller} onScroll={onScroll} role="log" aria-label={`Log of ${session.displayName}`} aria-live="off" tabIndex={0} {...(logSurface === 'current' ? {} : { 'data-log-surface': logSurface })} className={`am-log-font absolute inset-0 flex flex-col overflow-y-auto px-4 py-3 ${FOCUS_RING}`}>
             {state.olderCursor !== null ? (
               <span className="mb-2 flex shrink-0 justify-center">
                 <ButtonAction variant="secondary" size="sm" loading={loadingOlder} icon={<ChevronUp aria-hidden="true" className="h-3.5 w-3.5" />} label={loadingOlder ? 'Loading older entries' : 'Load older entries'} onClick={requestOlder} />

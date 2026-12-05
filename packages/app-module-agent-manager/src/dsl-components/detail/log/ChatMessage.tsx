@@ -81,9 +81,9 @@ export function ChatMessage({ model, layout, body, now, ring, onThread }: ChatMe
   const toneClass = interrupted ? layout.interrupt : style.tone;
   const cardClass = `${style.card} ${toneClass} ${model.tone === 'muted' ? 'opacity-80' : ''} ${ring}`;
   const rowClass = `${layout.column} ${style.outer}`;
-  // The surface of an agent message (A/B question ui-log-agent-look; tokens in styles/agents.css). The bubble layout already has the padding of a surface.
+  // The shade of an agent message (A/B question ui-log-agent-look; color-mix of theme tokens in styles/agents.css): the background only.
   const agentLook = useUiVariant('logAgentLook');
-  const lookProps = role === 'assistant' && agentLook !== 'current' ? { 'data-agent-look': agentLook, 'data-agent-pad': chatLayout === 'bubbles' ? 'no' : 'yes' } : {};
+  const lookProps = role === 'assistant' && agentLook !== 'current' ? { 'data-agent-look': agentLook } : {};
   return (
     <div data-chat-role={role} className={rowClass}>
       <div className={cardClass} {...lookProps}>

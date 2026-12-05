@@ -154,92 +154,67 @@
   font-display: swap;
 }
 
-/* The surfaces of the log (A/B question ui-log-agent-look). detail/log/ChatMessage.tsx sets `data-agent-look` on the card of an agent message and detail/log/LogViewerBody.tsx sets `data-log-look` on the scroll area of the log; without them
-   both are as before. A LOCAL FORK: dsl-ui has no theme token for these surfaces yet (request drafted for its owner). Each look sets five tokens, light first then dark (light-dark follows the shell theme): --am-log-surface (the whole scroll area), --am-log-agent-bg
-   (the agent block), -border (its rail), -text, -muted (the sender name and the age). Three levels only: surface, your block (the primary tint of the app), agent block; rows sit on the surface. All text pairs are WCAG AA.
-   The two backgrounds differ by 1.1 to 1.3:1 on purpose (flat look): the agent block is told apart by its rail, 3.7:1 or more against the surface. Slate: one step above the surface. Ink and Ink violet: the darkest colour of the app, the search box (#020617). */
-.agents-scope [data-agent-look='slate'],
-.agents-scope [data-log-look='slate'] {
-  --am-log-surface: light-dark(#f8fafc, #0f172a);
-  --am-log-agent-bg: light-dark(#e2e8f0, #1e293b);
-  --am-log-agent-border: light-dark(#475569, #64748b);
-  --am-log-agent-text: light-dark(#0f172a, #f1f5f9);
-  --am-log-agent-muted: light-dark(#475569, #94a3b8);
+/* The shade of an agent message (A/B question ui-log-agent-look): ONLY its background, the surface behind the log mixed N% with black (darker) or white (lighter). No hex: the base is --am-log-surface when the Log surface question set one, else the theme
+   token --color-surface, so any theme follows and the hue family is kept (black and white only scale it). Text, rail, border, padding and layout are untouched; the secondary text (sender, age) is the content colour 85% over the muted one, AA on the
+   strongest step in both themes. A LOCAL FORK: dsl-ui has no theme token for it yet (request drafted for its owner). */
+.agents-scope [data-chat-role='assistant'] > [data-agent-look='darker-10'] {
+  background-color: color-mix(in srgb, black 10%, var(--am-log-surface, var(--color-surface)));
 }
 
-.agents-scope [data-agent-look='ink'],
-.agents-scope [data-log-look='ink'] {
-  --am-log-surface: light-dark(#ffffff, #111a2e);
-  --am-log-agent-bg: light-dark(#e8edf5, #020617);
-  --am-log-agent-border: light-dark(#334155, #94a3b8);
-  --am-log-agent-text: light-dark(#020617, #ffffff);
-  --am-log-agent-muted: light-dark(#475569, #cbd5e1);
+.agents-scope [data-chat-role='assistant'] > [data-agent-look='darker-20'] {
+  background-color: color-mix(in srgb, black 20%, var(--am-log-surface, var(--color-surface)));
 }
 
-.agents-scope [data-agent-look='ink-violet'],
-.agents-scope [data-log-look='ink-violet'] {
-  --am-log-surface: light-dark(#ffffff, #1a1a36);
-  --am-log-agent-bg: light-dark(#efe9fb, #020617);
-  --am-log-agent-border: light-dark(#6d28d9, #a78bfa);
-  --am-log-agent-text: light-dark(#1e1b4b, #e2e8f0);
-  --am-log-agent-muted: light-dark(#4c4a78, #a8b3cf);
+.agents-scope [data-chat-role='assistant'] > [data-agent-look='darker-35'] {
+  background-color: color-mix(in srgb, black 35%, var(--am-log-surface, var(--color-surface)));
 }
 
-.agents-scope [data-agent-look='warm'],
-.agents-scope [data-log-look='warm'] {
-  --am-log-surface: light-dark(#fbf7ee, #161412);
-  --am-log-agent-bg: light-dark(#f3ead7, #292524);
-  --am-log-agent-border: light-dark(#92400e, #a8a29e);
-  --am-log-agent-text: light-dark(#292524, #f5f5f4);
-  --am-log-agent-muted: light-dark(#57534e, #d6d3d1);
+.agents-scope [data-chat-role='assistant'] > [data-agent-look='lighter-8'] {
+  background-color: color-mix(in srgb, white 8%, var(--am-log-surface, var(--color-surface)));
 }
 
-.agents-scope [data-agent-look='green'],
-.agents-scope [data-log-look='green'] {
-  --am-log-surface: light-dark(#f4faf6, #07110e);
-  --am-log-agent-bg: light-dark(#dff0e6, #0d2b24);
-  --am-log-agent-border: light-dark(#0f766e, #34d399);
-  --am-log-agent-text: light-dark(#052e1f, #ecfdf5);
-  --am-log-agent-muted: light-dark(#3f5f52, #a7d4c3);
+.agents-scope [data-chat-role='assistant'] > [data-agent-look='lighter-15'] {
+  background-color: color-mix(in srgb, white 15%, var(--am-log-surface, var(--color-surface)));
 }
 
-/* The scroll area takes the surface of the look; the rows are on it with no background of their own. Hover keeps a veil of the text colour (visible on every surface), focus keeps the ring of the row. */
-.agents-scope [data-log-look] {
+.agents-scope [data-chat-role='assistant'] > [data-agent-look] .text-muted {
+  color: color-mix(in srgb, var(--color-content) 85%, var(--color-muted));
+}
+
+/* The surface of the log (A/B question ui-log-surface, second dimension, independent from the shade above). `data-log-surface` is on the scroll area. Flat: the whole log on the page surface, the rows with no grey of their own. The two others darken
+   or lighten that surface (black 4%, white 6%). */
+.agents-scope [data-log-surface='flat'] {
+  --am-log-surface: var(--color-surface);
+}
+
+.agents-scope [data-log-surface='flat-darker'] {
+  --am-log-surface: color-mix(in srgb, black 4%, var(--color-surface));
+}
+
+.agents-scope [data-log-surface='flat-lighter'] {
+  --am-log-surface: color-mix(in srgb, white 6%, var(--color-surface));
+}
+
+.agents-scope [data-log-surface] {
   background-color: var(--am-log-surface);
 }
 
-.agents-scope [data-log-look] .hover:bg-muted-bg:hover {
+/* Hover keeps a veil of the text colour (visible on every surface), focus keeps the ring of the row. */
+.agents-scope [data-log-surface] .hover:bg-muted-bg:hover {
   background-color: color-mix(in srgb, currentColor 12%, transparent);
 }
 
 /* The boxes of an opened row (input, output, detail): no fill, a line instead. The messages keep their own block (they sit in [data-chat-role]). */
-.agents-scope [data-log-look] :is(pre, div).bg-muted-bg:not([data-chat-role] *),
-.agents-scope [data-log-look] div.bg-bg:not([data-chat-role] *) {
+.agents-scope [data-log-surface] :is(pre, div).bg-muted-bg:not([data-chat-role] *),
+.agents-scope [data-log-surface] div.bg-bg:not([data-chat-role] *) {
   border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
   background-color: transparent;
 }
 
 /* Inline code and code blocks inside a message: a veil, not a new grey level. */
-.agents-scope [data-log-look] [data-chat-role] code.bg-muted-bg,
-.agents-scope [data-log-look] [data-chat-role] div.bg-muted-bg {
+.agents-scope [data-log-surface] [data-chat-role] code.bg-muted-bg,
+.agents-scope [data-log-surface] [data-chat-role] div.bg-muted-bg {
   background-color: color-mix(in srgb, currentColor 10%, transparent);
-}
-
-/* The three-part selector beats the utilities of the layouts (border-hue-purple, px-1) whatever the order. */
-.agents-scope [data-chat-role='assistant'] > [data-agent-look] {
-  border-radius: 0.375rem;
-  background-color: var(--am-log-agent-bg);
-  border-color: var(--am-log-agent-border);
-  color: var(--am-log-agent-text);
-}
-
-/* The layouts without a box of their own (Claude.ai, Terminal) get the padding of one; Rule and Bubbles have theirs. */
-.agents-scope [data-chat-role='assistant'] > [data-agent-look][data-agent-pad='yes'] {
-  padding: 0.375rem 0.625rem;
-}
-
-.agents-scope [data-chat-role='assistant'] > [data-agent-look] .text-muted {
-  color: var(--am-log-agent-muted);
 }
 
 /* The family comes through a variable, so one edit changes the log font. `.font-mono` inside the log (inline code, tool output) follows it: elsewhere it keeps the app monospace font. The log text is wider than Geist (a monospace
