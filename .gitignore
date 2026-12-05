@@ -15,6 +15,9 @@ _secrets_/
 packages/agent-manager-cli-*/
 packages/app-module-agent-manager/src/dsl-components/style.css
 
+# The pinned checkout of wadeck-app/ci-templates (CI only, see publish.yml)
+.ci-templates/
+
 # Throwaway PoC evidence
 poc/scripts/tmp-*
 poc/scripts/probe-*

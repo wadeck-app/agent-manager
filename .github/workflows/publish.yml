@@ -19,6 +19,12 @@ permissions:
     contents: read
     packages: write
 
+# The commit of the public repo wadeck-app/ci-templates that CI consumes (checked out into .ci-templates in the jobs that need it; a test requires 40 hex characters).
+# To bump: take a commit of its main (log origin/main -1 --format=%H in a local copy), read its README and the diff of scripts/ and templates/ since the old pin,
+# run the local generation (see CLAUDE.md), then replace the value below. The Compute version step further down is @main, unpinned on purpose.
+env:
+    CI_TEMPLATES_REF: 3f94890628c24d90ff7abf766de92ebf5b26b214
+
 # One run per ref at a time, in push order: two quick pushes to main must not publish out of order.
 # A run is never cancelled on main (a half-finished publish would leave the registry inconsistent);
 # GitHub keeps only the newest waiting run, so an older waiting run is reported "cancelled" (it is superseded by the newer commit).
@@ -37,6 +43,14 @@ jobs:
         runs-on: ${{ matrix.os }}
         steps:
             - uses: actions/checkout@v5
+
+            # Shared CI files (shim template, generate and verify scripts): a pinned checkout of the public repo, no copy. Bump: see CI_TEMPLATES_REF
+            - name: Check out the shared CI templates
+              uses: actions/checkout@v5
+              with:
+                  repository: wadeck-app/ci-templates
+                  ref: ${{ env.CI_TEMPLATES_REF }}
+                  path: .ci-templates
 
             - uses: actions/setup-node@v5
               with:
@@ -70,6 +84,9 @@ jobs:
             # The log is kept to put its end in an annotation: the job logs are not readable without admin rights
             - name: Run tests
               shell: bash
+              # The shim tests render the template of the checkout (a missing one fails the tests with the command that fetches it)
+              env:
+                  AGENT_MANAGER_CI_TEMPLATES: ${{ github.workspace }}/.ci-templates
               run: |
                   set -o pipefail
                   npm test 2>&1 | tee "${{ runner.temp }}/tests.log"
@@ -91,6 +108,14 @@ jobs:
             - uses: actions/checkout@v5
               with:
                   fetch-depth: 0
+
+            # Shared CI files: pinned checkout, see CI_TEMPLATES_REF
+            - name: Check out the shared CI templates
+              uses: actions/checkout@v5
+              with:
+                  repository: wadeck-app/ci-templates
+                  ref: ${{ env.CI_TEMPLATES_REF }}
+                  path: .ci-templates
 
             - uses: actions/setup-node@v5
               with:
@@ -120,7 +145,7 @@ jobs:
                   BUNDLE_VERSION: ${{ steps.version.outputs.version }}
 
             - name: Generate the package directory
-              run: PLATFORMS=win32-x64,darwin-arm64,linux-x64 INJECT_BUNDLE_OVERRIDE=1 bash packages/agent-manager-cli/ci/scripts/generate-dist-package.sh agent-manager:app-module/
+              run: PLATFORMS=win32-x64,darwin-arm64,linux-x64 INJECT_BUNDLE_OVERRIDE=1 bash .ci-templates/scripts/generate-dist-package.sh agent-manager:app-module/
 
             - name: Copy the bundles into the package
               run: bash packages/agent-manager-cli/ci/scripts/copy-bundles.sh
@@ -128,10 +153,10 @@ jobs:
             - name: Set the version
               run: (cd packages/agent-manager-cli-dist && npm pkg set version="${{ steps.version.outputs.version }}")
 
-            # The package is plain JavaScript (a company MDM flags an unsigned executable). Copy of wadeck-app/ci-templates scripts/verify-dist-package.sh (0d9cc03): refuses a tarball
+            # The package is plain JavaScript (a company MDM flags an unsigned executable). scripts/verify-dist-package.sh of the pinned wadeck-app/ci-templates checkout: refuses a tarball
             # that holds a native file (by name or magic bytes), an unstamped or unexpected version, an optionalDependency, and runs bin/agent-manager.js --version
             - name: Check that the package carries no native file and the shim prints the stamped version
-              run: bash packages/agent-manager-cli/ci/scripts/verify-dist-package.sh packages/agent-manager-cli-dist agent-manager "${{ steps.version.outputs.version }}"
+              run: bash .ci-templates/scripts/verify-dist-package.sh packages/agent-manager-cli-dist agent-manager "${{ steps.version.outputs.version }}"
 
             # What gets published must run and know its version, or the auto-update of the installed CLIs would loop on it
             - name: Verify the generated bundle and shim print the stamped version

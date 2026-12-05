@@ -6,7 +6,28 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { removeTempDir } from './testHelpers.js';
 
-const TEMPLATE = path.join(path.dirname(fileURLToPath(import.meta.url)), '../ci/templates/bin-shim.js.tmpl');
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const ENV_NAME = 'AGENT_MANAGER_CI_TEMPLATES';
+
+/**
+ * The checkout of wadeck-app/ci-templates (shim template and generate script): AGENT_MANAGER_CI_TEMPLATES, else the sibling folder of the repository.
+ * Never skipped: a missing checkout fails with the command that fetches it (CI checks it out into .ci-templates at the sha of CI_TEMPLATES_REF).
+ */
+function ciTemplatesRoot(): string {
+  const fromEnv = process.env[ENV_NAME];
+  const sibling = path.resolve(REPO_ROOT, '../ci-templates');
+  const root = fromEnv ? path.resolve(fromEnv) : sibling;
+  const template = path.join(root, 'templates/bin-shim.js.tmpl');
+  if (!fs.existsSync(template)) {
+    const why = fromEnv ? `${ENV_NAME} is set to ${fromEnv}` : `${ENV_NAME} is not set and the default sibling folder is ${sibling}`;
+    throw new Error(
+      `Shared CI templates not found: ${template} does not exist (${why}). ` +
+        `Fetch the public repo with: git clone https://github.com/wadeck-app/ci-templates <path>, then set ${ENV_NAME}=<path> (or put it next to this repository), ` +
+        'at the commit of CI_TEMPLATES_REF in .github/workflows/publish.yml.',
+    );
+  }
+  return root;
+}
 
 interface Deps {
   platform: string;
@@ -30,7 +51,7 @@ afterEach(() => removeTempDir(dir));
 /** Renders the shared template as generate-dist-package.sh does for this CLI (PLATFORMS and INJECT_BUNDLE_OVERRIDE=1 of the workflow) and loads it as a CommonJS module. */
 function loadShim(inject = 'true'): { run: Run; source: string } {
   const source = fs
-    .readFileSync(TEMPLATE, 'utf8')
+    .readFileSync(path.join(ciTemplatesRoot(), 'templates/bin-shim.js.tmpl'), 'utf8')
     .replace(/\{\{CLI_NAME\}\}/g, 'agent-manager')
     .replace(/\{\{PKG_NAME\}\}/g, '@wadeck-app/agent-manager-cli')
     .replace(/\{\{PLATFORMS\}\}/g, 'win32-x64,darwin-arm64,linux-x64')
@@ -151,19 +172,25 @@ describe('bin shim template', () => {
 
 describe('generated dist package.json', () => {
   it('the generation script writes the same engines.node as the source package (so the Node floor cannot silently drift or disappear from the published package)', () => {
-    const repoRoot = path.resolve(path.dirname(TEMPLATE), '../../../..');
-    const script = fs.readFileSync(path.join(repoRoot, 'packages/agent-manager-cli/ci/scripts/generate-dist-package.sh'), 'utf8');
-    const source = JSON.parse(fs.readFileSync(path.join(repoRoot, 'packages/agent-manager-cli/package.json'), 'utf8')) as { engines?: { node?: string } };
+    const script = fs.readFileSync(path.join(ciTemplatesRoot(), 'scripts/generate-dist-package.sh'), 'utf8');
+    const source = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'packages/agent-manager-cli/package.json'), 'utf8')) as { engines?: { node?: string } };
     // Read as text, not run: the script needs bash, which on a Windows runner can be the WSL one. The shared script writes `${NODE_ENGINE:->=24}`: the default is the floor.
     const written = /"engines": \{\s*"node": "\$\{NODE_ENGINE:-([^}]+)\}"/.exec(script)?.[1];
     expect(source.engines?.node).toBeTruthy();
     expect(written).toBe(source.engines?.node);
   });
 
-  it('the workflow generates the package with the three hosts, the bundle override, the app-module folder, and gates it with verify-dist-package.sh', () => {
-    const repoRoot = path.resolve(path.dirname(TEMPLATE), '../../../..');
-    const workflow = fs.readFileSync(path.join(repoRoot, '.github/workflows/publish.yml'), 'utf8');
-    expect(workflow).toContain('PLATFORMS=win32-x64,darwin-arm64,linux-x64 INJECT_BUNDLE_OVERRIDE=1 bash packages/agent-manager-cli/ci/scripts/generate-dist-package.sh agent-manager:app-module/');
-    expect(workflow).toContain('bash packages/agent-manager-cli/ci/scripts/verify-dist-package.sh packages/agent-manager-cli-dist agent-manager');
+  it('the workflow generates the package with the three hosts, the bundle override, the app-module folder, and gates it with verify-dist-package.sh, both from the pinned ci-templates checkout', () => {
+    const workflow = fs.readFileSync(path.join(REPO_ROOT, '.github/workflows/publish.yml'), 'utf8');
+    expect(workflow).toContain('PLATFORMS=win32-x64,darwin-arm64,linux-x64 INJECT_BUNDLE_OVERRIDE=1 bash .ci-templates/scripts/generate-dist-package.sh agent-manager:app-module/');
+    expect(workflow).toContain('bash .ci-templates/scripts/verify-dist-package.sh packages/agent-manager-cli-dist agent-manager');
+  });
+
+  it('CI_TEMPLATES_REF is a full commit sha, and the two jobs that use .ci-templates check it out at that ref', () => {
+    const workflow = fs.readFileSync(path.join(REPO_ROOT, '.github/workflows/publish.yml'), 'utf8');
+    expect(/^ {4}CI_TEMPLATES_REF: [0-9a-f]{40}$/m.test(workflow)).toBe(true);
+    const checkouts = workflow.match(/repository: wadeck-app\/ci-templates\r?\n\s+ref: \$\{\{ env\.CI_TEMPLATES_REF \}\}\r?\n\s+path: \.ci-templates/g) ?? [];
+    // build-and-test (shim tests) and publish (generate, verify)
+    expect(checkouts).toHaveLength(2);
   });
 });

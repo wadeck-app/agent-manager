@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copies the esbuild bundles, the packaged app-module and the README into the dist package (no native file to copy).
-# Run after generate-dist-package.sh, from the repository root: bash packages/agent-manager-cli/ci/scripts/copy-bundles.sh
+# Run after .ci-templates/scripts/generate-dist-package.sh, from the repository root: bash packages/agent-manager-cli/ci/scripts/copy-bundles.sh
 set -euo pipefail
 
 BUNDLE_DIST="packages/agent-manager-cli/dist-bundle"
