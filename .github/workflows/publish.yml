@@ -120,7 +120,7 @@ jobs:
                   BUNDLE_VERSION: ${{ steps.version.outputs.version }}
 
             - name: Generate the package directory
-              run: bash packages/agent-manager-cli/ci/scripts/generate-dist-package.sh
+              run: PLATFORMS=win32-x64,darwin-arm64,linux-x64 INJECT_BUNDLE_OVERRIDE=1 bash packages/agent-manager-cli/ci/scripts/generate-dist-package.sh agent-manager:app-module/
 
             - name: Copy the bundles into the package
               run: bash packages/agent-manager-cli/ci/scripts/copy-bundles.sh
@@ -128,24 +128,10 @@ jobs:
             - name: Set the version
               run: (cd packages/agent-manager-cli-dist && npm pkg set version="${{ steps.version.outputs.version }}")
 
-            # The package is plain JavaScript (a company MDM flags an unsigned executable): refuse to publish a tarball that holds a native file, by name or by magic bytes
-            # (PE "MZ", ELF, Mach-O), or that declares a dependency on a platform package
-            - name: Check that the package carries no native file
-              run: |
-                  out="$(mktemp -d)"
-                  (cd packages/agent-manager-cli-dist && npm pack --silent --pack-destination "$out" >/dev/null)
-                  tgz="$(ls "$out"/*.tgz)"
-                  tar -tvzf "$tgz"
-                  mkdir "$out/unpacked"
-                  tar -xzf "$tgz" -C "$out/unpacked"
-                  fail=0
-                  if tar -tzf "$tgz" | grep -E '\.(exe|node|dll|dylib|so|a|lib)$'; then echo "FAIL the tarball carries a native file (by name)" >&2; fail=1; fi
-                  while IFS= read -r -d '' f; do
-                    magic="$(head -c 4 "$f" | od -An -tx1 | tr -d ' \n')"
-                    case "$magic" in 4d5a??00|7f454c46|feedface|feedfacf|cefaedfe|cffaedfe|cafebabe|bebafeca) echo "FAIL native file (magic $magic): $f" >&2; fail=1 ;; esac
-                  done < <(find "$out/unpacked" -type f -print0)
-                  if grep -q 'optionalDependencies' "$out/unpacked/package/package.json"; then echo "FAIL package.json declares optionalDependencies (a platform package)" >&2; fail=1; fi
-                  test "$fail" = 0
+            # The package is plain JavaScript (a company MDM flags an unsigned executable). Copy of wadeck-app/ci-templates scripts/verify-dist-package.sh (0d9cc03): refuses a tarball
+            # that holds a native file (by name or magic bytes), an unstamped or unexpected version, an optionalDependency, and runs bin/agent-manager.js --version
+            - name: Check that the package carries no native file and the shim prints the stamped version
+              run: bash packages/agent-manager-cli/ci/scripts/verify-dist-package.sh packages/agent-manager-cli-dist agent-manager "${{ steps.version.outputs.version }}"
 
             # What gets published must run and know its version, or the auto-update of the installed CLIs would loop on it
             - name: Verify the generated bundle and shim print the stamped version
@@ -162,12 +148,7 @@ jobs:
                     exit 1
                   fi
                   node packages/agent-manager-cli-dist/agent-manager.cjs cli self-check
-                  # The shim is the bin users run: it has to find the bundle next to it and run it
-                  actual="$(node packages/agent-manager-cli-dist/bin/agent-manager.js --version)"
-                  if [ "$actual" != "$expected" ]; then
-                    echo "::error::bin/agent-manager.js --version printed '$actual', expected '$expected'"
-                    exit 1
-                  fi
+                  # The shim is the bin users run: verify-dist-package.sh (step above) checked its --version, this runs the self-check through it
                   node packages/agent-manager-cli-dist/bin/agent-manager.js cli self-check
 
             - name: Publish main package (@wadeck-app/agent-manager-cli)

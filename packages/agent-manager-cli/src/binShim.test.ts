@@ -27,9 +27,14 @@ beforeEach(() => {
 });
 afterEach(() => removeTempDir(dir));
 
-/** Renders the template as the CI does (sed on the two placeholders) and loads it as a CommonJS module. */
-function loadShim(): { run: Run; source: string } {
-  const source = fs.readFileSync(TEMPLATE, 'utf8').replace(/\{\{CLI_NAME\}\}/g, 'agent-manager').replace(/\{\{PKG_PREFIX\}\}/g, 'agent-manager-cli');
+/** Renders the shared template as generate-dist-package.sh does for this CLI (PLATFORMS and INJECT_BUNDLE_OVERRIDE=1 of the workflow) and loads it as a CommonJS module. */
+function loadShim(inject = 'true'): { run: Run; source: string } {
+  const source = fs
+    .readFileSync(TEMPLATE, 'utf8')
+    .replace(/\{\{CLI_NAME\}\}/g, 'agent-manager')
+    .replace(/\{\{PKG_NAME\}\}/g, '@wadeck-app/agent-manager-cli')
+    .replace(/\{\{PLATFORMS\}\}/g, 'win32-x64,darwin-arm64,linux-x64')
+    .replace(/\{\{INJECT_BUNDLE_OVERRIDE\}\}/g, inject);
   const file = path.join(dir, 'agent-manager.cjs');
   fs.writeFileSync(file, source);
   return { run: (createRequire(import.meta.url)(file) as { run: Run }).run, source };
@@ -73,6 +78,20 @@ describe('bin shim template', () => {
       expect(calls[0]?.env['LAUNCHER_BUNDLE_OVERRIDE']).toBe('/pkg/agent-manager.cjs');
       expect(calls[0]?.env['A']).toBe('1');
     }
+  });
+
+  it('leaves the environment alone when the override is not injected', () => {
+    const { run } = loadShim('false');
+    const { deps, calls } = fakeDeps({ env: { A: '1', LAUNCHER_BUNDLE_OVERRIDE: '/other/queue.cjs' } });
+    expect(run(deps)).toBe(0);
+    expect(calls[0]?.env['LAUNCHER_BUNDLE_OVERRIDE']).toBe('/other/queue.cjs');
+  });
+
+  it('replaces a bundle path leaked by a parent CLI with its own when injected', () => {
+    const { run } = loadShim();
+    const { deps, calls } = fakeDeps({ env: { LAUNCHER_BUNDLE_OVERRIDE: '/other/queue.cjs' } });
+    expect(run(deps)).toBe(0);
+    expect(calls[0]?.env['LAUNCHER_BUNDLE_OVERRIDE']).toBe('/pkg/agent-manager.cjs');
   });
 
   it('passes the stdio of the last --cli-* flag and strips the flags', () => {
@@ -135,9 +154,16 @@ describe('generated dist package.json', () => {
     const repoRoot = path.resolve(path.dirname(TEMPLATE), '../../../..');
     const script = fs.readFileSync(path.join(repoRoot, 'packages/agent-manager-cli/ci/scripts/generate-dist-package.sh'), 'utf8');
     const source = JSON.parse(fs.readFileSync(path.join(repoRoot, 'packages/agent-manager-cli/package.json'), 'utf8')) as { engines?: { node?: string } };
-    // Read as text, not run: the script needs bash, which on a Windows runner can be the WSL one
-    const written = /"engines": \{\s*"node": "([^"]+)"/.exec(script)?.[1];
+    // Read as text, not run: the script needs bash, which on a Windows runner can be the WSL one. The shared script writes `${NODE_ENGINE:->=24}`: the default is the floor.
+    const written = /"engines": \{\s*"node": "\$\{NODE_ENGINE:-([^}]+)\}"/.exec(script)?.[1];
     expect(source.engines?.node).toBeTruthy();
     expect(written).toBe(source.engines?.node);
+  });
+
+  it('the workflow generates the package with the three hosts, the bundle override, the app-module folder, and gates it with verify-dist-package.sh', () => {
+    const repoRoot = path.resolve(path.dirname(TEMPLATE), '../../../..');
+    const workflow = fs.readFileSync(path.join(repoRoot, '.github/workflows/publish.yml'), 'utf8');
+    expect(workflow).toContain('PLATFORMS=win32-x64,darwin-arm64,linux-x64 INJECT_BUNDLE_OVERRIDE=1 bash packages/agent-manager-cli/ci/scripts/generate-dist-package.sh agent-manager:app-module/');
+    expect(workflow).toContain('bash packages/agent-manager-cli/ci/scripts/verify-dist-package.sh packages/agent-manager-cli-dist agent-manager');
   });
 });

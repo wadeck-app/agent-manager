@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { removeDir, registryEntry } from '../testFixtures.js';
 import { LaunchError } from './errors.js';
-import { HcLauncher, buildRunArgs } from './HcLauncher.js';
+import { HcLauncher, buildRunArgs, launchInspector } from './HcLauncher.js';
+import type { ProcessFacts, ProcessInspector } from '../processIdentity.js';
 import type { HcLauncherOptions } from './HcLauncher.js';
 
 const FAKE_HC = fileURLToPath(new URL('./testSupport/fakeHcRun.mjs', import.meta.url));
@@ -40,6 +41,8 @@ function setup(scenario: Record<string, unknown>, options: HcLauncherOptions = {
     commandArgs: [FAKE_HC],
     env: () => ({ ...process.env, FAKE_HC_SCENARIO: scenarioFile, FAKE_HC_LOG: logFile, ...env }),
     sessionsDir,
+    // The pid-reuse check is off unless a test gives a fake inspector: no PowerShell in tests.
+    inspector: null,
     pollIntervalMs: 5,
     // Only the success paths rely on this default (each polling `hc get` spawns a node process: 400 ms was missed on a busy Windows machine, 631 ms measured); the timeout tests below set their own small value.
     registryTimeoutMs: 5000,
@@ -169,6 +172,47 @@ describe('HcLauncher', () => {
     expect((await rejection(fixture.launcher.launch({ cwd: fixture.cwd, name: 'ok', args: ['a\0b'] }))).code).toBe('invalid-argument');
     // Nothing was started.
     expect(() => fixture.calls()).toThrow();
+  });
+});
+
+function fakeInspector(answer: (pid: number) => ProcessFacts): ProcessInspector {
+  return { inspect: (pids) => Promise.resolve(new Map(pids.map((pid) => [pid, answer(pid)]))) };
+}
+
+describe('HcLauncher pid-reuse check (decision 30)', () => {
+  const launchWith = async (inspector: ProcessInspector) => {
+    const fixture = setup({ run: RUN_OK, get: { t1z: [{ foreground: { pid: process.pid } }] } }, { inspector, registryTimeoutMs: 100 });
+    fixture.writeRegistry(registryEntry(process.pid, { cwd: fixture.cwd }));
+    return fixture.launcher.launch({ cwd: fixture.cwd, name: 'am-test', args: [] });
+  };
+
+  it('links the session with the start time proved', async () => {
+    const result = await launchWith(fakeInspector((pid) => ({ state: 'found', pid, name: 'claude.exe', startFileTime: '134390780115574227' })));
+    expect(result.session.livenessCheck).toBe('proc-start');
+  });
+
+  it('does not link a reused pid and says why', async () => {
+    const error = await rejection(launchWith(fakeInspector((pid) => ({ state: 'found', pid, name: 'Docker Desktop.exe', startFileTime: '134390790115574227' }))));
+    expect(error.code).toBe('session-not-registered');
+    expect(error.reason).toContain('the pid was reused');
+    expect(error.reason).toContain('Docker Desktop.exe');
+  });
+
+  it('keeps unknown as unknown with the reason, never as proved', async () => {
+    const result = await launchWith(fakeInspector((pid) => ({ state: 'unknown', pid, reason: 'powershell is not available' })));
+    expect(result.session.livenessCheck).toBe('unknown');
+    expect(result.session.livenessDetail).toContain('powershell is not available');
+  });
+
+  it('an inspector that throws is unknown with the reason', async () => {
+    const result = await launchWith({ inspect: () => Promise.reject(new Error('boom')) });
+    expect(result.session.livenessCheck).toBe('unknown');
+    expect(result.session.livenessDetail).toContain('boom');
+  });
+
+  it('AGENT_MANAGER_PROC_CHECK=off switches the default check off, anything else keeps it', () => {
+    expect(launchInspector({ AGENT_MANAGER_PROC_CHECK: 'off' })).toBeUndefined();
+    expect(launchInspector({})).toBeDefined();
   });
 });
 

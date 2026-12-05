@@ -4,6 +4,8 @@ import { getErrorMessage } from '../errors.js';
 import { ReplyError } from '../reply/errors.js';
 import { asRecord, asText, createHcRunner, excerpt, failureOf, parseJson } from '../reply/hcRunner.js';
 import type { HcRun, HcRunner, HcRunnerOptions } from '../reply/hcRunner.js';
+import { createProcessInspector } from '../processIdentity.js';
+import type { ProcessInspector } from '../processIdentity.js';
 import { readSessionRegistry } from '../readSessionRegistry.js';
 import type { RegistryResult, Session } from '../session.js';
 import { resolveSessionsDir } from '../sessionsDir.js';
@@ -30,6 +32,11 @@ export const DEFAULT_POLL_INTERVAL_MS = 500;
 const MAX_ARGUMENT_CHARS = 4096;
 const HC_NAME = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 
+/** The inspector of the default registry reader: `AGENT_MANAGER_PROC_CHECK=off` switches the check off (same rule as the module and the CLI), else the OS one. */
+export function launchInspector(env: NodeJS.ProcessEnv): ProcessInspector | undefined {
+  return env['AGENT_MANAGER_PROC_CHECK'] === 'off' ? undefined : createProcessInspector();
+}
+
 export interface HcLauncherOptions extends HcRunnerOptions {
   /** The registry folder. Default: resolveSessionsDir(process.env). */
   sessionsDir?: string;
@@ -38,6 +45,8 @@ export interface HcLauncherOptions extends HcRunnerOptions {
   /** How long to wait for the registry entry of the new terminal. Claude Code needs about 6 s to start (measured). */
   registryTimeoutMs?: number;
   pollIntervalMs?: number;
+  /** The pid-reuse check of decision 30 for the default registry reader. Default: the OS inspector, none when AGENT_MANAGER_PROC_CHECK=off; `null`: none (tests). Ignored when `readRegistry` is given. */
+  inspector?: ProcessInspector | null;
   /** Test seams. */
   readRegistry?: (dir: string) => Promise<RegistryResult>;
   sleep?: (ms: number) => Promise<void>;
@@ -130,7 +139,9 @@ export class HcLauncher {
     this.#queryTimeoutMs = options.queryTimeoutMs ?? DEFAULT_QUERY_TIMEOUT_MS;
     this.#registryTimeoutMs = options.registryTimeoutMs ?? DEFAULT_REGISTRY_TIMEOUT_MS;
     this.#pollIntervalMs = options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
-    this.#readRegistry = options.readRegistry ?? ((dir) => readSessionRegistry(dir));
+    // Liveness is proved with the start time (decision 30): a reused pid is not alive, an unanswered question stays `unknown` on the session returned.
+    const inspector = options.inspector === undefined ? launchInspector(process.env) : (options.inspector ?? undefined);
+    this.#readRegistry = options.readRegistry ?? ((dir) => readSessionRegistry(dir, inspector === undefined ? {} : { inspector }));
     this.#sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
     this.#clock = options.clock ?? Date.now;
   }
@@ -206,12 +217,15 @@ export class HcLauncher {
     // The last failure of a poll that did not settle the question (hc busy, registry being rewritten): kept, and reported at the deadline.
     let lastFailure: LaunchError | undefined;
     let pid: number | undefined;
+    // Why the entry of the foreground pid was refused (pid reused): said at the deadline instead of a bare "not registered".
+    let refusal: string | undefined;
     for (;;) {
       try {
         pid = await this.#foregroundPid(address);
         const registry = await this.#readRegistry(this.#sessionsDir);
         if (registry.ok) {
           const match = pid === undefined ? undefined : registry.sessions.find((session) => session.pid === pid && session.alive);
+          refusal = pid === undefined ? undefined : registry.sessions.find((session) => session.pid === pid && !session.alive)?.livenessDetail;
           if (match !== undefined) {
             return match;
           }
@@ -232,7 +246,7 @@ export class HcLauncher {
         }
         throw new LaunchError(
           'session-not-registered',
-          `the terminal ${address} (${name}) started but no Claude Code session registered for it within ${this.#registryTimeoutMs} ms (foreground pid ${pid === undefined ? 'unknown' : String(pid)})`,
+          `the terminal ${address} (${name}) started but no Claude Code session registered for it within ${this.#registryTimeoutMs} ms (foreground pid ${pid === undefined ? 'unknown' : String(pid)})${refusal === undefined ? '' : `; the registry entry of that pid was refused: ${refusal}`}`,
           `read what the terminal shows: hc read ${address} (a workspace trust dialog or a login prompt blocks claude: answer it, or trust the folder once with claude); the terminal was left running, close it with hc kill ${address} when it is not wanted`,
         );
       }

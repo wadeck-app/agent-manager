@@ -35,6 +35,6 @@ The detail header shows a warning chip "Not proved running" (tooltip: what is kn
 
 ## Not done
 
-- `HcLauncher` default registry reader (daemon) is still pid-only.
+- (done, #173) `HcLauncher` default registry reader: same inspector, `AGENT_MANAGER_PROC_CHECK=off` rule and `unknown` semantics as the other readers.
 - macOS / Linux format of `procStart` (p7): kill by pid is refused there with the reason.
 - bg sessions.
