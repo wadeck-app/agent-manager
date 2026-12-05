@@ -336,6 +336,17 @@ describe('GuardrailsPage', () => {
     expect(screen.getByRole('button', { name: 'Show fewer denials' })).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it('Recent denials: a change of filter folds the list back to the first 20 rows (QA5 F11)', async () => {
+    stub({ plain: () => json(denials({ denials: Array.from({ length: 45 }, (_, index) => ({ ...DENIAL, at: DENIAL.at - index })) })) });
+    render(<GuardrailsPage overview={OVERVIEW} />);
+    await screen.findByRole('table', { name: 'Recent denials' });
+    fireEvent.click(screen.getByRole('button', { name: 'Show 25 more denials' }));
+    expect(within(screen.getByRole('table', { name: 'Recent denials' })).getAllByRole('row')).toHaveLength(46);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Category' }), { target: { value: 'rm' } });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Show 25 more denials' })).toHaveAttribute('aria-expanded', 'false'));
+    expect(within(screen.getByRole('table', { name: 'Recent denials' })).getAllByRole('row')).toHaveLength(21);
+  });
+
   it('uses no UPPERCASE text and no glyph arrows', async () => {
     stub();
     const { container } = render(<GuardrailsPage overview={OVERVIEW} />);

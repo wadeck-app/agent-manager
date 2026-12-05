@@ -25,7 +25,11 @@ export function DenialsSection() {
   const value = loaded.value;
   // A chosen day stays in the list even when a refresh does not return it.
   const dayChoices = [...new Set([...(value?.days ?? []), ...(filter.day === '' ? [] : [filter.day])])].sort().reverse();
-  const set = (patch: Partial<DenialFilter>): void => setFilter((previous) => ({ ...previous, ...patch }));
+  // A new filter is a new list: the rows folded back to the first page (QA5 F11), not the expanded state of the previous list.
+  const set = (patch: Partial<DenialFilter>): void => {
+    setAllRows(false);
+    setFilter((previous) => ({ ...previous, ...patch }));
+  };
   return (
     <Section
       id="guardrails-denials"

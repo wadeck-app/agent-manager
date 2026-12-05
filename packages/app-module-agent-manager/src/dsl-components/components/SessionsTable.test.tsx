@@ -54,6 +54,18 @@ describe('SessionsTable', () => {
     expect(liveTooltip().textContent).toContain('agent-manager-owner');
   });
 
+  it('QA5 F1: compact cells keep Harness and Alive in view at 1280 px: 8 px side padding, the status time without year and seconds (the full time is the tooltip), the harness text whole', () => {
+    render(<SessionsTable rows={[row({ harness: 'Claude Code 2.1.322', statusUpdatedAt: new Date(2026, 11, 5, 13, 38, 49).getTime() })]} />);
+    const table = screen.getByRole('table');
+    expect(table.innerHTML).not.toMatch(/px-3/);
+    const time = screen.getByText('12-05 13:38');
+    hoverTip(time);
+    expect(liveTooltip().textContent).toContain('2026-12-05 13:38:49');
+    const chip = screen.getByText('Claude Code 2.1.322').closest('[data-harness-chip]') as HTMLElement;
+    expect(chip.className).toContain('whitespace-nowrap');
+    expect(chip.closest('td')?.className).not.toContain('max-w-0');
+  });
+
   it('links the name to the session on the Agents page and says what a dead session is', () => {
     const live = row({ displayName: 'a-live', sessionId: '11111111-1111-4111-8111-111111111111' });
     const dead = row({ displayName: 'a-dead', alive: false, state: 'ended' });

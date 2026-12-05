@@ -467,6 +467,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
             <>
               {/* The list (or its loading and empty states) takes the room, the footer keeps its own line under it. */}
               <div className="flex min-h-0 flex-1 flex-col">{listColumn}</div>
+              {/* QA5 F5, checked and kept: New group only where the custom groups are drawn. Groups and Inbox list states (Needs you, Done...) computed from the rows and receive no `groups` api (see the List props above), so a group created from there would not show until the user switched mode. */}
               <ListFooter onNewSession={() => setLaunchOpen(true)} {...(mode === 'tree' || mode === 'custom' ? { onNewGroup: async (name: string) => (await grouped.api.create(name)) !== undefined } : {})} />
             </>
           }

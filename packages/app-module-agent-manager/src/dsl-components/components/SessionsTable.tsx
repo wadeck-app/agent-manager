@@ -1,6 +1,6 @@
 import { Badge, Tooltip } from '@wadeck-app/dsl-ui';
 import { PAGE_BASE } from '../data/http.js';
-import { MONO, TD, TH } from '../guardrails/parts.js';
+import { MONO } from '../guardrails/parts.js';
 import { clockText } from '../logic/guardrails.js';
 import type { SessionRowDto } from '../shared.js';
 import { STATE_MEANING } from '../logic/states.js';
@@ -9,6 +9,10 @@ import { Scope } from '../ui/Scope.js';
 import { ScrollTable } from '../ui/ScrollTable.js';
 import { StateChip } from '../ui/StateChip.js';
 import { TIP_FIT } from '../ui/tipWrap.js';
+
+// 8 px of side padding (the Guardrails tables use 12): eight columns must fit the 975 px of the page at 1280 px, with Harness and Alive in view (QA5 F1).
+const TH = 'whitespace-nowrap px-2 py-2 text-left text-xs font-medium text-muted';
+const TD = 'px-2 py-2 align-top text-sm text-content';
 
 export interface SessionsTableProps {
   /** `$sources.sessions.sessions`: the rows of the page source (the page owns the poll). Absent while the first answer is awaited. */
@@ -84,7 +88,7 @@ export function SessionsTable({ rows, hiddenText, emptyText }: SessionsTableProp
                           </span>
                         </Tooltip>
                       </td>
-                      <td className={`${TD} max-w-32 text-muted`}>
+                      <td className={`${TD} max-w-28 text-muted`}>
                         <Tooltip className={TIP_FIT} content={detailOf(row)} describe={false}>
                           <span data-tip-fit="" className="block truncate">
                             {detailOf(row)}
@@ -92,7 +96,11 @@ export function SessionsTable({ rows, hiddenText, emptyText }: SessionsTableProp
                         </Tooltip>
                       </td>
                       <td className={`${TD} whitespace-nowrap tabular-nums`}>
-                        {row.statusUpdatedAt === undefined ? '' : clockText(row.statusUpdatedAt)}
+                        {row.statusUpdatedAt === undefined ? null : (
+                          <Tooltip className={TIP_FIT} content={clockText(row.statusUpdatedAt)} describe={false}>
+                            <span data-tip-fit="">{clockText(row.statusUpdatedAt).slice(5, 16)}</span>
+                          </Tooltip>
+                        )}
                       </td>
                       <td className={`${TD} whitespace-nowrap ${MONO}`}>{row.pid}</td>
                       <td className={`${TD} whitespace-nowrap`}>
