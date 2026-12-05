@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { ThreadAnchor } from '../deps.js';
+import { useChatLayout, useUiVariant, type ThreadAnchor } from '../deps.js';
 import { ClampedBody } from './ClampedBody.js';
 import { PLAIN_LABEL, type ChatLayout } from './chatLayouts.js';
 import { MessageLead } from './MessageLead.js';
@@ -30,6 +30,7 @@ export interface ChatMessageProps {
  */
 export function ChatMessage({ model, layout, body, now, ring, onThread }: ChatMessageProps) {
   const role = model.role;
+  const chatLayout = useChatLayout();
   const style = layout[role];
   const plain = model.label === PLAIN_LABEL[role];
   const interrupted = model.cue === 'interrupt';
@@ -80,9 +81,12 @@ export function ChatMessage({ model, layout, body, now, ring, onThread }: ChatMe
   const toneClass = interrupted ? layout.interrupt : style.tone;
   const cardClass = `${style.card} ${toneClass} ${model.tone === 'muted' ? 'opacity-80' : ''} ${ring}`;
   const rowClass = `${layout.column} ${style.outer}`;
+  // The surface of an agent message (A/B question ui-log-agent-look; tokens in styles/agents.css). The bubble layout already has the padding of a surface.
+  const agentLook = useUiVariant('logAgentLook');
+  const lookProps = role === 'assistant' && agentLook !== 'current' ? { 'data-agent-look': agentLook, 'data-agent-pad': chatLayout === 'bubbles' ? 'no' : 'yes' } : {};
   return (
     <div data-chat-role={role} className={rowClass}>
-      <div className={cardClass}>
+      <div className={cardClass} {...lookProps}>
         {style.lead === 'none' ? (
           content
         ) : (

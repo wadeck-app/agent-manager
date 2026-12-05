@@ -41,5 +41,6 @@ export type { BlockedRanking } from '../logic/blockedRanking.js';
 export type { ChatLayoutVariant } from '../logic/chatLayoutPref.js';
 export { useChatLayout } from '../ui/ChatLayoutContext.js';
 export { ChatLayoutChoices } from '../ui/ChatLayoutChoices.js';
-export { DEFAULT_UI_VARIANTS } from '../logic/uiVariants.js';
-export { UiVariantsContext } from '../ui/UiVariants.js';
+export { DEFAULT_UI_VARIANTS, LOG_AGENT_LOOKS, UI_QUESTIONS } from '../logic/uiVariants.js';
+export type { LogAgentLookVariant } from '../logic/uiVariants.js';
+export { UiVariants, UiVariantsContext } from '../ui/UiVariants.js';

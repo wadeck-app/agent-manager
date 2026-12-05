@@ -30,7 +30,24 @@ export type ReadinessPreviewValue = (typeof READINESS_PREVIEW)[number];
 export const GROUP_HEADER = ['herdr', 'bar', 'pill'] as const;
 export type GroupHeaderVariant = (typeof GROUP_HEADER)[number];
 
+/** The surface of the agent messages in the log: the tokens are in styles/agents.css (`data-agent-look`). A local fork until dsl-ui has theme tokens for it. */
+export const LOG_AGENT_LOOKS = ['current', 'slate', 'ink', 'ink-violet', 'warm', 'green'] as const;
+export type LogAgentLookVariant = (typeof LOG_AGENT_LOOKS)[number];
+
 export const UI_QUESTIONS = {
+  logAgentLook: {
+    id: 'ui-log-agent-look',
+    label: 'Agent log block',
+    initial: 'current',
+    options: {
+      current: { label: 'Current', hint: 'As today: no surface of its own, the agent text sits on the page surface (white in light, slate 800 in dark) with the purple rail of the Rule layout.' },
+      slate: { label: 'Slate', hint: 'Dark: one step darker than the page (slate 900). Light: slate 200. Flat blue-grey with a grey rail; text 16:1 (dark) and 14:1 (light).' },
+      ink: { label: 'Ink', hint: 'Dark: exactly the colour of the search box (the darkest surface of the app, token bg, #020617), light rail, white text. Light: a cool pale grey-blue with near-black text. Highest contrast.' },
+      'ink-violet': { label: 'Ink violet', hint: 'Dark: the search box colour again with a violet rail and softer slate text, to stay apart from the blue-violet block of your messages. Light: a lavender surface, deep indigo text.' },
+      warm: { label: 'Warm paper', hint: 'Dark: a warm near-black (stone 900) with off-white text, like a dimmed page. Light: cream paper, dark brown text, bronze rail. Calmest, no blue.' },
+      green: { label: 'Deep green', hint: 'Dark: a very dark green-black with a mint rail. Light: a pale sage surface with dark green text. Clearly apart from your blue messages.' },
+    },
+  },
   switchReadiness: {
     id: 'ui-switch-readiness',
     label: 'Hand-over icon',
@@ -58,6 +75,7 @@ export const UI_QUESTIONS = {
 
 export type UiQuestionKey = keyof typeof UI_QUESTIONS;
 export type UiVariantValues = {
+  logAgentLook: LogAgentLookVariant;
   /** Settled, not a dock question (see TREE_DENSITY). */
   treeDensity: TreeDensityVariant;
   switchReadiness: SwitchReadinessVariant;
@@ -68,6 +86,7 @@ export type UiVariantValues = {
 
 /** What every question shows when no dock chose (and in a build without the dock). */
 export const DEFAULT_UI_VARIANTS: UiVariantValues = {
+  logAgentLook: UI_QUESTIONS.logAgentLook.initial,
   treeDensity: 'herdr-tinted',
   switchReadiness: UI_QUESTIONS.switchReadiness.initial,
   groupHeader: 'herdr',

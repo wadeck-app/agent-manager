@@ -154,6 +154,61 @@
   font-display: swap;
 }
 
+/* The surface of the agent messages of the log (A/B question ui-log-agent-look, detail/log/ChatMessage.tsx sets `data-agent-look` on the card of an agent message; without it the card is as before). A LOCAL FORK: dsl-ui has no theme token for an "agent message surface" yet
+   (request drafted for its owner). Each look sets four tokens, light first then dark (light-dark follows the shell theme): --am-log-agent-bg (surface), -border (the rail), -text, -muted (the sender name and the age). All pairs are WCAG AA (text 12.5:1 or more, muted 5.9:1 or more).
+   Slate: one step under the page. Ink and Ink violet: the dark side is the token bg (#020617), the colour of the search box. */
+.agents-scope [data-agent-look='slate'] {
+  --am-log-agent-bg: light-dark(#e2e8f0, #0f172a);
+  --am-log-agent-border: light-dark(#475569, #64748b);
+  --am-log-agent-text: light-dark(#0f172a, #f1f5f9);
+  --am-log-agent-muted: light-dark(#475569, #94a3b8);
+}
+
+.agents-scope [data-agent-look='ink'] {
+  --am-log-agent-bg: light-dark(#e8edf5, var(--color-bg));
+  --am-log-agent-border: light-dark(#334155, #94a3b8);
+  --am-log-agent-text: light-dark(#020617, #ffffff);
+  --am-log-agent-muted: light-dark(#475569, #cbd5e1);
+}
+
+.agents-scope [data-agent-look='ink-violet'] {
+  --am-log-agent-bg: light-dark(#efe9fb, var(--color-bg));
+  --am-log-agent-border: light-dark(#6d28d9, #a78bfa);
+  --am-log-agent-text: light-dark(#1e1b4b, #e2e8f0);
+  --am-log-agent-muted: light-dark(#4c4a78, #a8b3cf);
+}
+
+.agents-scope [data-agent-look='warm'] {
+  --am-log-agent-bg: light-dark(#f3ead7, #1c1917);
+  --am-log-agent-border: light-dark(#92400e, #a8a29e);
+  --am-log-agent-text: light-dark(#292524, #f5f5f4);
+  --am-log-agent-muted: light-dark(#57534e, #d6d3d1);
+}
+
+.agents-scope [data-agent-look='green'] {
+  --am-log-agent-bg: light-dark(#dff0e6, #04201c);
+  --am-log-agent-border: light-dark(#0f766e, #34d399);
+  --am-log-agent-text: light-dark(#052e1f, #ecfdf5);
+  --am-log-agent-muted: light-dark(#3f5f52, #a7d4c3);
+}
+
+/* The three-part selector beats the utilities of the layouts (border-hue-purple, px-1) whatever the order. */
+.agents-scope [data-chat-role='assistant'] > [data-agent-look] {
+  border-radius: 0.375rem;
+  background-color: var(--am-log-agent-bg);
+  border-color: var(--am-log-agent-border);
+  color: var(--am-log-agent-text);
+}
+
+/* The layouts without a box of their own (Claude.ai, Terminal) get the padding of one; Rule and Bubbles have theirs. */
+.agents-scope [data-chat-role='assistant'] > [data-agent-look][data-agent-pad='yes'] {
+  padding: 0.375rem 0.625rem;
+}
+
+.agents-scope [data-chat-role='assistant'] > [data-agent-look] .text-muted {
+  color: var(--am-log-agent-muted);
+}
+
 /* The family comes through a variable, so one edit changes the log font. `.font-mono` inside the log (inline code, tool output) follows it: elsewhere it keeps the app monospace font. The log text is wider than Geist (a monospace
    cell is 0.6 em), so the log type steps are set again under the class, one step down from the page scale of the same density (the page never changes): body 13 px with a 1.6 line height at M, 12 px (S), 14 px (ML), 15 px (L). Long lines still wrap:
    the rows carry `break-words` and `whitespace-pre-wrap`, nothing here changes that. */
