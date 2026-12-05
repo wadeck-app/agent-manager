@@ -15,6 +15,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/**
+ * The dialog once its opening focus is done. The dsl-ui Dialog moves the focus on the next animation frame (Dialog.js: requestAnimationFrame -> focusInitialIn, which
+ * takes the button marked autoFocus): characters typed before that frame go to the field and then the focus leaves it, so a short confirmation arrives incomplete and the
+ * danger button stays off (Ubuntu and macOS CI, runs 47502143608 and 47502781781; a person cannot type within one frame, a test can).
+ */
+async function openedDialog(name: string): Promise<HTMLElement> {
+  const dialog = await screen.findByRole('dialog', { name });
+  await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+  return dialog;
+}
+
 const ID = '22222222-2222-4222-8222-222222222222';
 const CHECK = `GET /owned/${ID}/adopt-check`;
 const ADOPT = `POST /owned/${ID}/adopt`;
@@ -209,7 +220,7 @@ describe('stopping a process in another terminal (slice B)', () => {
     const { calls } = stubFetch({ [CHECK]: other(KILL_OK), [KILL_PATH]: adopted(['the process 5001 was ended by pid with its children'], 'other-terminal') });
     const { onAdopted } = header(row({ sessionId: ID, alive: true }));
     await userEvent.click(adoptButton());
-    const dialog = await screen.findByRole('dialog', { name: 'Exit the session first' });
+    const dialog = await openedDialog('Exit the session first');
     const section = dialog.querySelector('[data-adopt-stop]') as HTMLElement;
     expect(section).not.toBeNull();
     expect(within(section).getByText(/Or end the process from here \(danger\)/)).toBeInTheDocument();
@@ -235,13 +246,11 @@ describe('stopping a process in another terminal (slice B)', () => {
     const { calls } = stubFetch({ [CHECK]: other(KILL_OK), [KILL_PATH]: adopted([], 'other-terminal') });
     header(row({ sessionId: ID, alive: true }));
     await userEvent.click(adoptButton());
-    const dialog = await screen.findByRole('dialog', { name: 'Exit the session first' });
+    const dialog = await openedDialog('Exit the session first');
     await userEvent.type(within(dialog).getByLabelText(`Type ${SHORT} or 5001 to confirm`), '5001');
-    // The pid is accepted as the confirmation: the button is on before the click, and the POST (not only the final dialog) is waited for, so a failure names the step that did not happen (failed on Ubuntu and macOS CI, run 47502143608, passed on Windows; cause unknown).
     expect(stopButton(dialog)).toBeEnabled();
     await userEvent.click(stopButton(dialog));
-    await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true), { timeout: 5000 });
-    await screen.findByRole('dialog', { name: 'Session adopted' }, { timeout: 5000 });
+    await screen.findByRole('dialog', { name: 'Session adopted' });
     expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ confirm: '5001', force: false }]);
   });
 
@@ -249,7 +258,7 @@ describe('stopping a process in another terminal (slice B)', () => {
     stubFetch({ [CHECK]: other({ available: false, reason: 'the pid 5001 is now Docker Desktop started 2026-11-15T11:41:33.942Z, not the process that wrote the registry file: the pid was reused', confirmWith: [SHORT, '5001'] }) });
     header(row({ sessionId: ID, alive: true }));
     await userEvent.click(adoptButton());
-    const dialog = await screen.findByRole('dialog', { name: 'Exit the session first' });
+    const dialog = await openedDialog('Exit the session first');
     expect(await within(dialog).findByText(/is not offered: the pid 5001 is now Docker Desktop/)).toBeInTheDocument();
     expect(within(dialog).queryByLabelText(/to confirm/)).toBeNull();
     expect(stopButton(dialog)).toBeDisabled();
@@ -260,7 +269,7 @@ describe('stopping a process in another terminal (slice B)', () => {
     stubFetch({ [CHECK]: other(undefined) });
     header(row({ sessionId: ID, alive: true }));
     await userEvent.click(adoptButton());
-    const dialog = await screen.findByRole('dialog', { name: 'Exit the session first' });
+    const dialog = await openedDialog('Exit the session first');
     expect(await within(dialog).findByText(/did not report whether this process can be identified: update agent-manager/)).toBeInTheDocument();
     expect(stopButton(dialog)).toBeDisabled();
   });
@@ -276,7 +285,7 @@ describe('stopping a process in another terminal (slice B)', () => {
     });
     header(row({ sessionId: ID, alive: true }));
     await userEvent.click(adoptButton());
-    const dialog = await screen.findByRole('dialog', { name: 'Exit the session first' });
+    const dialog = await openedDialog('Exit the session first');
     await userEvent.type(within(dialog).getByLabelText(`Type ${SHORT} or 5001 to confirm`), SHORT);
     await userEvent.click(stopButton(dialog));
     expect(await within(dialog).findByText(/A turn is running/)).toBeInTheDocument();
@@ -289,7 +298,7 @@ describe('stopping a process in another terminal (slice B)', () => {
     stubFetch({ [CHECK]: other(KILL_OK), [KILL_PATH]: { status: 409, body: { ok: false, error: { code: 'adopt-kill-refused', message: 'The process 5001 is not ended: the pid 5001 is now node', hint: 'Exit the session yourself in its terminal (Ctrl+C twice), then adopt; nothing was ended' } } } });
     header(row({ sessionId: ID, alive: true }));
     await userEvent.click(adoptButton());
-    const dialog = await screen.findByRole('dialog', { name: 'Exit the session first' });
+    const dialog = await openedDialog('Exit the session first');
     await userEvent.type(within(dialog).getByLabelText(`Type ${SHORT} or 5001 to confirm`), SHORT);
     await userEvent.click(stopButton(dialog));
     const alert = await within(dialog).findByRole('alert');
