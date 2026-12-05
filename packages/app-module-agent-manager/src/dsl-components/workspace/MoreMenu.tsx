@@ -30,7 +30,7 @@ export function MoreMenu({ countText, show, onShow, helpOpen, onHelpOpenChange }
   const [open, setOpen] = useState(false);
   const trigger = (
     <IconButton
-      size="icon-sm"
+      size="icon-xs"
       variant={open ? 'neutral' : 'ghost'}
       aria-label="More options"
       tooltip={countText}
@@ -40,7 +40,7 @@ export function MoreMenu({ countText, show, onShow, helpOpen, onHelpOpenChange }
     />
   );
   return (
-    <div className="relative shrink-0">
+    <div className="relative flex shrink-0">
       <ShortcutsHelp open={helpOpen} onOpenChange={onHelpOpenChange} hideButton />
       <PanelPopover trigger={trigger} open={open} onOpenChange={setOpen} label="More options" focusOnOpen="select" align="end" className={PANEL}>
         <p role="status" className="px-1 text-sm text-muted">

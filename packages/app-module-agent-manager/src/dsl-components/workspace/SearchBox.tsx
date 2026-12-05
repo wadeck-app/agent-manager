@@ -72,7 +72,7 @@ export function SearchBox({ text, onText, shown, total, problems, onMove, onEnte
     }
   };
   if (collapsed) {
-    return <IconButton size="icon-sm" variant="ghost" aria-label="Search agents" aria-expanded={false} onClick={() => setOpened(true)} icon={<Search aria-hidden="true" className="h-4 w-4" />} />;
+    return <IconButton size="icon-xs" variant="ghost" aria-label="Search agents" aria-expanded={false} onClick={() => setOpened(true)} icon={<Search aria-hidden="true" className="h-4 w-4" />} />;
   }
   return (
     // A flex box: the wrapper of the Tooltip (TIP_FILL) fills the field through its flex-basis.
@@ -95,7 +95,7 @@ export function SearchBox({ text, onText, shown, total, problems, onMove, onEnte
         onKeyDown={onKeyDown}
         // Compact: leaving the field empty folds it back to the icon.
         onBlur={() => setOpened(false)}
-        className={`h-7 w-full rounded border bg-bg pl-8 text-sm text-content placeholder:text-muted ${text === '' ? 'pr-2' : 'pr-24'} ${problems.length > 0 ? 'border-warning' : 'border-border'} ${FOCUS_RING}`}
+        className={`h-[1.375rem] w-full rounded border bg-bg pl-8 text-xs text-content placeholder:text-muted ${text === '' ? 'pr-2' : 'pr-24'} ${problems.length > 0 ? 'border-warning' : 'border-border'} ${FOCUS_RING}`}
       />
       </Tooltip>
       {text !== '' ? (

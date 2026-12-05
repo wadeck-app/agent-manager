@@ -104,6 +104,11 @@
   --am-log-max: 1260px;
 }
 
+/* The toolbar height scale of dsl-ui (22 px = border + py-0.5 + a 16 px text-xs line; 26 px = py-1): the controls that use it (ButtonAction xs and sm, CompactSelect sm, SearchBar sm, ChipButton, RefreshButton) keep the 16 px line of the library. Without this rule the density step of `.text-xs` (line height 18 px at M) makes every one of them 2 px taller (24 and 28 px), and an icon button (a fixed 22 or 26 px) sits 2 px under its neighbours. Only the line height of these boxes: the font size still follows the density. */
+.agents-scope :is(button, select, input).text-xs:is(.py-0\.5, .py-1) {
+  line-height: 1rem;
+}
+
 /* The font of the page is Geist, the font of the Herdr panel (the A/B question of the font was settled on 2026-11-25: Geist). The file is served by the backend (backend/fonts/fontRoutes.ts: the CSP allows only same-origin fonts and `package` ships no asset folder),
    from the geist package 1.9.2 (SIL OFL 1.1, src/backend/fonts/THIRD_PARTY_NOTICES.md). @font-face cannot be scoped by a selector: the family name is prefixed `AM` so no other module meets it. `font-display: swap` shows the fallback
    stack at once; a font that fails to load leaves the fallback stack, never invisible text. Code, ids and paths keep the app monospace font. Bump the version in the file name with the package. */

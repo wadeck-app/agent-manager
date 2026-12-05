@@ -15,7 +15,7 @@ export function DensityControl() {
 
   const trigger = (
     <IconButton
-      size="icon-sm"
+      size="icon-xs"
       variant={open ? 'neutral' : 'ghost'}
       aria-label={problem === '' ? 'Text size' : 'Text size (a note about the saved setting)'}
       tooltip={problem === '' ? 'Text size' : `Text size: ${problem}`}

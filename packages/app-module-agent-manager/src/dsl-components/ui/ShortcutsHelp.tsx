@@ -55,8 +55,8 @@ export function ShortcutsHelp({ open, onOpenChange, hideButton = false }: Shortc
   }, [open, onOpenChange]);
 
   return (
-    <div ref={box} className={hideButton ? 'absolute right-0 top-full' : 'relative'}>
-      {hideButton ? null : <IconButton size="icon-sm" variant={open ? 'neutral' : 'ghost'} aria-label="Keyboard shortcuts" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => onOpenChange(!open)} icon={<Keyboard aria-hidden="true" className="h-4 w-4" />} />}
+    <div ref={box} className={hideButton ? 'absolute right-0 top-full' : 'relative flex'}>
+      {hideButton ? null : <IconButton size="icon-xs" variant={open ? 'neutral' : 'ghost'} aria-label="Keyboard shortcuts" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => onOpenChange(!open)} icon={<Keyboard aria-hidden="true" className="h-4 w-4" />} />}
       {open ? (
         <div id={panelId} role="dialog" aria-label="Keyboard shortcuts" className={`${PANEL} ${POPUP_SURFACE}`}>
           <p className="mb-2 text-sm font-medium text-content">Keyboard shortcuts</p>

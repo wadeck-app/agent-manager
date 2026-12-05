@@ -78,7 +78,7 @@ describe('Toolbar notices button', () => {
     for (const name of ['Text size', 'Keyboard shortcuts', 'List layout and view options']) {
       const icon = screen.queryByRole('button', { name: new RegExp(name) });
       if (icon !== null) {
-        expect(icon.className, name).toMatch(/h-7/);
+        expect(icon.className, name).toMatch(/(^| )(h-5|h-\[1\.375rem\])( |$)/);
       }
     }
   });

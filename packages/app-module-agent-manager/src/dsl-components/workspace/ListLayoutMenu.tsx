@@ -77,7 +77,7 @@ export function ListLayoutMenu({ mode, onMode, options, onOptions }: ListLayoutM
 
   const trigger = (
     <IconButton
-      size="icon-sm"
+      size="icon-xs"
       variant={open ? 'neutral' : 'ghost'}
       aria-label="List layout and view options"
       aria-haspopup="dialog"
@@ -93,7 +93,7 @@ export function ListLayoutMenu({ mode, onMode, options, onOptions }: ListLayoutM
   );
 
   return (
-    <div className="relative shrink-0">
+    <div className="relative flex shrink-0">
       <PanelPopover trigger={trigger} open={open} onOpenChange={setOpen} label="List layout and view options" focusOnOpen={CHECKED_ITEM} className={PANEL}>
         <p data-section-title="" className="px-2 pb-1 pt-1.5 text-xs font-semibold text-muted">
           Layout

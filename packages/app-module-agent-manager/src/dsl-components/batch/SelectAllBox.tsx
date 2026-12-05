@@ -20,7 +20,7 @@ export function SelectAllBox({ ids, iconOnly = false }: { ids: readonly string[]
   return (
     <Tooltip content={all ? `Unselect the ${ids.length} listed sessions` : `Select the ${ids.length} listed sessions`}>
       <span data-select-all="" className="inline-flex">
-        {iconOnly ? <IconButton size="icon-sm" variant="secondary" aria-label={name} onClick={toggle} icon={icon} /> : <ButtonAction variant="secondary" size="sm" icon={icon} label={name} onClick={toggle} />}
+        {iconOnly ? <IconButton size="icon-xs" variant="secondary" aria-label={name} onClick={toggle} icon={icon} /> : <ButtonAction variant="secondary" size="xs" icon={icon} label={name} onClick={toggle} />}
       </span>
     </Tooltip>
   );

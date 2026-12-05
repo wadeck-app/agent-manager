@@ -79,13 +79,13 @@ describe('the entry point of the selection mode (one icon toggle, settled)', () 
       </SelectionProvider>,
     );
     const slot = container.querySelector<HTMLElement>('[data-select-all-slot]');
-    expect(slot?.className).toContain('min-w-7');
+    expect(slot?.className).toContain('min-w-[1.375rem]');
     expect(slot?.className).not.toContain('empty:hidden');
     expect(slot?.childElementCount).toBe(0);
     fireEvent.click(toggle());
     const button = screen.getByRole('button', { name: 'Select all' });
     expect(button).not.toHaveTextContent('Select');
-    expect(button.className).toContain('w-7');
+    expect(button.className).toMatch(/(^| )(w-5|w-\[1\.375rem\])( |$)/);
     fireEvent.click(button);
     expect(screen.getByRole('button', { name: 'Select none' })).toBeTruthy();
   });

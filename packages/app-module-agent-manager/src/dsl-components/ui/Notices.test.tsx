@@ -30,11 +30,11 @@ describe('NoticesButton', () => {
     expect(screen.getByRole('button', { name: '1 notice' })).toBeInTheDocument();
   });
 
-  it('is the same icon button as its neighbours (the compact icon-sm size, h-7 w-7, ghost) with a 16 px triangle', () => {
+  it('is the same icon button as its neighbours (the toolbar icon-xs size: h-5 w-5 on dsl-ui 445, 22 px on 447, ghost) with a 16 px triangle', () => {
     render(<NoticesButton items={[A]} />);
     const button = screen.getByRole('button', { name: '1 notice' });
-    expect(button.className).toMatch(/\bh-7\b/);
-    expect(button.className).toMatch(/\bw-7\b/);
+    expect(button.className).toMatch(/(^| )(h-5|h-\[1\.375rem\])( |$)/);
+    expect(button.className).toMatch(/(^| )(w-5|w-\[1\.375rem\])( |$)/);
     expect(button.className).toMatch(/\brelative\b/);
     const icon = button.querySelector('svg')!;
     expect(icon.getAttribute('class')).toMatch(/\bh-4\b/);
