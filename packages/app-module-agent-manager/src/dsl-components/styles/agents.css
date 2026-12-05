@@ -154,42 +154,75 @@
   font-display: swap;
 }
 
-/* The surface of the agent messages of the log (A/B question ui-log-agent-look, detail/log/ChatMessage.tsx sets `data-agent-look` on the card of an agent message; without it the card is as before). A LOCAL FORK: dsl-ui has no theme token for an "agent message surface" yet
-   (request drafted for its owner). Each look sets four tokens, light first then dark (light-dark follows the shell theme): --am-log-agent-bg (surface), -border (the rail), -text, -muted (the sender name and the age). All pairs are WCAG AA (text 12.5:1 or more, muted 5.9:1 or more).
-   Slate: one step under the page. Ink and Ink violet: the dark side is the token bg (#020617), the colour of the search box. */
-.agents-scope [data-agent-look='slate'] {
-  --am-log-agent-bg: light-dark(#e2e8f0, #0f172a);
+/* The surfaces of the log (A/B question ui-log-agent-look). detail/log/ChatMessage.tsx sets `data-agent-look` on the card of an agent message and detail/log/LogViewerBody.tsx sets `data-log-look` on the scroll area of the log; without them
+   both are as before. A LOCAL FORK: dsl-ui has no theme token for these surfaces yet (request drafted for its owner). Each look sets five tokens, light first then dark (light-dark follows the shell theme): --am-log-surface (the whole scroll area), --am-log-agent-bg
+   (the agent block), -border (its rail), -text, -muted (the sender name and the age). Three levels only: surface, your block (the primary tint of the app), agent block; rows sit on the surface. All text pairs are WCAG AA.
+   The two backgrounds differ by 1.1 to 1.3:1 on purpose (flat look): the agent block is told apart by its rail, 3.7:1 or more against the surface. Slate: one step above the surface. Ink and Ink violet: the darkest colour of the app, the search box (#020617). */
+.agents-scope [data-agent-look='slate'],
+.agents-scope [data-log-look='slate'] {
+  --am-log-surface: light-dark(#f8fafc, #0f172a);
+  --am-log-agent-bg: light-dark(#e2e8f0, #1e293b);
   --am-log-agent-border: light-dark(#475569, #64748b);
   --am-log-agent-text: light-dark(#0f172a, #f1f5f9);
   --am-log-agent-muted: light-dark(#475569, #94a3b8);
 }
 
-.agents-scope [data-agent-look='ink'] {
-  --am-log-agent-bg: light-dark(#e8edf5, var(--color-bg));
+.agents-scope [data-agent-look='ink'],
+.agents-scope [data-log-look='ink'] {
+  --am-log-surface: light-dark(#ffffff, #111a2e);
+  --am-log-agent-bg: light-dark(#e8edf5, #020617);
   --am-log-agent-border: light-dark(#334155, #94a3b8);
   --am-log-agent-text: light-dark(#020617, #ffffff);
   --am-log-agent-muted: light-dark(#475569, #cbd5e1);
 }
 
-.agents-scope [data-agent-look='ink-violet'] {
-  --am-log-agent-bg: light-dark(#efe9fb, var(--color-bg));
+.agents-scope [data-agent-look='ink-violet'],
+.agents-scope [data-log-look='ink-violet'] {
+  --am-log-surface: light-dark(#ffffff, #1a1a36);
+  --am-log-agent-bg: light-dark(#efe9fb, #020617);
   --am-log-agent-border: light-dark(#6d28d9, #a78bfa);
   --am-log-agent-text: light-dark(#1e1b4b, #e2e8f0);
   --am-log-agent-muted: light-dark(#4c4a78, #a8b3cf);
 }
 
-.agents-scope [data-agent-look='warm'] {
-  --am-log-agent-bg: light-dark(#f3ead7, #1c1917);
+.agents-scope [data-agent-look='warm'],
+.agents-scope [data-log-look='warm'] {
+  --am-log-surface: light-dark(#fbf7ee, #161412);
+  --am-log-agent-bg: light-dark(#f3ead7, #292524);
   --am-log-agent-border: light-dark(#92400e, #a8a29e);
   --am-log-agent-text: light-dark(#292524, #f5f5f4);
   --am-log-agent-muted: light-dark(#57534e, #d6d3d1);
 }
 
-.agents-scope [data-agent-look='green'] {
-  --am-log-agent-bg: light-dark(#dff0e6, #04201c);
+.agents-scope [data-agent-look='green'],
+.agents-scope [data-log-look='green'] {
+  --am-log-surface: light-dark(#f4faf6, #07110e);
+  --am-log-agent-bg: light-dark(#dff0e6, #0d2b24);
   --am-log-agent-border: light-dark(#0f766e, #34d399);
   --am-log-agent-text: light-dark(#052e1f, #ecfdf5);
   --am-log-agent-muted: light-dark(#3f5f52, #a7d4c3);
+}
+
+/* The scroll area takes the surface of the look; the rows are on it with no background of their own. Hover keeps a veil of the text colour (visible on every surface), focus keeps the ring of the row. */
+.agents-scope [data-log-look] {
+  background-color: var(--am-log-surface);
+}
+
+.agents-scope [data-log-look] .hover:bg-muted-bg:hover {
+  background-color: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+/* The boxes of an opened row (input, output, detail): no fill, a line instead. The messages keep their own block (they sit in [data-chat-role]). */
+.agents-scope [data-log-look] :is(pre, div).bg-muted-bg:not([data-chat-role] *),
+.agents-scope [data-log-look] div.bg-bg:not([data-chat-role] *) {
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  background-color: transparent;
+}
+
+/* Inline code and code blocks inside a message: a veil, not a new grey level. */
+.agents-scope [data-log-look] [data-chat-role] code.bg-muted-bg,
+.agents-scope [data-log-look] [data-chat-role] div.bg-muted-bg {
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
 }
 
 /* The three-part selector beats the utilities of the layouts (border-hue-purple, px-1) whatever the order. */

@@ -62,16 +62,46 @@ describe('the A/B question of the agent block of the log', () => {
     expect(card('user')).not.toHaveAttribute('data-agent-look');
   });
 
-  it('every look has its four tokens, light and dark, in the stylesheet source', () => {
+  // The tokens of a look: the surface of the whole scroll area, then the four of the agent block. Each is a light-dark(light, dark) pair of hex colours.
+  const TOKENS = ['--am-log-surface', '--am-log-agent-bg', '--am-log-agent-border', '--am-log-agent-text', '--am-log-agent-muted'] as const;
+  const luminance = (hex: string): number => {
+    const channels = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255).map((value) => (value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]!;
+  };
+  const ratio = (a: string, b: string): number => {
+    const [x, y] = [luminance(a), luminance(b)];
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  };
+  function tokensOf(look: string): Record<(typeof TOKENS)[number], { light: string; dark: string }> {
     const css = fs.readFileSync(path.resolve(__dirname, '../../styles/agents.css'), 'utf8');
-    for (const look of LOG_AGENT_LOOKS.filter((value) => value !== 'current')) {
-      const block = css.match(new RegExp(`\\[data-agent-look='${look}'\\] \\{([^}]*)\\}`))?.[1];
-      if (block === undefined) {
-        throw new Error(`styles/agents.css has no block for the look ${look}.`);
+    const block = css.match(new RegExp(`\\[data-agent-look='${look}'\\],\\s*\\.agents-scope \\[data-log-look='${look}'\\] \\{([^}]*)\\}`))?.[1];
+    if (block === undefined) {
+      throw new Error(`styles/agents.css has no block for the look ${look} (one selector list for data-agent-look and data-log-look).`);
+    }
+    const out = {} as Record<(typeof TOKENS)[number], { light: string; dark: string }>;
+    for (const token of TOKENS) {
+      const pair = block.match(new RegExp(`${token}: light-dark\\((#[0-9a-f]{6}), (#[0-9a-f]{6})\\)`));
+      if (pair === null) {
+        throw new Error(`The look ${look} has no light-dark(#hex, #hex) value for ${token}.`);
       }
-      for (const token of ['bg', 'border', 'text', 'muted']) {
-        expect(block, `${look} ${token}`).toMatch(new RegExp(`--am-log-agent-${token}: light-dark\\(`));
-      }
+      out[token] = { light: pair[1]!, dark: pair[2]! };
+    }
+    return out;
+  }
+
+  it.each(LOG_AGENT_LOOKS.filter((value) => value !== 'current'))('%s has its five tokens, light and dark, and the contrasts hold', (look) => {
+    const tokens = tokensOf(look);
+    for (const theme of ['light', 'dark'] as const) {
+      const surface = tokens['--am-log-surface'][theme];
+      const agent = tokens['--am-log-agent-bg'][theme];
+      // The agent block is told apart from the surface by its background (a little) and its rail (clearly): non-text contrast 3:1 or more.
+      expect(agent, `${look} ${theme}: agent bg differs from the surface`).not.toBe(surface);
+      expect(ratio(agent, surface), `${look} ${theme} bg/bg`).toBeGreaterThanOrEqual(1.1);
+      expect(ratio(tokens['--am-log-agent-border'][theme], surface), `${look} ${theme} rail/surface`).toBeGreaterThanOrEqual(3.5);
+      expect(ratio(tokens['--am-log-agent-text'][theme], agent), `${look} ${theme} text`).toBeGreaterThanOrEqual(7);
+      expect(ratio(tokens['--am-log-agent-muted'][theme], agent), `${look} ${theme} muted/agent`).toBeGreaterThanOrEqual(4.5);
+      // The muted text of the rows sits on the surface.
+      expect(ratio(tokens['--am-log-agent-muted'][theme], surface), `${look} ${theme} muted/surface`).toBeGreaterThanOrEqual(4.5);
     }
   });
 
