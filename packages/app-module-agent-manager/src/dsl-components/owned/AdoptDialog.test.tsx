@@ -237,8 +237,11 @@ describe('stopping a process in another terminal (slice B)', () => {
     await userEvent.click(adoptButton());
     const dialog = await screen.findByRole('dialog', { name: 'Exit the session first' });
     await userEvent.type(within(dialog).getByLabelText(`Type ${SHORT} or 5001 to confirm`), '5001');
+    // The pid is accepted as the confirmation: the button is on before the click, and the POST (not only the final dialog) is waited for, so a failure names the step that did not happen (failed on Ubuntu and macOS CI, run 47502143608, passed on Windows; cause unknown).
+    expect(stopButton(dialog)).toBeEnabled();
     await userEvent.click(stopButton(dialog));
-    await screen.findByRole('dialog', { name: 'Session adopted' });
+    await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true), { timeout: 5000 });
+    await screen.findByRole('dialog', { name: 'Session adopted' }, { timeout: 5000 });
     expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ confirm: '5001', force: false }]);
   });
 
