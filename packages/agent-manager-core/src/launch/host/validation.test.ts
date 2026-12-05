@@ -6,7 +6,7 @@ import { MAX_TEXT_CHARS } from '../../reply/compose.js';
 import { MAX_UPLOAD_BYTES } from '../../reply/uploads.js';
 import { removeDir } from '../../testFixtures.js';
 import { LaunchError } from '../errors.js';
-import { DEFAULT_DENY_MESSAGE, MAX_IMAGES, parseDecisionBody, parseLaunchBody, parsePermissionModeBody, parseSendBody, parseSwitchBody } from './validation.js';
+import { DEFAULT_DENY_MESSAGE, MAX_IMAGES, parseAdoptBody, parseDecisionBody, parseLaunchBody, parsePermissionModeBody, parseSendBody, parseSwitchBody } from './validation.js';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -180,5 +180,19 @@ describe('parseSwitchBody', () => {
     expect(() => parseSwitchBody({ target: 'hc', force: 'yes' })).toThrow(/force must be true or false/);
     expect(() => parseSwitchBody({ target: 'hc', frce: true })).toThrow(/not accepted/);
     expect(() => parseSwitchBody(null)).toThrow(/JSON object/);
+  });
+});
+
+describe('parseAdoptBody', () => {
+  it('force is off by default and true only when sent as a boolean', () => {
+    expect(parseAdoptBody({})).toEqual({ force: false });
+    expect(parseAdoptBody({ force: true })).toEqual({ force: true });
+  });
+
+  it('refuses a non boolean force, and every other field (folder, model and mode never come from the caller)', () => {
+    expect(() => parseAdoptBody({ force: 'yes' })).toThrow(/force must be true or false/);
+    expect(() => parseAdoptBody({ cwd: '/x' })).toThrow(/not accepted/);
+    expect(() => parseAdoptBody({ model: 'haiku' })).toThrow(/not accepted/);
+    expect(() => parseAdoptBody(null)).toThrow(/JSON object/);
   });
 });

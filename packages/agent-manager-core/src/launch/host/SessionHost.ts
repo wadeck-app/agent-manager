@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
+import { stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { getErrorMessage } from '../../errors.js';
 import { isPidAlive } from '../../pidAlive.js';
 import { readSessionRegistry } from '../../readSessionRegistry.js';
@@ -9,6 +10,8 @@ import { resolveSessionsDir } from '../../sessionsDir.js';
 import { classifyReadiness } from '../../transcript/readiness.js';
 import type { AdoptReadiness } from '../../transcript/readiness.js';
 import { readInFlight, readSubagentActivity } from '../../transcript/readInFlight.js';
+import { readResumeFacts } from '../../transcript/resumeFacts.js';
+import type { ResumeFacts } from '../../transcript/resumeFacts.js';
 import { BgLauncher } from '../BgLauncher.js';
 import type { BgAgent, BgLaunchRequest, BgLaunchResult } from '../BgLauncher.js';
 import { LaunchError } from '../errors.js';
@@ -19,6 +22,7 @@ import type { HcLaunchRequest, HcLaunchResult } from '../HcLauncher.js';
 import { transcriptHasUuid } from '../../transcript/hasEntry.js';
 import { resolveProjectsDir, transcriptPath } from '../../transcript/transcriptPath.js';
 import type { TranscriptPathResult } from '../../transcript/transcriptPath.js';
+import { assertModel, assertPermissionMode, assertResumeId } from '../streamJsonArgs.js';
 import { StreamJsonSession } from '../StreamJsonSession.js';
 import type { StreamJsonSessionOptions } from '../StreamJsonSession.js';
 import type { ExitInfo, InterruptReceipt, PendingPermission, SessionEvent } from '../types.js';
@@ -160,6 +164,41 @@ export interface SwitchResult {
   /** What the server found at the moment of the switch (the reasons the caller acknowledged). */
   readiness: AdoptReadiness;
   /** What stays to know after the switch (a stale registry file, an orphaned tool, a terminal that could not be removed). */
+  notes: string[];
+}
+
+/** What an adoption of an external session found (research/adopt-external.md): where the process runs and what the resume will pass. */
+export interface AdoptCheck {
+  id: string;
+  /**
+   * hc: runs in a herdr-core terminal (found by its foreground pid), adoptable now. other-terminal: a live process the daemon cannot prove is in hc (the user
+   * must exit it). ended: no live process holds it. held: several live processes hold it. owned: the daemon already lists it.
+   */
+  state: 'hc' | 'other-terminal' | 'ended' | 'held' | 'owned';
+  /** The pid of the live process that holds the session (hc and other-terminal). */
+  pid?: number;
+  /** hc: the herdr-core terminal that runs it. */
+  terminal?: string;
+  /** other-terminal: why the process is not proved to be in a herdr-core terminal. */
+  hcReason?: string;
+  /** The folder, the model and the permission mode a resume passes (from the registry and the transcript). */
+  cwd?: string;
+  model?: string;
+  permissionMode?: string;
+  /** One sentence for the person: the situation and the next step. */
+  message: string;
+  /** Set when the adoption cannot go on whatever the state (no transcript, unknown or missing folder). */
+  blocked?: { code: string; reason: string; fix: string };
+}
+
+export interface AdoptResult {
+  /** The adopted session, now a Web session (same id). */
+  session: OwnedSessionView;
+  /** Where it ran: a herdr-core terminal (stopped by the adoption) or nowhere (its process had ended). */
+  from: 'hc' | 'ended';
+  forced: boolean;
+  readiness: AdoptReadiness;
+  /** What stays to know (the model or mode that could not be passed, a stale registry file, the terminal left in hc, an orphaned tool). */
   notes: string[];
 }
 
@@ -818,6 +857,277 @@ export class SessionHost {
     }
   }
 
+  /**
+   * What an adoption would find for a session the daemon does not list (research/adopt-external.md). Read-only: the page polls it while the user exits the
+   * process in another terminal, and the adoption itself starts from the same look. Never starts, stops or kills anything.
+   */
+  async adoptCheck(id: string): Promise<AdoptCheck> {
+    this.#assertRunning();
+    return (await this.#adoptLook(id)).check;
+  }
+
+  /**
+   * Adopts an EXTERNAL session (one in the Claude Code registry that the daemon did not start) as a Web session (X1), keeping its id (#71 slice A,
+   * research/adopt-external.md). Same order as the switch: look, refuse what is not free, no other holder, stop, prove dead, resume with `--resume <id>`.
+   *   - the process runs in a herdr-core terminal (found by the registry pid = the terminal's foreground pid): stopped like a switch (ctrl+c ctrl+c when quiet,
+   *     `hc kill` after a confirmation);
+   *   - the process runs elsewhere: NEVER stopped here (`adopt-process-alive`, the user exits it); nothing is killed by pid;
+   *   - no process holds it any more: resumed as it is.
+   * The folder, the model and the permission mode are read from the registry and the transcript (never from the caller) and passed explicitly; `bypassPermissions`
+   * is never re-enabled. The record is created only when a process was started, or when the old process was stopped and the start failed (then it is `exited`, and
+   * Resume offers the way back).
+   */
+  async adopt(id: string, options: { force?: boolean } = {}): Promise<AdoptResult> {
+    const force = options.force === true;
+    const steps: string[] = [];
+    let state: string = 'unknown';
+    const details = (extra: Record<string, string | number | boolean | null> = {}): Record<string, string | number | boolean | null> => ({ state, forced: force, steps: steps.join('; '), ...extra });
+    try {
+      const result = await this.#runAdopt(id, force, steps, (value) => {
+        state = value;
+      });
+      await this.#writeAudit('adopt', id, 'ok', details({ from: result.from, readiness: result.readiness.state, reasons: result.readiness.reasons.length }));
+      return result;
+    } catch (error) {
+      await this.#writeAudit('adopt', id, `failed: ${truncate(getErrorMessage(error), 300)}`, details());
+      throw error;
+    }
+  }
+
+  async #runAdopt(id: string, force: boolean, steps: string[], setState: (state: string) => void): Promise<AdoptResult> {
+    this.#assertRunning();
+    assertResumeId(id);
+    if (this.#switching.has(id) || this.#starting.has(id)) {
+      throw new LaunchError('switch-in-progress', `the session ${id} is being switched, adopted, started or resumed`, 'wait for that action to end (it is bounded by its own timeouts), then look at the session list');
+    }
+    // Everything up to the first await is synchronous: the lock, the room in the list and the live slot are taken together.
+    this.#assertRoom({ stream: true, created: true });
+    this.#switching.add(id);
+    const releaseCount = this.#reserve({ stream: true, created: true });
+    let stopped = false;
+    let stoppedFrom: { hcAddress: string; cwd: string; model?: string; permissionMode?: string } | undefined;
+    try {
+      const look = await this.#adoptLook(id);
+      const { check } = look;
+      setState(check.state);
+      if (check.state === 'owned') {
+        throw new LaunchError('adopt-owned', `the session ${id} is already in the list of this daemon: ${check.message}`, 'use its own actions: Resume for an ended session, the hand-over button to change its host');
+      }
+      if (check.state === 'held') {
+        throw new LaunchError('session-held', `the session ${id} is held by several live processes: ${check.message}`, 'exit all but one of them in their terminals (Ctrl+C twice), then adopt; two claude processes on one conversation lose messages (nothing was stopped)');
+      }
+      if (check.state === 'other-terminal') {
+        throw new LaunchError('adopt-process-alive', `the session ${id} still runs in a process agent-manager did not start (pid ${check.pid ?? '?'}${check.hcReason === undefined ? '' : `; not in a herdr-core terminal: ${check.hcReason}`})`, 'exit it yourself in its terminal (press Ctrl+C twice, or type /exit), then adopt again; agent-manager never ends a process it does not own (nothing was stopped)');
+      }
+      if (check.blocked !== undefined) {
+        throw new LaunchError(check.blocked.code, check.blocked.reason, check.blocked.fix);
+      }
+      const located = look.located;
+      const cwd = check.cwd;
+      if (located === undefined || cwd === undefined) {
+        throw new LaunchError('adopt-cwd-unknown', `the folder of the session ${id} is unknown`, 'this should not happen after the checks: report it');
+      }
+      const notes: string[] = [...look.resumeNotes];
+      // Readiness: only a live process can be busy. Computed here, never trusted from the page.
+      let readiness: AdoptReadiness = { state: 'free', reasons: [] };
+      const info = look.info;
+      const source: SwitchSource = check.state === 'hc' && info !== undefined && check.pid !== undefined ? { live: true, pids: [check.pid], info } : { live: false, pids: [] };
+      const external: OwnedSessionRecord = { id, hostKind: 'hc', cwd, ...(info === undefined ? {} : { hcAddress: info.address }), claudeVersion: '', startedAt: this.#clock(), status: source.live ? 'live' : 'exited' };
+      if (source.live) {
+        readiness = await this.#readiness(external, source, located);
+        if (readiness.state !== 'free' && !force) {
+          throw new LaunchError('switch-not-ready', `the session ${id} is not free to be adopted: ${readiness.reasons.join('; ')}`, 'wait for it to finish, or confirm these items and adopt again with force: true (what runs is interrupted or left behind, and the reasons are written to the audit)');
+        }
+      }
+      const claudeVersion = await this.#readVersion();
+      // No other process holds the id (one look at the supervisor here; the check after the stop reads the registry only).
+      const unverified = await this.#assertNotHeld(id, source);
+      if (unverified.length > 0) {
+        if (!force) {
+          throw new LaunchError('switch-not-ready', `the session ${id} may be held by something that could not be checked: ${unverified.join('; ')}`, 'check it (claude agents, the registry), or confirm and adopt again with force: true (the audit says what was not checked)');
+        }
+        notes.push(...unverified.map((reason) => `not checked (forced): ${reason}`));
+      }
+      if (source.live && info !== undefined) {
+        // The terminal the daemon did NOT start: it is ended (keys, or kill after the confirmation) but never removed from hc (hc rm is the user's call).
+        await this.#stopSource(external, source, readiness.state === 'free', force, 'stream-json', steps, notes, 'adopt');
+        stopped = true;
+        stoppedFrom = { hcAddress: info.address, cwd, ...(look.model === undefined ? {} : { model: look.model }), ...(look.permissionMode === undefined ? {} : { permissionMode: look.permissionMode }) };
+        notes.push(`the finished terminal ${info.address} was left in herdr-core (it was not started by agent-manager): remove it with hc rm ${info.address} when you no longer need it`);
+      } else {
+        steps.push('no process holds the session, nothing to stop');
+      }
+      await this.#proveNotHeld(id, notes);
+      steps.push('proved no live process holds the id');
+      if (this.#stopping) {
+        throw new LaunchError('switch-host-stopping', `the daemon is stopping: the session ${id} was ${stopped ? 'stopped and ' : ''}NOT started as a Web session`, `start the daemon again (agent-manager start), then adopt it again (or resume it by hand: cd "${cwd}" and run claude --resume ${id})`);
+      }
+      // Resume as X1, model and mode explicit.
+      const manual = `cd "${cwd}" and run: claude --resume ${id}${look.model === undefined ? '' : ` --model ${look.model}`}${look.permissionMode === undefined ? '' : ` --permission-mode ${look.permissionMode}`}`;
+      let session: StreamJsonSession;
+      try {
+        session = await this.#startSession({ ...this.#sessionOptions(cwd, look.model, look.permissionMode), resume: id });
+      } catch (error) {
+        await this.#writeAudit('resume', id, `failed: ${truncate(getErrorMessage(error), 300)}`, { hostKind: 'stream-json', via: 'adopt' });
+        const reason = error instanceof LaunchError ? error.reason : getErrorMessage(error);
+        throw new LaunchError('adopt-target-failed', `the session ${id} ${stopped ? 'was stopped in its terminal but ' : ''}could not be resumed as a Web session: ${reason}`, `${stopped ? 'the old process is gone; ' : ''}retry the adoption, or resume it by hand: ${manual}`);
+      }
+      const live = this.#attach(id, session);
+      steps.push(`started claude --resume as a Web session (pid ${session.pid})`);
+      const now = this.#clock();
+      const record: OwnedSessionRecord = {
+        id,
+        hostKind: 'stream-json',
+        cwd,
+        ...(look.model === undefined ? {} : { model: look.model }),
+        ...(look.permissionMode === undefined ? {} : { permissionMode: look.permissionMode }),
+        claudeVersion,
+        startedAt: now,
+        status: 'live',
+        pid: session.pid,
+        daemonPid: this.#daemonPid,
+      };
+      this.#records.set(id, record);
+      try {
+        await this.#persist();
+      } catch (error) {
+        this.#records.delete(id);
+        await this.#undoStart(id, session, live);
+        throw new LaunchError('state-file-write-failed', getErrorMessage(error), 'the new claude process was ended again; fix the problem above, then adopt again (nothing runs on the old host any more)');
+      }
+      await this.#writeAudit('resume', id, 'ok', { hostKind: 'stream-json', via: 'adopt', pid: session.pid });
+      this.#emit('session.adopted', id, { from: check.state, forced: force, readiness: readiness.state, pid: session.pid, ...(check.terminal === undefined ? {} : { hcAddress: check.terminal }) });
+      return { session: this.#view(record), from: check.state, forced: force, readiness, notes };
+    } catch (error) {
+      if (stopped && stoppedFrom !== undefined && !this.#records.has(id)) {
+        // The old process is gone and nothing runs: the session is listed as exited, so Resume (explicit model and mode) is one click away.
+        const now = this.#clock();
+        this.#records.set(id, {
+          id,
+          hostKind: 'stream-json',
+          cwd: stoppedFrom.cwd,
+          ...(stoppedFrom.model === undefined ? {} : { model: stoppedFrom.model }),
+          ...(stoppedFrom.permissionMode === undefined ? {} : { permissionMode: stoppedFrom.permissionMode }),
+          claudeVersion: '',
+          startedAt: now,
+          status: 'exited',
+          exit: { cause: 'closed', code: null, signal: null, by: 'user', stderrTail: `ended by an adoption (terminal ${stoppedFrom.hcAddress}); the Web session did not start`, at: now },
+        });
+        await this.#persistOrWarn();
+      }
+      throw error;
+    } finally {
+      releaseCount();
+      this.#switching.delete(id);
+    }
+  }
+
+  /** The facts of an adoption: registry entries of the id, the herdr-core terminal of the process, the transcript, what a resume would pass. Read-only. */
+  async #adoptLook(id: string): Promise<{ check: AdoptCheck; info?: HcTerminalInfo; located?: { path: string; projectDir: string }; model?: string; permissionMode?: string; resumeNotes: string[] }> {
+    assertResumeId(id);
+    const known = this.#records.get(id);
+    if (known !== undefined) {
+      return { check: { id, state: 'owned', message: `The session is already listed as a ${known.hostKind} session (${known.status}).` }, resumeNotes: [] };
+    }
+    const registry = await this.#readRegistry();
+    if (!registry.ok) {
+      // violations-suppress: ts/no-err-message-direct a TranscriptError value ({ message, hint }), not a caught Error
+      throw new LaunchError('holder-check-failed', `the Claude Code registry cannot be read (${registry.error.message}), so it cannot be told whether a process holds the session ${id}`, `${registry.error.hint}; nothing was stopped`);
+    }
+    const mine = registry.sessions.filter((session) => session.sessionId.toLowerCase() === id.toLowerCase());
+    const live = mine.filter((session) => session.alive);
+    let state: AdoptCheck['state'] = 'ended';
+    let info: HcTerminalInfo | undefined;
+    let hcReason: string | undefined;
+    if (live.length > 1) {
+      state = 'held';
+    } else if (live.length === 1) {
+      const control = this.#hcControl;
+      const found = control === undefined ? ({ found: false, reason: 'this daemon has no control over herdr-core terminals' } as const) : await control.findByPid(live[0]!.pid);
+      if (found.found && !found.info.finished && found.info.foregroundPid === live[0]!.pid) {
+        state = 'hc';
+        info = found.info;
+      } else {
+        state = 'other-terminal';
+        hcReason = found.found ? `the terminal ${found.info.address} does not run the process` : found.reason;
+      }
+    }
+    const pid = live[0]?.pid;
+    const located = await this.#locateTranscript(mine.find((session) => session.cwd !== '')?.cwd ?? '', id, this.#projectsDir());
+    const resumeNotes: string[] = [];
+    let cwd = mine.find((session) => session.cwd !== '')?.cwd;
+    let model: string | undefined;
+    let permissionMode: string | undefined;
+    let blocked: AdoptCheck['blocked'];
+    if (!located.ok) {
+      // violations-suppress: ts/no-err-message-direct a TranscriptError value ({ message, fix }), not a caught Error
+      blocked = { code: 'adopt-no-conversation', reason: `the session ${id} has no transcript (${located.error.message}): there is no conversation to resume`, fix: `${located.error.fix} A session that has not received a message yet cannot be adopted.` };
+    } else {
+      const facts = await readResumeFacts(located.path);
+      if (!facts.ok) {
+        blocked = { code: 'adopt-transcript-unreadable', reason: facts.reason, fix: 'check the file permissions of the transcript, then adopt again (nothing was stopped)' };
+      } else {
+        cwd ??= facts.facts.cwd;
+        ({ model, permissionMode } = this.#resumeSettings(facts.facts, resumeNotes));
+      }
+    }
+    if (blocked === undefined) {
+      if (cwd === undefined) {
+        blocked = { code: 'adopt-cwd-unknown', reason: `the folder of the session ${id} is in neither the registry nor the transcript`, fix: 'resume it by hand in its folder: claude --resume <id>' };
+      } else if (!isAbsolute(cwd) || !(await stat(cwd).then((entry) => entry.isDirectory(), () => false))) {
+        blocked = { code: 'adopt-cwd-missing', reason: `the folder of the session, ${cwd}, is not an existing absolute folder`, fix: 'recreate the folder (or restore it), then adopt again (nothing was stopped)' };
+      }
+    }
+    const messages: Record<AdoptCheck['state'], string> = {
+      hc: `The session runs in the herdr-core terminal ${info?.address ?? '?'} (pid ${pid ?? '?'}). Adopting ends it there and resumes the same conversation as a Web session.`,
+      'other-terminal': `The session runs in a process agent-manager did not start (pid ${pid ?? '?'}). agent-manager never ends it: exit it in its terminal (press Ctrl+C twice, or type /exit), then adopt.`,
+      ended: 'No process holds the session any more. Adopting resumes the same conversation as a Web session.',
+      held: `${live.length} live processes hold the session (pids ${live.map((session) => session.pid).join(', ')}): exit all but one of them in their terminals (Ctrl+C twice).`,
+      owned: '',
+    };
+    const check: AdoptCheck = {
+      id,
+      state,
+      message: messages[state],
+      ...(pid === undefined ? {} : { pid }),
+      ...(info === undefined ? {} : { terminal: info.address }),
+      ...(hcReason === undefined ? {} : { hcReason }),
+      ...(cwd === undefined ? {} : { cwd }),
+      ...(model === undefined ? {} : { model }),
+      ...(permissionMode === undefined ? {} : { permissionMode }),
+      ...(blocked === undefined ? {} : { blocked }),
+    };
+    return { check, ...(info === undefined ? {} : { info }), ...(located.ok ? { located: { path: located.path, projectDir: located.projectDir } } : {}), ...(model === undefined ? {} : { model }), ...(permissionMode === undefined ? {} : { permissionMode }), resumeNotes };
+  }
+
+  /** The model and permission mode a resume passes, from the transcript. What cannot be passed safely is left out and SAID in the notes (never a silent default). */
+  #resumeSettings(facts: ResumeFacts, notes: string[]): { model?: string; permissionMode?: string } {
+    const out: { model?: string; permissionMode?: string } = {};
+    if (facts.model === undefined) {
+      notes.push('the transcript names no model, so none is passed: Claude Code picks its default for the resumed session (check it in the status line)');
+    } else {
+      try {
+        assertModel(facts.model);
+        out.model = facts.model;
+      } catch (error) {
+        notes.push(`the model ${JSON.stringify(facts.model)} of the transcript cannot be passed (${getErrorMessage(error)}): Claude Code picks its default for the resumed session`);
+      }
+    }
+    if (facts.permissionMode === undefined) {
+      notes.push('the transcript names no permission mode, so none is passed: the Web session starts in the default mode and asks in this page');
+    } else if (facts.permissionMode === 'bypassPermissions') {
+      notes.push('the session ran in bypassPermissions: that mode is NOT re-enabled by an adoption (Claude Code does not restore it either); the Web session asks in this page, change the mode there if you want');
+    } else {
+      try {
+        assertPermissionMode(facts.permissionMode);
+        out.permissionMode = facts.permissionMode;
+      } catch (error) {
+        notes.push(`the permission mode ${JSON.stringify(facts.permissionMode)} of the transcript cannot be passed (${getErrorMessage(error)}): the Web session starts in the default mode`);
+      }
+    }
+    return out;
+  }
+
   /** The projects folder of the child's environment (the one claude writes the transcripts to). */
   #projectsDir(): string {
     const env = this.#claude.env ?? process.env;
@@ -955,7 +1265,7 @@ export class SessionHost {
   }
 
   /** Stops the source and returns the address of the finished terminal to remove, when there is one. Writes the audit line of the stop. */
-  async #stopSource(record: OwnedSessionRecord, source: SwitchSource, quiet: boolean, force: boolean, target: HostKind, steps: string[], notes: string[]): Promise<string | undefined> {
+  async #stopSource(record: OwnedSessionRecord, source: SwitchSource, quiet: boolean, force: boolean, target: HostKind, steps: string[], notes: string[], via: 'switch' | 'adopt' = 'switch'): Promise<string | undefined> {
     const id = record.id;
     if (record.hostKind === 'stream-json') {
       const live = this.#liveSession(id, 'be stopped');
@@ -988,7 +1298,7 @@ export class SessionHost {
         await control.kill(address);
         steps.push(`killed the terminal ${address} (something was running)`);
       }
-      let ended = await this.#waitEnded(control, address, id, deadline);
+      let ended = await this.#waitEnded(control, address, id, deadline, source.pids[0]);
       if (!ended && how === 'keys') {
         if (!force) {
           throw new LaunchError('switch-stop-timeout', `the terminal ${address} did not end within ${this.#switchStopTimeoutMs} ms after ctrl+c ctrl+c (the session may have started a turn meanwhile)`, `look at it (hc read ${address}); to end it anyway run hc kill ${address} (a tool that runs may live on), or switch again with force: true`);
@@ -996,13 +1306,13 @@ export class SessionHost {
         await control.kill(address);
         how = 'kill';
         steps.push(`killed the terminal ${address} (it did not end after the keys)`);
-        ended = await this.#waitEnded(control, address, id, deadline + this.#switchStopTimeoutMs);
+        ended = await this.#waitEnded(control, address, id, deadline + this.#switchStopTimeoutMs, source.pids[0]);
       }
       if (!ended) {
         throw new LaunchError('switch-stop-timeout', `the terminal ${address} still runs after hc kill`, `end it by hand (hc kill ${address}, or close the terminal), then switch again; the target was NOT started`);
       }
     } catch (error) {
-      await this.#writeAudit('stop', id, `failed: ${truncate(getErrorMessage(error), 300)}`, { hostKind: 'hc', via: 'switch', hcAddress: address, how });
+      await this.#writeAudit('stop', id, `failed: ${truncate(getErrorMessage(error), 300)}`, { hostKind: 'hc', via, hcAddress: address, how });
       throw error;
     }
     // The terminal is gone: the record no longer claims a live hc session (a failed target start must not leave it saying so).
@@ -1013,7 +1323,7 @@ export class SessionHost {
     if (how === 'kill') {
       notes.push(`the terminal ${address} was killed: a tool or background task it ran may keep running unseen (hc kill leaves the children of claude alive, measured), and its result will never reach the conversation`);
     }
-    await this.#writeAudit('stop', id, 'ok', { hostKind: 'hc', via: 'switch', hcAddress: address, how, ...(source.pids[0] === undefined ? {} : { pid: source.pids[0] }) });
+    await this.#writeAudit('stop', id, 'ok', { hostKind: 'hc', via, hcAddress: address, how, ...(source.pids[0] === undefined ? {} : { pid: source.pids[0] }) });
     return address;
   }
 
@@ -1027,14 +1337,18 @@ export class SessionHost {
     }
   }
 
-  /** True when the terminal is finished (or unknown to hc) and no live registry entry holds the id. */
-  async #waitEnded(control: HcControlLike, address: string, id: string, deadline: number): Promise<boolean> {
+  /**
+   * True when the process is gone and no live registry entry of the id holds it: the terminal is finished (or unknown to hc), or, for a terminal that runs a shell
+   * with claude as its foreground program (the usual external case), claude is no longer the foreground of it. `pid`: the process that is being stopped.
+   */
+  async #waitEnded(control: HcControlLike, address: string, id: string, deadline: number, pid?: number): Promise<boolean> {
     for (;;) {
       const info: HcTerminalInfo | undefined = await control.get(address);
-      const finished = info === undefined || info.finished;
-      if (finished) {
+      const gone = info === undefined || info.finished || (pid !== undefined && info.foregroundPid !== undefined && info.foregroundPid !== pid);
+      if (gone) {
         const registry = await this.#readRegistry();
-        const alive = registry.ok && registry.sessions.some((session) => session.alive && session.sessionId.toLowerCase() === id.toLowerCase() && (info?.foregroundPid === undefined || session.pid === info.foregroundPid));
+        const watched = pid ?? info?.foregroundPid;
+        const alive = registry.ok && registry.sessions.some((session) => session.alive && session.sessionId.toLowerCase() === id.toLowerCase() && (watched === undefined || session.pid === watched));
         if (!alive) {
           return true;
         }

@@ -119,3 +119,31 @@ describe('HcControl.screen and promptDraft (what is typed in the prompt of an id
     expect(promptDraft('')).toEqual({ found: false });
   });
 });
+
+describe('HcControl.findByPid', () => {
+  const live = (address: string, pid: number) => ({ address, state: 'live', agent: 'claude-code', foreground: { pid } });
+
+  it('finds the one live Claude Code terminal whose foreground pid matches (a fresh listing)', async () => {
+    const { control } = setup({ ls: { terminals: [live('t1', 100), live('t2', 200)] }, get: { t1: [{ address: 't1', foreground: { pid: 100 }, status: { state: 'done' }, finished_ms: null }], t2: [{ address: 't2', foreground: { pid: 200 }, status: { state: 'working' }, finished_ms: null }] } });
+    expect(await control.findByPid(200)).toEqual({ found: true, info: { address: 't2', finished: false, foregroundPid: 200, state: 'working' } });
+  });
+
+  it('no terminal runs the pid: found false with the reason (never a guess)', async () => {
+    const { control } = setup({ ls: { terminals: [live('t1', 100)] }, get: { t1: [{ address: 't1', foreground: { pid: 100 }, finished_ms: null }] } });
+    const result = await control.findByPid(999);
+    expect(result.found).toBe(false);
+    expect(result.found === false && result.reason).toContain('pid 999');
+  });
+
+  it('two terminals with the same foreground pid are ambiguous: found false', async () => {
+    const { control } = setup({ ls: { terminals: [live('t1', 100), live('t2', 100)] }, get: { t1: [{ address: 't1', foreground: { pid: 100 }, finished_ms: null }], t2: [{ address: 't2', foreground: { pid: 100 }, finished_ms: null }] } });
+    const result = await control.findByPid(100);
+    expect(result.found === false && result.reason).toContain('cannot be told apart');
+  });
+
+  it('an hc that cannot answer is found false with that reason, not an exception', async () => {
+    const { control } = setup({ ls: { plain: 'boom' }, lsExit: 1 });
+    const result = await control.findByPid(100);
+    expect(result.found).toBe(false);
+  });
+});

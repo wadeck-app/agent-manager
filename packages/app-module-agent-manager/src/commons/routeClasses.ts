@@ -8,6 +8,8 @@
  * | POST /owned/fork                        | sensitive     | starts an agent process on a copy of another session's history |
  * | POST /owned/:id/resume                  | sensitive     | starts an agent process                          |
  * | POST /owned/:id/switch                  | sensitive     | stops the process that hosts a session and starts it on another host (threat-model T-20) |
+ * | POST /owned/:id/adopt                   | sensitive     | ends the herdr-core terminal of an EXTERNAL session and resumes it as a Web session, or resumes an ended one (threat-model T-26) |
+ * | GET /owned/:id/adopt-check              | not sensitive (read) | where the process of an external session runs (pid, terminal address, folder, model, mode): the same facts the session list already shows; starts and stops nothing |
  * | POST /owned/:id/stop                    | sensitive     | kills a running session                          |
  * | POST /owned/:id/interrupt               | sensitive     | cancels the running turn                         |
  * | POST /owned/:id/forget                  | sensitive     | removes a record; for a bg session also runs `claude rm` on the supervisor (it can delete the worktree Claude Code made for it) |
@@ -44,6 +46,7 @@ export const SENSITIVE_ROUTES: readonly string[] = [
   'POST /owned/fork',
   'POST /owned/:id/resume',
   'POST /owned/:id/switch',
+  'POST /owned/:id/adopt',
   'POST /owned/:id/stop',
   'POST /owned/:id/interrupt',
   'POST /owned/:id/forget',

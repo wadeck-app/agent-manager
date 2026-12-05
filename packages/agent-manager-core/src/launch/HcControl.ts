@@ -1,6 +1,8 @@
 import { ReplyError } from '../reply/errors.js';
 import { asRecord, asText, createHcRunner, excerpt, failureOf, parseJson } from '../reply/hcRunner.js';
 import type { HcRun, HcRunner, HcRunnerOptions } from '../reply/hcRunner.js';
+import { createHcTerminals } from '../reply/hcTerminals.js';
+import type { HcTerminals } from '../reply/hcTerminals.js';
 import { LaunchError } from './errors.js';
 
 /*
@@ -29,9 +31,16 @@ export interface HcTerminalInfo {
   reason?: string | null;
 }
 
+export type HcTerminalSearch = { found: true; info: HcTerminalInfo } | { found: false; reason: string };
+
 export interface HcControlLike {
   /** The terminal, or undefined when hc does not know it (removed, or never existed). Throws a LaunchError when hc cannot answer. */
   get(address: string): Promise<HcTerminalInfo | undefined>;
+  /**
+   * The LIVE herdr-core terminal whose foreground program is this pid (an external session: adoption, research/adopt-external.md). Never a guess: no terminal, two
+   * terminals or an hc that cannot answer is `found: false` with the reason (the caller then treats the process as running in another terminal).
+   */
+  findByPid(pid: number): Promise<HcTerminalSearch>;
   /** The text of the screen (what a person sees now), to look at the prompt before typing keys. Throws a LaunchError when hc cannot give it. */
   screen(address: string): Promise<string>;
   keys(address: string, keys: readonly string[]): Promise<void>;
@@ -76,9 +85,11 @@ export function promptDraft(screen: string): { found: true; draft: string } | { 
 export class HcControl implements HcControlLike {
   readonly #runner: HcRunner;
   readonly #timeoutMs: number;
+  readonly #terminals: HcTerminals;
 
   constructor(options: HcControlOptions = {}) {
     this.#runner = createHcRunner(options);
+    this.#terminals = createHcTerminals({ runner: this.#runner });
     this.#timeoutMs = options.timeoutMs ?? DEFAULT_CONTROL_TIMEOUT_MS;
   }
 
@@ -127,6 +138,22 @@ export class HcControl implements HcControlLike {
       ...(typeof exitCode === 'number' || exitCode === null ? { exitCode } : {}),
       ...(typeof reason === 'string' || reason === null ? { reason } : {}),
     };
+  }
+
+  async findByPid(pid: number): Promise<HcTerminalSearch> {
+    try {
+      const resolved = await this.#terminals.resolvePid(pid, true);
+      if (!resolved.ok) {
+        return { found: false, reason: resolved.reason };
+      }
+      const facts = resolved.terminal;
+      return { found: true, info: { address: facts.address, finished: false, ...(facts.foregroundPid === undefined ? {} : { foregroundPid: facts.foregroundPid }), ...(facts.statusState === undefined ? {} : { state: facts.statusState }), ...(facts.statusKind === undefined ? {} : { kind: facts.statusKind }) } };
+    } catch (error) {
+      if (error instanceof ReplyError) {
+        return { found: false, reason: `herdr-core could not be asked (${error.reason})` };
+      }
+      throw error;
+    }
   }
 
   async screen(address: string): Promise<string> {

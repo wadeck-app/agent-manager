@@ -96,7 +96,7 @@ A CLI (`agent-manager`, decision 18) wired into Claude Code global hooks, feedin
 | 63 | Custom groups of agents in the Tree: user-defined, saved in the module state file, not PIN-gated (#66) | User (2026-11-21) | 2026-11-21 | threat-model.md T-16 |
 | 64 | Fork of an agent (`--resume --fork-session` as a new owned `stream-json` session), PIN-gated (#64) | User (2026-11-21) | 2026-11-21 | research/session-fork.md, threat-model.md T-18 |
 | 65 | Thread from a message (`--resume-session-at`, cap of 3 live threads per source); built test-first: mock tests plus an integration test gated by `AGENT_MANAGER_INTEGRATION=1` (#65) | User (2026-11-21) | 2026-11-21 | research/session-fork.md, threat-model.md T-19 |
-| 66 | Host switch of an owned session Web <-> hc keeping the same session id, with a readiness-colored Move button (free/busy/unknown); adoption of external sessions, bg and kill by pid DEFERRED (#71) | User (2026-11-21) | 2026-11-21 | research/adopt-host-switch.md, threat-model.md T-20 |
+| 66 | Host switch of an owned session Web <-> hc keeping the same session id, with a readiness-colored Move button (free/busy/unknown); adoption of external sessions into X1 (same id) for hc terminals and for exited processes (2026-12-05, slice A: a process in another terminal is exited by the user, never killed); bg and kill by pid DEFERRED (#71) | User (2026-11-21) | 2026-11-21 | research/adopt-host-switch.md, research/adopt-external.md, threat-model.md T-20, T-26 |
 
 ## Open Questions
 

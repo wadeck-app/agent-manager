@@ -991,6 +991,45 @@ export interface OwnedSwitchOk {
 }
 export type OwnedSwitchResponse = OwnedSwitchOk | ApiFailure;
 
+/**
+ * GET /owned/:id/adopt-check answer (research/adopt-external.md): where the process of an EXTERNAL session runs and what an adoption resumes with. Read-only.
+ * hc: in a herdr-core terminal (adoptable now); other-terminal: alive elsewhere (the user must exit it, agent-manager never ends it); ended: no live process;
+ * held: several live processes; owned: the daemon already lists it. `blocked` says what stops an adoption whatever the state.
+ */
+export interface AdoptCheckDto {
+  id: string;
+  state: 'hc' | 'other-terminal' | 'ended' | 'held' | 'owned';
+  pid?: number;
+  terminal?: string;
+  hcReason?: string;
+  cwd?: string;
+  model?: string;
+  permissionMode?: string;
+  message: string;
+  blocked?: { code: string; reason: string; fix: string };
+}
+export interface OwnedAdoptCheckOk {
+  ok: true;
+  check: AdoptCheckDto;
+}
+export type OwnedAdoptCheckResponse = OwnedAdoptCheckOk | ApiFailure;
+
+/** Body of POST /owned/:id/adopt: only `force`, after the user confirmed the reasons the session is not free. The folder, model and mode are read by the daemon. */
+export interface OwnedAdoptRequest {
+  force?: boolean;
+}
+
+/** POST /owned/:id/adopt answer: the adopted session, now a Web session with the same id. `from` is where it ran (a herdr-core terminal that was ended, or nowhere). */
+export interface OwnedAdoptOk {
+  ok: true;
+  session: OwnedSessionDto;
+  from: 'hc' | 'ended';
+  forced: boolean;
+  readiness: AdoptReadinessDto;
+  notes: string[];
+}
+export type OwnedAdoptResponse = OwnedAdoptOk | ApiFailure;
+
 /** POST /owned/launch, /stop and /resume answer `{ ok: true, session }`; a launched session is in the list at once (its registry file comes with its first message). */
 export interface OwnedSessionOk {
   ok: true;

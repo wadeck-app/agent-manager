@@ -1,6 +1,6 @@
-import type { HostKind, HostStatus, MessageStatus, OwnedExit, OwnedSessionView, OwnedState, PersistedStatus } from '@wadeck-app/agent-manager-core/launch';
+import type { AdoptCheck, HostKind, HostStatus, MessageStatus, OwnedExit, OwnedSessionView, OwnedState, PersistedStatus } from '@wadeck-app/agent-manager-core/launch';
 // violations-suppress: ts/no-deep-relative the module's own commons/ contract, one level above this subfolder
-import type { DaemonStatusDto, OwnedExitDto, OwnedHostKind, OwnedMessageDto, OwnedSessionDto, OwnedStateDto } from '../../commons/api.js';
+import type { AdoptCheckDto, DaemonStatusDto, OwnedExitDto, OwnedHostKind, OwnedMessageDto, OwnedSessionDto, OwnedStateDto } from '../../commons/api.js';
 
 /*
  * Compile-time checks that the DTOs of commons/api.ts stay the daemon's types: a field added, renamed or retyped in core makes this file fail to compile
@@ -22,3 +22,5 @@ export type ExitFieldsAgree = Assert<Mutual<Omit<OwnedExitDto, 'cause'>, Omit<Ow
 export type ExitCauseIsText = Assert<[OwnedExit['cause']] extends [string] ? true : false>;
 /** The daemon status the module shows is the host status plus the optional extras of GET /status. */
 export type StatusFieldsAgree = Assert<Mutual<Pick<DaemonStatusDto, keyof HostStatus>, HostStatus>>;
+/** The adoption look of the daemon is the DTO of the module (core's AdoptCheck): a field added in core fails to compile here. */
+export type AdoptCheckAgrees = Assert<Mutual<AdoptCheckDto, AdoptCheck>>;

@@ -50,6 +50,8 @@ export interface HcTerminals {
   getTerminal(address: string): Promise<TerminalFacts>;
   /** The terminal of a session from a list that may be up to snapshotTtlMs old (probes), or from a fresh one. */
   resolveTerminal(session: Session, fresh: boolean): Promise<Resolved>;
+  /** The same match from a bare pid (an external process: the adoption has no Session object once the registry file is gone). */
+  resolvePid(pid: number, fresh: boolean): Promise<Resolved>;
   /** The terminal of a session read now: the one the last probe matched is re-read alone, else all terminals are listed. Throws the ReplyError of a failed match. */
   freshTerminal(session: Session): Promise<TerminalFacts>;
   /**
@@ -154,18 +156,22 @@ export function createHcTerminals(options: HcTerminalsOptions): HcTerminals {
   // The terminal the last match found, by session pid: a read re-reads this one terminal instead of listing all of them again.
   const lastMatch = new Map<number, string>();
 
-  async function resolveTerminal(session: Session, fresh: boolean): Promise<Resolved> {
+  function resolveTerminal(session: Session, fresh: boolean): Promise<Resolved> {
+    return resolvePid(session.pid, fresh);
+  }
+
+  async function resolvePid(pid: number, fresh: boolean): Promise<Resolved> {
     const { terminals, examined } = await currentSnapshot(fresh);
-    const matches = terminals.filter((terminal) => terminal.foregroundPid === session.pid);
+    const matches = terminals.filter((terminal) => terminal.foregroundPid === pid);
     if (matches.length === 1) {
-      lastMatch.set(session.pid, matches[0]!.address);
+      lastMatch.set(pid, matches[0]!.address);
       return { ok: true, terminal: matches[0]!, examined };
     }
     if (matches.length === 0) {
       return {
         ok: false,
         code: 'no-terminal',
-        reason: `no herdr-core terminal runs the session process (pid ${session.pid}; ${examined} Claude Code terminal(s) examined): the session was not started in a herdr-core terminal (hc only drives terminals created by herdr-core, it cannot adopt another terminal), or claude is not the foreground program of it`,
+        reason: `no herdr-core terminal runs the session process (pid ${pid}; ${examined} Claude Code terminal(s) examined): the session was not started in a herdr-core terminal (hc only drives terminals created by herdr-core, it cannot adopt another terminal), or claude is not the foreground program of it`,
         fix: 'start the session with `hc run --bg claude` (a terminal created by herdr-core), or select the socket transport for this session',
         examined,
       };
@@ -173,7 +179,7 @@ export function createHcTerminals(options: HcTerminalsOptions): HcTerminals {
     return {
       ok: false,
       code: 'ambiguous-terminal',
-      reason: `${matches.length} herdr-core terminals (${matches.map((terminal) => terminal.address).join(', ')}) report the same foreground pid ${session.pid}: the target cannot be told apart`,
+      reason: `${matches.length} herdr-core terminals (${matches.map((terminal) => terminal.address).join(', ')}) report the same foreground pid ${pid}: the target cannot be told apart`,
       fix: 'close the duplicate terminal, or select the socket transport for this session; agent-manager never guesses a terminal',
       examined,
     };
@@ -245,5 +251,5 @@ export function createHcTerminals(options: HcTerminalsOptions): HcTerminals {
     return freshTerminal(session);
   }
 
-  return { query, getTerminal, resolveTerminal, freshTerminal, polledTerminal };
+  return { query, getTerminal, resolveTerminal, resolvePid, freshTerminal, polledTerminal };
 }

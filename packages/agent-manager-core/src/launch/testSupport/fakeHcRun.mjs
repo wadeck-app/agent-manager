@@ -35,6 +35,8 @@ if (args[0] === 'run') {
       print(answer, 0);
     }
   }
+} else if (args[0] === 'ls') {
+  print(scenario.ls ?? { terminals: [] }, scenario.lsExit ?? 0);
 } else if (args[0] === 'read') {
   print(scenario.read?.[positional[0]] ?? { error: { kind: 'not_found', message: `no terminal "${positional[0]}"`, hint: 'see `hc ls --all`' } }, scenario.read?.[positional[0]] === undefined ? 3 : 0);
 } else if (args[0] === 'keys' || args[0] === 'kill' || args[0] === 'rm') {

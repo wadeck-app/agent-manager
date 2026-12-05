@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { defaultConfigDir, getErrorMessage } from '@wadeck-app/agent-manager-core';
 import type { InterruptReceipt, MessageStatus, OwnedSessionView, OwnedState, PendingPermission } from '@wadeck-app/agent-manager-core/launch';
 // violations-suppress: ts/no-deep-relative the module's own commons/ contract, one level above this subfolder
-import type { DaemonStatusDto } from '../../commons/api.js';
+import type { AdoptCheckDto, DaemonStatusDto } from '../../commons/api.js';
 
 /*
  * The client of the agent-manager daemon, for the module backend. It finds the daemon the way the CLI does (the same config folder resolution, the control port
@@ -83,6 +83,15 @@ export interface SwitchAnswer {
   notes: string[];
 }
 
+/** What the daemon answers an adoption: the session as a Web session, where it ran, what stays to know. */
+export interface AdoptAnswer {
+  session: OwnedView;
+  from: 'hc' | 'ended';
+  forced: boolean;
+  readiness: { state: 'free' | 'busy' | 'unknown'; reasons: string[] };
+  notes: string[];
+}
+
 export interface DaemonApi {
   status(): Promise<DaemonStatusDto>;
   /** The owned sessions, newest launch first. One daemon call per `cacheMs` (default 1.5 s) however many requests ask; a write drops the cache. */
@@ -96,6 +105,10 @@ export interface DaemonApi {
   forget(id: string): Promise<{ id: string; supervisorNote?: string }>;
   /** Moves the session to another host (#71): the daemon recomputes the readiness, refuses with switch-not-ready unless `force`. Can take a minute (stop, then claude starts). */
   switchHost(id: string, target: 'stream-json' | 'hc', force: boolean): Promise<SwitchAnswer>;
+  /** Where the process of an EXTERNAL session runs and what an adoption resumes with (read-only; the page polls it while the user exits the process). */
+  adoptCheck(id: string): Promise<AdoptCheckDto>;
+  /** Adopts an external session as a Web session, same id (research/adopt-external.md). Refused 409 `adopt-process-alive` when the process runs outside herdr-core: the user exits it. */
+  adopt(id: string, force: boolean): Promise<AdoptAnswer>;
   permissions(id: string): Promise<PendingPermission[]>;
   decide(id: string, requestId: string, body: { decision: 'allow' | 'deny'; message?: string }): Promise<{ requestId: string; decision: 'allow' | 'deny' }>;
 }
@@ -396,6 +409,25 @@ export function createDaemonApi(options: DaemonApiOptions = {}): DaemonApi {
           throw badWriteAnswer('the switch', '{"session", "from", "to", "forced", "readiness", "notes"}');
         }
         return { session: normalizeView(answer['session'] as unknown as OwnedSessionView), from: answer['from'] as OwnedView['hostKind'], to: answer['to'] as OwnedView['hostKind'], forced: answer['forced'], readiness: { state, reasons: readiness['reasons'] }, notes: answer['notes'] };
+      }),
+    async adoptCheck(id) {
+      const answer = await call<unknown>('GET', `/sessions/${enc(id)}/adopt-check`);
+      const check = isRecord(answer) ? answer['check'] : undefined;
+      const states = ['hc', 'other-terminal', 'ended', 'held', 'owned'];
+      if (!isRecord(check) || typeof check['id'] !== 'string' || typeof check['state'] !== 'string' || !states.includes(check['state']) || typeof check['message'] !== 'string') {
+        throw new DaemonError('bad-answer', 'daemon-bad-answer', 'the daemon answer for the adoption check is not {"check": {"id", "state", "message"}}', 'update agent-manager (`agent-manager cli update`) and restart the daemon');
+      }
+      return check as unknown as AdoptCheckDto;
+    },
+    adopt: (id, force) =>
+      write(async () => {
+        const answer = await call<unknown>('POST', `/sessions/${enc(id)}/adopt`, { body: { force }, switching: true });
+        const readiness = isRecord(answer) ? answer['readiness'] : undefined;
+        const state = isRecord(readiness) ? readiness['state'] : undefined;
+        if (!isRecord(answer) || !isRecord(answer['session']) || typeof answer['session']['id'] !== 'string' || !isRecord(readiness) || (state !== 'free' && state !== 'busy' && state !== 'unknown') || !isStrings(readiness['reasons']) || !isStrings(answer['notes']) || (answer['from'] !== 'hc' && answer['from'] !== 'ended') || typeof answer['forced'] !== 'boolean') {
+          throw badWriteAnswer('the adoption', '{"session", "from", "forced", "readiness", "notes"}');
+        }
+        return { session: normalizeView(answer['session'] as unknown as OwnedSessionView), from: answer['from'], forced: answer['forced'], readiness: { state, reasons: readiness['reasons'] }, notes: answer['notes'] };
       }),
     async permissions(id) {
       return arrayOf<PendingPermission>(await call<unknown>('GET', `/sessions/${enc(id)}/permissions`), 'permissions', 'the permission list');

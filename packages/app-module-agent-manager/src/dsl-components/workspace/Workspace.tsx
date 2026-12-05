@@ -30,7 +30,9 @@ import { SelectionKeys } from '../batch/SelectionKeys.js';
 import { ListFooter } from './ListFooter.js';
 import { Toolbar } from './Toolbar.js';
 import { useInFlight } from './useInFlight.js';
+import { AdoptProvider } from '../owned/AdoptProvider.js';
 import { DaemonStateProvider } from '../owned/DaemonState.js';
+import { NotListedAdopt } from '../owned/NotListedAdopt.js';
 import { LiveThreadsProvider } from '../owned/LiveThreads.js';
 import { useCustomGroups, type SendGroupRequest } from './useCustomGroups.js';
 import { useOptimisticRows } from './useOptimisticRows.js';
@@ -408,7 +410,10 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
     detail = (
       <div className="flex flex-1 flex-col items-start gap-3 p-4">
         <Banner variant="warning">The session {selectedId} is not in the list: it may have ended, or the filter above hides the ended sessions.</Banner>
-        <ButtonAction variant="secondary" label="Close this session" onClick={() => setSessionParam('')} />
+        <div className="flex flex-wrap items-center gap-2">
+          <NotListedAdopt sessionId={selectedId} />
+          <ButtonAction variant="secondary" label="Close this session" onClick={() => setSessionParam('')} />
+        </div>
       </div>
     );
   } else if (!loading && rows.length === 0) {
@@ -431,6 +436,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
     <SelectionProvider existing={existingIds}>
     <SelectionKeys />
     <DaemonStateProvider down={ownedError?.code === 'daemon-not-running'}>
+    <AdoptProvider onAdopted={launched}>
     <LiveThreadsProvider count={liveThreads}>
     <RowLookProvider look={rowLook} setLook={changeRowLook}>
     <ChatLayoutProvider layout={chatLayout} setLayout={changeChatLayout}>
@@ -474,6 +480,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
     </ChatLayoutProvider>
     </RowLookProvider>
     </LiveThreadsProvider>
+    </AdoptProvider>
     </DaemonStateProvider>
     </SelectionProvider>
   );

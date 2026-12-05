@@ -68,3 +68,5 @@ export type {
   UserPromptEntry,
   WindowResult,
 } from './types.js';
+export { readResumeFacts, RESUME_HEAD_BYTES, RESUME_TAIL_BYTES } from './resumeFacts.js';
+export type { ResumeFacts, ResumeFactsRead } from './resumeFacts.js';

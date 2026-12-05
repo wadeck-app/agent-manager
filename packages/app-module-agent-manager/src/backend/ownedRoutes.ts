@@ -1,7 +1,7 @@
-import { LaunchError, MAX_QUOTE_CHARS, assertResumeSessionAt, parseDecisionBody, parseLaunchBody, parsePermissionModeBody, parseSwitchBody } from '@wadeck-app/agent-manager-core/launch';
+import { LaunchError, MAX_QUOTE_CHARS, assertResumeSessionAt, parseDecisionBody, parseLaunchBody, parsePermissionModeBody, parseSwitchBody, parseAdoptBody } from '@wadeck-app/agent-manager-core/launch';
 import { SAFE_ID } from '@wadeck-app/agent-manager-core/reply';
 import { forkNameOf } from '../commons/forkName.js';
-import type { OwnedDecisionOk, OwnedForgetOk, OwnedForkOk, OwnedInterruptOk, OwnedListResponse, OwnedPermissionModeOk, OwnedPermissionsOk, OwnedSessionDto, OwnedSessionOk, OwnedSwitchOk } from '../commons/api.js';
+import type { OwnedAdoptCheckOk, OwnedAdoptOk, OwnedDecisionOk, OwnedForgetOk, OwnedForkOk, OwnedInterruptOk, OwnedListResponse, OwnedPermissionModeOk, OwnedPermissionsOk, OwnedSessionDto, OwnedSessionOk, OwnedSwitchOk } from '../commons/api.js';
 import { CodedRequestError, fail, shaped } from './apiError.js';
 import { DaemonError } from './daemon/daemonApi.js';
 import type { OwnedView } from './daemon/daemonApi.js';
@@ -312,6 +312,39 @@ export function registerOwnedRoutes(kit: RouteKit, source: OwnedSource): void {
       const { target, force } = parseSwitchBody(req.body);
       const answer = await source.daemon.switchHost(id, target, force);
       return ok({ ok: true, session: toOwnedDto(answer.session), from: answer.from, to: answer.to, forced: answer.forced, readiness: answer.readiness, notes: answer.notes } satisfies OwnedSwitchOk);
+    }),
+    { sensitive: true },
+  );
+
+  /*
+   * GET /owned/:id/adopt-check: where the process of an EXTERNAL session (not in the daemon's list) runs and what an adoption would resume with
+   * (research/adopt-external.md). Read-only (it starts, stops and kills nothing), so no PIN: it answers the pid, a herdr-core terminal address and the folder,
+   * model and mode of a session the registry already lists. The page polls it while the user exits the process in another terminal.
+   */
+  kit.route(
+    'GET',
+    '/owned/:id/adopt-check',
+    reading(async (req) => {
+      const id = sessionIdOf(req);
+      const check = await source.daemon.adoptCheck(id);
+      return ok({ ok: true, check } satisfies OwnedAdoptCheckOk);
+    }),
+  );
+
+  /*
+   * POST /owned/:id/adopt {force?}: adopts an EXTERNAL session as a Web session, same id (research/adopt-external.md, threat-model T-26). The DAEMON decides: it
+   * ends a process only in a herdr-core terminal (the registry pid is that terminal's foreground pid), refuses a process elsewhere with 409
+   * `adopt-process-alive` (the user exits it; nothing is killed by pid), and recomputes the readiness (409 `switch-not-ready` unless `force`). It stops one
+   * process and starts another: PIN class. The folder, model and mode are never taken from the body.
+   */
+  kit.route(
+    'POST',
+    '/owned/:id/adopt',
+    writing(async (req) => {
+      const id = sessionIdOf(req);
+      const { force } = parseAdoptBody(req.body ?? {});
+      const answer = await source.daemon.adopt(id, force);
+      return ok({ ok: true, session: toOwnedDto(answer.session), from: answer.from, forced: answer.forced, readiness: answer.readiness, notes: answer.notes } satisfies OwnedAdoptOk);
     }),
     { sensitive: true },
   );

@@ -110,6 +110,7 @@ async function setup(options: Partial<SessionHostOptions> = {}, maxLive?: number
       const info = world.terminals.get(address);
       return Promise.resolve(info === undefined ? undefined : { ...info });
     },
+    findByPid: () => Promise.resolve({ found: false as const, reason: 'not used by the switch tests' }),
     screen: (address) => {
       world.hcCalls.push(`read ${address}`);
       return Promise.resolve(world.screen?.(address) ?? EMPTY_SCREEN);

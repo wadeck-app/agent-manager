@@ -179,6 +179,8 @@ export type HostEventType =
   | 'session.forgotten'
   /** The session changed host (X1 <-> hc): same id, new host. */
   | 'session.switched'
+  /** An external session (not started by the daemon) was resumed as a Web session: same id, new host. */
+  | 'session.adopted'
   | 'session.warning'
   | 'host.warning'
   | 'host.stopping'

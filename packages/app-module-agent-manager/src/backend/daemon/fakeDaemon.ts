@@ -28,6 +28,10 @@ export interface FakeDaemon {
   reset: Set<string>;
   /** When set, POST /sessions/:id/switch answers this body (a malformed one, to test the module). Default: the session on the other host. */
   switchAnswer?: unknown;
+  /** The external sessions of the fake (by id, not listed in `sessions`): where their process runs, for GET /sessions/:id/adopt-check and POST /sessions/:id/adopt. An id not listed here is `ended`. */
+  external: Record<string, { state: 'hc' | 'other-terminal' | 'ended' | 'held'; pid?: number; terminal?: string; blocked?: { code: string; reason: string; fix: string } }>;
+  /** When set, POST /sessions/:id/adopt answers this body (a malformed one, to test the module). */
+  adoptAnswer?: unknown;
   /** When set, every `GET /sessions` after this many answered ones fails with HTTP 500 (a daemon that goes away in the middle of one request). */
   failListAfter?: number;
   /** Writes config.port and health_token (done at start; a test calls it again after a stop to simulate a restart). */
@@ -78,6 +82,7 @@ export async function startFakeDaemon(configDir: string, options: { token?: stri
     token,
     sessions: [],
     permissions: {},
+    external: {},
     requests: [],
     fail: new Map(),
     hang: new Set(),
@@ -150,6 +155,28 @@ export async function startFakeDaemon(configDir: string, options: { token?: stri
       const session = ownedView({ id: `00000000-0000-4000-8000-${String(900 + counter).padStart(12, '0')}`, hostKind: request.hostKind, cwd: request.cwd, ...(request.name === undefined ? {} : { name: request.name }), ...(request.model === undefined ? {} : { model: request.model }), ...(request.permissionMode === undefined ? {} : { permissionMode: request.permissionMode }), ...(request.forkOf === undefined ? {} : { forkedFrom: request.forkOf }), ...(request.resumeSessionAt === undefined ? {} : { forkedAtMessage: request.resumeSessionAt }), ...(request.forkedAtQuote === undefined ? {} : { forkedAtQuote: request.forkedAtQuote }) });
       daemon.sessions.unshift(session);
       reply(res, 201, { session });
+      return;
+    }
+    // The external sessions of the fake (not in `sessions`): the adoption look and the adoption itself.
+    if (parts.length === 3 && parts[2] === 'adopt-check' && method === 'GET') {
+      const known = daemon.sessions.some((candidate) => candidate.id === parts[1]);
+      const external = daemon.external[parts[1] ?? ''] ?? { state: 'ended' as const };
+      reply(res, 200, { check: { id: parts[1], state: known ? 'owned' : external.state, message: `fake: ${known ? 'owned' : external.state}`, ...(external.pid === undefined ? {} : { pid: external.pid }), ...(external.terminal === undefined ? {} : { terminal: external.terminal }), ...(external.blocked === undefined ? {} : { blocked: external.blocked }) } });
+      return;
+    }
+    if (parts.length === 3 && parts[2] === 'adopt' && method === 'POST') {
+      if (daemon.adoptAnswer !== undefined) {
+        reply(res, 200, daemon.adoptAnswer);
+        return;
+      }
+      const external = daemon.external[parts[1] ?? ''] ?? { state: 'ended' as const };
+      if (external.state === 'other-terminal') {
+        error(res, 409, 'adopt-process-alive', `the session ${parts[1]} still runs in a process agent-manager did not start (pid ${external.pid ?? '?'})`, 'exit it yourself in its terminal (press Ctrl+C twice)');
+        return;
+      }
+      const session = ownedView({ id: parts[1] ?? '', hostKind: 'stream-json', pid: 4343, model: 'haiku' });
+      daemon.sessions.unshift(session);
+      reply(res, 200, { session, from: external.state === 'hc' ? 'hc' : 'ended', forced: (body as { force?: boolean }).force === true, readiness: { state: 'free', reasons: [] }, notes: ['fake adoption'] });
       return;
     }
     const id = parts[1] ?? '';

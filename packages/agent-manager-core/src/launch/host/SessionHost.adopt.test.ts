@@ -1,0 +1,509 @@
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it } from 'vitest';
+import { isPidAlive } from '../../pidAlive.js';
+import type { Session } from '../../session.js';
+import { removeDir } from '../../testFixtures.js';
+import { assistantLine, humanPrompt, jsonl, textBlock, toolUseBlock } from '../../transcript/testFixtures.js';
+import type { Obj } from '../../transcript/testFixtures.js';
+import { LaunchError } from '../errors.js';
+import type { HcControlLike, HcTerminalInfo } from '../HcControl.js';
+import type { StreamJsonSession, StreamJsonSessionOptions } from '../StreamJsonSession.js';
+import { hostAuditFile } from './hostAudit.js';
+import { SessionHost } from './SessionHost.js';
+import type { SessionHostOptions } from './SessionHost.js';
+import { ownedStatePath, readOwnedState } from './stateFile.js';
+import type { HostEvent } from './types.js';
+
+/*
+ * Mock tests of the adoption of an EXTERNAL session (#71 slice A, research/adopt-external.md): the fake claude (a real child process) and a fake herdr-core
+ * (an in-memory world: terminals, the Claude Code registry, the calls made). Nothing talks to the real hc, the real claude or the real registry.
+ */
+
+const FAKE_CLAUDE = fileURLToPath(new URL('../testSupport/fakeClaude.mjs', import.meta.url));
+const EXT = '0c9d2a5e-1111-4222-8333-444455556666';
+
+const hosts: SessionHost[] = [];
+const dirs: string[] = [];
+afterEach(async () => {
+  for (const host of hosts.splice(0)) {
+    await host.shutdown();
+  }
+  for (const dir of dirs.splice(0)) {
+    removeDir(dir);
+  }
+});
+
+interface World {
+  now: number;
+  registry: Session[];
+  terminals: Map<string, HcTerminalInfo>;
+  /** Every call on the fake hc, in order. */
+  hcCalls: string[];
+  bgAgents: { id: string; sessionId: string; state: string }[];
+  transcript: Obj[];
+  located: boolean;
+  transcriptFile: string;
+  onKeys: 'exit' | 'ignore';
+  /** The terminal runs a shell and claude is its foreground program (the usual external case): the keys end claude, the terminal stays alive with the shell in front. */
+  shellTerminal?: boolean;
+  /** hc cannot be asked (found: false with this reason). */
+  hcDown?: string;
+  /** Holds the start of the Web child until released. */
+  startGate?: Promise<void>;
+  startError?: Error;
+  startOptions: StreamJsonSessionOptions[];
+}
+
+const regSession = (pid: number, sessionId: string, over: Partial<Session> = {}): Session => ({ file: `${pid}.json`, pid, sessionId, cwd: '/work', folder: 'work', status: 'idle', statusGroup: 'idle', statusAgeMs: 60_000, alive: true, livenessCheck: 'pid-only', ...over });
+
+const RULE_LINE = String.fromCharCode(0x2500).repeat(40);
+const PROMPT_MARK = String.fromCharCode(0x276f);
+const EMPTY_SCREEN = `${PROMPT_MARK} an old message
+  an answer
+
+${RULE_LINE}
+${PROMPT_MARK} 
+${RULE_LINE}
+  status line`;
+
+const assistantWith = (model: string): Obj => {
+  const line = assistantLine(2, 'm1', 0, textBlock('hi'));
+  return { ...line, message: { ...(line['message'] as Obj), model } };
+};
+
+interface Fixture {
+  host: SessionHost;
+  world: World;
+  cwd: string;
+  configDir: string;
+  claudeLog: string;
+  events: () => HostEvent[];
+  audit: () => { action: string; outcome: string; details: Record<string, unknown> }[];
+  /** The external session: a registry entry, and an hc terminal that runs its pid. */
+  external: (over?: { terminal?: boolean }) => { pid: number; address: string };
+}
+
+async function setup(options: Partial<SessionHostOptions> = {}, maxLive?: number): Promise<Fixture> {
+  const root = mkdtempSync(join(tmpdir(), 'agent-manager-adopt-'));
+  dirs.push(root);
+  const configDir = join(root, 'config');
+  const cwd = join(root, 'project');
+  mkdirSync(cwd, { recursive: true });
+  const claudeLog = join(root, 'claude.ndjson');
+  const world: World = {
+    now: 1_000_000,
+    registry: [],
+    terminals: new Map(),
+    hcCalls: [],
+    bgAgents: [],
+    transcript: [humanPrompt(1, 'hello', { cwd, permissionMode: 'plan' }), assistantWith('claude-haiku-4-5')],
+    located: true,
+    transcriptFile: join(root, 'transcript.jsonl'),
+    onKeys: 'exit',
+    startOptions: [],
+  };
+  const writeTranscript = (): void => writeFileSync(world.transcriptFile, jsonl(world.transcript));
+  writeTranscript();
+  // The transcript is rewritten by a test through this hook.
+  (world as World & { rewrite?: () => void }).rewrite = writeTranscript;
+
+  const control: HcControlLike = {
+    get: (address) => {
+      world.hcCalls.push(`get ${address}`);
+      const info = world.terminals.get(address);
+      return Promise.resolve(info === undefined ? undefined : { ...info });
+    },
+    findByPid: (pid) => {
+      world.hcCalls.push(`find ${pid}`);
+      if (world.hcDown !== undefined) {
+        return Promise.resolve({ found: false as const, reason: world.hcDown });
+      }
+      const info = [...world.terminals.values()].find((terminal) => !terminal.finished && terminal.foregroundPid === pid);
+      return Promise.resolve(info === undefined ? { found: false as const, reason: `no herdr-core terminal runs the session process (pid ${pid}; 1 Claude Code terminal(s) examined)` } : { found: true as const, info: { ...info } });
+    },
+    screen: (address) => {
+      world.hcCalls.push(`read ${address}`);
+      return Promise.resolve(EMPTY_SCREEN);
+    },
+    keys: (address, keys) => {
+      world.hcCalls.push(`keys ${address} ${keys.join(' ')}`);
+      const info = world.terminals.get(address);
+      if (info !== undefined && world.onKeys === 'exit') {
+        world.terminals.set(address, world.shellTerminal === true ? { ...info, foregroundPid: 6000 } : { ...info, finished: true, exitCode: 0, reason: 'exited' });
+        world.registry = world.registry.filter((session) => session.pid !== info.foregroundPid);
+      }
+      return Promise.resolve();
+    },
+    kill: (address) => {
+      world.hcCalls.push(`kill ${address}`);
+      const info = world.terminals.get(address);
+      if (info !== undefined) {
+        world.terminals.set(address, { ...info, finished: true, exitCode: 1, reason: 'killed' });
+        world.registry = world.registry.map((session) => (session.pid === info.foregroundPid ? { ...session, alive: false, status: 'busy', statusGroup: 'busy' as const } : session));
+      }
+      return Promise.resolve();
+    },
+    remove: (address) => {
+      world.hcCalls.push(`rm ${address}`);
+      world.terminals.delete(address);
+      return Promise.resolve();
+    },
+  };
+
+  const host = new SessionHost({
+    configDir,
+    claude: { command: process.execPath, commandArgs: [FAKE_CLAUDE], env: { ...process.env, FAKE_CLAUDE_LOG: claudeLog } },
+    closeTimeoutMs: 3000,
+    hcLauncher: { launch: () => Promise.reject(new Error('the adoption never launches an hc terminal')) },
+    hcControl: control,
+    bgLauncher: { launch: () => Promise.reject(new Error('no bg launch in these tests')), list: () => Promise.resolve(world.bgAgents.map((agent) => ({ ...agent, cwd, kind: 'interactive' }))), stop: () => Promise.resolve(), respawn: () => Promise.resolve(), remove: () => Promise.resolve() },
+    readRegistry: () => Promise.resolve({ ok: true as const, dir: '(test)', sessions: [...world.registry], unreadable: [] }),
+    locateTranscript: () => Promise.resolve(world.located ? { ok: true as const, path: world.transcriptFile, projectDir: join(root, 'projects'), via: 'search' as const } : { ok: false as const, error: { code: 'not-found' as const, message: 'no transcript', fix: 'send a message first', tried: [] } }),
+    trustCheck: () => Promise.resolve({ trusted: true as const }),
+    clock: () => world.now,
+    sleep: (ms) => {
+      world.now += ms;
+      return Promise.resolve();
+    },
+    switchStopTimeoutMs: 1000,
+    startSession: async (sessionOptions) => {
+      world.startOptions.push(sessionOptions);
+      await world.startGate;
+      if (world.startError !== undefined) {
+        throw world.startError;
+      }
+      const { StreamJsonSession: Real } = await import('../StreamJsonSession.js');
+      return Real.start(sessionOptions) as Promise<StreamJsonSession>;
+    },
+    ...(maxLive === undefined ? {} : { maxLiveSessions: maxLive }),
+    ...options,
+  });
+  hosts.push(host);
+  await host.init();
+  return {
+    host,
+    world,
+    cwd,
+    configDir,
+    claudeLog,
+    events: () => host.events.replay(undefined).events,
+    audit: () =>
+      readFileSync(hostAuditFile(configDir, world.now), 'utf8')
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => JSON.parse(line) as { action: string; outcome: string; details: Record<string, unknown> }),
+    external: (over = {}) => {
+      const pid = 5001;
+      world.registry.push(regSession(pid, EXT, { cwd }));
+      const address = 't7';
+      if (over.terminal !== false) {
+        world.terminals.set(address, { address, finished: false, foregroundPid: pid, state: 'done' });
+      }
+      return { pid, address };
+    },
+  };
+}
+
+async function rejection(work: Promise<unknown>): Promise<LaunchError> {
+  try {
+    await work;
+  } catch (error) {
+    if (error instanceof LaunchError) {
+      return error;
+    }
+    throw error;
+  }
+  throw new Error('expected a LaunchError, the call succeeded');
+}
+
+async function claudeArgvs(log: string): Promise<string[][]> {
+  for (let attempt = 0; attempt < 100 && !existsSync(log); attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  }
+  return existsSync(log)
+    ? readFileSync(log, 'utf8')
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => JSON.parse(line) as { argv?: string[] })
+        .filter((entry) => entry.argv !== undefined && !entry.argv.includes('--version'))
+        .map((entry) => entry.argv as string[])
+    : [];
+}
+
+const rewrite = (f: Fixture, transcript: Obj[]): void => {
+  f.world.transcript = transcript;
+  writeFileSync(f.world.transcriptFile, jsonl(transcript));
+};
+
+describe('adopt: the external process runs in an hc terminal', () => {
+  it('ends it with ctrl+c ctrl+c, proves it dead, and resumes the SAME id as a Web session with the model and mode of the transcript', async () => {
+    const f = await setup();
+    const { address } = f.external();
+    const result = await f.host.adopt(EXT);
+
+    expect(result).toMatchObject({ from: 'hc', forced: false, readiness: { state: 'free', reasons: [] } });
+    expect(result.session).toMatchObject({ id: EXT, hostKind: 'stream-json', status: 'live', model: 'claude-haiku-4-5', permissionMode: 'plan', cwd: f.cwd });
+    // Only the proven foreground pid is touched: find, then the quiet-prompt keys, never a kill, never a removal of the user's terminal.
+    expect(f.world.hcCalls.filter((call) => call.startsWith('keys') || call.startsWith('kill') || call.startsWith('rm'))).toEqual([`keys ${address} ctrl+c ctrl+c`]);
+    expect(f.world.hcCalls[0]).toBe('find 5001');
+    expect(result.notes.join(' ')).toContain(`hc rm ${address}`);
+    // The child was started with --resume <same id> and the explicit model and mode.
+    const [argv] = await claudeArgvs(f.claudeLog);
+    expect(argv).toEqual(expect.arrayContaining(['--resume', EXT, '--model', 'claude-haiku-4-5', '--permission-mode', 'plan']));
+    expect(isPidAlive(result.session.pid ?? 0)).toBe(true);
+    // One record, in the file and in the list.
+    expect((await readOwnedState(ownedStatePath(f.configDir))).map((record) => record.id)).toEqual([EXT]);
+    expect(f.host.list()).toHaveLength(1);
+    expect(f.events().map((event) => event.type)).toContain('session.adopted');
+  });
+
+  it('a terminal that runs a shell stays alive after claude exits: the foreground changing from claude is the end, and nothing else of the terminal is touched', async () => {
+    const f = await setup();
+    const { address } = f.external();
+    f.world.shellTerminal = true;
+    const result = await f.host.adopt(EXT);
+    expect(result.session).toMatchObject({ id: EXT, hostKind: 'stream-json', status: 'live' });
+    expect(f.world.hcCalls.filter((call) => call.startsWith('keys') || call.startsWith('kill') || call.startsWith('rm'))).toEqual([`keys ${address} ctrl+c ctrl+c`]);
+  });
+
+  it('audits the stop (via adopt), the resume and the adoption, metadata only', async () => {
+    const f = await setup();
+    f.external();
+    await f.host.adopt(EXT);
+    const lines = f.audit();
+    expect(lines.map((line) => line.action)).toEqual(['stop', 'resume', 'adopt']);
+    expect(lines[0]?.details).toMatchObject({ hostKind: 'hc', via: 'adopt', hcAddress: 't7', how: 'keys', pid: 5001 });
+    expect(lines[1]?.details).toMatchObject({ hostKind: 'stream-json', via: 'adopt' });
+    expect(lines[2]).toMatchObject({ outcome: 'ok', details: { state: 'hc', forced: false, from: 'hc', readiness: 'free' } });
+    expect(JSON.stringify(lines)).not.toContain('hello');
+  });
+
+  it('refuses a running tool without force: nothing typed, nothing started, no record; the reason names the tool', async () => {
+    const f = await setup();
+    f.external();
+    rewrite(f, [humanPrompt(1, 'go', { cwd: f.cwd }), assistantLine(2, 'm1', 0, toolUseBlock('t1', 'Bash', { command: 'node wait.mjs' }))]);
+    const error = await rejection(f.host.adopt(EXT));
+    expect(error.code).toBe('switch-not-ready');
+    expect(error.reason).toContain('node wait.mjs');
+    expect(error.fix).toMatch(/force/);
+    expect(f.world.hcCalls.some((call) => call.startsWith('keys') || call.startsWith('kill'))).toBe(false);
+    expect(f.host.list()).toEqual([]);
+    expect(f.world.startOptions).toEqual([]);
+    expect(f.audit().find((line) => line.action === 'adopt')?.outcome).toMatch(/^failed: /);
+  });
+
+  it('with force a busy terminal is killed (hc kill, the only way), the orphan risk is in the notes, and the adoption goes on', async () => {
+    const f = await setup();
+    f.external();
+    rewrite(f, [humanPrompt(1, 'go', { cwd: f.cwd }), assistantLine(2, 'm1', 0, toolUseBlock('t1', 'Bash', { command: 'node wait.mjs' }))]);
+    const result = await f.host.adopt(EXT, { force: true });
+    expect(result).toMatchObject({ forced: true, readiness: { state: 'busy' } });
+    expect(f.world.hcCalls).toContain('kill t7');
+    expect(f.world.hcCalls.some((call) => call.startsWith('keys'))).toBe(false);
+    expect(result.notes.join(' ')).toMatch(/may keep running unseen/);
+    expect(result.notes.join(' ')).toMatch(/stale registry file/);
+    expect(f.audit().find((line) => line.action === 'adopt')?.details).toMatchObject({ forced: true, readiness: 'busy' });
+  });
+
+  it('a terminal that ignores the keys fails with switch-stop-timeout (nothing is killed without force), the Web session is not started, no record', async () => {
+    const f = await setup();
+    f.external();
+    f.world.onKeys = 'ignore';
+    const error = await rejection(f.host.adopt(EXT));
+    expect(error.code).toBe('switch-stop-timeout');
+    expect(f.world.hcCalls.some((call) => call.startsWith('kill'))).toBe(false);
+    expect(f.world.startOptions).toEqual([]);
+    expect(f.host.list()).toEqual([]);
+  });
+
+  it('a start that fails AFTER the stop lists the session as exited (Resume is one click away) and the error carries the manual command', async () => {
+    const f = await setup();
+    f.external();
+    f.world.startError = new Error('claude exploded');
+    const error = await rejection(f.host.adopt(EXT));
+    expect(error.code).toBe('adopt-target-failed');
+    expect(error.reason).toContain('was stopped in its terminal');
+    expect(error.fix).toContain(`claude --resume ${EXT} --model claude-haiku-4-5 --permission-mode plan`);
+    expect(f.host.get(EXT)).toMatchObject({ hostKind: 'stream-json', status: 'exited', model: 'claude-haiku-4-5', permissionMode: 'plan' });
+    expect(f.host.get(EXT).resumable).toBe(true);
+  });
+});
+
+describe('adopt: the external process runs in another terminal', () => {
+  it('is NEVER stopped: adopt-process-alive with the pid and the way to exit it; hc is only asked, nothing typed, killed or started', async () => {
+    const f = await setup();
+    f.external({ terminal: false });
+    const error = await rejection(f.host.adopt(EXT));
+    expect(error.code).toBe('adopt-process-alive');
+    expect(error.reason).toContain('pid 5001');
+    expect(error.fix).toMatch(/Ctrl\+C twice/);
+    expect(f.world.hcCalls.every((call) => call.startsWith('find'))).toBe(true);
+    expect(f.world.startOptions).toEqual([]);
+    expect(f.host.list()).toEqual([]);
+  });
+
+  it('an hc that cannot be asked is the same refusal, with the reason (no kill, no guess)', async () => {
+    const f = await setup();
+    f.external();
+    f.world.hcDown = 'herdr-core could not be asked (hc is not installed)';
+    const error = await rejection(f.host.adopt(EXT));
+    expect(error.code).toBe('adopt-process-alive');
+    expect(error.reason).toContain('hc is not installed');
+    expect(f.world.hcCalls.some((call) => call.startsWith('keys') || call.startsWith('kill'))).toBe(false);
+  });
+
+  it('two live processes hold the id: session-held, nothing touched', async () => {
+    const f = await setup();
+    f.external();
+    f.world.registry.push(regSession(5002, EXT, { cwd: f.cwd }));
+    const error = await rejection(f.host.adopt(EXT));
+    expect(error.code).toBe('session-held');
+    expect(f.world.hcCalls.some((call) => call.startsWith('keys') || call.startsWith('kill'))).toBe(false);
+  });
+});
+
+describe('adopt: the process has ended', () => {
+  it('resumes it as it is: no hc call, nothing stopped, the folder from the transcript when the registry file is gone', async () => {
+    const f = await setup();
+    const result = await f.host.adopt(EXT);
+    expect(result).toMatchObject({ from: 'ended', readiness: { state: 'free' } });
+    expect(result.session).toMatchObject({ id: EXT, cwd: f.cwd, hostKind: 'stream-json' });
+    expect(f.world.hcCalls).toEqual([]);
+    expect(f.audit().map((line) => line.action)).toEqual(['resume', 'adopt']);
+  });
+
+  it('a stale registry file of the dead pid does not hold it (said in the notes, never deleted)', async () => {
+    const f = await setup();
+    f.world.registry.push(regSession(5001, EXT, { cwd: f.cwd, alive: false, status: 'busy', statusGroup: 'busy' }));
+    const result = await f.host.adopt(EXT);
+    expect(result.notes.join(' ')).toMatch(/stale registry file 5001\.json/);
+    expect(f.world.registry).toHaveLength(1);
+  });
+
+  it('a live background session of the id refuses (session-held)', async () => {
+    const f = await setup();
+    f.world.bgAgents.push({ id: 'job1', sessionId: EXT, state: 'working' });
+    const error = await rejection(f.host.adopt(EXT));
+    expect(error.code).toBe('session-held');
+    expect(f.world.startOptions).toEqual([]);
+  });
+});
+
+describe('adopt: what is passed to the resume', () => {
+  it('never re-enables bypassPermissions and says so', async () => {
+    const f = await setup();
+    rewrite(f, [humanPrompt(1, 'a', { cwd: f.cwd, permissionMode: 'bypassPermissions' }), assistantWith('claude-haiku-4-5')]);
+    const result = await f.host.adopt(EXT);
+    expect(result.session.permissionMode).toBeUndefined();
+    expect(f.world.startOptions[0]?.permissionMode).toBeUndefined();
+    expect(result.notes.join(' ')).toMatch(/NOT re-enabled/);
+  });
+
+  it('no model in the transcript: none is passed and the notes say Claude Code picks its default', async () => {
+    const f = await setup();
+    rewrite(f, [humanPrompt(1, 'a', { cwd: f.cwd })]);
+    const result = await f.host.adopt(EXT);
+    expect(f.world.startOptions[0]?.model).toBeUndefined();
+    expect(result.notes.join(' ')).toMatch(/names no model/);
+  });
+
+  it('an unusable model name is not passed (never a flag), with a note', async () => {
+    const f = await setup();
+    rewrite(f, [humanPrompt(1, 'a', { cwd: f.cwd }), assistantWith('--dangerously-skip-permissions')]);
+    const result = await f.host.adopt(EXT);
+    expect(f.world.startOptions[0]?.model).toBeUndefined();
+    expect(result.notes.join(' ')).toMatch(/cannot be passed/);
+  });
+});
+
+describe('adopt: refusals before anything is touched', () => {
+  it('no transcript: adopt-no-conversation', async () => {
+    const f = await setup();
+    f.external();
+    f.world.located = false;
+    const error = await rejection(f.host.adopt(EXT));
+    expect(error.code).toBe('adopt-no-conversation');
+    expect(f.world.hcCalls.some((call) => call.startsWith('keys'))).toBe(false);
+  });
+
+  it('a folder that is in neither the registry nor the transcript: adopt-cwd-unknown', async () => {
+    const f = await setup();
+    f.world.transcript = [{ type: 'permission-mode', permissionMode: 'default' }];
+    writeFileSync(f.world.transcriptFile, jsonl(f.world.transcript));
+    const error = await rejection(f.host.adopt(EXT));
+    expect(error.code).toBe('adopt-cwd-unknown');
+  });
+
+  it('a folder that no longer exists: adopt-cwd-missing, nothing stopped', async () => {
+    const f = await setup();
+    f.external();
+    f.world.registry = [regSession(5001, EXT, { cwd: join(f.cwd, 'gone') })];
+    const error = await rejection(f.host.adopt(EXT));
+    expect(error.code).toBe('adopt-cwd-missing');
+    expect(f.world.hcCalls.some((call) => call.startsWith('keys'))).toBe(false);
+  });
+
+  it('a session the daemon already lists is refused (adopt-owned): use Resume or the hand-over', async () => {
+    const f = await setup();
+    const own = await f.host.launch({ hostKind: 'stream-json', cwd: f.cwd });
+    const error = await rejection(f.host.adopt(own.id));
+    expect(error.code).toBe('adopt-owned');
+  });
+
+  it('refuses at the live limit before anything is stopped', async () => {
+    const f = await setup({}, 1);
+    await f.host.launch({ hostKind: 'stream-json', cwd: f.cwd });
+    f.external();
+    const error = await rejection(f.host.adopt(EXT));
+    expect(error.code).toBe('too-many-sessions');
+    expect(f.world.hcCalls.some((call) => call.startsWith('keys'))).toBe(false);
+  });
+
+  it('refuses a malformed id (it becomes an argument of claude)', async () => {
+    const f = await setup();
+    expect((await rejection(f.host.adopt('--bad'))).code).toBe('invalid-session-id');
+  });
+
+  it('a second adoption of the same id while one runs fails with switch-in-progress', async () => {
+    const f = await setup();
+    let release: () => void = () => undefined;
+    f.world.startGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const first = f.host.adopt(EXT);
+    // The look is asynchronous: wait until the start was reached.
+    for (let attempt = 0; attempt < 200 && f.world.startOptions.length === 0; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    const error = await rejection(f.host.adopt(EXT));
+    expect(error.code).toBe('switch-in-progress');
+    release();
+    await first;
+    expect(f.host.list()).toHaveLength(1);
+  });
+});
+
+describe('adoptCheck (read-only)', () => {
+  it('hc: the terminal and the pid; other-terminal: the pid and why; ended; owned', async () => {
+    const f = await setup();
+    f.external();
+    expect(await f.host.adoptCheck(EXT)).toMatchObject({ state: 'hc', pid: 5001, terminal: 't7', cwd: f.cwd, model: 'claude-haiku-4-5', permissionMode: 'plan' });
+    f.world.hcDown = 'hc is down';
+    expect(await f.host.adoptCheck(EXT)).toMatchObject({ state: 'other-terminal', pid: 5001, hcReason: 'hc is down' });
+    f.world.registry = [];
+    expect(await f.host.adoptCheck(EXT)).toMatchObject({ state: 'ended' });
+    const own = await f.host.launch({ hostKind: 'stream-json', cwd: f.cwd });
+    expect(await f.host.adoptCheck(own.id)).toMatchObject({ state: 'owned' });
+    // Read-only: nothing typed, killed or started by the look.
+    expect(f.world.hcCalls.some((call) => call.startsWith('keys') || call.startsWith('kill') || call.startsWith('rm'))).toBe(false);
+  });
+
+  it('says what blocks an adoption (no transcript) without refusing the read', async () => {
+    const f = await setup();
+    f.world.located = false;
+    expect(await f.host.adoptCheck(EXT)).toMatchObject({ state: 'ended', blocked: { code: 'adopt-no-conversation' } });
+  });
+});

@@ -170,6 +170,21 @@ export function parseSwitchBody(value: unknown): SwitchRequest {
   return { target, force: force === true };
 }
 
+export interface AdoptRequest {
+  /** True only after the user confirmed the reasons the session is not free (something runs in its terminal). */
+  force: boolean;
+}
+
+/** The body of an adoption of an external session: only `force`. The target is always the Web host (X1); the folder, model and mode never come from the caller. */
+export function parseAdoptBody(value: unknown): AdoptRequest {
+  const body = objectBody(value, ['force'], '{"force":true}');
+  const force = body['force'];
+  if (force !== undefined && typeof force !== 'boolean') {
+    return bad('invalid-field', 'force must be true or false', 'send force: true only after the user confirmed what is running, or leave it out');
+  }
+  return { force: force === true };
+}
+
 export interface SendRequest {
   text: string;
   images: ImageInput[];

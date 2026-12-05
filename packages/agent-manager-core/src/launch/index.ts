@@ -9,7 +9,7 @@ export type { StreamJsonSessionOptions } from './StreamJsonSession.js';
 export { DEFAULT_POLL_INTERVAL_MS, DEFAULT_REGISTRY_TIMEOUT_MS, DEFAULT_RUN_TIMEOUT_MS, HcLauncher, buildRunArgs } from './HcLauncher.js';
 export type { HcLaunchRequest, HcLaunchResult, HcLauncherOptions } from './HcLauncher.js';
 export { HcControl, buildKeysArgs, promptDraft } from './HcControl.js';
-export type { HcControlLike, HcControlOptions, HcTerminalInfo } from './HcControl.js';
+export type { HcControlLike, HcControlOptions, HcTerminalInfo, HcTerminalSearch } from './HcControl.js';
 export { BgLauncher, DEFAULT_BG_POLL_INTERVAL_MS, assertBgId, buildBgArgs, parseAgentsJson, parseAgentsReport, parseBackgroundedId } from './BgLauncher.js';
 export type { AgentsReport, BgAgent, BgCommandOptions, BgLaunchRequest, BgLaunchResult, BgLauncherOptions } from './BgLauncher.js';
 export type {
@@ -34,7 +34,7 @@ export type { HostAuditAction, HostAuditRecord } from './host/hostAudit.js';
 export { describeLeftover, findLeftovers } from './host/leftovers.js';
 export type { Leftover } from './host/leftovers.js';
 export { DEFAULT_BG_OBSERVE_INTERVAL_MS, DEFAULT_MAX_LIVE_SESSIONS, DEFAULT_MAX_RECORDS, DEFAULT_SWITCH_POLL_MS, DEFAULT_SWITCH_STOP_TIMEOUT_MS, SessionHost, bgOwnedState } from './host/SessionHost.js';
-export type { BgLauncherLike, HcLauncherLike, HostStatus, InitResult, SessionHostOptions, ShutdownResult, SwitchResult } from './host/SessionHost.js';
+export type { BgLauncherLike, HcLauncherLike, HostStatus, AdoptCheck, AdoptResult, InitResult, SessionHostOptions, ShutdownResult, SwitchResult } from './host/SessionHost.js';
 export { checkFolderTrust } from './host/trust.js';
 export type { FolderTrust } from './host/trust.js';
 export { STATE_FILE_NAME, STATE_FILE_VERSION, ownedStatePath, readOwnedState, writeOwnedState } from './host/stateFile.js';
@@ -68,5 +68,6 @@ export {
   parsePermissionModeBody,
   parseSendBody,
   parseSwitchBody,
+  parseAdoptBody,
 } from './host/validation.js';
-export type { DecisionRequest, LaunchRequest, SendRequest, SwitchRequest } from './host/validation.js';
+export type { AdoptRequest, DecisionRequest, LaunchRequest, SendRequest, SwitchRequest } from './host/validation.js';

@@ -9,6 +9,7 @@ import type { OwnedSessionDto } from '../shared.js';
 import { ButtonAction, IconButton, Tooltip } from '@wadeck-app/dsl-ui';
 import { BlockedChip } from './BlockedChip.js';
 import { LogFilterMenu } from './log/LogFilterMenu.js';
+import { AdoptAction } from '../owned/AdoptAction.js';
 import { OwnedBar } from '../owned/OwnedBar.js';
 import { ReadinessPreviewControls } from '../owned/ReadinessPreviewControls.js';
 import { useUiVariant } from '../ui/UiVariants.js';
@@ -97,6 +98,7 @@ export function DetailHeader({ session, now, busy, onBack, onTogglePin, onMarkSe
         <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1">
           {/* The controls of an owned session are drawn here by its bar (a portal), as icons. */}
           <span ref={setSlot} className="contents" />
+          <AdoptAction session={session} />
           <BlockedChip sessionId={session.sessionId} blocks={session.guardrailBlocks} />
           {actions}
           <LogFilterMenu sessionId={session.sessionId} />
