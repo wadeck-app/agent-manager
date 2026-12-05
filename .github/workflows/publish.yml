@@ -148,7 +148,7 @@ jobs:
                   test "$fail" = 0
 
             # What gets published must run and know its version, or the auto-update of the installed CLIs would loop on it
-            - name: Verify the generated bundle prints the stamped version
+            - name: Verify the generated bundle and shim print the stamped version
               # The stamped bundle schedules a background update after each command: keep it away from the real config folder and switch it off
               env:
                   XDG_CONFIG_HOME: ${{ runner.temp }}/agent-manager-cli-check
@@ -162,6 +162,13 @@ jobs:
                     exit 1
                   fi
                   node packages/agent-manager-cli-dist/agent-manager.cjs cli self-check
+                  # The shim is the bin users run: it has to find the bundle next to it and run it
+                  actual="$(node packages/agent-manager-cli-dist/bin/agent-manager.js --version)"
+                  if [ "$actual" != "$expected" ]; then
+                    echo "::error::bin/agent-manager.js --version printed '$actual', expected '$expected'"
+                    exit 1
+                  fi
+                  node packages/agent-manager-cli-dist/bin/agent-manager.js cli self-check
 
             - name: Publish main package (@wadeck-app/agent-manager-cli)
               working-directory: packages/agent-manager-cli-dist

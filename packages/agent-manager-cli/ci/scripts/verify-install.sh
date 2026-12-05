@@ -2,7 +2,7 @@
 # Verifies, in an isolated temp environment, that a published version of @wadeck-app/agent-manager-cli installs and works.
 #
 # Usage:       bash packages/agent-manager-cli/ci/scripts/verify-install.sh <version>
-# Run locally: needs bash (git-bash on Windows), node >= 22, npm configured for GitHub Packages
+# Run locally: needs bash (git-bash on Windows), node >= 24, npm configured for GitHub Packages
 #              (@wadeck-app:registry=https://npm.pkg.github.com and a token with read:packages).
 #              Nothing outside a temp folder is touched: the global npm prefix, the config folder and the home are redirected.
 # Step (d) asserts the behavior of status and stop with no daemon running (a real start/stop smoke test is still to add); step (e)

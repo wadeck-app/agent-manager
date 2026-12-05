@@ -129,3 +129,15 @@ describe('bin shim template', () => {
     expect(err.join('')).toContain('check that node is installed and on PATH');
   });
 });
+
+describe('generated dist package.json', () => {
+  it('the generation script writes the same engines.node as the source package (so the Node floor cannot silently drift or disappear from the published package)', () => {
+    const repoRoot = path.resolve(path.dirname(TEMPLATE), '../../../..');
+    const script = fs.readFileSync(path.join(repoRoot, 'packages/agent-manager-cli/ci/scripts/generate-dist-package.sh'), 'utf8');
+    const source = JSON.parse(fs.readFileSync(path.join(repoRoot, 'packages/agent-manager-cli/package.json'), 'utf8')) as { engines?: { node?: string } };
+    // Read as text, not run: the script needs bash, which on a Windows runner can be the WSL one
+    const written = /"engines": \{\s*"node": "([^"]+)"/.exec(script)?.[1];
+    expect(source.engines?.node).toBeTruthy();
+    expect(written).toBe(source.engines?.node);
+  });
+});
