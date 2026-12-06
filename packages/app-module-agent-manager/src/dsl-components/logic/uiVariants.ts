@@ -31,41 +31,33 @@ export const GROUP_HEADER = ['herdr', 'bar', 'pill'] as const;
 export type GroupHeaderVariant = (typeof GROUP_HEADER)[number];
 
 /**
- * The shade of the agent messages in the log: the background of the block darkened or lightened by a fixed percentage (color-mix with black or white, styles/agents.css, `data-agent-look`),
- * from the surface behind it, so the hue family of the theme is kept and light and dark behave the same. A local fork until dsl-ui has theme tokens for it (request drafted for its owner).
+ * The depth system of the page (decision D51): the regions of the Agents page are LEVELS of one surface, each level one step darker than the one above (top nav of the shell = level 0 = the
+ * theme surface; the second row and the left list = 1; the log scroll area and the search field = 2; the agent messages = 3). `current` is today's look (no depth system); the other
+ * options are the step, in percent of black mixed into the surface per level (styles/agents.css, `data-depth`, `--am-depth-step`).
  */
-export const LOG_AGENT_LOOKS = ['current', 'darker-10', 'darker-20', 'darker-35', 'lighter-8', 'lighter-15'] as const;
-export type LogAgentLookVariant = (typeof LOG_AGENT_LOOKS)[number];
+export const DEPTH_STEPS = ['current', 'step-4', 'step-6', 'step-8', 'step-10', 'step-12', 'step-14'] as const;
+export type DepthStepVariant = (typeof DEPTH_STEPS)[number];
 
-/** The surface behind the log rows (second dimension, independent from the shade of the agent block): styles/agents.css, `data-log-surface`. */
-export const LOG_SURFACES = ['current', 'flat', 'flat-darker', 'flat-lighter'] as const;
-export type LogSurfaceVariant = (typeof LOG_SURFACES)[number];
+/** The step of an option in percent, or undefined for `current` (no depth system). */
+export function depthStepPercent(step: DepthStepVariant): number | undefined {
+  return step === 'current' ? undefined : Number(step.slice('step-'.length));
+}
 
-const LIGHT_NOOP = ' Light theme: the page surface is already white, so this step looks like Current there.';
+const EACH_LEVEL = ' Every level is one step deeper than the one above: top nav, then the second row and the list, then the log, then the agent messages (the search field is one level deeper than its row).';
 
 export const UI_QUESTIONS = {
-  logAgentLook: {
-    id: 'ui-log-agent-look',
-    label: 'Agent log block',
+  depthStep: {
+    id: 'ui-depth-step',
+    label: 'Depth step',
     initial: 'current',
     options: {
-      current: { label: 'Current', hint: 'As today: no surface of its own, the agent text sits on the page surface with the rail of the layout.' },
-      'darker-10': { label: 'Darker 10%', hint: 'The block background is the page surface mixed 10% with black: a quiet step darker. Only the background moves (rail, text colour, spacing unchanged).' },
-      'darker-20': { label: 'Darker 20%', hint: 'The page surface mixed 20% with black: clearly apart from the page.' },
-      'darker-35': { label: 'Darker 35%', hint: 'The page surface mixed 35% with black: the strongest step, text and secondary text stay AA in both themes.' },
-      'lighter-8': { label: 'Lighter 8%', hint: 'The page surface mixed 8% with white: a quiet step lighter, a raised block in the dark theme.' + LIGHT_NOOP },
-      'lighter-15': { label: 'Lighter 15%', hint: 'The page surface mixed 15% with white: the block comes forward in the dark theme.' + LIGHT_NOOP },
-    },
-  },
-  logSurface: {
-    id: 'ui-log-surface',
-    label: 'Log surface',
-    initial: 'current',
-    options: {
-      current: { label: 'Current', hint: 'As today: the log sits on the page surface, the system and tool rows have their own grey, opened tool boxes have a grey fill.' },
-      flat: { label: 'Flat', hint: 'One surface for the whole log (the page surface): system and tool rows without their own grey, opened tool boxes with a 1 px line instead of a grey fill, hover as a light veil. Combines with any shade of the agent block above.' },
-      'flat-darker': { label: 'Flat, darker 4%', hint: 'Like Flat, with the whole log surface mixed 4% with black. The agent block shade is taken from this surface.' },
-      'flat-lighter': { label: 'Flat, lighter 6%', hint: 'Like Flat, with the whole log surface mixed 6% with white.' + LIGHT_NOOP },
+      current: { label: 'Current', hint: 'As today: no depth system, each region keeps its own surface (the second row and the list differ, the log is the page surface).' },
+      'step-4': { label: 'Step 4%', hint: 'Each level is the surface mixed 4% more with black than the level above (the log is 8% and the agent messages 12% darker than the top nav). Text keeps AA contrast in both themes.' + EACH_LEVEL },
+      'step-6': { label: 'Step 6%', hint: 'Each level is the surface mixed 6% more with black than the level above (the log is 12% and the agent messages 18% darker than the top nav). Text keeps AA contrast in both themes.' + EACH_LEVEL },
+      'step-8': { label: 'Step 8%', hint: 'Each level is the surface mixed 8% more with black than the level above (the log is 16% and the agent messages 24% darker than the top nav). Text keeps AA contrast in both themes.' + EACH_LEVEL },
+      'step-10': { label: 'Step 10%', hint: 'Each level is the surface mixed 10% more with black than the level above (the log is 20% and the agent messages 30% darker than the top nav). Text keeps AA contrast in both themes.' + EACH_LEVEL },
+      'step-12': { label: 'Step 12%', hint: 'Each level is the surface mixed 12% more with black than the level above (the log is 24% and the agent messages 36% darker than the top nav). Text keeps AA contrast in both themes.' + EACH_LEVEL },
+      'step-14': { label: 'Step 14%', hint: 'Each level is the surface mixed 14% more with black than the level above (the log is 28% and the agent messages 42% darker than the top nav). Text keeps AA contrast in both themes.' + EACH_LEVEL },
     },
   },
   switchReadiness: {
@@ -95,8 +87,7 @@ export const UI_QUESTIONS = {
 
 export type UiQuestionKey = keyof typeof UI_QUESTIONS;
 export type UiVariantValues = {
-  logAgentLook: LogAgentLookVariant;
-  logSurface: LogSurfaceVariant;
+  depthStep: DepthStepVariant;
   /** Settled, not a dock question (see TREE_DENSITY). */
   treeDensity: TreeDensityVariant;
   switchReadiness: SwitchReadinessVariant;
@@ -107,8 +98,7 @@ export type UiVariantValues = {
 
 /** What every question shows when no dock chose (and in a build without the dock). */
 export const DEFAULT_UI_VARIANTS: UiVariantValues = {
-  logAgentLook: UI_QUESTIONS.logAgentLook.initial,
-  logSurface: UI_QUESTIONS.logSurface.initial,
+  depthStep: UI_QUESTIONS.depthStep.initial,
   treeDensity: 'herdr-tinted',
   switchReadiness: UI_QUESTIONS.switchReadiness.initial,
   groupHeader: 'herdr',

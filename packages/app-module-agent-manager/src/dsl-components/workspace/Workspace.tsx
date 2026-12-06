@@ -24,6 +24,7 @@ import { MODE_LABEL, SHOW_ALL_LABEL, type ApiError, type CustomGroupDto, type Mo
 import { NoticesButton } from '../ui/Notices.js';
 import { actionSummary, workspaceNotices, type NoticeItem } from '../logic/notices.js';
 import { focusComposer, useNow } from '../ui/hooks.js';
+import { useDepth } from '../ui/depth.js';
 import { SelectionProvider } from '../lists/selection.js';
 import { SelectedBar } from '../batch/SelectedBar.js';
 import { SelectionKeys } from '../batch/SelectionKeys.js';
@@ -79,6 +80,8 @@ export function emptyHint(hiddenDead: number): string {
 const EMPTY_DETAIL_CLASS = 'flex flex-1 flex-col items-center justify-center gap-1 p-6 text-center text-sm text-muted';
 
 export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, hiddenDead, ownedError, ownedErrorText, unreadableText = '', guardrailsErrorText = '', ownedDownText = '', ownedStateErrorText = '' }:WorkspaceProps) {
+  // The workspace (list column, detail header, reply box) is depth level 1, the same tone as the second row (A/B question Depth step; styles/agents.css).
+  const depthProps = useDepth(1);
   const root = useRef<HTMLDivElement>(null);
   useFillContentArea(root, 360);
   const now = useNow();
@@ -440,7 +443,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
     <LiveThreadsProvider count={liveThreads}>
     <RowLookProvider look={rowLook} setLook={changeRowLook}>
     <ChatLayoutProvider layout={chatLayout} setLayout={changeChatLayout}>
-    <div ref={root} data-agent-workspace="" className="flex min-h-0 flex-col bg-surface">
+    <div ref={root} data-agent-workspace="" {...depthProps} className="flex min-h-0 flex-col bg-surface">
       <Toolbar
         count={rows.length}
         hiddenDead={hiddenDead}

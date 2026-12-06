@@ -1,7 +1,7 @@
 import { ButtonAction, IconButton } from '@wadeck-app/dsl-ui';
 import { ArrowDown, ChevronUp, LoaderCircle, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Banner, ThreadDialog, useChatLayout, useUiVariant } from '../deps.js';
+import { Banner, ThreadDialog, useChatLayout, useDepth } from '../deps.js';
 import { CHAT_LAYOUTS } from './chatLayouts.js';
 import { FOCUS_RING } from '../deps.js';
 import { useMediaQuery, useMinWidth, useNow } from '../deps.js';
@@ -112,8 +112,8 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
   );
   const rows = useMemo(() => mergeSystemRows(buildRows(filtered.entries, filters.grouped)), [filtered.entries, filters.grouped]);
   const chatLayout = CHAT_LAYOUTS[useChatLayout()];
-  // The surface of the whole scroll area (A/B question ui-log-surface; styles/agents.css).
-  const logSurface = useUiVariant('logSurface');
+  // The scroll area is depth level 2 (A/B question Depth step; styles/agents.css).
+  const depthProps = useDepth(2);
   // The header owns the filter button: it counts with what this log loaded.
   const { counts, hidden, hiddenTotal } = filtered;
   useEffect(() => {
@@ -307,7 +307,7 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
           </div>
         ) : null}
         <div className="relative min-h-0 flex-1">
-          <div ref={scroller} onScroll={onScroll} role="log" aria-label={`Log of ${session.displayName}`} aria-live="off" tabIndex={0} {...(logSurface === 'current' ? {} : { 'data-log-surface': logSurface })} className={`am-log-font absolute inset-0 flex flex-col overflow-y-auto px-4 py-3 ${FOCUS_RING}`}>
+          <div ref={scroller} onScroll={onScroll} role="log" aria-label={`Log of ${session.displayName}`} aria-live="off" tabIndex={0} {...depthProps} className={`am-log-font absolute inset-0 flex flex-col overflow-y-auto px-4 py-3 ${FOCUS_RING}`}>
             {state.olderCursor !== null ? (
               <span className="mb-2 flex shrink-0 justify-center">
                 <ButtonAction variant="secondary" size="sm" loading={loadingOlder} icon={<ChevronUp aria-hidden="true" className="h-3.5 w-3.5" />} label={loadingOlder ? 'Loading older entries' : 'Load older entries'} onClick={requestOlder} />

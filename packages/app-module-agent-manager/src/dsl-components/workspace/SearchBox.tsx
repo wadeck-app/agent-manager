@@ -5,6 +5,7 @@ import { FOCUS_RING } from '../ui/focusRing.js';
 import { BareInput, SEARCH_ICON } from '../ui/BareInput.js';
 import { OPEN_SEARCH_EVENT, type OpenSearchEvent } from '../ui/hooks.js';
 import { TIP_FILL } from '../ui/tipWrap.js';
+import { useDepth } from '../ui/depth.js';
 
 const PROBLEMS_NOTE = 'absolute left-0 top-full z-20 mt-1 rounded border border-warning bg-warning-bg px-2 py-1 text-xs text-warning-text shadow';
 
@@ -35,6 +36,8 @@ export interface SearchBoxProps {
  * reply box, Escape clears the text and, once empty, leaves the field so the page shortcuts work again.
  */
 export function SearchBox({ text, onText, shown, total, problems, onMove, onEnter, compact = false }: SearchBoxProps) {
+  // The search field is one level deeper than its row (A/B question Depth step).
+  const depthProps = useDepth(2);
   const problemsId = useId();
   const fieldRef = useRef<HTMLInputElement>(null);
   const [opened, setOpened] = useState(false);
@@ -83,6 +86,7 @@ export function SearchBox({ text, onText, shown, total, problems, onMove, onEnte
         ref={fieldRef}
         data-tip-fill=""
         data-agent-search=""
+        {...depthProps}
         type="text"
         aria-label="Search agents"
         aria-describedby={problems.length > 0 ? problemsId : undefined}

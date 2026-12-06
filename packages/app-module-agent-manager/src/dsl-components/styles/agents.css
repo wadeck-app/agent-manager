@@ -159,67 +159,42 @@
   font-display: swap;
 }
 
-/* The shade of an agent message (A/B question ui-log-agent-look): ONLY its background, the surface behind the log mixed N% with black (darker) or white (lighter). No hex: the base is --am-log-surface when the Log surface question set one, else the theme
-   token --color-surface, so any theme follows and the hue family is kept (black and white only scale it). Text, rail, border, padding and layout are untouched; the secondary text (sender, age) is the content colour 85% over the muted one, AA on the
-   strongest step in both themes. A LOCAL FORK: dsl-ui has no theme token for it yet (request drafted for its owner). */
-.agents-scope [data-chat-role='assistant'] > [data-agent-look='darker-10'] {
-  background-color: color-mix(in srgb, black 10%, var(--am-log-surface, var(--color-surface)));
+/* The depth system (A/B question Depth step, decision D51). The regions of the Agents page are LEVELS of one surface: level N = the theme surface (the top nav of the shell, level 0) mixed N x step with black, so the delta between two consecutive
+   levels is the same everywhere. Level 1: the second row of the shell page header and the workspace (list column, detail header, reply box); level 2: the log scroll area and the search field; level 3: the agent messages. `--am-depth-step` is
+   set on the document by UiVariants (a percentage); an element is on a level through `data-depth="N"`, which only exists while a step is chosen (Current: nothing here applies). Mixed in srgb: the channels of the theme surface scale, so the hue of the
+   theme (slate in dark) is kept and light and dark follow their own surface. `[class]` raises the specificity above the utilities (bg-surface, bg-bg). */
+.agents-scope [data-depth='1'] {
+  --am-depth: 1;
 }
 
-.agents-scope [data-chat-role='assistant'] > [data-agent-look='darker-20'] {
-  background-color: color-mix(in srgb, black 20%, var(--am-log-surface, var(--color-surface)));
+.agents-scope [data-depth='2'] {
+  --am-depth: 2;
 }
 
-.agents-scope [data-chat-role='assistant'] > [data-agent-look='darker-35'] {
-  background-color: color-mix(in srgb, black 35%, var(--am-log-surface, var(--color-surface)));
+.agents-scope [data-depth='3'] {
+  --am-depth: 3;
 }
 
-.agents-scope [data-chat-role='assistant'] > [data-agent-look='lighter-8'] {
-  background-color: color-mix(in srgb, white 8%, var(--am-log-surface, var(--color-surface)));
+.agents-scope [data-depth][class] {
+  --am-depth-bg: color-mix(in srgb, black calc(var(--am-depth) * var(--am-depth-step)), var(--color-surface));
+  background-color: var(--am-depth-bg);
 }
 
-.agents-scope [data-chat-role='assistant'] > [data-agent-look='lighter-15'] {
-  background-color: color-mix(in srgb, white 15%, var(--am-log-surface, var(--color-surface)));
+/* The second row is the page header of the shell (not ours): it takes level 1 when it holds the toolbar of the page, the document variable is the switch. */
+html[data-am-depth] .top-shell-bar:has([data-toolbar]) {
+  background-color: color-mix(in srgb, black var(--am-depth-step), var(--color-surface));
 }
 
-.agents-scope [data-chat-role='assistant'] > [data-agent-look] .text-muted {
-  color: color-mix(in srgb, var(--color-content) 85%, var(--color-muted));
+/* A surface drawn by a component inside a level (sticky group headers, the reply box, the list footer, buttons on the surface) follows the level around it instead of showing the lighter surface. */
+.agents-scope [data-depth] .bg-surface:not([data-depth]) {
+  background-color: var(--am-depth-bg);
 }
 
-/* The surface of the log (A/B question ui-log-surface, second dimension, independent from the shade above). `data-log-surface` is on the scroll area. Flat: the whole log on the page surface, the rows with no grey of their own. The two others darken
-   or lighten that surface (black 4%, white 6%). */
-.agents-scope [data-log-surface='flat'] {
-  --am-log-surface: var(--color-surface);
-}
-
-.agents-scope [data-log-surface='flat-darker'] {
-  --am-log-surface: color-mix(in srgb, black 4%, var(--color-surface));
-}
-
-.agents-scope [data-log-surface='flat-lighter'] {
-  --am-log-surface: color-mix(in srgb, white 6%, var(--color-surface));
-}
-
-.agents-scope [data-log-surface] {
-  background-color: var(--am-log-surface);
-}
-
-/* Hover keeps a veil of the text colour (visible on every surface), focus keeps the ring of the row. */
-.agents-scope [data-log-surface] .hover:bg-muted-bg:hover {
-  background-color: color-mix(in srgb, currentColor 12%, transparent);
-}
-
-/* The boxes of an opened row (input, output, detail): no fill, a line instead. The messages keep their own block (they sit in [data-chat-role]). */
-.agents-scope [data-log-surface] :is(pre, div).bg-muted-bg:not([data-chat-role] *),
-.agents-scope [data-log-surface] div.bg-bg:not([data-chat-role] *) {
-  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
-  background-color: transparent;
-}
-
-/* Inline code and code blocks inside a message: a veil, not a new grey level. */
-.agents-scope [data-log-surface] [data-chat-role] code.bg-muted-bg,
-.agents-scope [data-log-surface] [data-chat-role] div.bg-muted-bg {
-  background-color: color-mix(in srgb, currentColor 10%, transparent);
+/* Muted text loses contrast on the deeper levels of the LIGHT theme (the muted grey is AA on white only): it moves toward the content colour in proportion to the darkening (2.4 x the percentage of black, at most 100%). The dark theme
+   gains contrast from the same darkening and keeps its muted colour. */
+html:not(.dark) .agents-scope [data-depth] .text-muted,
+html:not(.dark)[data-am-depth] .top-shell-bar:has([data-toolbar]) .text-muted {
+  color: color-mix(in srgb, var(--color-content) min(100%, calc(var(--am-depth, 1) * var(--am-depth-step) * 2.4)), var(--color-muted));
 }
 
 /* The family comes through a variable, so one edit changes the log font. `.font-mono` inside the log (inline code, tool output) follows it: elsewhere it keeps the app monospace font. The log text is wider than Geist (a monospace

@@ -1,6 +1,6 @@
 import { useAbExperiments, useAbTest, useRegisterAbTests } from '@wadeck-app/dsl-ui';
-import { createContext, useContext, type ReactNode } from 'react';
-import { DEFAULT_UI_VARIANTS, UI_QUESTIONS, type UiQuestion, type UiVariantValues } from '../logic/uiVariants.js';
+import { createContext, useContext, useEffect, type ReactNode } from 'react';
+import { DEFAULT_UI_VARIANTS, UI_QUESTIONS, depthStepPercent, type UiQuestion, type UiVariantValues } from '../logic/uiVariants.js';
 
 /** The current options. Exported for the tests, which force one option without the dock. */
 export const UiVariantsContext = createContext<UiVariantValues>(DEFAULT_UI_VARIANTS);
@@ -17,21 +17,33 @@ function useQuestion<T extends string>(question: UiQuestion<T>) {
  * question shows its recommended option.
  */
 export function UiVariants({ children }: { children: ReactNode }) {
-  const logAgentLook = useQuestion(UI_QUESTIONS.logAgentLook);
-  const logSurface = useQuestion(UI_QUESTIONS.logSurface);
+  const depthStep = useQuestion(UI_QUESTIONS.depthStep);
   const switchReadiness = useQuestion(UI_QUESTIONS.switchReadiness);
   const readinessPreview = useQuestion(UI_QUESTIONS.readinessPreview);
-  useRegisterAbTests([logAgentLook, logSurface, switchReadiness, readinessPreview]);
+  useRegisterAbTests([depthStep, switchReadiness, readinessPreview]);
   // The preview forces what the header says about an agent: it must never act when the dock is off (the choice stays in localStorage, the dock does not read it then).
   const dockOn = useAbExperiments()?.enabled === true;
   const values: UiVariantValues = {
     ...DEFAULT_UI_VARIANTS,
-    // Like the preview: a colour chosen in the dock must not act once the dock is off.
-    logAgentLook: dockOn ? logAgentLook.value : DEFAULT_UI_VARIANTS.logAgentLook,
-    logSurface: dockOn ? logSurface.value : DEFAULT_UI_VARIANTS.logSurface,
+    // Like the preview: a step chosen in the dock must not act once the dock is off.
+    depthStep: dockOn ? depthStep.value : DEFAULT_UI_VARIANTS.depthStep,
     switchReadiness: switchReadiness.value,
     readinessPreview: dockOn ? readinessPreview.value : DEFAULT_UI_VARIANTS.readinessPreview,
   };
+  // The step is a variable of the document: the second row (the page header of the shell) is outside our scope and reads it too. Cleared for Current and when the dock is off.
+  const percent = depthStepPercent(values.depthStep);
+  useEffect(() => {
+    if (percent === undefined) {
+      return undefined;
+    }
+    const root = document.documentElement;
+    root.style.setProperty('--am-depth-step', `${percent}%`);
+    root.dataset.amDepth = String(percent);
+    return () => {
+      root.style.removeProperty('--am-depth-step');
+      delete root.dataset.amDepth;
+    };
+  }, [percent]);
   return <Values.Provider value={values}>{children}</Values.Provider>;
 }
 
