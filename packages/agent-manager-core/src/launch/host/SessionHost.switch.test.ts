@@ -62,7 +62,7 @@ interface World {
   /** How many times the fake hc was probed (kept out of hcCalls: those are the calls that act on terminals). */
   hcProbes: number;
   trusted: boolean;
-  /** The folder is covered only through a parent that is trusted (not verified to be honoured by Claude Code). */
+  /** The folder is covered only through a trusted ancestor (Claude Code honours it, measured research/folder-trust.md). */
   trustedViaParent?: string;
   /** The screen the fake hc shows for a terminal (default: an idle prompt box with nothing typed). */
   screen?: (address: string) => string;
@@ -181,7 +181,7 @@ async function setup(options: Partial<SessionHostOptions> = {}, maxLive?: number
     bgLauncher: { launch: () => Promise.reject(new Error('no bg launch in these tests')), list: () => (world.bgListCalls++, world.bgError !== undefined ? Promise.reject(world.bgError) : Promise.resolve(world.bgAgents.map((agent) => ({ ...agent, cwd, kind: 'interactive' })))), stop: () => Promise.resolve(), respawn: () => Promise.resolve(), remove: () => Promise.resolve() },
     readRegistry: () => Promise.resolve({ ok: true as const, dir: '(test)', sessions: [...world.registry], unreadable: [] }),
     locateTranscript: () => Promise.resolve(world.located ? { ok: true as const, path: world.transcriptFile, projectDir: join(root, 'projects'), via: 'slug' as const } : { ok: false as const, error: { code: 'not-found' as const, message: 'no transcript', fix: 'send a message first', tried: [] } }),
-    trustCheck: () => Promise.resolve(world.trusted ? { trusted: true as const } : world.trustedViaParent !== undefined ? { trusted: false as const, inherited: world.trustedViaParent, reason: `the folder ${cwd} is covered only by its trusted parent ${world.trustedViaParent}` } : { trusted: false as const, reason: `the folder ${cwd} is not trusted by Claude Code` }),
+    trustCheck: () => Promise.resolve(world.trusted ? { trusted: true as const } : world.trustedViaParent !== undefined ? { trusted: true as const, via: world.trustedViaParent } : { trusted: false as const, reason: `the folder ${cwd} is not trusted by Claude Code` }),
     clock: () => world.now,
     sleep: (ms) => {
       world.now += ms;
@@ -701,27 +701,15 @@ describe('review fixes (#71): a thread record keeps its cap when it moves back t
   });
 });
 
-describe('review fixes (#71): a folder trusted only through a parent is not verified', () => {
-  it('is refused for an hc target BEFORE the stop, with the fix to open claude once in the folder', async () => {
+describe('a folder trusted only through an ancestor is trusted (Claude Code shows no dialog there, research/folder-trust.md)', () => {
+  it('the switch to hc goes on WITHOUT force and the audit says which ancestor granted the trust', async () => {
     const f = await setup();
     const before = await f.launched();
     f.world.trusted = false;
     f.world.trustedViaParent = '/work';
-    const error = await rejection(f.host.switchHost(before.id, 'hc'));
-    expect(error.code).toBe('switch-untrusted-folder');
-    expect(error.fix).toContain('open claude once in the folder to trust it');
-    expect(isPidAlive(before.pid ?? 0)).toBe(true);
-    expect(f.world.hcCalls).toEqual([]);
-  });
-
-  it('with force it goes on and the note says the trust came from the parent and was not verified', async () => {
-    const f = await setup();
-    const before = await f.launched();
-    f.world.trusted = false;
-    f.world.trustedViaParent = '/work';
-    const result = await f.host.switchHost(before.id, 'hc', { force: true });
+    const result = await f.host.switchHost(before.id, 'hc');
     expect(result.session.hostKind).toBe('hc');
-    expect(result.notes.join(' ')).toMatch(/parent \/work.*not verified|not verified.*parent \/work/);
+    expect(f.audit().find((line) => line.action === 'switch')?.details).toMatchObject({ forced: false, steps: expect.stringContaining('folder trusted through its ancestor /work') });
   });
 
   it('a folder with no trust at all is refused even with force (the terminal would block on the dialog)', async () => {

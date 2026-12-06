@@ -5,12 +5,13 @@ import { getErrorMessage } from '../../errors.js';
  * Is a folder trusted by Claude Code? An interactive `claude` (the hc host) in a folder that is not trusted stops on the trust dialog (cursor on "No, exit"):
  * the terminal would never register and the launch would time out, after the old host was already stopped (measured, research/adopt-host-switch.md a9). So the
  * switch to hc checks it BEFORE stopping anything. Source of the fact: `projects["<path with forward slashes>"].hasTrustDialogAccepted` of `~/.claude.json`
- * (read only, never written). Only the folder's OWN entry counts as trusted. A trusted PARENT is reported as `inherited` and is NOT trusted: it is not measured
- * that Claude Code honours the trust of a parent folder, so the caller refuses for an hc target (unless forced) rather than stop a session for a terminal that
- * may block on the dialog.
+ * (read only, never written). Claude Code honours a trusted ANCESTOR: in a new folder under a trusted one no dialog appears, even when an entry in between
+ * is `false` (measured, research/folder-trust.md), and it then writes an entry `false` for the folder itself, so the user can never make the folder's own
+ * entry `true`. So the folder is trusted when it or ANY ancestor is accepted; `via` names the nearest ancestor that granted it (the key as written in the
+ * file), absent when the folder's own entry did.
  */
 
-export type FolderTrust = { trusted: true } | { trusted: false; reason: string; inherited?: string };
+export type FolderTrust = { trusted: true; via?: string } | { trusted: false; reason: string };
 
 function keyOf(path: string): string {
   return path.replace(/\\/g, '/').replace(/\/+$/, '');
@@ -42,19 +43,22 @@ export async function checkFolderTrust(cwd: string, claudeJsonPath: string): Pro
     return { trusted: false, reason: `Claude Code's config file ${claudeJsonPath} is not valid JSON (${getErrorMessage(error)}), so it cannot be checked that ${cwd} is trusted. Fix or restore the file (agent-manager never edits it), then retry` };
   }
   const projects: unknown = typeof parsed === 'object' && parsed !== null ? Reflect.get(parsed, 'projects') : undefined;
-  const trusted = new Map<string, boolean>();
+  // lower-cased normalised key -> the key as written, and whether it is accepted
+  const trusted = new Map<string, { key: string; accepted: boolean }>();
   if (typeof projects === 'object' && projects !== null) {
     for (const [key, value] of Object.entries(projects)) {
-      trusted.set(keyOf(key).toLowerCase(), typeof value === 'object' && value !== null && Reflect.get(value, 'hasTrustDialogAccepted') === true);
+      trusted.set(keyOf(key).toLowerCase(), { key, accepted: typeof value === 'object' && value !== null && Reflect.get(value, 'hasTrustDialogAccepted') === true });
     }
   }
-  const [own, ...parents] = chain(cwd);
-  if (own !== undefined && trusted.get(own.toLowerCase()) === true) {
+  const [own, ...ancestors] = chain(cwd);
+  if (own !== undefined && trusted.get(own.toLowerCase())?.accepted === true) {
     return { trusted: true };
   }
-  const parent = parents.find((key) => trusted.get(key.toLowerCase()) === true);
-  if (parent !== undefined) {
-    return { trusted: false, inherited: parent, reason: `the folder ${cwd} has no trust of its own: only its parent ${parent} is trusted, and it is not verified that Claude Code honours the trust of a parent folder (an interactive claude there may stop on the trust dialog). Open claude once in the folder to trust it: cd "${cwd}", run claude and accept the dialog (it is then stored in ${claudeJsonPath})` };
+  for (const ancestor of ancestors) {
+    const entry = trusted.get(ancestor.toLowerCase());
+    if (entry?.accepted === true) {
+      return { trusted: true, via: entry.key };
+    }
   }
   return { trusted: false, reason: `the folder ${cwd} is not trusted by Claude Code: an interactive claude there would stop on the trust dialog and never start. Trust it once: cd "${cwd}", run claude and accept the dialog (it is then stored in ${claudeJsonPath}), then retry` };
 }

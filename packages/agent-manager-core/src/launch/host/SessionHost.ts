@@ -791,13 +791,10 @@ export class SessionHost {
         await this.#assertHcAnswers(id);
         const trust = await this.#trustCheck(record.cwd);
         if (!trust.trusted) {
-          if (trust.inherited === undefined) {
-            throw new LaunchError('switch-untrusted-folder', trust.reason, 'trust the folder once as the message says, then switch again (nothing was stopped)');
-          }
-          if (!force) {
-            throw new LaunchError('switch-untrusted-folder', trust.reason, `open claude once in the folder to trust it (cd "${record.cwd}", run claude, accept the dialog), then switch again; or switch with force: true at your own risk: the terminal may stop on the trust dialog after the old host was stopped (nothing was stopped)`);
-          }
-          notes.push(`the folder ${record.cwd} has no trust of its own, only its parent ${trust.inherited} is trusted: not verified that Claude Code honours it (forced); if the terminal waits on the trust dialog, accept it there`);
+          throw new LaunchError('switch-untrusted-folder', trust.reason, 'trust the folder once as the message says, then switch again (nothing was stopped)');
+        }
+        if (trust.via !== undefined) {
+          steps.push(`folder trusted through its ancestor ${trust.via}`);
         }
       } else {
         this.#assertRoom({ stream: true, created: false });

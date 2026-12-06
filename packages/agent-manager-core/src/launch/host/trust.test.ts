@@ -30,15 +30,34 @@ describe('checkFolderTrust (the trust dialog of an interactive claude blocks an 
     expect(await checkFolderTrust('C:\\work\\shop', file)).toEqual({ trusted: true });
   });
 
-  it('a parent folder that is trusted does NOT make the subfolder trusted: it is reported as inherited (not verified that Claude Code honours it)', async () => {
+  it('a trusted ancestor makes the subfolder trusted and says which one (Claude Code shows no dialog there, measured research/folder-trust.md)', async () => {
     // violations-suppress: shared/no-out-of-repo-path a path as a plain test input (a claude.json is written in a temp folder), never read from disk
     const file = claudeJson({ 'C:/work': { hasTrustDialogAccepted: true } });
     // violations-suppress: shared/no-out-of-repo-path a path as a plain test input (a claude.json is written in a temp folder), never read from disk
-    const result = await checkFolderTrust('C:\\work\\shop\\api', file);
-    // violations-suppress: shared/no-out-of-repo-path a path as a plain test input (an expected value), never read from disk
-    expect(result).toMatchObject({ trusted: false, inherited: 'C:/work' });
-    expect(!result.trusted && result.reason).toMatch(/not verified/);
-    expect(!result.trusted && result.reason).toMatch(/Open claude once in the folder to trust it/);
+    expect(await checkFolderTrust('C:\\work\\shop\\api', file)).toEqual({ trusted: true, via: 'C:/work' });
+  });
+
+  it('a nearer entry that is false does not hide a trusted ancestor (the measured case: _temp false, its parent true)', async () => {
+    // violations-suppress: shared/no-out-of-repo-path a path as a plain test input (a claude.json is written in a temp folder), never read from disk
+    const file = claudeJson({ 'C:/work': { hasTrustDialogAccepted: true }, 'C:/work/_temp': { hasTrustDialogAccepted: false }, 'C:/work/_temp/probe': { hasTrustDialogAccepted: false } });
+    // violations-suppress: shared/no-out-of-repo-path a path as a plain test input (a claude.json is written in a temp folder), never read from disk
+    expect(await checkFolderTrust('C:\\work\\_temp', file)).toEqual({ trusted: true, via: 'C:/work' });
+    // violations-suppress: shared/no-out-of-repo-path a path as a plain test input (a claude.json is written in a temp folder), never read from disk
+    expect(await checkFolderTrust('c:/WORK/_temp/probe/', file)).toEqual({ trusted: true, via: 'C:/work' });
+  });
+
+  it('the NEAREST trusted ancestor is the one named', async () => {
+    // violations-suppress: shared/no-out-of-repo-path a path as a plain test input (a claude.json is written in a temp folder), never read from disk
+    const file = claudeJson({ 'C:/work': { hasTrustDialogAccepted: true }, 'C:/work/shop': { hasTrustDialogAccepted: true } });
+    // violations-suppress: shared/no-out-of-repo-path a path as a plain test input (a claude.json is written in a temp folder), never read from disk
+    expect(await checkFolderTrust('C:/work/shop/api', file)).toEqual({ trusted: true, via: 'C:/work/shop' });
+  });
+
+  it('a sibling or a folder whose name only starts like a trusted one is not covered', async () => {
+    // violations-suppress: shared/no-out-of-repo-path a path as a plain test input (a claude.json is written in a temp folder), never read from disk
+    const file = claudeJson({ 'C:/work': { hasTrustDialogAccepted: true } });
+    // violations-suppress: shared/no-out-of-repo-path a path as a plain test input (a claude.json is written in a temp folder), never read from disk
+    expect((await checkFolderTrust('C:/work2/shop', file)).trusted).toBe(false);
   });
 
   it('not trusted: no entry, or an entry that is not accepted, with the one command that fixes it', async () => {
@@ -66,6 +85,6 @@ describe('checkFolderTrust (the trust dialog of an interactive claude blocks an 
   it('works for a POSIX path too', async () => {
     const file = claudeJson({ '/home/me/shop': { hasTrustDialogAccepted: true } });
     expect(await checkFolderTrust('/home/me/shop', file)).toEqual({ trusted: true });
-    expect(await checkFolderTrust('/home/me/shop/api', file)).toMatchObject({ trusted: false, inherited: '/home/me/shop' });
+    expect(await checkFolderTrust('/home/me/shop/api', file)).toEqual({ trusted: true, via: '/home/me/shop' });
   });
 });
