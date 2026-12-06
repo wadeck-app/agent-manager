@@ -8,6 +8,10 @@ export { DEFAULT_CLAUDE_COMMAND, DEFAULT_CLOSE_TIMEOUT_MS, DEFAULT_CONTROL_TIMEO
 export type { StreamJsonSessionOptions } from './StreamJsonSession.js';
 export { DEFAULT_POLL_INTERVAL_MS, DEFAULT_REGISTRY_TIMEOUT_MS, DEFAULT_RUN_TIMEOUT_MS, HcLauncher, buildRunArgs } from './HcLauncher.js';
 export type { HcLaunchRequest, HcLaunchResult, HcLauncherOptions } from './HcLauncher.js';
+export { LAUNCH_TOOLS, assertToolArgv, buildToolCommand, parseTool, toolName, toolPermissionModes } from './toolArgs.js';
+export type { LaunchTool, OtherTool, ToolCommand, ToolLaunchOptions } from './toolArgs.js';
+export { defaultCodexSessionsRoot, defaultOpenCodeDbPath, findCodexSessions, findOpenCodeSessions, normalizeFolder, pickLinkedSession } from './toolSessionStores.js';
+export type { CodexQuery, OpenCodeQuery, StoreQuery, ToolSessionFacts } from './toolSessionStores.js';
 export { HcControl, buildKeysArgs, promptDraft } from './HcControl.js';
 export type { HcControlLike, HcControlOptions, HcTerminalInfo, HcTerminalSearch } from './HcControl.js';
 export { BgLauncher, DEFAULT_BG_POLL_INTERVAL_MS, assertBgId, buildBgArgs, parseAgentsJson, parseAgentsReport, parseBackgroundedId } from './BgLauncher.js';

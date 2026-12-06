@@ -92,3 +92,14 @@ Slice 2: read-only log for Codex rollouts (JSONL) then OpenCode (SQLite); slice 
 - `present.ts:55` hard-codes the harness: any new discovery source needs its own present path.
 - `HerdrProgramIcon.tsx:9` and `harness.ts` already anticipate other programs; a herdr terminal running opencode/codex may already appear through herdr-provided data [U, not checked].
 - Decision needed in `_index.md`: v4 is Parked; a Terminal-only slice is a scope change of out-of-scope.md ("v2, v3, v4 work during v1", `out-of-scope.md:7`).
+
+## 6. Slice 1 measurements (2026-12-06, #189, no model call)
+
+Tags as above. Launched `opencode` and `codex` once each with `hc run --bg` in an empty temp folder, sent nothing, killed and removed the terminals (`hc kill`, `hc rm`), deleted the folders.
+
+- [M] **Neither tool writes its session before the first message.** OpenCode: no row in `session` 15 s after the TUI started. Codex: after the `Hooks need review` dialog was dismissed with esc (the user's `hooks.json` triggers it, so the first run in a new setup can block on it), no `rollout-*` file 11 s after the prompt appeared, no day folder for today. Consequence: a terminal launched without a first message cannot be linked to a session at launch (T-29 (c) needs a session file). Options: first message required for these tools and passed on the command line (`opencode --prompt <text>`, `codex [PROMPT]`; costs a model call at launch, never run here), or a lazy link made after the first message (record without session id until then). Decision pending.
+- [M] `hc ls --json` reports `agent: "opencode"` and `agent: "codex"` for these terminals (Claude: `claude-code`). The hc transport lists only `claude-code` terminals (`hcTerminals.ts` snapshot), so a reply to these terminals needs its own match (by `foreground.pid`, or by address from the record).
+- [M] OpenCode `foreground` of `hc get` is `opencode.exe` pid; Codex shows `codex`. No registry file for either, so liveness is `hc get` only.
+- [M] `node:sqlite` of Node 24.22.1 opens `opencode.db` with `readOnly: true`, no warning. `session.directory` is written with forward slashes (`C:/Users/...`), `time_created` is epoch ms, `parent_id` null for a root session. Codex first line: `type: session_meta`, `payload.{id, cwd, cli_version, timestamp}`; it is large (base instructions), the reader takes up to 512 KB to find its end; day folders use the local date.
+- [C] Implemented and tested in `agent-manager-core/src/launch/` (`toolArgs.ts`: enum + allow-list, `toolSessionStores.ts`: read-only readers). Not wired into the launcher, the host, the routes or the dialog.
+- [U] `hc send` typing into these TUIs; the Codex trust and hooks dialogs blocking a launch; a locked OpenCode database while its TUI writes (the reader has a 2 s busy timeout and fails loudly).
