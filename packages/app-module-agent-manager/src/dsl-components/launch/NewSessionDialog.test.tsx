@@ -263,3 +263,39 @@ describe('New session dialog: the Tool (#189)', () => {
     expect(screen.getByText(/PATH of herdr-core/)).toBeInTheDocument();
   });
 });
+
+describe('New session dialog: an older model id before the /models answer (#200)', () => {
+  const ID = 'us.anthropic.claude-haiku-4-5-20251001-v1:0';
+  const models = (choices: { value: string; label: string; hint: string }[], note = '') => ({ body: { ok: true, provider: { kind: 'bedrock', evidence: [] }, choices, note } });
+
+  it('a model of the address is kept while /models loads, then stays selected when it is offered (and stays in the address)', async () => {
+    let release: (answer: ReturnType<typeof models>) => void = () => undefined;
+    const gate = new Promise<ReturnType<typeof models>>((resolve) => (release = resolve));
+    stubFetch({ 'GET /models': () => gate });
+    const { url } = open({}, { new: '1', host: 'web', model: ID });
+    expect(screen.getByLabelText('Model')).toHaveValue(ID);
+    release(models([{ value: ID, label: 'Haiku 4.5 (Bedrock id)', hint: 'h' }]));
+    await waitFor(() => expect(screen.getByRole('option', { name: 'Haiku 4.5 (Bedrock id)' })).toBeInTheDocument());
+    expect(screen.getByLabelText('Model')).toHaveValue(ID);
+    expect(url.map.get('model')).toBe(ID);
+    expect(screen.queryByText(/not used/)).not.toBeInTheDocument();
+  });
+
+  it('a remembered model that the provider does not offer falls back to Default WITH a notice naming the id and the reason', async () => {
+    window.localStorage.setItem(LAUNCH_STORAGE_KEY, JSON.stringify({ hostKind: 'stream-json', model: ID, permissionMode: '' }));
+    stubFetch({ 'GET /models': models([], 'provider unknown: set CLAUDE_CODE_USE_BEDROCK') });
+    const { url } = open();
+    expect(await screen.findByText(new RegExp(`${ID}.*provider unknown`))).toBeInTheDocument();
+    expect(screen.getByLabelText('Model')).toHaveValue('');
+    expect(url.map.get('model')).toBe('');
+    // The remembered choice is replaced too, so the next dialog does not repeat the notice.
+    expect(JSON.parse(window.localStorage.getItem(LAUNCH_STORAGE_KEY) ?? '{}').model).toBe('');
+  });
+
+  it('a failed /models falls back to Default with the not-checked notice, never silently', async () => {
+    stubFetch({ 'GET /models': { status: 500, body: { ok: false, error: { code: 'x', message: 'boom', hint: 'retry' } } } });
+    open({}, { new: '1', host: 'web', model: ID });
+    expect(await screen.findByText(new RegExp(`${ID}.*Older versions were not checked`))).toBeInTheDocument();
+    expect(screen.getByLabelText('Model')).toHaveValue('');
+  });
+});

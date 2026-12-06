@@ -20,7 +20,7 @@ import {
   type LaunchPrefs,
 } from '../logic/launchForm.js';
 import { useModels } from '../data/useModels.js';
-import { joinHint, modelNote, modelOptionsFor } from '../logic/modelChoices.js';
+import { joinHint, modelNote, modelOptionsFor, pendingModelOptions, settleModel } from '../logic/modelChoices.js';
 import { readLaunchUrl, syncLaunchUrl } from '../logic/launchUrl.js';
 import type { ApiError, OwnedHostKind, OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
 import { Banner, ButtonAction, FieldSelect, FieldText, FieldWrapper, Tooltip, UrlParamContext } from '@wadeck-app/dsl-ui';
@@ -63,7 +63,6 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
   }
   // The older versions valid for the provider of the daemon (GET /models), or why there are none: the tooltip of the Model field says it.
   const models = useModels();
-  const modelOptions = modelOptionsFor(models);
   // A storage that cannot be read, or a remembered value that is not valid, is said in the banner below (the defaults show meanwhile). The address wins over what is remembered
   // (readLaunchUrl); a value of the address that cannot be used is said in `urlNotes`, never replaced in silence.
   const [initial] = useState(() => {
@@ -77,6 +76,25 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
   const [launching, setLaunching] = useState(false);
   const [error, setError] = useState('');
   const [prefsNote, setPrefsNote] = useState(initial.saved.problem);
+  // A remembered or addressed older model id is kept as pending until GET /models answers (#200), then kept or dropped WITH this sentence (never silently).
+  const [modelDropNote, setModelDropNote] = useState('');
+  const prefsRef = useRef(prefs);
+  prefsRef.current = prefs;
+  useEffect(() => {
+    const current = prefsRef.current;
+    if (selectedTool(current) !== 'claude') {
+      return;
+    }
+    const settled = settleModel(current.model, models);
+    if (settled.model !== current.model) {
+      const merged = { ...current, model: settled.model };
+      setPrefs(merged);
+      setModelDropNote(settled.note);
+      // The stale remembered id is replaced too, so the next dialog does not repeat the notice.
+      setPrefsNote((previous) => saveLaunchPrefs(merged) || previous);
+    }
+  }, [models]);
+  const modelOptions = models.status === 'loading' ? pendingModelOptions(prefs.model, models) : modelOptionsFor(models);
 
   // The address follows the dialog. The service of the host is a new object with every address, so it is read through a ref and the effect runs on the state only.
   const addressRef = useRef(address);
@@ -236,6 +254,7 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
           </p>
         ) : null}
         {prefsNote !== '' ? <Banner variant="warning">{prefsNote}</Banner> : null}
+        {modelDropNote !== '' ? <Banner variant="warning">{modelDropNote}</Banner> : null}
         {error !== '' ? <Banner variant="danger">{error}</Banner> : null}
         {launching ? (
           <p role="status" className="flex items-center gap-2 text-sm text-muted">

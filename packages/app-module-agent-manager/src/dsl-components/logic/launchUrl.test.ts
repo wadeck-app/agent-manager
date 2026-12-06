@@ -30,14 +30,36 @@ describe('readLaunchUrl', () => {
   });
 
   it('an invalid value is said with what is offered and what is used instead (never replaced in silence)', () => {
-    const url = read({ new: 'yes', host: 'cloud', model: 'gpt', perm: 'yolo' });
+    const url = read({ new: 'yes', host: 'cloud', model: 'not a model!', perm: 'yolo' });
     expect(url.prefs).toEqual(DEFAULT_LAUNCH_PREFS);
     expect(url.problems).toHaveLength(4);
     expect(url.problems.join('\n')).toContain('host=cloud');
     expect(url.problems.join('\n')).toContain('web, terminal, bg');
-    expect(url.problems.join('\n')).toContain('model=gpt');
+    expect(url.problems.join('\n')).toContain('model=not a model!');
     expect(url.problems.join('\n')).toContain('perm=yolo');
     expect(url.problems.join('\n')).toContain('new=yes');
+  });
+});
+
+describe('a model id that only the provider answer can vouch for (#200)', () => {
+  it('a plausible id that is not in the static options is KEPT as pending, without a problem (the dialog settles it once /models answers)', () => {
+    const url = read({ model: 'us.anthropic.claude-haiku-4-5-20251001-v1:0' });
+    expect(url.prefs.model).toBe('us.anthropic.claude-haiku-4-5-20251001-v1:0');
+    expect(url.problems).toEqual([]);
+  });
+
+  it('an id with a space, a quote, a shell character, a control character or more than 128 characters is not plausible: said and replaced', () => {
+    for (const bad of ['a b', "x'y", 'a;rm', '$(x)', 'a\u0001b', 'a'.repeat(129)]) {
+      const url = read({ model: bad });
+      expect(url.prefs.model).toBe('');
+      expect(url.problems).toHaveLength(1);
+    }
+  });
+
+  it('YOLO stays refused from the address', () => {
+    const url = read({ perm: 'bypassPermissions' });
+    expect(url.prefs.permissionMode).toBe('');
+    expect(url.problems).toHaveLength(1);
   });
 });
 

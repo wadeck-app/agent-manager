@@ -21,3 +21,20 @@ export function modelNote(state: ModelsState): string {
 }
 
 export const joinHint = (hint: string, note: string): string => [hint, note].filter((part) => part !== '').join(' ');
+
+/** While GET /models loads, a model id that is not a static option (a remembered or addressed older version) is shown as pending, so the select does not blank it. */
+export function pendingModelOptions(model: string, state: ModelsState): readonly ChoiceOption[] {
+  return state.status === 'loading' && model !== '' && !MODEL_OPTIONS.some((option) => option.value === model) ? [...MODEL_OPTIONS, { value: model, label: `${model} (checking your provider...)` }] : MODEL_OPTIONS;
+}
+
+/**
+ * Judges a model id that came from storage or the address once the provider answer is known. Loading, Default, a static option and an offered older version
+ * are kept; anything else becomes Default WITH a sentence naming the id and why (never silently).
+ */
+export function settleModel(model: string, state: ModelsState): { model: string; note: string } {
+  if (model === '' || state.status === 'loading' || modelOptionsFor(state).some((option) => option.value === model)) {
+    return { model, note: '' };
+  }
+  const why = state.status === 'failed' ? modelNote(state) : state.note !== '' ? state.note : 'it is not among the older versions offered for your provider.';
+  return { model: '', note: `The model ${model} was not kept: ${why} Default is used; pick a model in the list.` };
+}

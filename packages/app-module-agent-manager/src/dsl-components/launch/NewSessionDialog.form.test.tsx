@@ -147,9 +147,9 @@ describe('New session dialog: its state lives in the address (F5)', () => {
 
   it('an invalid value in the address is said in the dialog, and the remembered choice is used', () => {
     window.localStorage.setItem(LAUNCH_STORAGE_KEY, JSON.stringify({ hostKind: 'hc', model: 'haiku', permissionMode: '' }));
-    const { url } = open({ new: '1', host: 'cloud', model: 'gpt' });
+    const { url } = open({ new: '1', host: 'cloud', model: 'not a model!' });
     expect(screen.getByText(/The address holds host=cloud/)).toBeInTheDocument();
-    expect(screen.getByText(/The address holds model=gpt/)).toBeInTheDocument();
+    expect(screen.getByText(/The address holds model=not a model!/)).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /Terminal session/ })).toBeChecked();
     expect(screen.getByLabelText('Model')).toHaveValue('haiku');
     // The address now says what the dialog really holds.

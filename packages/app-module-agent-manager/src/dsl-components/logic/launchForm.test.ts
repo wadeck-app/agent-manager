@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_LAUNCH_PREFS, HOST_CHOICES, LAUNCH_STORAGE_KEY, MODEL_OPTIONS, PERMISSION_MODE_OPTIONS, YOLO_WARNING, CODEX_SANDBOX_OPTIONS, TOOL_CHOICES, TOOL_GUARDRAILS_NOTE, selectedTool, choiceHint, cwdProblem, isRiskyMode, launchBody, nameProblem, readLaunchPrefs, saveLaunchPrefs } from './launchForm.js';
+import { DEFAULT_LAUNCH_PREFS, HOST_CHOICES, LAUNCH_STORAGE_KEY, MODEL_OPTIONS, PERMISSION_MODE_OPTIONS, YOLO_WARNING, CODEX_SANDBOX_OPTIONS, TOOL_CHOICES, TOOL_GUARDRAILS_NOTE, selectedTool, choiceHint, cwdProblem, isRiskyMode, launchBody, nameProblem, readLaunchPrefs, saveLaunchPrefs, plausibleModelId } from './launchForm.js';
 import { launchModelChoices } from '@wadeck-app/agent-manager-core/models';
 
 afterEach(() => {
@@ -115,6 +115,26 @@ describe('the Background session choice (X2)', () => {
     saveLaunchPrefs({ hostKind: 'bg', model: '', permissionMode: '' });
     expect(readLaunchPrefs().prefs.hostKind).toBe('bg');
     expect(launchBody({ hostKind: 'bg', cwd: '/shop', model: 'haiku', permissionMode: '', name: '' })).toEqual({ hostKind: 'bg', cwd: '/shop', model: 'haiku' });
+  });
+});
+
+describe('a remembered older model id (#200)', () => {
+  it('a plausible id outside the static options is kept (pending), without a problem; an implausible one is replaced AND said', () => {
+    const id = 'us.anthropic.claude-haiku-4-5-20251001-v1:0';
+    window.localStorage.setItem(LAUNCH_STORAGE_KEY, JSON.stringify({ hostKind: 'hc', model: id, permissionMode: '' }));
+    expect(readLaunchPrefs()).toEqual({ prefs: { hostKind: 'hc', model: id, permissionMode: '' }, problem: '' });
+    window.localStorage.setItem(LAUNCH_STORAGE_KEY, JSON.stringify({ hostKind: 'hc', model: 'a b; rm', permissionMode: '' }));
+    const bad = readLaunchPrefs();
+    expect(bad.prefs.model).toBe('');
+    expect(bad.problem).toContain('model');
+  });
+
+  it('plausibleModelId: strict charset and length', () => {
+    expect(plausibleModelId('claude-haiku-4-5@20251001')).toBe(true);
+    expect(plausibleModelId('')).toBe(false);
+    expect(plausibleModelId('a b')).toBe(false);
+    expect(plausibleModelId('-x')).toBe(false);
+    expect(plausibleModelId(42)).toBe(false);
   });
 });
 

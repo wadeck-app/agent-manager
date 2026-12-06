@@ -127,6 +127,19 @@ export function knows(options: readonly ChoiceOption[], value: unknown): value i
   return typeof value === 'string' && options.some((option) => option.value === value && option.risky !== true);
 }
 
+/** The shape of a model id of any provider (Anthropic, Bedrock `us.anthropic...-v1:0`, Vertex `...@2025...`): one token, never executed or interpolated anywhere. */
+const MODEL_ID_SHAPE = /^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,127}$/;
+
+/** True for a string that looks like a model id. It proves nothing about the account: only the provider answer (GET /models) can vouch for an id outside the static options. */
+export function plausibleModelId(value: unknown): value is string {
+  return typeof value === 'string' && MODEL_ID_SHAPE.test(value);
+}
+
+/** A model that storage or the address may carry: a static option, or a plausible id kept as PENDING until GET /models answers (modelChoices.ts `settleModel`). */
+export function restorableModel(value: unknown): value is string {
+  return knows(MODEL_OPTIONS, value) || plausibleModelId(value);
+}
+
 export interface ReadLaunchPrefs {
   prefs: LaunchPrefs;
   /** A sentence when the storage cannot be read or holds something not usable (the defaults, or the default of that field, are used); empty otherwise. */
@@ -168,13 +181,13 @@ export function readLaunchPrefs(): ReadLaunchPrefs {
   const tool = TOOL_CHOICES.find((choice) => choice.id === saved['tool']);
   check('hostKind', host !== undefined);
   check('tool', tool !== undefined);
-  check('model', knows(MODEL_OPTIONS, saved['model']));
+  check('model', restorableModel(saved['model']));
   check('permissionMode', knows(PERMISSION_MODE_OPTIONS, saved['permissionMode']));
   return {
     prefs: {
       hostKind: host === undefined ? DEFAULT_LAUNCH_PREFS.hostKind : host.id,
       ...(tool === undefined || tool.id === 'claude' ? {} : { tool: tool.id }),
-      model: knows(MODEL_OPTIONS, saved['model']) ? saved['model'] : DEFAULT_LAUNCH_PREFS.model,
+      model: restorableModel(saved['model']) ? saved['model'] : DEFAULT_LAUNCH_PREFS.model,
       permissionMode: knows(PERMISSION_MODE_OPTIONS, saved['permissionMode']) ? saved['permissionMode'] : DEFAULT_LAUNCH_PREFS.permissionMode,
     },
     problem: invalid.length === 0 ? '' : `The remembered launch choices (key ${LAUNCH_STORAGE_KEY} of this browser) hold values that are not offered any more: ${invalid.join(', ')}. The default is used for them. ${fix}`,

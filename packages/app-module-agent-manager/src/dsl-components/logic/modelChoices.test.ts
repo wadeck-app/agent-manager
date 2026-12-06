@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MODEL_OPTIONS } from './launchForm.js';
-import { joinHint, modelNote, modelOptionsFor } from './modelChoices.js';
+import { joinHint, modelNote, modelOptionsFor, pendingModelOptions, settleModel } from './modelChoices.js';
 import type { ModelsState } from './modelChoices.js';
 
 const HAIKU = 'us.anthropic.claude-haiku-4-5-20251001-v1:0';
@@ -41,5 +41,51 @@ describe('joinHint', () => {
     expect(joinHint('a', 'b')).toBe('a b');
     expect(joinHint('a', '')).toBe('a');
     expect(joinHint('', 'b')).toBe('b');
+  });
+});
+
+describe('settleModel (#200): a pending model id is judged once the provider answer is known', () => {
+  const choices = [{ value: HAIKU, label: 'Haiku 4.5 (Bedrock id)', hint: 'h' }];
+
+  it('keeps everything while loading, and the Default, and a static option', () => {
+    expect(settleModel(HAIKU, { status: 'loading' })).toEqual({ model: HAIKU, note: '' });
+    expect(settleModel('', ready([], 'x'))).toEqual({ model: '', note: '' });
+    expect(settleModel('haiku', ready([], 'x'))).toEqual({ model: 'haiku', note: '' });
+  });
+
+  it('keeps an id that is among the offered older versions', () => {
+    expect(settleModel(HAIKU, ready(choices))).toEqual({ model: HAIKU, note: '' });
+  });
+
+  it('drops an id that is not offered, and says which one and why (provider unknown: the daemon note)', () => {
+    const dropped = settleModel(HAIKU, ready([], 'provider unknown: set CLAUDE_CODE_USE_BEDROCK'));
+    expect(dropped.model).toBe('');
+    expect(dropped.note).toContain(HAIKU);
+    expect(dropped.note).toContain('provider unknown: set CLAUDE_CODE_USE_BEDROCK');
+    expect(dropped.note).toContain('Default');
+  });
+
+  it('drops an id that is not offered while other versions are', () => {
+    const dropped = settleModel('claude-x-1', ready(choices));
+    expect(dropped.model).toBe('');
+    expect(dropped.note).toContain('claude-x-1');
+    expect(dropped.note).toContain('not among the older versions');
+  });
+
+  it('a failed /models drops it too, with the not-checked sentence and the failure text', () => {
+    const dropped = settleModel(HAIKU, { status: 'failed', text: 'daemon down' });
+    expect(dropped.model).toBe('');
+    expect(dropped.note).toContain(HAIKU);
+    expect(dropped.note).toContain('Older versions were not checked');
+    expect(dropped.note).toContain('daemon down');
+  });
+});
+
+describe('pendingModelOptions', () => {
+  it('adds the pending id as an option only while loading', () => {
+    expect(pendingModelOptions(HAIKU, { status: 'loading' }).at(-1)).toMatchObject({ value: HAIKU });
+    expect(pendingModelOptions(HAIKU, { status: 'loading' }).at(-1)?.label).toContain('checking');
+    expect(pendingModelOptions('haiku', { status: 'loading' })).toEqual(MODEL_OPTIONS);
+    expect(pendingModelOptions(HAIKU, ready([]))).toEqual(MODEL_OPTIONS);
   });
 });
