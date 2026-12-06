@@ -94,6 +94,8 @@ export interface AdoptAnswer {
 
 export interface DaemonApi {
   status(): Promise<DaemonStatusDto>;
+  /** The version the daemon published in GET /version at discovery (no extra call; a restarted daemon is rediscovered by the next failed call). Undefined when it published none. */
+  version(): Promise<string | undefined>;
   /** The provider of the models and the older versions that are safe to offer for it (GET /models of the daemon; the daemon reads its own env and the transcripts). */
   models(): Promise<ModelProviderDto & { choices: ModelChoiceDto[]; note: string }>;
   /** The owned sessions, newest launch first. One daemon call per `cacheMs` (default 1.5 s) however many requests ask; a write drops the cache. */
@@ -146,6 +148,8 @@ interface Endpoint {
   configDir: string;
   apiPort: number;
   token: string;
+  /** The version the daemon published in GET /version, when it did. */
+  version?: string;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -237,7 +241,8 @@ export function createDaemonApi(options: DaemonApiOptions = {}): DaemonApi {
     if (token.text.trim() === '') {
       throw new DaemonError('unauthorized', 'daemon-unauthorized', `${tokenFile} is empty`, `restart the daemon (\`agent-manager stop\`, then \`${START_COMMAND}\`)`);
     }
-    return { configDir, apiPort, token: token.text.trim() };
+    const published = isRecord(versionAnswer) ? versionAnswer['version'] : undefined;
+    return { configDir, apiPort, token: token.text.trim(), ...(typeof published === 'string' ? { version: published } : {}) };
   }
 
   async function endpointFor(configDir: string): Promise<Endpoint> {
@@ -362,6 +367,9 @@ export function createDaemonApi(options: DaemonApiOptions = {}): DaemonApi {
   }
 
   return {
+    async version() {
+      return (await endpointFor(configDirOf())).version;
+    },
     async status() {
       const answer = await call<unknown>('GET', '/status');
       if (!isRecord(answer) || !isRecord(answer['owned'])) {

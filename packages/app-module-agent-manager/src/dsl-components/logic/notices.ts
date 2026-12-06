@@ -122,6 +122,8 @@ export interface WorkspaceNoticeTexts {
   unreadableText: string;
   guardrailsErrorText: string;
   userStateError: string;
+  /** The daemon runs another version than the installed build (D62), or the comparison was not possible; empty or absent when there is nothing to say. */
+  daemonStaleText?: string;
 }
 
 /** The persistent problems of the Agents workspace, one short notice each (the full text stays in `details`). Empty texts say nothing. */
@@ -129,6 +131,10 @@ export function workspaceNotices(texts: WorkspaceNoticeTexts): NoticeItem[] {
   const items: NoticeItem[] = [];
   if (texts.ownedDownText !== '') {
     items.push(make('owned-down', 'warning', ownedDownSummary(texts.ownedDownText), texts.ownedDownText));
+  }
+  if (texts.daemonStaleText !== undefined && texts.daemonStaleText !== '') {
+    // Two commands: copied as one line (stop closes the live Web sessions, which can be resumed; the details say it).
+    items.push({ ...make('daemon-stale', 'warning', texts.daemonStaleText.startsWith('daemon runs') ? 'Daemon runs an older version than installed' : 'Daemon version not checked', texts.daemonStaleText), fix: 'agent-manager stop && agent-manager start --detach' });
   }
   if (texts.ownedStateErrorText !== '') {
     items.push(make('owned-state', 'warning', 'Owned sessions file unusable', texts.ownedStateErrorText));

@@ -2,7 +2,7 @@
 
 `agent-manager`: follow and answer your Claude Code sessions.
 
-**Status: partial slice.** The Agents pages in app-core (`agent-manager cli register`), fed by the Claude Code session registry (`~/.claude/sessions`, override `AGENT_MANAGER_SESSIONS_DIR`). Liveness is pid-only (a reused pid shows a dead session alive). Daemon (owned sessions): `start [--detach]`, `stop`, `status` (says so, exit 0, when it is not running; exit 3 when a daemon seems to run but does not answer); no hooks or transcripts yet.
+**Status: partial slice.** The Agents pages in app-core (`agent-manager cli register`), fed by the Claude Code session registry (`~/.claude/sessions`, override `AGENT_MANAGER_SESSIONS_DIR`). Liveness is pid-only (a reused pid shows a dead session alive). Daemon (owned sessions): `start [--detach]`, `stop`, `status` (says so, exit 0, when it is not running; exit 3 when a daemon seems to run but does not answer; when the daemon runs another version than the installed build, which `cli update` leaves running, it prints `daemon runs X, installed Y: restart it ...` and `--json` carries `stale: true` with `daemonVersion` and `installedVersion`, exit still 0, never an automatic restart; a `0.0.0-*` dev build never warns, D62); no hooks or transcripts yet.
 
 ## Install
 

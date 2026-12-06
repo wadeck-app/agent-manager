@@ -158,6 +158,37 @@ describe('agent-manager start | stop | status', () => {
       expect(JSON.parse((await h.cli(['status', '--json'])).out)).toMatchObject({ running: false });
     });
 
+    describe('status: a daemon older than the installed build (D62)', () => {
+      const withInstalled = (installed: string) => createDaemonCommands({ ...DEFAULT_DAEMON_DEPS, installedVersion: () => installed });
+
+      it('prints the explicit restart line, exit stays 0, --json carries stale and both versions', async () => {
+        await startTestDaemon({ configDir: h.configDir, version: '2026.12.6-129' });
+        const result = await withInstalled('2026.12.6-141').status.run(context(h, [], {}), []);
+        expect(result.lines).toContain('  WARNING: daemon runs 2026.12.6-129, installed 2026.12.6-141: restart it to load the new version: agent-manager stop, then agent-manager start --detach (live Web sessions are closed by stop and can be resumed)');
+        expect(result.json).toMatchObject({ running: true, stale: true, daemonVersion: '2026.12.6-129', installedVersion: '2026.12.6-141' });
+      });
+
+      it('same version: no warning, stale false', async () => {
+        await startTestDaemon({ configDir: h.configDir, version: '2026.12.6-141' });
+        const result = await withInstalled('2026.12.6-141').status.run(context(h, [], {}), []);
+        expect(result.lines.join('\n')).not.toContain('restart it');
+        expect(result.json).toMatchObject({ running: true, stale: false });
+      });
+
+      it('a dev build installed (0.0.0-local) never warns', async () => {
+        await startTestDaemon({ configDir: h.configDir, version: '2026.12.6-129' });
+        const result = await withInstalled('0.0.0-local').status.run(context(h, [], {}), []);
+        expect(result.lines.join('\n')).not.toContain('restart it');
+        expect(result.json).toMatchObject({ stale: false });
+      });
+
+      it('through the real command the exit code stays 0', async () => {
+        await startTestDaemon({ configDir: h.configDir, version: '2026.12.6-129' });
+        const result = await h.cli(['status']);
+        expect(result.code).toBe(0);
+      });
+    });
+
     it('status counts the owned sessions and stop reports the live ones it closed', async () => {
       const daemon = await startTestDaemon({ configDir: h.configDir });
       const launched = await daemon.call('POST', '/sessions/launch', { hostKind: 'stream-json', cwd: daemon.project });

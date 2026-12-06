@@ -24,7 +24,8 @@ export const AgentWorkspaceEntry: ComponentRegistryEntry = {
 		const guardrailsErrorText = coerceProp(resolveExpressionValue(node['guardrailsErrorText'], ctx), 'AgentWorkspace.guardrailsErrorText', 'string', false) as import('../components/AgentWorkspace.js').AgentWorkspaceProps['guardrailsErrorText']
 		const ownedDownText = coerceProp(resolveExpressionValue(node['ownedDownText'], ctx), 'AgentWorkspace.ownedDownText', 'string', false) as import('../components/AgentWorkspace.js').AgentWorkspaceProps['ownedDownText']
 		const ownedStateErrorText = coerceProp(resolveExpressionValue(node['ownedStateErrorText'], ctx), 'AgentWorkspace.ownedStateErrorText', 'string', false) as import('../components/AgentWorkspace.js').AgentWorkspaceProps['ownedStateErrorText']
-		return <AgentWorkspace sessions={sessions} userStateError={userStateError} customGroups={customGroups} hiddenDead={hiddenDead} ownedError={ownedError} ownedErrorText={ownedErrorText} unreadableText={unreadableText} guardrailsErrorText={guardrailsErrorText} ownedDownText={ownedDownText} ownedStateErrorText={ownedStateErrorText} />
+		const daemonStaleText = coerceProp(resolveExpressionValue(node['daemonStaleText'], ctx), 'AgentWorkspace.daemonStaleText', 'string', false) as import('../components/AgentWorkspace.js').AgentWorkspaceProps['daemonStaleText']
+		return <AgentWorkspace sessions={sessions} userStateError={userStateError} customGroups={customGroups} hiddenDead={hiddenDead} ownedError={ownedError} ownedErrorText={ownedErrorText} unreadableText={unreadableText} guardrailsErrorText={guardrailsErrorText} ownedDownText={ownedDownText} ownedStateErrorText={ownedStateErrorText} daemonStaleText={daemonStaleText} />
 	},
 }
 
@@ -81,7 +82,7 @@ export const allEntries: ComponentRegistryEntry[] = [
 
 // ─── Auto-detected metadata (allowedChildren, providesContext, requiresContext) ─
 // Generated from @slot JSDoc tags and createContext/useContext calls in component sources.
-AgentWorkspaceEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["customGroups","guardrailsErrorText","hiddenDead","ownedDownText","ownedError","ownedErrorText","ownedStateErrorText","sessions","unreadableText","userStateError"] : [];
+AgentWorkspaceEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["customGroups","daemonStaleText","guardrailsErrorText","hiddenDead","ownedDownText","ownedError","ownedErrorText","ownedStateErrorText","sessions","unreadableText","userStateError"] : [];
 GuardrailsPageEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["overview"] : [];
 PageNoteEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["text"] : [];
 PageTitleEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["errorText","guardrails","subtitle","title","unreadableText"] : [];

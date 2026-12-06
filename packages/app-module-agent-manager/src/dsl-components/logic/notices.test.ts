@@ -54,6 +54,27 @@ describe('registryNotices and guardrailsNotices', () => {
   });
 });
 
+describe('workspaceNotices: daemon older than the installed build (D62)', () => {
+  const none = { ownedDownText: '', ownedStateErrorText: '', unreadableText: '', guardrailsErrorText: '', userStateError: '' };
+  const STALE = 'daemon runs 2026.12.6-129, installed 2026.12.6-141: restart it to load the new version: agent-manager stop, then agent-manager start --detach (live Web sessions are closed by stop and can be resumed)';
+
+  it('one warning with the sentence as details and the two commands to copy', () => {
+    const [notice] = workspaceNotices({ ...none, daemonStaleText: STALE });
+    expect(notice).toMatchObject({ key: 'daemon-stale', tone: 'warning', summary: 'Daemon runs an older version than installed', details: STALE, fix: 'agent-manager stop && agent-manager start --detach' });
+    expect(notice?.summary.length).toBeLessThanOrEqual(SUMMARY_MAX);
+  });
+
+  it('empty or absent: nothing', () => {
+    expect(workspaceNotices({ ...none, daemonStaleText: '' })).toEqual([]);
+    expect(workspaceNotices(none)).toEqual([]);
+  });
+
+  it('a sentence that is not the comparison (installed version unreadable) gets its own title', () => {
+    const [notice] = workspaceNotices({ ...none, daemonStaleText: 'The daemon runs 2026.12.6-129 but the installed version cannot be read, so ...' });
+    expect(notice?.summary).toBe('Daemon version not checked');
+  });
+});
+
 describe('dismissal', () => {
   it('is remembered per message text for the browser session and comes back when the text changes', () => {
     const [notice] = workspaceNotices({ ownedDownText: DOWN, ownedStateErrorText: '', unreadableText: '', guardrailsErrorText: '', userStateError: '' });

@@ -9,6 +9,7 @@ import { resolveDaemonPort } from '../daemon/daemonPort.js';
 import { startDaemon } from '../daemon/runtime.js';
 import type { DaemonRuntime, DaemonRuntimeOptions, DaemonStatusPayload } from '../daemon/runtime.js';
 import type { Command, CommandOutput, Context } from '../command.js';
+import { daemonStaleness } from '@wadeck-app/agent-manager-core';
 import { CliError, DaemonUnreachableError, getErrorMessage } from '../errors.js';
 import { exitCodesOf } from '../exitCodes.js';
 import { ownBundlePath } from '../ownBundle.js';
@@ -32,6 +33,8 @@ export interface DaemonCommandDeps {
   detachWaitMs: number;
   stopWaitMs: number;
   pollMs: number;
+  /** The version of the installed build, to compare with the one the running daemon reports (D62). Production: the stamped version of this CLI. */
+  installedVersion: () => string;
   /** Extra options of the daemon runtime. Production passes none; tests pass the fake claude and short timeouts here. */
   runtimeExtras: () => Partial<DaemonRuntimeOptions>;
 }
@@ -71,6 +74,7 @@ export const DEFAULT_DAEMON_DEPS: DaemonCommandDeps = {
   detachWaitMs: DETACH_WAIT_MS,
   stopWaitMs: STOP_WAIT_MS,
   pollMs: POLL_MS,
+  installedVersion: currentVersion,
   runtimeExtras: () => ({}),
 };
 
@@ -237,7 +241,13 @@ export function createDaemonCommands(deps: DaemonCommandDeps = DEFAULT_DAEMON_DE
         }
         throw daemonCallError(error, context.configDir);
       }
-      return { json: { running: true, ...payload }, lines: statusLines(payload) };
+      // `cli update` leaves a running daemon in place: it keeps the old code until restarted (D62). Said, never restarted automatically; the exit code stays 0.
+      const installed = deps.installedVersion();
+      const staleness = daemonStaleness(payload.version, installed);
+      return {
+        json: { running: true, ...payload, daemonVersion: payload.version, installedVersion: installed, stale: staleness.stale },
+        lines: [...statusLines(payload), ...(staleness.stale ? [`  WARNING: ${staleness.text}`] : [])],
+      };
     },
   };
 

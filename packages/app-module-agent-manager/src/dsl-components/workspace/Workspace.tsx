@@ -66,6 +66,8 @@ export interface WorkspaceProps {
   /** Owned sessions that lost their actions because the daemon is down (with the fix), and the unusable owned-sessions.json: persistent warnings. */
   ownedDownText?: string;
   ownedStateErrorText?: string;
+  /** The daemon runs another version than the installed build (D62): the sentence with the restart commands; empty when none. */
+  daemonStaleText?: string;
 }
 
 const NO_GROUPS: readonly CustomGroupDto[] = [];
@@ -79,7 +81,7 @@ export function emptyHint(hiddenDead: number): string {
 
 const EMPTY_DETAIL_CLASS = 'flex flex-1 flex-col items-center justify-center gap-1 p-6 text-center text-sm text-muted';
 
-export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, hiddenDead, ownedError, ownedErrorText, unreadableText = '', guardrailsErrorText = '', ownedDownText = '', ownedStateErrorText = '' }:WorkspaceProps) {
+export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, hiddenDead, ownedError, ownedErrorText, unreadableText = '', guardrailsErrorText = '', ownedDownText = '', ownedStateErrorText = '', daemonStaleText = '' }:WorkspaceProps) {
   const root = useRef<HTMLDivElement>(null);
   useFillContentArea(root, 360);
   const now = useNow();
@@ -407,7 +409,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
     ...(optionsSaveError === '' ? [] : [{ key: 'view-options', tone: 'warning' as const, summary: 'The view options were not saved', details: optionsSaveError, onDismiss: () => setOptionsSaveError('') }]),
     ...(rowLookError === '' ? [] : [{ key: 'row-look', tone: 'warning' as const, summary: 'The row look has a problem', details: rowLookError, onDismiss: () => setRowLookError('') }]),
     ...(chatLayoutError === '' ? [] : [{ key: 'chat-layout', tone: 'warning' as const, summary: 'The chat layout has a problem', details: chatLayoutError, onDismiss: () => setChatLayoutError('') }]),
-    ...workspaceNotices({ ownedDownText, ownedStateErrorText, unreadableText, guardrailsErrorText, userStateError }),
+    ...workspaceNotices({ ownedDownText, ownedStateErrorText, daemonStaleText, unreadableText, guardrailsErrorText, userStateError }),
     ...(actionError === '' ? [] : [{ key: 'action', tone: 'error' as const, summary: actionSummary(actionError), details: actionError, onDismiss: () => setActionError('') }]),
   ];
 

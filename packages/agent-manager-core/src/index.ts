@@ -11,3 +11,5 @@ export { SESSIONS_DIR_ENV, resolveSessionsDir } from './sessionsDir.js';
 export type { LivenessCheck, RegistryError, RegistryErrorCode, RegistryResult, Session, StatusGroup, UnreadableFile } from './session.js';
 export { DurationError, parseDuration } from './duration.js';
 export { CONFIG_DIR_ENV, defaultConfigDir } from './configDir.js';
+export { RESTART_ADVICE, daemonStaleness, isDevVersion, staleSentence } from './daemonVersion.js';
+export type { DaemonStaleness } from './daemonVersion.js';

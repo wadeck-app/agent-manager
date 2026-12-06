@@ -207,6 +207,8 @@ export interface SessionsOk {
   ownedDownText: string;
   /** Set when the daemon is down and owned-sessions.json cannot be used (unreadable, not JSON, unknown version): the file, why and the fix. Empty otherwise. */
   ownedStateErrorText: string;
+  /** "daemon runs X, installed Y: restart it to load the new version: ..." when the running daemon is not the installed build (D62), or why that could not be checked; empty otherwise (also when the daemon cannot be asked or is a dev build). */
+  daemonStaleText: string;
 }
 
 /** Owned sessions listed in owned-sessions.json while the daemon cannot be asked: how many, and the command or hint that fixes it. */

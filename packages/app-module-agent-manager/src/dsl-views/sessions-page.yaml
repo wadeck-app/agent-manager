@@ -40,3 +40,5 @@ sections:
     # Owned sessions listed in owned-sessions.json while the daemon is down (their actions are missing), and an unusable owned-sessions.json: persistent warnings.
     ownedDownText: $sources.sessions.ownedDownText
     ownedStateErrorText: $sources.sessions.ownedStateErrorText
+    # The running daemon is not the installed build (decision D62): a warning with the restart commands, never an automatic restart.
+    daemonStaleText: $sources.sessions.daemonStaleText

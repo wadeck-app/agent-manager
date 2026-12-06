@@ -51,6 +51,8 @@ export interface ModuleOptions {
   transports?: readonly ReplyTransport[];
   /** The client of the agent-manager daemon (owned sessions). Default: found like the CLI does (config folder, config.port, health_token). Tests give their own. */
   daemon?: DaemonApi;
+  /** The installed version, to compare with the one the daemon runs. Default: the version stamped in the manifest.json next to this module's api-backend/ folder. Tests give one. */
+  installedVersion?: () => string;
   /** Where the Guardrails page reads (home folder, journal budget). Default: the user home. Tests give a temp folder. */
   guardrails?: GuardrailsOptions;
   /** The approval of permission dialogs through herdr-core (`hc keys`). Default: the real hc, the audit in the config folder. Tests give one backed by a fake. */

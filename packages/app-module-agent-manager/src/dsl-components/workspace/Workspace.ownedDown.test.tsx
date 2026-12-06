@@ -9,7 +9,7 @@ import { Workspace } from './Workspace.js';
 const TEXT = '2 owned sessions are listed in owned-sessions.json but the daemon is not running: their Stop, Resume and Move actions are unavailable. Run `agent-manager start --detach`.';
 const service: UrlParamService = { get: () => null, set: () => undefined };
 
-function show(props: { ownedDownText?: string; ownedStateErrorText?: string }) {
+function show(props: { ownedDownText?: string; ownedStateErrorText?: string; daemonStaleText?: string }) {
   stubFetch({ 'GET /owned': { body: { ok: true, generatedAt: 'now', daemon: {}, sessions: [] } } });
   return render(
     <UrlParamContext.Provider value={service}>
@@ -52,6 +52,14 @@ describe('Workspace: owned sessions without a daemon', () => {
     expect(screen.queryByText('Daemon off: 2 owned sessions unavailable')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Restore 1 dismissed' }));
     expect(screen.getByText('Daemon off: 2 owned sessions unavailable')).toBeInTheDocument();
+  });
+
+  it('a daemon older than the installed build: one notice with the sentence and the commands to copy', async () => {
+    show({ daemonStaleText: 'daemon runs 2026.12.6-129, installed 2026.12.6-141: restart it to load the new version: agent-manager stop, then agent-manager start --detach (live Web sessions are closed by stop and can be resumed)' });
+    fireEvent.click(screen.getByRole('button', { name: '1 notice' }));
+    expect(screen.getByText('Daemon runs an older version than installed')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy fix' })).toBeInTheDocument();
+    await expectNoticeDetails(/Daemon runs 2026.12.6-129, installed 2026.12.6-141: restart it to load the new version/);
   });
 
   it('shows nothing when there is nothing to say', () => {

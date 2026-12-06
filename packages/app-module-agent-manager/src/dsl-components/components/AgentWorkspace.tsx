@@ -24,6 +24,8 @@ export interface AgentWorkspaceProps {
   ownedDownText?: string;
   /** `$sources.sessions.ownedStateErrorText`: owned-sessions.json cannot be used while the daemon is down; empty when none. */
   ownedStateErrorText?: string;
+  /** `$sources.sessions.daemonStaleText`: "daemon runs X, installed Y: restart it ..." when the running daemon is not the installed build (D62); empty when none. */
+  daemonStaleText?: string;
 }
 
 /**
@@ -34,12 +36,12 @@ export interface AgentWorkspaceProps {
  * @registryCategory composite
  * @registryTags agents sessions master-detail
  */
-export function AgentWorkspace({ sessions, userStateError, customGroups, hiddenDead, ownedError, ownedErrorText, unreadableText, guardrailsErrorText, ownedDownText, ownedStateErrorText }: AgentWorkspaceProps) {
+export function AgentWorkspace({ sessions, userStateError, customGroups, hiddenDead, ownedError, ownedErrorText, unreadableText, guardrailsErrorText, ownedDownText, ownedStateErrorText, daemonStaleText }: AgentWorkspaceProps) {
   return (
     // The open design question(s) of the page: one A/B dock (see logic/uiVariants.ts).
     <UiVariants>
       <Scope>
-        <Workspace sessions={sessions} userStateError={userStateError ?? ''} customGroups={customGroups} hiddenDead={hiddenDead ?? 0} ownedError={ownedError ?? null} ownedErrorText={ownedErrorText ?? ''} unreadableText={unreadableText ?? ''} guardrailsErrorText={guardrailsErrorText ?? ''} ownedDownText={ownedDownText ?? ''} ownedStateErrorText={ownedStateErrorText ?? ''} />
+        <Workspace sessions={sessions} userStateError={userStateError ?? ''} customGroups={customGroups} hiddenDead={hiddenDead ?? 0} ownedError={ownedError ?? null} ownedErrorText={ownedErrorText ?? ''} unreadableText={unreadableText ?? ''} guardrailsErrorText={guardrailsErrorText ?? ''} ownedDownText={ownedDownText ?? ''} ownedStateErrorText={ownedStateErrorText ?? ''} daemonStaleText={daemonStaleText ?? ''} />
       </Scope>
     </UiVariants>
   );

@@ -77,7 +77,8 @@ async function readBody(req: IncomingMessage): Promise<unknown> {
   return text === '' ? undefined : JSON.parse(text);
 }
 
-export async function startFakeDaemon(configDir: string, options: { token?: string } = {}): Promise<FakeDaemon> {
+export async function startFakeDaemon(configDir: string, options: { token?: string; version?: string } = {}): Promise<FakeDaemon> {
+  const version = options.version ?? '0.0.0-fake';
   const token = options.token ?? 'fake-token-0123456789abcdef';
   const daemon: FakeDaemon = {
     port: 0,
@@ -108,7 +109,7 @@ export async function startFakeDaemon(configDir: string, options: { token?: stri
     const method = req.method ?? 'GET';
     const path = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
     if (method === 'GET' && path === '/version') {
-      reply(res, 200, { apiPort: daemon.port, version: '0.0.0-fake', pid: process.pid, port: daemon.port });
+      reply(res, 200, { apiPort: daemon.port, version, pid: process.pid, port: daemon.port });
       return;
     }
     const body = await readBody(req);
@@ -140,7 +141,7 @@ export async function startFakeDaemon(configDir: string, options: { token?: stri
     const parts = path.split('/').filter((part) => part !== '');
     if (method === 'GET' && path === '/status') {
       const owned = { total: daemon.sessions.length, live: daemon.sessions.filter((s) => s.status === 'live').length, idle: 0, running: 0, requiresAction: 0, exited: 0, interrupted: 0, unobserved: 0 };
-      reply(res, 200, { pid: process.pid, startedAt: 1, uptimeMs: 2, owned, leftovers: 0, stopping: false, version: '0.0.0-fake', port: daemon.port, apiPort: daemon.port, configDir });
+      reply(res, 200, { pid: process.pid, startedAt: 1, uptimeMs: 2, owned, leftovers: 0, stopping: false, version, port: daemon.port, apiPort: daemon.port, configDir });
       return;
     }
     if (method === 'GET' && path === '/models' && daemon.modelsAnswer !== undefined) {

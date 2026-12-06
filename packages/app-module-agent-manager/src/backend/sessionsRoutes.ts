@@ -15,6 +15,8 @@ import { registerReplyRoutes, type ModuleOptions } from './replyRoutes.js';
 import { createDaemonApi } from './daemon/daemonApi.js';
 import { DISCOVERED, joinOwned } from './daemon/ownedJoin.js';
 import { ownedDownOf } from './daemon/ownedDown.js';
+import { daemonStaleText } from './daemon/daemonStale.js';
+import { installedVersionOfRunningModule } from './installedVersion.js';
 import { createOwnedSource, errorTextOf, type OwnedSource } from './daemon/ownedSource.js';
 import { registerOwnedRoutes } from './ownedRoutes.js';
 import { registerHcPermissionRoutes } from './hcPermissionRoutes.js';
@@ -73,7 +75,7 @@ const PRUNE_EVERY_MS = 60 * 60 * 1000;
  * Always 200 when the route itself worked: a registry that cannot be read is `ok: false` with `error` and `errorText` (never an empty list that
  * looks like "no sessions"); the files that could not be read are in `unreadable`.
  */
-function registerSessions(kit: RouteKit, source: OwnedSource, guardrailsOptions: GuardrailsOptions): void {
+function registerSessions(kit: RouteKit, source: OwnedSource, guardrailsOptions: GuardrailsOptions, installedVersion: () => string): void {
   let lastPruneAt = 0;
   kit.route('GET', '/sessions', async (req) => {
     const show = showOf(req.query);
@@ -90,6 +92,8 @@ function registerSessions(kit: RouteKit, source: OwnedSource, guardrailsOptions:
     const joined = await joinOwned(registry.sessions, source, now);
     // Owned sessions whose daemon is down turned into plain rows: a persistent banner says why (only when owned-sessions.json lists some).
     const ownedDown = await ownedDownOf(joined.ownedError);
+    // A running daemon older than the installed build keeps the old code until restarted (D62): said, never restarted. Asked only when the daemon answered.
+    const daemonStale = joined.ownedError === null ? await daemonStaleText(source.daemon, installedVersion) : '';
     const all = sortByStatusUpdatedDesc(joined.sessions);
     pruneDigestCache(new Set(all.map((session) => session.sessionId)), now);
     const latest = latestVersion(all);
@@ -188,6 +192,7 @@ function registerSessions(kit: RouteKit, source: OwnedSource, guardrailsOptions:
       ownedDown: ownedDown.ownedDown,
       ownedDownText: ownedDown.ownedDownText,
       ownedStateErrorText: ownedDown.ownedStateErrorText,
+      daemonStaleText: daemonStale,
       unreadable: registry.unreadable,
       unreadableText: unreadableText(registry.unreadable),
       hiddenDead,
@@ -290,7 +295,7 @@ export function registerSessionsRoutes(kit: RouteKit, options: ModuleOptions = {
   registerUserState(kit, source);
   registerGroupsRoutes(kit);
   registerMarksRoutes(kit);
-  registerSessions(kit, source, options.guardrails ?? {});
+  registerSessions(kit, source, options.guardrails ?? {}, options.installedVersion ?? installedVersionOfRunningModule);
   registerSummary(kit, source);
   registerHealth(kit);
   registerLogRoute(kit, source);

@@ -104,7 +104,7 @@ function row(input: RowInput): SessionRowDto {
   };
 }
 
-function sessionsBody(rows: SessionRowDto[]): SessionsOk {
+function sessionsBody(rows: SessionRowDto[], daemonStaleText = ''): SessionsOk {
   return {
     ok: true,
     show: 'alive',
@@ -121,6 +121,7 @@ function sessionsBody(rows: SessionRowDto[]): SessionsOk {
     ownedDown: null,
     ownedDownText: '',
     ownedStateErrorText: '',
+    daemonStaleText,
   };
 }
 
@@ -314,6 +315,8 @@ interface ScenarioData {
   /** Answer the first request of every key with an error (the next one succeeds), to see the error path of "Shortened: show the full text". */
   failFirstEntryRequest?: boolean;
   owned?: OwnedSessionDto[];
+  /** The "daemon runs X, installed Y" sentence of GET /sessions (D62); absent: the daemon is the installed build. */
+  daemonStaleText?: string;
   replyStatuses?: Record<string, ReplyStatusOk>;
   hcPermissions?: Record<string, HcPermissionOk | { ok: false; error: { code: string; message: string; hint: string } }>;
 }
@@ -324,7 +327,7 @@ function routesOf(data: ScenarioData): Record<string, ScenarioHandler> {
   const failedOnce = new Set<string>();
   const table: Record<string, ScenarioHandler> = {
     [`GET ${BASE}/csrf`]: () => ({ body: { ok: true, header: 'X-Agent-Manager-Csrf', token: 'mock-token' } }),
-    [`GET ${BASE}/sessions`]: () => ({ body: sessionsBody(data.rows) }),
+    [`GET ${BASE}/sessions`]: () => ({ body: sessionsBody(data.rows, data.daemonStaleText) }),
     [`GET ${BASE}/sessions/:id/log`]: ({ params, query }: ScenarioRequest) => {
       const id = params['id'] ?? '';
       const entries = query.get('after') === null ? (data.entries[id] ?? []) : [];
@@ -489,6 +492,22 @@ function sendStatusScenario(): { routes: Record<string, ScenarioHandler> } {
 }
 
 export default defineScenarios([
+  {
+    id: 'daemon-stale',
+    label: 'The daemon runs an older version than the installed build',
+    hint: 'Open the "1 notice" button of the toolbar: "Daemon runs an older version than installed", the sentence with both versions and Copy fix (agent-manager stop && agent-manager start --detach). Nothing restarts by itself.',
+    pages: PAGES,
+    create: () => {
+      const id = '00000000-0000-4000-8000-000000000020';
+      return {
+        routes: routesOf({
+          rows: [row({ id, name: 'Stale daemon', state: 'idle', status: 'idle', minutesAgo: 2 })],
+          entries: { [id]: [userPrompt(1, 'u-sd-1', 'Check the deploy'), assistantText(2, 'u-sd-2', 'The deploy is green.')] },
+          daemonStaleText: 'daemon runs 2026.12.6-129, installed 2026.12.6-141: restart it to load the new version: agent-manager stop, then agent-manager start --detach (live Web sessions are closed by stop and can be resumed)',
+        }),
+      };
+    },
+  },
   {
     id: 'shortened-entries',
     label: 'Shortened entries (prompt, answer, tool call)',
