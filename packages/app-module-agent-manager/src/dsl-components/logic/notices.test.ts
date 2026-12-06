@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { actionSummary, dismissNotice, fixOf, guardrailsNoticesOf, guardrailsNotices, isDismissed, readDismissed, registryNotices, restoreNotices, workspaceNotices, worstTone, SUMMARY_MAX } from './notices.js';
+import { DISMISSED_KEY, actionSummary, dismissNotice, fixOf, guardrailsNoticesOf, guardrailsNotices, isDismissed, readDismissed, registryNotices, restoreNotices, workspaceNotices, worstTone, SUMMARY_MAX } from './notices.js';
 
 const DOWN = '2 owned sessions are listed in C:\\cfg\\owned-sessions.json but the daemon is not running: Stop, Resume and Move are unavailable and they show as plain rows. Fix: run `agent-manager start --detach`';
 const DOWN_ONE = '1 owned session is listed in C:\\cfg\\owned-sessions.json but the daemon is not running: Stop, Resume and Move are unavailable and it shows as a plain row. Fix: run `agent-manager start --detach`';
@@ -57,21 +57,32 @@ describe('registryNotices and guardrailsNotices', () => {
 describe('dismissal', () => {
   it('is remembered per message text for the browser session and comes back when the text changes', () => {
     const [notice] = workspaceNotices({ ownedDownText: DOWN, ownedStateErrorText: '', unreadableText: '', guardrailsErrorText: '', userStateError: '' });
-    expect(isDismissed(notice!, readDismissed())).toBe(false);
+    expect(isDismissed(notice!, readDismissed().dismissed)).toBe(false);
     dismissNotice(notice!);
-    expect(isDismissed(notice!, readDismissed())).toBe(true);
-    expect(isDismissed({ ...notice!, details: DOWN.replace('2 owned', '3 owned') }, readDismissed())).toBe(false);
+    expect(isDismissed(notice!, readDismissed().dismissed)).toBe(true);
+    expect(isDismissed({ ...notice!, details: DOWN.replace('2 owned', '3 owned') }, readDismissed().dismissed)).toBe(false);
+    expect(readDismissed().problem).toBe('');
   });
-  it('a storage that throws means nothing is dismissed (the notice stays visible)', () => {
+  it('a storage that throws means nothing is dismissed (the notice stays visible) AND says why', () => {
     const real = Storage.prototype.getItem;
     Storage.prototype.getItem = () => {
       throw new Error('denied');
     };
     try {
-      expect(readDismissed()).toEqual([]);
+      const read = readDismissed();
+      expect(read.dismissed).toEqual([]);
+      expect(read.problem).toContain('denied');
+      expect(read.problem).toContain('Allow site data');
     } finally {
       Storage.prototype.getItem = real;
     }
+  });
+  it('a stored text that is not a list of strings means nothing is dismissed AND says so', () => {
+    window.sessionStorage.setItem(DISMISSED_KEY, '{nope');
+    expect(readDismissed().problem).toContain(DISMISSED_KEY);
+    window.sessionStorage.setItem(DISMISSED_KEY, '{"a":1}');
+    expect(readDismissed().problem).toContain(DISMISSED_KEY);
+    window.sessionStorage.removeItem(DISMISSED_KEY);
   });
 });
 

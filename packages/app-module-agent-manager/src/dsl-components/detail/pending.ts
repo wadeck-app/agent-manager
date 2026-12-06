@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { AttachedImage } from './composer/types.js';
 import type { ReplyMessageDto } from './deps.js';
+import { getErrorMessage } from '../logic/errorText.js';
 
 /**
  * Messages the user just sent, shown by the log until the transcript echoes them. Written by the composer, read by the log. One in-memory store shared by both
@@ -36,6 +37,14 @@ const settled = new Set<string>();
 const DISMISSED_KEY = 'agent-manager.dismissedPending';
 const MAX_DISMISSED = 200;
 let dismissed: Set<string> | undefined;
+/** The sentences already warned (one console.warn per kind and page load): the pending store has no page of its own to show a notice, the console is the surface (as in composer/draftStore). */
+const warned = new Set<string>();
+function warnOnce(kind: 'not-a-list' | 'unreadable' | 'unsaved', problem: string, detail: unknown): void {
+  if (!warned.has(kind)) {
+    warned.add(kind);
+    console.warn(`[agent-manager] ${problem}`, detail);
+  }
+}
 /** The images of the messages sent from this page (a retry needs them; the audit records only keep their count). Memory only, bounded. */
 const imagePayloads = new Map<string, readonly AttachedImage[]>();
 const MAX_PAYLOADS = 20;
@@ -92,9 +101,11 @@ function dismissedSet(): Set<string> {
       const parsed: unknown = raw === null ? [] : JSON.parse(raw);
       if (Array.isArray(parsed)) {
         parsed.filter((item): item is string => typeof item === 'string').forEach((item) => dismissed?.add(item));
+      } else {
+        warnOnce('not-a-list', `the stored list (key ${DISMISSED_KEY}) is not a list: nothing is remembered as dismissed, a message you dismissed may come back once`, parsed);
       }
-    } catch {
-      // Unreadable: nothing is remembered as dismissed (a dismissed message may then come back once; it can be dismissed again).
+    } catch (error) {
+      warnOnce('unreadable', `the dismissed messages (key ${DISMISSED_KEY}) cannot be read (${getErrorMessage(error)}): nothing is remembered as dismissed, a message you dismissed may come back once. Allow site data for this page in the browser`, error);
     }
   }
   return dismissed;
@@ -106,8 +117,8 @@ export function dismissPending(sessionId: string, messageId: string): void {
   set.add(`${sessionId.toLowerCase()}:${messageId}`);
   try {
     window.sessionStorage.setItem(DISMISSED_KEY, JSON.stringify([...set].slice(-MAX_DISMISSED)));
-  } catch {
-    // Not saved: it holds until the page is reloaded.
+  } catch (error) {
+    warnOnce('unsaved', `the dismissal could not be saved (${getErrorMessage(error)}): it holds until the page is reloaded, then the message may come back. Allow site data for this page in the browser, or free its storage`, error);
   }
   imagePayloads.delete(messageId);
   removePending(sessionId, messageId);
@@ -177,6 +188,7 @@ export function resetPending(): void {
   bySession.clear();
   deliveryBySession.clear();
   settled.clear();
+  warned.clear();
   dismissed = undefined;
   imagePayloads.clear();
   try {

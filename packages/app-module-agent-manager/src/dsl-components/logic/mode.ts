@@ -1,22 +1,38 @@
+import { getErrorMessage } from './errorText.js';
 import { DEFAULT_MODE, isMode, MODE_LABEL, MODES, type ModeId } from '../shared.js';
 
 export const MODE_STORAGE_KEY = 'agent-manager.mode';
 
-/** The mode saved by the user, or undefined when nothing valid is saved. A storage that throws (private mode) means "nothing saved". */
-export function readSavedMode(): ModeId | undefined {
-  try {
-    const saved = window.localStorage.getItem(MODE_STORAGE_KEY);
-    return isMode(saved) ? saved : undefined;
-  } catch {
-    return undefined;
-  }
+export interface SavedMode {
+  /** The saved mode, undefined when nothing valid is saved (the default shows). */
+  mode: ModeId | undefined;
+  /** A sentence when the storage cannot be read or holds a value that is not a mode; empty otherwise (nothing saved is not a problem). */
+  problem: string;
 }
 
-export function saveMode(mode: ModeId): void {
+/** The mode saved by the user. A storage that throws (private mode) or a stored value that is not a mode gives no mode AND a problem the page says (never silent). */
+export function readSavedMode(): SavedMode {
+  let saved: string | null;
+  try {
+    saved = window.localStorage.getItem(MODE_STORAGE_KEY);
+  } catch (error) {
+    return { mode: undefined, problem: `The browser storage cannot be read (${getErrorMessage(error)}), so the saved listing mode is unknown: ${MODE_LABEL[DEFAULT_MODE]} is shown. Allow site data for this page in the browser.` };
+  }
+  if (saved === null) {
+    return { mode: undefined, problem: '' };
+  }
+  return isMode(saved)
+    ? { mode: saved, problem: '' }
+    : { mode: undefined, problem: `The saved listing mode (key ${MODE_STORAGE_KEY} of this browser) is ${JSON.stringify(saved)}, expected one of ${MODES.join(', ')}. ${MODE_LABEL[DEFAULT_MODE]} is shown. Pick a mode in the toolbar to save a valid one over it.` };
+}
+
+/** Saves the mode. Returns '' when saved, else the sentence to show: the mode applies until the page is reloaded. */
+export function saveMode(mode: ModeId): string {
   try {
     window.localStorage.setItem(MODE_STORAGE_KEY, mode);
-  } catch {
-    // Not saved: the page opens on the default mode after a reload. Nothing the user could fix, nothing worth an error banner.
+    return '';
+  } catch (error) {
+    return `The listing mode could not be saved (${getErrorMessage(error)}). It applies until you reload the page, then ${MODE_LABEL[DEFAULT_MODE]} is shown again. Allow site data for this page in the browser, or free its storage, then pick the mode again.`;
   }
 }
 

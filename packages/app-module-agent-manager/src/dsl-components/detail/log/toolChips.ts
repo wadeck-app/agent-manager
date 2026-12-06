@@ -1,3 +1,4 @@
+import { plural } from '../deps.js';
 import { formatBytes, formatDuration } from './format.js';
 import type { ToolCall } from './grouping.js';
 
@@ -15,7 +16,6 @@ export interface MetaChip {
   label: string;
 }
 
-const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 const part = (text: string, tone?: ChipTone): ChipPart => (tone === undefined ? { text } : { text, tone });
 const plain = (id: string, text: string, label = text): MetaChip => ({ id, parts: [part(text)], label });
 

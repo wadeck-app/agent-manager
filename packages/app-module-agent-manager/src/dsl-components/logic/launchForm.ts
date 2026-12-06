@@ -1,4 +1,5 @@
 import type { OwnedHostKind, OwnedLaunchRequest } from '../shared.js';
+import { getErrorMessage } from './errorText.js';
 
 /** The remembered choices of the New session dialog (host, model, permission mode). The folder and the name are never remembered. */
 export const LAUNCH_STORAGE_KEY = 'agent-manager.launch.v1';
@@ -69,27 +70,55 @@ function knows(options: readonly ChoiceOption[], value: unknown): value is strin
   return typeof value === 'string' && options.some((option) => option.value === value);
 }
 
-/** What was saved, field by field: a missing, unknown or corrupt field gets the default (a stale choice must not break the dialog). A storage that throws means nothing saved. */
-export function readLaunchPrefs(): LaunchPrefs {
+export interface ReadLaunchPrefs {
+  prefs: LaunchPrefs;
+  /** A sentence when the storage cannot be read or holds something not usable (the defaults, or the default of that field, are used); empty otherwise. */
+  problem: string;
+}
+
+/**
+ * What was saved, field by field: a missing field gets the default silently, an unknown or corrupt one gets the default AND is said in `problem` (a stale choice must
+ * not break the dialog, nor be replaced without a word). A storage that throws is a problem too, never "nothing saved".
+ */
+export function readLaunchPrefs(): ReadLaunchPrefs {
+  const fix = 'Pick the choices again in this dialog to save valid ones over it.';
+  let raw: string | null;
   try {
-    const raw = window.localStorage.getItem(LAUNCH_STORAGE_KEY);
-    if (raw === null) {
-      return DEFAULT_LAUNCH_PREFS;
+    raw = window.localStorage.getItem(LAUNCH_STORAGE_KEY);
+  } catch (error) {
+    return { prefs: DEFAULT_LAUNCH_PREFS, problem: `Your remembered launch choices cannot be read (${getErrorMessage(error)}), the defaults are used. Allow site data for this page in the browser.` };
+  }
+  if (raw === null) {
+    return { prefs: DEFAULT_LAUNCH_PREFS, problem: '' };
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (error) {
+    return { prefs: DEFAULT_LAUNCH_PREFS, problem: `The remembered launch choices (key ${LAUNCH_STORAGE_KEY} of this browser) are not JSON (${getErrorMessage(error)}), the defaults are used. ${fix}` };
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { prefs: DEFAULT_LAUNCH_PREFS, problem: `The remembered launch choices (key ${LAUNCH_STORAGE_KEY} of this browser) are not an object, the defaults are used. ${fix}` };
+  }
+  const saved: Record<string, unknown> = Object.fromEntries(Object.entries(parsed));
+  const host = HOST_CHOICES.find((choice) => choice.id === saved['hostKind']);
+  const invalid: string[] = [];
+  const check = (field: string, valid: boolean): void => {
+    if (saved[field] !== undefined && !valid) {
+      invalid.push(`${field} ${JSON.stringify(saved[field])}`);
     }
-    const parsed: unknown = JSON.parse(raw);
-    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return DEFAULT_LAUNCH_PREFS;
-    }
-    const saved: Record<string, unknown> = Object.fromEntries(Object.entries(parsed));
-    const host = HOST_CHOICES.find((choice) => choice.id === saved['hostKind']);
-    return {
+  };
+  check('hostKind', host !== undefined);
+  check('model', knows(MODEL_OPTIONS, saved['model']));
+  check('permissionMode', knows(PERMISSION_MODE_OPTIONS, saved['permissionMode']));
+  return {
+    prefs: {
       hostKind: host === undefined ? DEFAULT_LAUNCH_PREFS.hostKind : host.id,
       model: knows(MODEL_OPTIONS, saved['model']) ? saved['model'] : DEFAULT_LAUNCH_PREFS.model,
       permissionMode: knows(PERMISSION_MODE_OPTIONS, saved['permissionMode']) ? saved['permissionMode'] : DEFAULT_LAUNCH_PREFS.permissionMode,
-    };
-  } catch {
-    return DEFAULT_LAUNCH_PREFS;
-  }
+    },
+    problem: invalid.length === 0 ? '' : `The remembered launch choices (key ${LAUNCH_STORAGE_KEY} of this browser) hold values that are not offered any more: ${invalid.join(', ')}. The default is used for them. ${fix}`,
+  };
 }
 
 /** Returns an error text when the choices could not be kept (a browser that refuses storage), so the dialog can say it instead of forgetting silently. */
@@ -98,7 +127,7 @@ export function saveLaunchPrefs(prefs: LaunchPrefs): string {
     window.localStorage.setItem(LAUNCH_STORAGE_KEY, JSON.stringify(prefs));
     return '';
   } catch (error) {
-    return `Your choices could not be remembered for next time (${String(error)}).`;
+    return `Your choices could not be remembered for next time (${getErrorMessage(error)}). Allow site data for this page in the browser, or free its storage, then pick them again.`;
   }
 }
 

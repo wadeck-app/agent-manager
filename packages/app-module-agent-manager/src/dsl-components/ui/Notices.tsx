@@ -2,13 +2,12 @@ import { ButtonAction, IconButton } from '@wadeck-app/dsl-ui';
 import { TriangleAlert } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { dismissNotice, isDismissed, readDismissed, restoreNotices, worstTone, type NoticeItem, type StoreResult } from '../logic/notices.js';
+import { plural } from '../shared.js';
 import { CountBadge, type CountTone } from './CountBadge.js';
 import { NoticeRow } from './NoticeRow.js';
 import { PanelPopover } from './PanelPopover.js';
 
 const NOTICES_ALERT = 'm-2 rounded border border-warning bg-warning-bg px-2 py-1 text-xs text-warning-text';
-
-const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
 
 /** Colour of the icon and of the count badge, by the worst severity of the active notices. */
 const BUTTON_TONE: Record<'error' | 'warning' | 'info', string> = {
@@ -34,7 +33,8 @@ const notRemembered =(result: StoreResult): string => (result.stored ? '' : resu
  * store it the panel says so (the notice stays hidden until the next reload).
  */
 export function NoticesButton({ items }: { items: readonly NoticeItem[] }) {
-  const [dismissed, setDismissed] = useState<string[]>(readDismissed);
+  const [initial] = useState(readDismissed);
+  const [dismissed, setDismissed] = useState<string[]>(initial.dismissed);
   const [problem, setProblem] = useState('');
   const [open, setOpen] = useState(false);
   const remember = useCallback((result: StoreResult): void => {
@@ -92,6 +92,11 @@ export function NoticesButton({ items }: { items: readonly NoticeItem[] }) {
         focusable
         className={`flex max-h-[70vh] ${PANEL_WIDTH} flex-col overflow-hidden text-content`}
       >
+        {initial.problem !== '' ? (
+          <p role="alert" className={NOTICES_ALERT}>
+            {`Dismissals not read: ${initial.problem}.`}
+          </p>
+        ) : null}
         {problem !== '' ? (
           <p role="alert" className={NOTICES_ALERT}>
             {`Not remembered: this browser refuses to store the dismissal (${problem}). The notice comes back after a reload.`}

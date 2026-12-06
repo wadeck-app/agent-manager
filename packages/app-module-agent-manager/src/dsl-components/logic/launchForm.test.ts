@@ -1,7 +1,10 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_LAUNCH_PREFS, HOST_CHOICES, LAUNCH_STORAGE_KEY, cwdProblem, launchBody, nameProblem, readLaunchPrefs, saveLaunchPrefs } from './launchForm.js';
 
-afterEach(() => window.localStorage.clear());
+afterEach(() => {
+  vi.restoreAllMocks();
+  window.localStorage.clear();
+});
 
 describe('cwdProblem', () => {
   it('accepts Windows drive, UNC and POSIX absolute paths, and an empty text (the button waits instead)', () => {
@@ -50,17 +53,44 @@ describe('launchBody', () => {
 
 describe('remembered choices', () => {
   it('start with the defaults, keep what was saved, and survive a reload', () => {
-    expect(readLaunchPrefs()).toEqual(DEFAULT_LAUNCH_PREFS);
+    expect(readLaunchPrefs()).toEqual({ prefs: DEFAULT_LAUNCH_PREFS, problem: '' });
     expect(saveLaunchPrefs({ hostKind: 'hc', model: 'haiku', permissionMode: 'plan' })).toBe('');
     expect(JSON.parse(window.localStorage.getItem(LAUNCH_STORAGE_KEY) ?? '{}')).toEqual({ hostKind: 'hc', model: 'haiku', permissionMode: 'plan' });
-    expect(readLaunchPrefs()).toEqual({ hostKind: 'hc', model: 'haiku', permissionMode: 'plan' });
+    expect(readLaunchPrefs()).toEqual({ prefs: { hostKind: 'hc', model: 'haiku', permissionMode: 'plan' }, problem: '' });
   });
 
-  it('replaces a field it does not know, and ignores corrupt storage, instead of breaking the dialog', () => {
+  it('replaces a field it does not know, and corrupt storage, by the default AND says so, instead of breaking the dialog', () => {
     window.localStorage.setItem(LAUNCH_STORAGE_KEY, JSON.stringify({ hostKind: 'carrier-pigeon', model: 'haiku', permissionMode: 'bypass-everything' }));
-    expect(readLaunchPrefs()).toEqual({ hostKind: 'stream-json', model: 'haiku', permissionMode: '' });
+    const unknown = readLaunchPrefs();
+    expect(unknown.prefs).toEqual({ hostKind: 'stream-json', model: 'haiku', permissionMode: '' });
+    expect(unknown.problem).toContain('hostKind');
+    expect(unknown.problem).toContain('permissionMode');
+    expect(unknown.problem).toContain(LAUNCH_STORAGE_KEY);
     window.localStorage.setItem(LAUNCH_STORAGE_KEY, '{not json');
-    expect(readLaunchPrefs()).toEqual(DEFAULT_LAUNCH_PREFS);
+    const corrupt = readLaunchPrefs();
+    expect(corrupt.prefs).toEqual(DEFAULT_LAUNCH_PREFS);
+    expect(corrupt.problem).toContain(LAUNCH_STORAGE_KEY);
+    window.localStorage.setItem(LAUNCH_STORAGE_KEY, '[1]');
+    expect(readLaunchPrefs().problem).toContain('not an object');
+  });
+
+  it('a storage that cannot be read is said with the fix, never "nothing saved"', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    const read = readLaunchPrefs();
+    expect(read.prefs).toEqual(DEFAULT_LAUNCH_PREFS);
+    expect(read.problem).toContain('denied');
+    expect(read.problem).toContain('Allow site data');
+  });
+
+  it('a storage that refuses the save returns the reason and the fix', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+    const problem = saveLaunchPrefs(DEFAULT_LAUNCH_PREFS);
+    expect(problem).toContain('quota');
+    expect(problem).toContain('Allow site data');
   });
 });
 
@@ -82,7 +112,7 @@ describe('the Background session choice (X2)', () => {
 
   it('is remembered, and sent as hostKind bg', () => {
     saveLaunchPrefs({ hostKind: 'bg', model: '', permissionMode: '' });
-    expect(readLaunchPrefs().hostKind).toBe('bg');
+    expect(readLaunchPrefs().prefs.hostKind).toBe('bg');
     expect(launchBody({ hostKind: 'bg', cwd: '/shop', model: 'haiku', permissionMode: '', name: '' })).toEqual({ hostKind: 'bg', cwd: '/shop', model: 'haiku' });
   });
 });

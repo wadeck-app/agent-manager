@@ -39,14 +39,16 @@ export interface NewSessionDialogProps {
  * Launch stays disabled; any other problem with the daemon is shown as the server wrote it. A refused launch is written in the dialog with its hint.
  */
 export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunched }: NewSessionDialogProps) {
-  const [prefs, setPrefs] = useState<LaunchPrefs>(readLaunchPrefs);
+  // A storage that cannot be read, or a remembered value that is not valid, is said in the banner below (the defaults show meanwhile).
+  const [initial] = useState(readLaunchPrefs);
+  const [prefs, setPrefs] = useState<LaunchPrefs>(initial.prefs);
   const [cwd, setCwd] = useState('');
   // What the picker knows of the folder in the field (name, branch): shown only while the field still holds that path.
   const [picked, setPicked] = useState<FolderPick | undefined>(undefined);
   const [name, setName] = useState('');
   const [launching, setLaunching] = useState(false);
   const [error, setError] = useState('');
-  const [prefsNote, setPrefsNote] = useState('');
+  const [prefsNote, setPrefsNote] = useState(initial.problem);
 
   const daemonDown = ownedError?.code === 'daemon-not-running';
   const cwdText = cwdProblem(cwd);

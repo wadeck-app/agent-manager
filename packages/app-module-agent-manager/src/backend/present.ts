@@ -1,4 +1,5 @@
 import type { Session, StatusGroup } from '@wadeck-app/agent-manager-core';
+import { plural } from '../commons/plural.js';
 
 /** What the views read for one session: the core Session plus the texts the DSL cannot compute. Dates stay numbers (the shell formats them). */
 export interface SessionRow extends Session {
@@ -79,8 +80,6 @@ export function summarize(sessions: readonly Session[]): Summary {
   }
   return { ...counts, alive: counts.busy + counts.idle + counts.other, dead };
 }
-
-const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
 
 /** One line for a view: the files of the registry that could not be read, each with the reason. Empty when there is none. */
 export function unreadableText(unreadable: readonly { file: string; reason: string }[]): string {

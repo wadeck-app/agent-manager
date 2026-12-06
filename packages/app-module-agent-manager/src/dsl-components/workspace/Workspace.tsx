@@ -132,13 +132,16 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
   }, [rows]);
   // The listing mode: the URL (?mode=) wins, then the saved choice, then Tree; a mode the URL names that does not exist is said, not silently replaced.
   const [modeParam, setModeParam] = useUrlParam('mode');
-  const [savedMode, setSavedMode] = useState(readSavedMode);
+  const [readMode] = useState(readSavedMode);
+  const [savedMode, setSavedMode] = useState(readMode.mode);
+  // A storage that cannot be read, holds something that is not a mode, or refuses the save is said in the notices (the mode still applies until a reload), never swallowed.
+  const [modeStorageError, setModeStorageError] = useState(readMode.problem);
   const resolvedMode = resolveMode(modeParam, savedMode);
   const mode = resolvedMode.mode;
   // The URL wins when it names a mode (resolveMode), so changing the mode writes BOTH the URL and the saved choice: the one the user just made is the one that shows now and that a bare address opens next time.
   const changeMode = useCallback(
     (next: ModeId) => {
-      saveMode(next);
+      setModeStorageError(saveMode(next));
       setSavedMode(next);
       setModeParam(next);
     },
@@ -393,6 +396,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
   // The problems of the page, behind the notices button of the toolbar (a short title, detail text, copy fix and dismiss per notice): see ui/Notices.tsx.
   const noticeItems: NoticeItem[] = [
     ...(resolvedMode.note === '' ? [] : [{ key: 'mode', tone: 'warning' as const, summary: 'Unknown mode in the address', details: resolvedMode.note, action: { label: 'Remove it from the address', run: () => setModeParam('') } }]),
+    ...(modeStorageError === '' ? [] : [{ key: 'mode-storage', tone: 'warning' as const, summary: 'The listing mode is not kept', details: modeStorageError, onDismiss: () => setModeStorageError('') }]),
     ...(searchNote === '' ? [] : [{ key: 'search', tone: 'warning' as const, summary: 'The search could not open an agent', details: searchNote, onDismiss: () => setSearchNote('') }]),
     ...(optionsSaveError === '' ? [] : [{ key: 'view-options', tone: 'warning' as const, summary: 'The view options were not saved', details: optionsSaveError, onDismiss: () => setOptionsSaveError('') }]),
     ...(rowLookError === '' ? [] : [{ key: 'row-look', tone: 'warning' as const, summary: 'The row look has a problem', details: rowLookError, onDismiss: () => setRowLookError('') }]),

@@ -1,4 +1,5 @@
 import { getErrorMessage } from './errorText.js';
+import { plural } from '../shared.js';
 
 export type NoticeTone = 'error' | 'warning' | 'info';
 
@@ -28,14 +29,32 @@ export function fixOf(text: string): string | undefined {
   return /`([^`]+)`/.exec(text)?.[1];
 }
 
-/** The messages dismissed in this browser session. A storage that cannot be read means nothing is dismissed: a notice is never hidden by accident. */
-export function readDismissed(): string[] {
+export interface ReadDismissed {
+  dismissed: string[];
+  /** A sentence when the dismissals could not be read (storage refused, or the stored text is not a list); empty otherwise. The panel says it. */
+  problem: string;
+}
+
+/** The messages dismissed in this browser session. What cannot be read means nothing is dismissed (a notice is never hidden by accident) AND a problem sentence. */
+export function readDismissed(): ReadDismissed {
+  let raw: string | null;
   try {
-    const parsed: unknown = JSON.parse(window.sessionStorage.getItem(DISMISSED_KEY) ?? '[]');
-    return Array.isArray(parsed) ? parsed.filter((entry): entry is string => typeof entry === 'string') : [];
-  } catch {
-    return [];
+    raw = window.sessionStorage.getItem(DISMISSED_KEY);
+  } catch (error) {
+    return { dismissed: [], problem: `${getErrorMessage(error)}; the dismissed notices are shown again. Allow site data for this page in the browser` };
   }
+  if (raw === null) {
+    return { dismissed: [], problem: '' };
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return { dismissed: parsed.filter((entry): entry is string => typeof entry === 'string'), problem: '' };
+    }
+  } catch {
+    // Reported below, with the key: the text is not JSON.
+  }
+  return { dismissed: [], problem: `the stored list of dismissed notices (key ${DISMISSED_KEY} of this browser session) is not a list; the dismissed notices are shown again and the next dismissal replaces it` };
 }
 
 export function isDismissed(item: NoticeItem, dismissed: readonly string[]): boolean {
@@ -52,7 +71,7 @@ function failure(error: unknown): StoreResult {
 /** Remembers the dismissal for this browser session only. A storage that refuses is returned, never swallowed: the caller says it is not remembered. */
 export function dismissNotice(item: NoticeItem): StoreResult {
   try {
-    const next = [...readDismissed().filter((entry) => entry !== item.details), item.details];
+    const next = [...readDismissed().dismissed.filter((entry) => entry !== item.details), item.details];
     window.sessionStorage.setItem(DISMISSED_KEY, JSON.stringify(next));
     return { stored: true };
   } catch (error) {
@@ -80,8 +99,6 @@ export function worstTone(items: readonly NoticeItem[]): NoticeTone {
 function clip(text: string): string {
   return text.length <= SUMMARY_MAX ? text : `${text.slice(0, SUMMARY_MAX - 3)}...`;
 }
-
-const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
 
 function make(key: string, tone: NoticeTone, summary: string, details: string): NoticeItem {
   const fix = fixOf(details);

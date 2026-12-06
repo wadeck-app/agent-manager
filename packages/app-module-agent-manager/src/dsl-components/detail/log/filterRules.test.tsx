@@ -165,6 +165,17 @@ describe('useLogFilters', () => {
     expect(readFilterPrefs().problem).toBe(FILTER_READ_PROBLEM);
   });
 
+  it('a storage that cannot be read: the grouping and the bar take their defaults AND the hook says so (readGroupPref and readBarPref are covered by readFilterPrefs)', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    const { result } = renderHook(() => useLogFilters());
+    expect(result.current.grouped).toBe(true);
+    expect(result.current.showBar).toBe(false);
+    expect(result.current.problem).toBe(FILTER_READ_PROBLEM);
+  });
+
   it('follows another tab (storage event)', () => {
     const { result } = renderHook(() => useLogFilters());
     window.localStorage.setItem(FILTER_PREFS_KEY, JSON.stringify({ agents: false }));
