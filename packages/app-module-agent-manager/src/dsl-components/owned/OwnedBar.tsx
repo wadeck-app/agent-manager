@@ -7,9 +7,11 @@ import { failureText, requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
 import { MOVE_DAEMON_DOWN } from '../logic/adoptSwitch.js';
 import { PERMISSION_MODE_OPTIONS, YOLO_WARNING, isRiskyMode } from '../logic/launchForm.js';
+import { lastResultNotice } from '../logic/lastResultNotice.js';
 import { isBgOwned, isLiveBg, isLiveWeb, isOwned } from '../logic/owned.js';
 import type { OwnedForgetResponse, OwnedInterruptResponse, OwnedPermissionModeResponse, OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
 import { ConfirmDialog } from '../ui/ConfirmDialog.js';
+import { NoticeRow } from '../ui/NoticeRow.js';
 import { useMediaQuery } from '../ui/hooks.js';
 import { BgAttach } from './BgAttach.js';
 import { BG_NO_INTERRUPT, BG_NO_MODE, BgLimits } from './BgLimits.js';
@@ -61,6 +63,8 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
   const [dialogError, setDialogError] = useState('');
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
+  // The `at` of the error result the user dismissed: a later error (another `at`) shows again.
+  const [dismissedAt, setDismissedAt] = useState<number | undefined>(undefined);
   // The daemon is known to be down: Stop, Resume, Interrupt and Forget are off with the reason and the fix, instead of a click that fails.
   const daemonDown = useDaemonDown();
   // A phone: the attach card and the explanations of a background session become one row with a details toggle.
@@ -78,6 +82,8 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
   const live = liveWeb || liveBg;
   const ended = session.ownedState === 'interrupted' || session.ownedState === 'exited';
   const resumable = dto?.resumable === true;
+  // A Web turn that ended in an error (a refused model, an API error): until a later result is not an error, it is the first thing the user needs.
+  const lastError = session.host === 'stream-json' && dto !== undefined ? lastResultNotice(dto) : undefined;
   const leftover = dto?.leftoverPid;
 
   const closeDialog = (): void => {
@@ -232,6 +238,11 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
           <p>{session.switchFailure.reason}</p>
           <p>Nothing runs now. Use the Start button to try again on that host.</p>
         </Banner>
+      ) : null}
+      {lastError !== undefined && dismissedAt !== dto?.lastResult?.at ? (
+        <div role="list" data-last-result="">
+          <NoticeRow item={lastError} onDismiss={() => setDismissedAt(dto?.lastResult?.at)} />
+        </div>
       ) : null}
       {session.ownedState === 'exited' && dto?.exit !== undefined ? (
         <Banner variant="info">

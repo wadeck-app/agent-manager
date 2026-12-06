@@ -577,6 +577,22 @@ export default defineScenarios([
     },
   },
   {
+    id: 'last-turn-error',
+    label: 'Web session whose last turn ended in an error',
+    hint: 'Select "Refused model": a notice row under the header shows the daemon error text (MOCK text, the real shape was never read) and the model hint; Dismiss hides it.',
+    pages: PAGES,
+    create: () => {
+      const id = '00000000-0000-4000-8000-000000000009';
+      return {
+        routes: routesOf({
+          rows: [row({ id, name: 'Refused model', state: 'idle', status: 'idle', minutesAgo: 1, owned: true, host: 'stream-json', ownedState: 'idle' })],
+          entries: { [id]: [userPrompt(1, 'u-err-1', 'Hello')] },
+          owned: [{ ...ownedDto(id), name: 'Refused model', state: 'idle', lastResult: { subtype: 'success', isError: true, text: 'MOCK: the model claude-sonnet-5-5 was refused', at: Date.now() } }],
+        }),
+      };
+    },
+  },
+  {
     id: 'hand-over-reasons',
     label: 'Hand-over with 7 reasons',
     hint: 'Select "Billing migration" and click the Hand over to Terminal icon in the header: the dialog lists 3 reasons and "Show 4 more".',
