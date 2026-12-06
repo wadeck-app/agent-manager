@@ -110,23 +110,9 @@ verify_hook_after_rollback() {
   echo "info: the pending registration was removed, the second update must write it again"
 }
 
-# Replaces the default re-install (step 5). A build that knows `cli update --allow-blocked` is asked to lift the block itself; an older one
-# (the probe is `cli update --help`) gets the block removed by hand, as the refusal message tells the user, and says so.
-verify_hook_reinstall() {
-  # The probe is the help of the command itself: the words "allow-blocked" are also in the refusal message of the updater bundle (shared-updater
-  # 025), which a build can carry without the CLI option (shared-cli 057+): a grep of the bundle said yes for 996dd6b and the option was refused
-  # (run 47645979067).
-  local help_status=0
-  run_cli cli update --help || help_status=$?
-  if [ "$help_status" -eq 0 ] && printf '%s' "$(last_stdout)$(last_stderr)" | grep -qF -- "--allow-blocked"; then
-    echo "info: the installed $PREVIOUS knows --allow-blocked: cli update --allow-blocked"
-    update_to "$VERSION" --allow-blocked
-  else
-    echo "info: the installed $PREVIOUS has no --allow-blocked: deleting $VERIFY_CONFIG_DIR/blocked-versions.json by hand (loud, on purpose)"
-    rm -f "$VERIFY_CONFIG_DIR/blocked-versions.json"
-    update_to "$VERSION"
-  fi
-}
+# The re-install after the block (step 5) is the shared default: `UPDATER_ALLOW_BLOCKED=1 agent-manager cli update` (VERIFY_UNBLOCK=env), which
+# the PREVIOUS build must support (shared-updater >= 2026.12.6-025: every build since 120 does). An older previous build fails the step, on purpose:
+# set VERIFY_UNBLOCK=remove for that case.
 
 verify_hook_after_second_update() {
   step "(e4) the second update registers the app-module again (it was registered)"
