@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { herdrLight, herdrRowShape, herdrTint, isHerdrDensity, stateRing, stateTint } from './herdrRow.js';
+import { herdrLight, herdrTint, stateRing, stateTint } from './herdrRow.js';
 
 describe('the Herdr light of a state', () => {
   it('finished and unseen is a blue dot, working a spinner, needs you a red pill with words, idle a grey ring', () => {
@@ -32,38 +32,22 @@ describe('the state tint', () => {
 });
 
 describe('the Herdr tint', () => {
-  it('the state tint shows in every density (a choice of row shape never hides that an agent needs you)', () => {
-    for (const density of ['compact', 'herdr-name', 'herdr-tinted'] as const) {
-      expect(herdrTint(density, 'needs-you', false)).toContain('--am-herdr-needs-bg');
-      expect(herdrTint(density, 'done', false)).toContain('--am-herdr-unseen-bg');
-      expect(herdrTint(density, 'idle', false, true)).toBe('bg-[color:var(--am-herdr-flag-bg)]');
-      expect(herdrTint(density, 'idle', false)).toBeUndefined();
-      expect(herdrTint(density, 'working', false)).toBeUndefined();
-    }
+  it('a row that is not open has the tint of its state', () => {
+    expect(herdrTint('needs-you', false)).toContain('--am-herdr-needs-bg');
+    expect(herdrTint('done', false)).toContain('--am-herdr-unseen-bg');
+    expect(herdrTint('idle', false, true)).toBe('bg-[color:var(--am-herdr-flag-bg)]');
+    expect(herdrTint('idle', false)).toBeUndefined();
+    expect(herdrTint('working', false)).toBeUndefined();
   });
 
-  it('the open row of every Herdr row is a gold outline with a gold gradient, whatever its state, and keeps its state tint under it', () => {
-    for (const density of ['herdr-tinted', 'herdr-name'] as const) {
-      for (const state of ['needs-you', 'done', 'idle'] as const) {
-        const look = herdrTint(density, state, true);
-        expect(look).toContain('--am-herdr-active-edge');
-        expect(look).toContain('--am-herdr-active-bg');
-      }
+  it('the open row is a gold outline with a gold gradient, whatever its state, and keeps its state tint under it', () => {
+    for (const state of ['needs-you', 'done', 'idle'] as const) {
+      const look = herdrTint(state, true);
+      expect(look).toContain('--am-herdr-active-edge');
+      expect(look).toContain('--am-herdr-active-bg');
     }
-    expect(herdrTint('herdr-tinted', 'needs-you', true)).toContain('--am-herdr-needs-bg');
-    expect(herdrTint('herdr-tinted', 'idle', true, true)).toContain('bg-[color:var(--am-herdr-flag-bg)]');
-    // The compact row keeps its own open look (the list gives it).
-    expect(herdrTint('compact', 'idle', true)).toBeUndefined();
-    expect(herdrTint('compact', 'needs-you', true)).toBeUndefined();
-  });
-});
-
-describe('the shape of a Herdr row', () => {
-  it('knows its variants, shows the folder text on the line and tinted variants and hides it on the name only one', () => {
-    expect(isHerdrDensity('compact')).toBe(false);
-    expect(isHerdrDensity('herdr-tinted')).toBe(true);
-    expect(herdrRowShape('herdr-tinted')).toEqual({ folder: true });
-    expect(herdrRowShape('herdr-name')).toEqual({ folder: false });
+    expect(herdrTint('needs-you', true)).toContain('--am-herdr-needs-bg');
+    expect(herdrTint('idle', true, true)).toContain('bg-[color:var(--am-herdr-flag-bg)]');
   });
 });
 

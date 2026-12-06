@@ -1,6 +1,5 @@
 import { ChevronDown, ChevronRight, Flag, Pin } from 'lucide-react';
 import type { AgentRow } from '../data/types.js';
-import { herdrRowShape, type HerdrDensity } from '../logic/herdrRow.js';
 import { detailLine } from './common.js';
 import { Highlight } from './Highlight.js';
 import { RowTip } from './RowTip.js';
@@ -18,7 +17,6 @@ const ROW_LINE = 'flex h-5 min-w-0 flex-1 flex-wrap items-center gap-x-2 overflo
 
 export interface HerdrRowBodyProps {
   session: AgentRow;
-  density: HerdrDensity;
   /** The row sits under the header of its own folder: the folder text would repeat the header, so it is not written. */
   hideFolder?: boolean;
   /** The open row: its name is semibold and never grey (the Herdr WAgents mod). */
@@ -37,11 +35,11 @@ export interface HerdrRowBodyProps {
 export const BOLD_NAME_RESERVE = '-mr-1.5';
 
 /**
- * The content of an agent row in the Herdr variants of the A/B question `ui-tree-density`: program icon, bold name, the folder (colour and gap, lists/RowSecondary.tsx), the marks
+ * The content of an agent row in the Herdr look: program icon, bold name, the folder (colour and gap, lists/RowSecondary.tsx), the marks
  * (host, pin, sub-agents) then the age and the state light on the right. 31 px high, one line, like the Herdr panel. The row click and keyboard are the Tree's.
  */
-export function HerdrRowBody({ session, density, hideFolder = false, selected = false, now, terms, showSlot, subagents, onMenu }: HerdrRowBodyProps) {
-  const showFolder = !hideFolder && herdrRowShape(density).folder && session.folder !== session.displayName;
+export function HerdrRowBody({ session, hideFolder = false, selected = false, now, terms, showSlot, subagents, onMenu }: HerdrRowBodyProps) {
+  const showFolder = !hideFolder && session.folder !== session.displayName;
   // The row look (logic/rowLook.ts): a plain name for every agent by default; the Herdr look (a bold open name, a grey quiet one) is the settings boldActive and dimIdle.
   const look = useRowLook();
   // A bold name is wider than the same name in the regular weight (measured: 139.4 px against 133.5 px for "agent-manager-owner"), and the open row would cut a name

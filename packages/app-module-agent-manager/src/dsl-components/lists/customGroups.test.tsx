@@ -5,9 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AgentRow } from '../data/types.js';
 import { row } from '../logic/fixtures.js';
 import { parseQuery } from '../logic/fuzzy.js';
-import { DEFAULT_UI_VARIANTS } from '../logic/uiVariants.js';
 import { DEFAULT_VIEW_OPTIONS, type ViewOptions } from '../logic/viewOptions.js';
-import { UiVariantsContext } from '../ui/UiVariants.js';
 import type { CustomGroupDto } from '../shared.js';
 import { NewGroupControl } from '../workspace/NewGroupControl.js';
 import type { GroupsApi, MarksApi, RowActionsApi } from './common.js';
@@ -518,15 +516,11 @@ describe('NewGroupControl', () => {
 });
 
 describe('the row actions of a Tree row', () => {
-  it.each(['herdr-tinted', 'compact'] as const)(
-    '%s: the "..." menu button is always visible, in the flow, never revealed by hover (a hidden or absolute button is out of reach of touch and keyboard users)',
-    (look) => {
+  it(
+    'the "..." menu button is always visible, in the flow, never revealed by hover (a hidden or absolute button is out of reach of touch and keyboard users)',
+    () => {
       const one = row({ folder: 'shop', displayName: 'docs-writer', state: 'idle', statusUpdatedAt: 100 });
-      const { container } = render(
-        <UiVariantsContext.Provider value={{ ...DEFAULT_UI_VARIANTS, treeDensity: look }}>
-          <Tree sessions={[one]} api={fakeApi([group('a', 0)])} />
-        </UiVariantsContext.Provider>,
-      );
+      const { container } = render(<Tree sessions={[one]} api={fakeApi([group('a', 0)])} />);
       const button = within(rowOf(container, one)).getByRole('button', { name: 'Actions of docs-writer' });
       expect(button).toHaveAttribute('data-row-icon-button');
       for (let node: HTMLElement | null = button; node !== null && node !== rowOf(container, one); node = node.parentElement) {

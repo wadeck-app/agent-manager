@@ -13,6 +13,7 @@ import { LogFilterMenu } from './log/LogFilterMenu.js';
 import { AdoptAction } from '../owned/AdoptAction.js';
 import { OwnedBar } from '../owned/OwnedBar.js';
 import { ReadinessPreviewControls } from '../owned/ReadinessPreviewControls.js';
+import { STATE_LOOK } from '../ui/stateLook.js';
 import { useUiVariant } from '../ui/UiVariants.js';
 import type { OwnedChange } from '../workspace/useOwnedRows.js';
 import { HeaderActions } from './HeaderActions.js';
@@ -61,7 +62,7 @@ export function DetailHeader({ session, now, busy, onBack, onTogglePin, onMarkSe
   const actions = <HeaderActions busy={busy} onFork={() => setForkFor(forkId)} forkBlocked={forkBlocked} forkMeaning={FORK_MEANING} pinned={session.pinned} onTogglePin={() => onTogglePin(!session.pinned)} canMarkSeen={canMarkSeen} onMarkSeen={onMarkSeen} />;
   // A permission request of a Web session is already shown by its card under the log: the reason would say the same a third time.
   const reasonLine =
-    session.state === 'needs-you' && session.reason !== '' && !(session.host === 'stream-json' && session.pendingPermissions > 0) ? <p className="mt-1 text-sm text-hue-red">{session.reason}</p> : null;
+    session.state === 'needs-you' && session.reason !== '' && !(session.host === 'stream-json' && session.pendingPermissions > 0) ? <p className={`mt-1 text-sm ${STATE_LOOK['needs-you'].text}`}>{session.reason}</p> : null;
   const originLine =
     session.threadOf !== undefined ? (
           <p className="mt-0.5 flex min-w-0 items-center gap-2 text-xs text-muted">

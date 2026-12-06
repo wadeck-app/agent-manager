@@ -7,7 +7,7 @@ const NOW = 2_000_000;
 const session = row({ folder: 'shop', displayName: 'billing-owner', state: 'idle', statusUpdatedAt: 100 });
 
 function body(overrides: Partial<Parameters<typeof HerdrRowBody>[0]> = {}) {
-  return render(<HerdrRowBody session={session} density="herdr-tinted" now={NOW} terms={undefined} showSlot subagents={undefined} onMenu={vi.fn()} {...overrides} />);
+  return render(<HerdrRowBody session={session} now={NOW} terms={undefined} showSlot subagents={undefined} onMenu={vi.fn()} {...overrides} />);
 }
 
 /*
@@ -69,12 +69,9 @@ describe('the width priority of a Herdr row', () => {
     expect(container.querySelector('button[aria-label="Show the 4 sub-agents"]')).not.toBeNull();
   });
 
-  it('no folder text when it repeats the name; the name-only density has none', () => {
+  it('no folder text when it repeats the name', () => {
     const same = body({ session: row({ folder: 'billing-owner', displayName: 'billing-owner' }) });
     expect(same.container.querySelector('[data-herdr-folder]')).toBeNull();
-    same.unmount();
-    const nameOnly = body({ density: 'herdr-name' });
-    expect(nameOnly.container.querySelector('[data-herdr-folder]')).toBeNull();
   });
 });
 

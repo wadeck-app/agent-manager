@@ -2,12 +2,11 @@ import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent } fr
 import type { AgentRow } from '../data/types.js';
 import { customSections, UNGROUPED_ID, type DropContext } from '../logic/customMode.js';
 import { stepGroupIds } from '../logic/customGroups.js';
-import { HERDR_ROW_BOX, herdrTint, isHerdrDensity, type HerdrDensity, STATE_TINT_UNDERLAY, stateRing, stateTint } from '../logic/herdrRow.js';
+import { HERDR_ROW_BOX, herdrTint, STATE_TINT_UNDERLAY, stateRing, stateTint } from '../logic/herdrRow.js';
 import { isTypingTarget } from '../logic/nav.js';
 import { agentId } from '../logic/states.js';
 import { tabbableId, useListKeys } from '../ui/hooks.js';
 import { BODY_LOOK } from '../ui/groupLook.js';
-import { useUiVariant } from '../ui/UiVariants.js';
 import type { ListProps } from './common.js';
 import { CustomGroupBlock } from './CustomGroupBlock.js';
 import { DropBar } from './DropBar.js';
@@ -29,7 +28,7 @@ type Anchor = { x: number; y: number };
 
 /**
  * The Custom mode: ALL the live agents inside the user's custom groups (the ones no group claims in a last "Ungrouped" bucket), as the Herdr panel shows them.
- * Rows are the Herdr rows of the A/B question `ui-tree-density` (tinted by default here: a compact choice reads as tinted in this mode); each group has its own
+ * Rows are the Herdr rows; each group has its own
  * order, header color and body color (the folder-cog button). Drag and drop, M (the Move dialog) and Alt+Up / Alt+Down arrange the agents and the groups;
  * a right-click (or the kebab button) flags an agent or marks it unread. Nothing is created for you: with no group the list says to use New group.
  */
@@ -40,9 +39,6 @@ export function CustomList({ sessions: shown, selectedId, onSelect, now, query, 
   const sections = useMemo(() => customSections(shown, groups?.groups ?? []), [shown, groups]);
   const rowsById = useMemo(() => new Map(sections.flatMap((section) => section.sessions).map((row) => [agentId(row), row])), [sections]);
   const hasGroups = (groups?.groups.length ?? 0) > 0;
-  const variant = useUiVariant('treeDensity');
-  // Herdr rows in this mode: the compact Tree choice reads as the tinted Herdr row.
-  const density: HerdrDensity = isHerdrDensity(variant) ? variant : 'herdr-tinted';
   const context = useMemo<DropContext>(
     () => ({ groups: sections.flatMap((section) => (section.group === null ? [] : [{ id: section.group.id, sort: section.group.sort }])), membersOf: (id) => (sections.find((section) => section.id === (id ?? UNGROUPED_ID))?.sessions ?? []).map(agentId) }),
     [sections],
@@ -138,7 +134,7 @@ export function CustomList({ sessions: shown, selectedId, onSelect, now, query, 
   const renderRow = (session: AgentRow, groupId: string | null, bodyClass: string) => {
     const id = agentId(session);
     const selected = id === selectedId;
-    const tint = herdrTint(density, session.state, selected, session.flagged, session.unread, rowLook);
+    const tint = herdrTint(session.state, selected, session.flagged, session.unread, rowLook);
     const over = dnd.over?.target.kind === 'row' && dnd.over.target.id === id && dnd.over.outcome.kind === 'move' ? dnd.over.outcome : undefined;
     // Before the target when the drop lands before it; after it when the dragged one comes from above and takes its place.
     const edge = over === undefined ? undefined : over.beforeId === id ? 'before' : 'after';
@@ -146,7 +142,7 @@ export function CustomList({ sessions: shown, selectedId, onSelect, now, query, 
     const hasChildren = showSubagents && session.subagentCount > 0;
     const open = hasChildren && openAgents[id] === true;
     // The background of an agent: its open look, its state tint (needs you, unseen, flagged), then the body color of its group.
-    const base = herdrTint(density, session.state, false, session.flagged, session.unread, rowLook) ?? bodyClass;
+    const base = herdrTint(session.state, false, session.flagged, session.unread, rowLook) ?? bodyClass;
     // A state tint on a colored body is drawn over the plain surface, not over the body color.
     const underlay = bodyClass !== '' && stateTint(session.state, session.flagged, session.unread, rowLook) !== undefined ? STATE_TINT_UNDERLAY : '';
     return (
@@ -165,7 +161,7 @@ export function CustomList({ sessions: shown, selectedId, onSelect, now, query, 
             {...(rowMenu.available ? { onMenu: (anchor: Anchor) => rowMenu.open(session, anchor) } : {})}
           >
             <DropBar edge={edge} />
-            <HerdrRowBody session={session} density={density} selected={selected} now={now} terms={query.terms} showSlot={showSubagents} subagents={hasChildren ? { open, toggle: () => setOpenAgents((current) => ({ ...current, [id]: !open })) } : undefined} {...(rowMenu.available ? { onMenu: (anchor: Anchor) => rowMenu.open(session, anchor) } : {})} />
+            <HerdrRowBody session={session} selected={selected} now={now} terms={query.terms} showSlot={showSubagents} subagents={hasChildren ? { open, toggle: () => setOpenAgents((current) => ({ ...current, [id]: !open })) } : undefined} {...(rowMenu.available ? { onMenu: (anchor: Anchor) => rowMenu.open(session, anchor) } : {})} />
           </OptionShell>
         {open ? <SubagentRows sessionId={session.sessionId} /> : null}
       </Fragment>

@@ -3,6 +3,7 @@ import { Tooltip, useUrlParam } from '@wadeck-app/dsl-ui';
 import { firstNonEmptyTab, INBOX_TABS, nextNeedingYou, parseTab, tabCounts, tabSessions, type InboxTab } from '../logic/inbox.js';
 import { HERDR_ROW_BOX_MULTILINE, herdrLook } from '../logic/herdrRow.js';
 import { agentId } from '../logic/states.js';
+import { STATE_LOOK } from '../ui/stateLook.js';
 import { tabbableId, useListKeys } from '../ui/hooks.js';
 import { RowButton } from '../ui/RowButton.js';
 import { detailLine, type ListProps } from './common.js';
@@ -99,7 +100,7 @@ export function InboxList({ sessions, selectedId, onSelect, now, query, searchin
                 className={`${TAB} ${active ? 'border-primary font-medium text-content' : 'border-transparent text-muted hover:text-content'}`}
               >
                 {entry.label}
-                <span className={`tabular-nums text-xs ${entry.id === 'needs-you' && counts['needs-you'] > 0 ? 'rounded-full bg-hue-red-bg px-1.5 text-hue-red' : counts[entry.id] === 0 ? 'text-muted opacity-60' : 'text-muted'}`}>{counts[entry.id]}</span>
+                <span className={`tabular-nums text-xs ${entry.id === 'needs-you' && counts['needs-you'] > 0 ? `rounded-full ${STATE_LOOK['needs-you'].bg} px-1.5 ${STATE_LOOK['needs-you'].text}` : counts[entry.id] === 0 ? 'text-muted opacity-60' : 'text-muted'}`}>{counts[entry.id]}</span>
               </RowButton>
             );
           })}
@@ -137,7 +138,7 @@ export function InboxList({ sessions, selectedId, onSelect, now, query, searchin
                       </div>
                       {line !== '' ? (
                         <Tooltip className={TIP_FIT} content={line} describe={false}>
-                          <p data-tip-fit="" className={`truncate text-xs ${session.state === 'needs-you' ? 'text-hue-red' : 'text-muted-tint'}`}>
+                          <p data-tip-fit="" className={`truncate text-xs ${session.state === 'needs-you' ? STATE_LOOK['needs-you'].text : 'text-muted-tint'}`}>
                             <Highlight text={line} terms={query.terms} />
                           </p>
                         </Tooltip>

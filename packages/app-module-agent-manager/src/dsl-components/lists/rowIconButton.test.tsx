@@ -44,7 +44,7 @@ describe('RowIconButton', () => {
 
 describe('the Herdr row uses it', () => {
   it('its always visible menu button is a row icon button of 28 px', () => {
-    const { container } = render(<HerdrRowBody session={row({ folder: 'shop', displayName: 'billing-owner' })} density="herdr-tinted" now={2_000_000} terms={undefined} showSlot subagents={undefined} onMenu={vi.fn()} />);
+    const { container } = render(<HerdrRowBody session={row({ folder: 'shop', displayName: 'billing-owner' })} now={2_000_000} terms={undefined} showSlot subagents={undefined} onMenu={vi.fn()} />);
     const buttons = container.querySelectorAll('button');
     expect(buttons).toHaveLength(1);
     for (const button of Array.from(buttons)) {

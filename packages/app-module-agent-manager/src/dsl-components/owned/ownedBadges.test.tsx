@@ -1,4 +1,3 @@
-import { hoverTip, liveTooltip } from '../detail/status/liveTooltip.js';
 import { render, within } from '@testing-library/react';
 import { UrlParamContext } from '@wadeck-app/dsl-ui';
 import { describe, expect, it } from 'vitest';
@@ -9,9 +8,7 @@ import type { ListProps } from '../lists/common.js';
 import { ownedRow, row } from '../logic/fixtures.js';
 import { parseQuery } from '../logic/fuzzy.js';
 import { tabCounts } from '../logic/inbox.js';
-import { DEFAULT_UI_VARIANTS } from '../logic/uiVariants.js';
 import { DEFAULT_VIEW_OPTIONS } from '../logic/viewOptions.js';
-import { UiVariantsContext } from '../ui/UiVariants.js';
 import { ownedStateChip } from '../logic/owned.js';
 
 const noop = (): void => undefined;
@@ -20,12 +17,9 @@ const service = { get: (key: string) => (key === 'tab' ? 'all' : null), set: noo
 
 function draw(List: (props: ListProps) => React.ReactNode, sessions: ListProps['sessions']) {
   return render(
-    // The host badge and the owned chips are the compact row of the A/B question ui-tree-density (the Herdr row, the default, keeps the host in a tooltip).
-    <UiVariantsContext.Provider value={{ ...DEFAULT_UI_VARIANTS, treeDensity: 'compact' }}>
-      <UrlParamContext.Provider value={service}>
-        <List sessions={sessions} selectedId={undefined} onSelect={noop} now={2_000_000} query={parseQuery('')} searching={false} options={DEFAULT_VIEW_OPTIONS} />
-      </UrlParamContext.Provider>
-    </UiVariantsContext.Provider>,
+    <UrlParamContext.Provider value={service}>
+      <List sessions={sessions} selectedId={undefined} onSelect={noop} now={2_000_000} query={parseQuery('')} searching={false} options={DEFAULT_VIEW_OPTIONS} />
+    </UrlParamContext.Provider>,
   );
 }
 
@@ -46,8 +40,8 @@ function rowOf(name: string): HTMLElement {
   return found;
 }
 
+// The Tree row is the Herdr row: it writes no host badge and no owned chip (the host is in the tooltip of the program icon, tested below).
 describe.each([
-  ['Tree', TreeList],
   ['Groups', GroupsList],
   ['Inbox', InboxList],
 ] as const)('owned badges in the %s list', (_name, List) => {
@@ -64,13 +58,7 @@ describe.each([
     expect(within(rowOf('name-perm')).getByText('Waiting for permission (2)')).toBeInTheDocument();
     const starting = rowOf('name-new');
     expect(within(starting).getByText('Starting...')).toBeInTheDocument();
-    // The compact Tree row keeps the detail line in the tooltip of the name; the other lists write it under the name.
-    if (_name === 'Tree') {
-      hoverTip(starting.querySelector<HTMLElement>('[data-tip-fill], [data-tip-fit]') as HTMLElement);
-      expect(liveTooltip()).toHaveTextContent('Starting... no transcript yet');
-    } else {
-      expect(starting).toHaveTextContent('Starting... no transcript yet');
-    }
+    expect(starting).toHaveTextContent('Starting... no transcript yet');
   });
 });
 
@@ -90,9 +78,19 @@ describe('owned state chips', () => {
   });
 });
 
-describe('the interrupted row in the Tree', () => {
+describe('the Herdr row of the Tree', () => {
+  it('writes the host of an owned session in the tooltip of the program icon, and no host badge or owned chip', () => {
+    draw(TreeList, sessions());
+    expect(rowOf('name-web')).toHaveTextContent(/, Web session/);
+    expect(rowOf('name-term')).toHaveTextContent(/, Terminal session/);
+    expect(rowOf('name-plain')).not.toHaveTextContent('session');
+    expect(document.querySelector('[data-host-badge], [data-owned-state]')).toBeNull();
+  });
+});
+
+describe('the interrupted row in the Inbox list', () => {
   it('shows the Interrupted chip (the row is kept in the alive list)', () => {
-    draw(TreeList, [ownedRow({ folder: 'cut', displayName: 'name-cut', state: 'ended', alive: false, ownedState: 'interrupted' })]);
+    draw(InboxList, [ownedRow({ folder: 'cut', displayName: 'name-cut', state: 'ended', alive: false, ownedState: 'interrupted' })]);
     expect(within(rowOf('name-cut')).getByText('Interrupted')).toBeInTheDocument();
   });
 });

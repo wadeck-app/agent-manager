@@ -1,18 +1,11 @@
 import { STATE_LABEL, type AgentState } from './states.js';
 import { DEFAULT_ROW_LOOK, type RowLook } from './rowLook.js';
-import type { TreeDensityVariant } from './uiVariants.js';
 
 /*
- * The rows of the Herdr variants of the A/B question `ui-tree-density`, close to the agents panel of Herdr (research/ui-audit.md): a light on the right that says
+ * The Herdr rows, close to the agents panel of Herdr (research/ui-audit.md): a light on the right that says
  * the state (shape and words, never the colour alone), and an optional tint of the whole row. Only data the page has: the state, the time in state, the folder,
  * the program.
  */
-
-export type HerdrDensity = Extract<TreeDensityVariant, 'herdr-tinted' | 'herdr-name'>;
-
-export function isHerdrDensity(density: TreeDensityVariant): density is HerdrDensity {
-  return density === 'herdr-tinted' || density === 'herdr-name';
-}
 
 /** The classes of every Herdr row box (research/ui-audit.md, "Herdr values"): 30 px, 8 px rounded, the list's 8 px side padding as a margin, 8 px inside on the left and 2 px on the right (the state column is 26 px wide). */
 export const HERDR_ROW_BOX = 'mx-2 h-[30px] rounded-lg py-0 pl-2 pr-0.5';
@@ -62,21 +55,15 @@ export function stateTint(state: AgentState, flagged: boolean, unread = false, l
 }
 
 /**
- * The background classes of a row of the Herdr rows (undefined: none): the open row of a Herdr density has the open look of the row look (default: a gold outline and a
- * gold gradient, strong on the left and fading to the right; the state tint stays visible under it), any other row has the tint of its state (every density: the
- * row shape does not decide whether an agent that needs you shows it). The compact row gives the open row its own look.
+ * The background classes of a Herdr row (undefined: none): the open row has the open look of the row look (default: a gold outline and a
+ * gold gradient, strong on the left and fading to the right; the state tint stays visible under it), any other row has the tint of its state.
  */
-export function herdrTint(density: TreeDensityVariant, state: AgentState, selected: boolean, flagged = false, unread = false, look: RowLook = DEFAULT_ROW_LOOK): string | undefined {
+export function herdrTint(state: AgentState, selected: boolean, flagged = false, unread = false, look: RowLook = DEFAULT_ROW_LOOK): string | undefined {
   const tint = stateTint(state, flagged, unread, look);
   if (selected) {
-    return isHerdrDensity(density) ? `${tint ?? ''} ring-1 ring-inset ring-[color:var(--am-herdr-active-edge)] bg-[image:var(--am-herdr-active-bg)]`.trim() : undefined;
+    return `${tint ?? ''} ring-1 ring-inset ring-[color:var(--am-herdr-active-edge)] bg-[image:var(--am-herdr-active-bg)]`.trim();
   }
   return tint;
-}
-
-/** What the row writes besides the name: the grey folder text, except in the name-only variant. */
-export function herdrRowShape(density: HerdrDensity): { folder: boolean } {
-  return { folder: density !== 'herdr-name' };
 }
 
 /**
@@ -84,8 +71,8 @@ export function herdrRowShape(density: HerdrDensity): { folder: boolean } {
  * tint of the state otherwise), so that the three lists are one family of rows (QA finding Q7).
  */
 export function herdrLook(state: AgentState, flagged: boolean, unread: boolean, look: RowLook = DEFAULT_ROW_LOOK): { selected: string; idle: string } {
-  const idle = herdrTint('herdr-tinted', state, false, flagged, unread, look);
-  return { selected: herdrTint('herdr-tinted', state, true, flagged, unread, look) ?? '', idle: idle === undefined ? 'hover:bg-muted-bg' : `${idle} hover:brightness-95` };
+  const idle = herdrTint(state, false, flagged, unread, look);
+  return { selected: herdrTint(state, true, flagged, unread, look) ?? '', idle: idle === undefined ? 'hover:bg-muted-bg' : `${idle} hover:brightness-95` };
 }
 
 /** The inset rounded box of a multi-line row (Groups, Inbox): the margin and radius of the Tree rows, the height grows with the lines. */

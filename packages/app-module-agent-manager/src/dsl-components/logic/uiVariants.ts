@@ -14,13 +14,6 @@ export interface UiQuestion<T extends string> {
   options: Record<T, UiVariantOption>;
 }
 
-/**
- * The Tree rows and the group headers are settled (user decision 2026-11-26): the Herdr look, with no dock question. The two types stay because the lists still
- * branch on them (their dead branches go with the next pass of the lists, which another change owns); every value but the default is dead code.
- */
-export const TREE_DENSITY = ['herdr-tinted', 'compact', 'herdr-name'] as const;
-export type TreeDensityVariant = (typeof TREE_DENSITY)[number];
-
 export const SWITCH_READINESS = ['hop', 'window', 'wheel', 'plug', 'pill'] as const;
 export type SwitchReadinessVariant = (typeof SWITCH_READINESS)[number];
 
@@ -88,10 +81,8 @@ export const UI_QUESTIONS = {
 export type UiQuestionKey = keyof typeof UI_QUESTIONS;
 export type UiVariantValues = {
   depthStep: DepthStepVariant;
-  /** Settled, not a dock question (see TREE_DENSITY). */
-  treeDensity: TreeDensityVariant;
   switchReadiness: SwitchReadinessVariant;
-  /** Settled, not a dock question (see TREE_DENSITY). */
+  /** Settled (user decision 2026-11-26: the Herdr look), not a dock question. */
   groupHeader: GroupHeaderVariant;
   readinessPreview: ReadinessPreviewValue;
 };
@@ -99,7 +90,6 @@ export type UiVariantValues = {
 /** What every question shows when no dock chose (and in a build without the dock). */
 export const DEFAULT_UI_VARIANTS: UiVariantValues = {
   depthStep: UI_QUESTIONS.depthStep.initial,
-  treeDensity: 'herdr-tinted',
   switchReadiness: UI_QUESTIONS.switchReadiness.initial,
   groupHeader: 'herdr',
   readinessPreview: UI_QUESTIONS.readinessPreview.initial,

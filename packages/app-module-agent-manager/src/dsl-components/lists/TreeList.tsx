@@ -2,22 +2,20 @@ import { Tooltip } from '@wadeck-app/dsl-ui';
 import { ChevronDown, ChevronRight, Folder, FolderOpen } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { partitionByGroup, stepGroupIds } from '../logic/customGroups.js';
-import { HERDR_ROW_BOX, herdrTint, isHerdrDensity } from '../logic/herdrRow.js';
+import { HERDR_ROW_BOX, herdrTint } from '../logic/herdrRow.js';
 import { isTypingTarget } from '../logic/nav.js';
 import { agentId } from '../logic/states.js';
 import { buildTree, flatByUrgency, quietFolders, type FolderNode } from '../logic/tree.js';
 import type { AgentRow } from '../data/types.js';
 import { FOCUS_RING } from '../ui/focusRing.js';
-import { RowTip } from './RowTip.js';
 import { GroupHeaderName, groupHeaderBox, groupHeaderCount } from '../ui/groupHeaderLook.js';
 import { GROUP_LOOK } from '../ui/groupLook.js';
 import { useUiVariant } from '../ui/UiVariants.js';
 import { tabbableId, useListKeys } from '../ui/hooks.js';
-import { detailLine, type ListProps } from './common.js';
+import type { ListProps } from './common.js';
 import { EmptyNote } from './EmptyNote.js';
 import { RollupLight } from './RollupLight.js';
 import { HerdrRowBody } from './HerdrRowBody.js';
-import { Highlight } from './Highlight.js';
 import { CustomGroupSection } from './CustomGroupSection.js';
 import { DropBar } from './DropBar.js';
 import { GroupDialog } from './GroupDialog.js';
@@ -25,16 +23,9 @@ import { GroupSelectBox } from './GroupSelectBox.js';
 import { ListScroll } from './ListScroll.js';
 import { MoveToGroupDialog } from './MoveToGroupDialog.js';
 import { OptionShell } from './OptionShell.js';
-import { ProjectLabel } from './ProjectLabel.js';
-import { RowMarks } from './RowMarks.js';
-import { StateIconTip } from './StateIconTip.js';
 import { SubagentRows } from './SubagentRows.js';
-import { TimeInState } from './TimeInState.js';
 import { useGroupDnd } from './useGroupDnd.js';
-import { RowIconButton } from './RowIconButton.js';
 import { useRowLook } from './RowLookContext.js';
-import { isQuietRow, nameClasses } from '../logic/rowLook.js';
-import { RowMenuButton } from './RowMenuButton.js';
 import { useRowMenu } from './useRowMenu.js';
 import { TIP_FIT } from '../ui/tipWrap.js';
 
@@ -60,7 +51,6 @@ export function TreeList({ sessions: shown, selectedId, onSelect, now, query, se
   const { sections, ungrouped: sessions } = useMemo(() => partitionByGroup(shown, groups?.groups ?? [], searching), [shown, groups, searching]);
   const hasGroups = (groups?.groups.length ?? 0) > 0;
   const dnd = useGroupDnd(groups);
-  const density = useUiVariant('treeDensity');
   // The look of the headers of the folders (the A/B question ui-group-header applies to them as well as to the custom groups).
   const headerStyle = useUiVariant('groupHeader');
   const [moving, setMoving] = useState<string | undefined>(undefined);
@@ -188,26 +178,15 @@ export function TreeList({ sessions: shown, selectedId, onSelect, now, query, se
   };
 
   // `underFolder`: the row sits under the header of its own folder (the workspace tree), so the folder text on the row would only repeat that header.
-  const agentRow = (session: AgentRow, level: 1 | 2, showFolder: boolean, members?: readonly string[], underFolder = false) => {
+  const agentRow = (session: AgentRow, level: 1 | 2, members?: readonly string[], underFolder = false) => {
     const id = agentId(session);
     const edge = dnd.over?.kind === 'row' && dnd.over.id === id ? (dnd.over.after ? 'after' : 'before') : undefined;
     const dragged = dnd.dragging?.kind === 'agent' && dnd.dragging.id === id;
-    const line = detailLine(session);
     const hasChildren = showSubagents && session.subagentCount > 0;
     const open = hasChildren && agentsOpen(session);
-    const herdr = isHerdrDensity(density);
     const selected = id === selectedId;
-    const tint = herdrTint(density, session.state, selected, session.flagged, session.unread, rowLook);
-    const idleTint = herdrTint(density, session.state, false, session.flagged, session.unread, rowLook);
-    const nameLine = showFolder ? (
-      <ProjectLabel session={session} selected={selected} terms={query.terms} line={line} />
-    ) : (
-      <RowTip session={session} line={line} fit>
-        <span data-tip-fit="" className={`block truncate ${nameClasses(rowLook, selected, isQuietRow(session, selected), 'regular')}`}>
-          <Highlight text={session.displayName} terms={query.terms} />
-        </span>
-      </RowTip>
-    );
+    const tint = herdrTint(session.state, selected, session.flagged, session.unread, rowLook);
+    const idleTint = herdrTint(session.state, false, session.flagged, session.unread, rowLook);
     return (
       <Fragment key={id}>
         <OptionShell
@@ -217,47 +196,23 @@ export function TreeList({ sessions: shown, selectedId, onSelect, now, query, se
           selected={selected}
           tabbable={id === tabbable}
           onSelect={onSelect}
-          {...(herdr ? { look: { selected: tint ?? '', idle: idleTint === undefined ? 'hover:bg-muted-bg' : `${idleTint} hover:brightness-95` } } : {})}
-          className={`group relative ${herdr ? HERDR_ROW_BOX : `min-h-am-hit py-1 pr-3 ${level === 2 ? 'pl-5' : 'pl-3'}`} ${dragged ? 'opacity-50' : ''}`}
+          look={{ selected: tint ?? '', idle: idleTint === undefined ? 'hover:bg-muted-bg' : `${idleTint} hover:brightness-95` }}
+          className={`group relative ${HERDR_ROW_BOX} ${dragged ? 'opacity-50' : ''}`}
           expanded={hasChildren ? open : undefined}
           rowProps={dnd.row(id, session.customGroupId, members)}
           {...(rowMenu.available ? { onMenu: (anchor: { x: number; y: number }) => rowMenu.open(session, anchor) } : {})}
         >
           <DropBar edge={edge} />
-          {herdr ? (
-            <HerdrRowBody
-              session={session}
-              density={density}
-              hideFolder={underFolder}
-              selected={selected}
-              now={now}
-              terms={query.terms}
-              showSlot={showSubagents}
-              subagents={hasChildren ? { open, toggle: () => toggleAgents(id, !open) } : undefined}
-              {...(rowMenu.available ? { onMenu: (anchor: { x: number; y: number }) => rowMenu.open(session, anchor) } : {})}
-            />
-          ) : (
-            <div className="flex items-center gap-2">
-              {hasChildren ? (
-                <RowIconButton
-                  label={open ? `Hide the ${session.subagentCount} sub-agents` : `Show the ${session.subagentCount} sub-agents`}
-                  onClick={() => toggleAgents(id, !open)}
-                  icon={open ? <ChevronDown aria-hidden="true" className="h-am-icon-sm w-am-icon-sm" /> : <ChevronRight aria-hidden="true" className="h-am-icon-sm w-am-icon-sm" />}
-                />
-              ) : showSubagents ? (
-                <span aria-hidden="true" className="h-7 w-7 shrink-0" />
-              ) : null}
-              <StateIconTip session={session} />
-              <span className="min-w-0 flex-1">
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span className="min-w-0 flex-1">{nameLine}</span>
-                  <RowMarks session={session} iconOnly />
-                </span>
-              </span>
-              <TimeInState session={session} now={now} />
-              {rowMenu.available ? <RowMenuButton name={session.displayName} onMenu={(anchor) => rowMenu.open(session, anchor)} /> : null}
-            </div>
-          )}
+          <HerdrRowBody
+            session={session}
+            hideFolder={underFolder}
+            selected={selected}
+            now={now}
+            terms={query.terms}
+            showSlot={showSubagents}
+            subagents={hasChildren ? { open, toggle: () => toggleAgents(id, !open) } : undefined}
+            {...(rowMenu.available ? { onMenu: (anchor: { x: number; y: number }) => rowMenu.open(session, anchor) } : {})}
+          />
         </OptionShell>
         {open ? <SubagentRows sessionId={session.sessionId} /> : null}
       </Fragment>
@@ -276,12 +231,12 @@ export function TreeList({ sessions: shown, selectedId, onSelect, now, query, se
       dnd={dnd}
       onToggle={(open) => toggleGroup(section.group.id, open)}
       onEdit={() => setEditing(section.group.id)}
-      renderRow={(session) => agentRow(session, 2, false, section.sessions.map(agentId))}
+      renderRow={(session) => agentRow(session, 2, section.sessions.map(agentId))}
     />
   ));
   const automatic =
     grouping === 'none'
-      ? flat.map((session) => agentRow(session, 1, true))
+      ? flat.map((session) => agentRow(session, 1))
       : nodes.map((node) => {
           const open = isOpen(node);
           const Chevron = open ? ChevronDown : ChevronRight;
@@ -316,7 +271,7 @@ export function TreeList({ sessions: shown, selectedId, onSelect, now, query, se
                   <RollupLight state={node.rollup} subject="folder" />
                 </span>
               </div>
-              {open ? <div role="group">{node.sessions.map((session) => agentRow(session, 2, false, undefined, true))}</div> : null}
+              {open ? <div role="group">{node.sessions.map((session) => agentRow(session, 2, undefined, true))}</div> : null}
             </div>
           );
         });
