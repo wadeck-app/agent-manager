@@ -5,7 +5,6 @@ import { useFolderCheck, type FolderCheck } from '../data/useFolders.js';
 import {
   CODEX_SANDBOX_OPTIONS,
   HOST_CHOICES,
-  MODEL_OPTIONS,
   TOOL_CHOICES,
   TOOL_GUARDRAILS_NOTE,
   selectedTool,
@@ -20,6 +19,8 @@ import {
   saveLaunchPrefs,
   type LaunchPrefs,
 } from '../logic/launchForm.js';
+import { useModels } from '../data/useModels.js';
+import { joinHint, modelNote, modelOptionsFor } from '../logic/modelChoices.js';
 import { readLaunchUrl, syncLaunchUrl } from '../logic/launchUrl.js';
 import type { ApiError, OwnedHostKind, OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
 import { Banner, ButtonAction, FieldSelect, FieldText, FieldWrapper, Tooltip, UrlParamContext } from '@wadeck-app/dsl-ui';
@@ -60,6 +61,9 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
   if (address === null) {
     throw new Error('The New session dialog keeps its state in the address and needs UrlParamContext (the page must be inside the RouterProvider of the shell).');
   }
+  // The older versions valid for the provider of the daemon (GET /models), or why there are none: the tooltip of the Model field says it.
+  const models = useModels();
+  const modelOptions = modelOptionsFor(models);
   // A storage that cannot be read, or a remembered value that is not valid, is said in the banner below (the defaults show meanwhile). The address wins over what is remembered
   // (readLaunchUrl); a value of the address that cannot be used is said in `urlNotes`, never replaced in silence.
   const [initial] = useState(() => {
@@ -207,9 +211,9 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
           {tool === 'claude' ? (
           <>
           {/* The hint of the selected model (alias or exact version) is the tooltip of the field, not text under it. */}
-          <Tooltip className={TIP_FILL} content={choiceHint(MODEL_OPTIONS, prefs.model)}>
+          <Tooltip className={TIP_FILL} content={joinHint(choiceHint(modelOptions, prefs.model), modelNote(models))}>
             <span data-tip-fill="" className="block w-full">
-              <FieldSelect label="Model" value={prefs.model} onChange={(next) => change({ model: next })} options={[...MODEL_OPTIONS]} disabled={launching} />
+              <FieldSelect label="Model" value={prefs.model} onChange={(next) => change({ model: next })} options={[...modelOptions]} disabled={launching} />
             </span>
           </Tooltip>
           {/* The explanation of the mode is the tooltip of the field, not a hint line above the select (it pushed the select down, out of line with Model). */}

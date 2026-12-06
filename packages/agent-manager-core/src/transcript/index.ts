@@ -22,6 +22,8 @@ export { stripAnsi } from './text.js';
 export { classifyHarnessText } from './harness.js';
 export { parseWebReply, stripPeerWrapper } from './webReply.js';
 export { LIMITS } from './types.js';
+export { detectModelProvider, modelProviderReport, olderVersionChoices, readObservedModelIds } from './modelProvider.js';
+export type { ModelProviderKind, ModelProviderOptions, ModelProviderReport, ProviderDetection, ProviderSignals } from './modelProvider.js';
 export { AUTO_COMPACT_BUFFER, compactAtOf, contextWindowOf, describeModel, describeModelName, launchModelChoices, MODEL_TABLE, modelFamilyOf, parseModelId, resumeModelArg, sameModel } from './models.js';
 export type { ContextWindow, LaunchModelChoice, ModelRow, ParsedModelId, WindowSource } from './models.js';
 export { createModelTrackerState, insertModelChanges } from './modelChanges.js';

@@ -5,7 +5,9 @@ import type { HcLauncherLike, HostStatus, InitResult, SessionHostOptions } from 
 import { createDaemon } from '@wadeck-app/singleton-daemon-kit';
 import type { ShutdownReason } from '@wadeck-app/singleton-daemon-kit';
 import { getErrorMessage } from '../errors.js';
-import { createApiServer } from './apiServer.js';
+import { modelProviderReport } from '@wadeck-app/agent-manager-core/transcript';
+import type { ModelProviderReport } from '@wadeck-app/agent-manager-core/transcript';
+import { cachedReport, createApiServer } from './apiServer.js';
 import type { ApiServer } from './apiServer.js';
 
 /*
@@ -37,6 +39,8 @@ export interface DaemonRuntimeOptions {
   /** Test seam: the period of the poll of `claude agents --json` while a bg session is live (default 5 s). */
   bgObserveIntervalMs?: number;
   sseHeartbeatMs?: number;
+  /** Test seam: the provider report of GET /models. Default: reads the env of the claude processes (their `env`, else this process), ~/.claude/settings.json and the recent transcripts. */
+  modelProvider?: () => Promise<ModelProviderReport>;
   maxSseClients?: number;
   maxSseBufferedBytes?: number;
   maxBodyBytes?: number;
@@ -90,6 +94,7 @@ export async function startDaemon(options: DaemonRuntimeOptions): Promise<Daemon
   const api: ApiServer = createApiServer({
     host,
     getToken: () => token,
+    modelProvider: cachedReport(options.modelProvider ?? (() => modelProviderReport({ env: options.claude?.env ?? process.env })), 30_000),
     statusExtra: () => ({ version: options.version, port: controlPort, apiPort, configDir: options.configDir }),
     ...(options.sseHeartbeatMs === undefined ? {} : { sseHeartbeatMs: options.sseHeartbeatMs }),
     ...(options.maxBodyBytes === undefined ? {} : { maxBodyBytes: options.maxBodyBytes }),

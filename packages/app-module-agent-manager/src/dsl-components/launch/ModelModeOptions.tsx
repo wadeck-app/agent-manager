@@ -1,5 +1,7 @@
 import { Collapsible, FieldSelect, Tooltip } from '@wadeck-app/dsl-ui';
-import { MODEL_OPTIONS, PERMISSION_MODE_OPTIONS, isRiskyMode, type ChoiceOption } from '../logic/launchForm.js';
+import { useModels } from '../data/useModels.js';
+import { PERMISSION_MODE_OPTIONS, isRiskyMode, type ChoiceOption } from '../logic/launchForm.js';
+import { joinHint, modelNote, modelOptionsFor } from '../logic/modelChoices.js';
 import { YoloWarning } from './YoloWarning.js';
 import { modelModeSummary } from '../logic/modelMode.js';
 import { TIP_FILL } from '../ui/tipWrap.js';
@@ -26,12 +28,14 @@ function withValue(options: readonly ChoiceOption[], value: string): ChoiceOptio
 
 /** The Model and Permission mode of the Fork and Thread dialogs, folded behind one line that says what they are now (the hint is its tooltip). */
 export function ModelModeOptions({ model, mode, onModel, onMode, known, changed, busy, hint }: ModelModeOptionsProps) {
+  // The older versions valid for the provider of the daemon, or the reason there are none (said in the tooltip).
+  const models = useModels();
   return (
-    <Tooltip className={TIP_FILL} content={hint}>
+    <Tooltip className={TIP_FILL} content={joinHint(hint, modelNote(models))}>
     <span data-model-mode-options="" data-tip-fill="" className="-mx-3 block">
       <Collapsible title={modelModeSummary({ known, changed })}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <FieldSelect label="Model" value={model} onChange={onModel} options={withValue(MODEL_OPTIONS, model)} disabled={busy} />
+          <FieldSelect label="Model" value={model} onChange={onModel} options={withValue(modelOptionsFor(models), model)} disabled={busy} />
           <FieldSelect label="Permission mode" value={mode} onChange={onMode} options={withValue(PERMISSION_MODE_OPTIONS, mode)} disabled={busy} />
         </div>
         {isRiskyMode(mode) ? <YoloWarning /> : null}

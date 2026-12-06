@@ -951,6 +951,34 @@ export interface DaemonStatusDto {
   configDir?: string;
 }
 
+/** The provider of the models, found by the daemon without a model call (research/model-versions.md). `evidence` names what was read, never a secret. */
+export interface ModelProviderDto {
+  provider: { kind: 'bedrock' | 'vertex' | 'foundry' | 'unknown'; evidence: string[] };
+}
+
+/** One choice of the Model field. */
+export interface ModelChoiceDto {
+  value: string;
+  label: string;
+  hint: string;
+}
+
+/** GET /models: the older versions safe to offer (`choices`, possibly none) and, when none, why (`note`: the tooltip of the Model field). */
+export interface ModelsOk extends ModelProviderDto {
+  ok: true;
+  choices: ModelChoiceDto[];
+  note: string;
+}
+
+/** GET /models when the daemon cannot be asked (HTTP 200): the Model field then offers the aliases and the latest versions only. */
+export interface ModelsFailed {
+  ok: false;
+  error: ApiError;
+  errorText: string;
+}
+
+export type ModelsResponse = ModelsOk | ModelsFailed;
+
 /** GET /owned. Polled by the UI; the daemon is asked once for the list (cached 1.5 s) and once for its status. */
 export interface OwnedListOk {
   ok: true;

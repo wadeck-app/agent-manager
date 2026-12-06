@@ -1,7 +1,7 @@
 import { LaunchError, MAX_QUOTE_CHARS, toolName, assertResumeSessionAt, parseDecisionBody, parseLaunchBody, parsePermissionModeBody, parseSwitchBody, parseAdoptBody, parseAdoptKillBody } from '@wadeck-app/agent-manager-core/launch';
 import { SAFE_ID } from '@wadeck-app/agent-manager-core/reply';
 import { forkNameOf } from '../commons/forkName.js';
-import type { OwnedAdoptCheckOk, OwnedAdoptOk, OwnedDecisionOk, OwnedForgetOk, OwnedForkOk, OwnedInterruptOk, OwnedListResponse, OwnedPermissionModeOk, OwnedPermissionsOk, OwnedSessionDto, OwnedSessionOk, OwnedSwitchOk } from '../commons/api.js';
+import type { OwnedAdoptCheckOk, OwnedAdoptOk, OwnedDecisionOk, OwnedForgetOk, OwnedForkOk, OwnedInterruptOk, ModelsResponse, OwnedListResponse, OwnedPermissionModeOk, OwnedPermissionsOk, OwnedSessionDto, OwnedSessionOk, OwnedSwitchOk } from '../commons/api.js';
 import { CodedRequestError, fail, shaped } from './apiError.js';
 import { DaemonError } from './daemon/daemonApi.js';
 import type { OwnedView } from './daemon/daemonApi.js';
@@ -180,6 +180,21 @@ export function registerOwnedRoutes(kit: RouteKit, source: OwnedSource): void {
       }
     }),
   );
+
+  // GET /models: the older model versions that are valid for the provider of the daemon (read-only: ids and names, no secret, so no PIN).
+  kit.route('GET', '/models', shaped(async () => {
+    try {
+      const answer = await source.daemon.models();
+      return ok({ ok: true, provider: answer.provider, choices: answer.choices, note: answer.note } satisfies ModelsResponse);
+    } catch (error) {
+      if (error instanceof DaemonError) {
+        // A 404 is a daemon older than this route: say so and what to do, instead of a bare not-found.
+        const api = error.status === 404 ? { code: 'daemon-too-old', message: 'the running daemon does not know GET /models, so the older model versions cannot be checked against your provider', hint: 'Restart the daemon after updating: agent-manager cli update, then agent-manager stop and agent-manager start --detach' } : apiErrorOf(error);
+        return ok({ ok: false, error: api, errorText: errorTextOf(api) } satisfies ModelsResponse);
+      }
+      throw error;
+    }
+  }));
 
   kit.route(
     'POST',

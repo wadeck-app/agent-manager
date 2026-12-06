@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { LaunchError, parseAdoptBody, parseAdoptKillBody, parseDecisionBody, parseLaunchBody, parsePermissionModeBody, parseSendBody, parseSwitchBody } from '@wadeck-app/agent-manager-core/launch';
 import type { SessionHost } from '@wadeck-app/agent-manager-core/launch';
+import type { ModelProviderReport } from '@wadeck-app/agent-manager-core/transcript';
 import { SAFE_ID } from '@wadeck-app/agent-manager-core/reply';
 import { getErrorMessage } from '../errors.js';
 
@@ -27,6 +28,8 @@ export interface ApiServerOptions {
   getToken: () => string | undefined;
   /** Extra fields of GET /status (ports, version, config dir). */
   statusExtra: () => Record<string, unknown>;
+  /** GET /models: the provider of the models and the older versions that are safe to offer (already cached by the caller, see cachedReport). */
+  modelProvider: () => Promise<ModelProviderReport>;
   maxBodyBytes?: number;
   maxSseClients?: number;
   sseHeartbeatMs?: number;
@@ -158,6 +161,25 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
 
 function headerText(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
+}
+
+/** The report of at most one read per window: it lists the transcripts folder, and the dialogs ask each time they open. */
+export function cachedReport(read: () => Promise<ModelProviderReport>, windowMs: number, clock: () => number = Date.now): () => Promise<ModelProviderReport> {
+  let kept: { at: number; report: Promise<ModelProviderReport> } | undefined;
+  return () => {
+    const now = clock();
+    if (kept === undefined || now - kept.at >= windowMs) {
+      const report = read();
+      kept = { at: now, report };
+      // A failed read is not kept: the next ask reads again.
+      report.catch(() => {
+        if (kept?.report === report) {
+          kept = undefined;
+        }
+      });
+    }
+    return kept.report;
+  };
 }
 
 export function createApiServer(options: ApiServerOptions): ApiServer {
@@ -307,6 +329,13 @@ export function createApiServer(options: ApiServerOptions): ApiServer {
       getOnly(() => sendJson(res, 200, { ...host.status(), ...options.statusExtra() }));
       return;
     }
+    if (first === 'models' && parts.length === 1) {
+      if (method !== 'GET') {
+        notAllowed('GET');
+      }
+      sendJson(res, 200, await options.modelProvider());
+      return;
+    }
     if (first === 'events' && parts.length === 1) {
       getOnly(() => serveEvents(req, res));
       return;
@@ -404,7 +433,7 @@ export function createApiServer(options: ApiServerOptions): ApiServer {
           throw new HttpError(404, 'not-found', `no route ${method} ${path}`, 'see GET /status for the daemon and the routes in the architecture document');
       }
     }
-    throw new HttpError(404, 'not-found', `no route ${method} ${path}`, 'routes: GET /sessions, GET /sessions/:id, POST /sessions/launch, POST /sessions/:id/{send,interrupt,permission-mode,stop,resume,forget,switch,adopt,adopt-kill}, GET /sessions/:id/permissions, GET /sessions/:id/adopt-check, POST /sessions/:id/permissions/:requestId, GET /events, GET /status');
+    throw new HttpError(404, 'not-found', `no route ${method} ${path}`, 'routes: GET /sessions, GET /sessions/:id, POST /sessions/launch, POST /sessions/:id/{send,interrupt,permission-mode,stop,resume,forget,switch,adopt,adopt-kill}, GET /sessions/:id/permissions, GET /sessions/:id/adopt-check, POST /sessions/:id/permissions/:requestId, GET /events, GET /status, GET /models');
   }
 
   const server: Server = createServer((req, res) => {

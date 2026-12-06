@@ -76,6 +76,29 @@ describe('Fork dialog: a discovered session', () => {
     expect(calls.find((call) => call.path === '/owned/fork')?.body).toEqual({ sourceSessionId: SOURCE, name: 'fork of shop', model: 'haiku' });
   });
 
+  it('offers an older version only when the daemon proved an id for the provider, and sends that exact id', async () => {
+    const id = 'us.anthropic.claude-haiku-4-5-20251001-v1:0';
+    const { calls } = stubFetch({
+      'GET /models': { body: { ok: true, provider: { kind: 'bedrock', evidence: [] }, choices: [{ value: id, label: 'Haiku 4.5 (Bedrock id)', hint: 'Exact Bedrock id' }], note: '' } },
+      'POST /owned/fork': { body: { ok: true, session: ownedDto({ id: FORK }) } },
+    });
+    open(row({ sessionId: SOURCE, displayName: 'shop' }));
+    await openOptions();
+    await userEvent.selectOptions(await screen.findByRole('option', { name: 'Haiku 4.5 (Bedrock id)' }).then(() => screen.getByLabelText('Model')), id);
+    await userEvent.click(forkButton());
+    await waitFor(() => expect(calls.some((call) => call.path === '/owned/fork')).toBe(true));
+    expect(calls.find((call) => call.path === '/owned/fork')?.body).toMatchObject({ model: id });
+  });
+
+  it('offers no older version when the provider is unknown or the daemon cannot say, and the tooltip says why', async () => {
+    stubFetch({ 'GET /models': { body: { ok: true, provider: { kind: 'unknown', evidence: [] }, choices: [], note: 'provider unknown: set CLAUDE_CODE_USE_BEDROCK' } } });
+    open(row({ sessionId: SOURCE }));
+    await openOptions();
+    expect(screen.queryByRole('option', { name: /Bedrock id/ })).toBeNull();
+    await userEvent.hover(screen.getByLabelText('Model'));
+    expect(await screen.findByText(/provider unknown: set CLAUDE_CODE_USE_BEDROCK/)).toBeInTheDocument();
+  });
+
   it('cleans a line break out of the default name', () => {
     stubFetch({});
     open(row({ sessionId: SOURCE, displayName: 'two\nlines' }));
@@ -104,7 +127,7 @@ describe('Fork dialog: a discovered session', () => {
     expect(forkButton()).toBeEnabled();
   });
 
-  it('refuses a name longer than the daemon accepts, before any request', async () => {
+  it('refuses a name longer than the daemon accepts, before any write', async () => {
     const { calls } = stubFetch({});
     open(row({ sessionId: SOURCE }));
     const name = screen.getByLabelText('Name');
@@ -112,7 +135,7 @@ describe('Fork dialog: a discovered session', () => {
     await userEvent.type(name, 'x'.repeat(65));
     expect(screen.getByRole('alert')).toHaveTextContent(/limit is 64/);
     expect(forkButton()).toBeDisabled();
-    expect(calls).toEqual([]);
+    expect(calls.filter((call) => call.method !== 'GET')).toEqual([]);
   });
 });
 

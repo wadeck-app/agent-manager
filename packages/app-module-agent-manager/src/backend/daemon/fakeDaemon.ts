@@ -34,6 +34,8 @@ export interface FakeDaemon {
   adoptAnswer?: unknown;
   /** When set, every `GET /sessions` after this many answered ones fails with HTTP 500 (a daemon that goes away in the middle of one request). */
   failListAfter?: number;
+  /** The body of GET /models; undefined = the route does not exist (a daemon older than the route). */
+  modelsAnswer?: unknown;
   /** Writes config.port and health_token (done at start; a test calls it again after a stop to simulate a restart). */
   publish(): void;
   /** Stops listening and leaves config.port in place (a daemon that died without cleaning up). */
@@ -139,6 +141,10 @@ export async function startFakeDaemon(configDir: string, options: { token?: stri
     if (method === 'GET' && path === '/status') {
       const owned = { total: daemon.sessions.length, live: daemon.sessions.filter((s) => s.status === 'live').length, idle: 0, running: 0, requiresAction: 0, exited: 0, interrupted: 0, unobserved: 0 };
       reply(res, 200, { pid: process.pid, startedAt: 1, uptimeMs: 2, owned, leftovers: 0, stopping: false, version: '0.0.0-fake', port: daemon.port, apiPort: daemon.port, configDir });
+      return;
+    }
+    if (method === 'GET' && path === '/models' && daemon.modelsAnswer !== undefined) {
+      reply(res, 200, daemon.modelsAnswer);
       return;
     }
     if (parts[0] !== 'sessions') {

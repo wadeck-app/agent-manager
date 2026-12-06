@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { defaultConfigDir, getErrorMessage } from '@wadeck-app/agent-manager-core';
 import type { InterruptReceipt, MessageStatus, OwnedSessionView, OwnedState, PendingPermission } from '@wadeck-app/agent-manager-core/launch';
 // violations-suppress: ts/no-deep-relative the module's own commons/ contract, one level above this subfolder
-import type { AdoptCheckDto, DaemonStatusDto } from '../../commons/api.js';
+import type { AdoptCheckDto, DaemonStatusDto, ModelChoiceDto, ModelProviderDto } from '../../commons/api.js';
 
 /*
  * The client of the agent-manager daemon, for the module backend. It finds the daemon the way the CLI does (the same config folder resolution, the control port
@@ -94,6 +94,8 @@ export interface AdoptAnswer {
 
 export interface DaemonApi {
   status(): Promise<DaemonStatusDto>;
+  /** The provider of the models and the older versions that are safe to offer for it (GET /models of the daemon; the daemon reads its own env and the transcripts). */
+  models(): Promise<ModelProviderDto & { choices: ModelChoiceDto[]; note: string }>;
   /** The owned sessions, newest launch first. One daemon call per `cacheMs` (default 1.5 s) however many requests ask; a write drops the cache. */
   list(): Promise<OwnedView[]>;
   launch(body: Record<string, unknown>): Promise<OwnedView>;
@@ -366,6 +368,23 @@ export function createDaemonApi(options: DaemonApiOptions = {}): DaemonApi {
         throw new DaemonError('bad-answer', 'daemon-bad-answer', 'the daemon answer for GET /status has no "owned" counts', 'update agent-manager (`agent-manager cli update`) and restart the daemon');
       }
       return answer as unknown as DaemonStatusDto;
+    },
+    async models() {
+      const answer = await call<unknown>('GET', '/models');
+      const provider = isRecord(answer) ? answer['provider'] : undefined;
+      const choices = isRecord(answer) ? answer['choices'] : undefined;
+      const valid =
+        isRecord(answer) &&
+        isRecord(provider) &&
+        ['bedrock', 'vertex', 'foundry', 'unknown'].includes(String(provider['kind'])) &&
+        Array.isArray(provider['evidence']) &&
+        Array.isArray(choices) &&
+        choices.every((choice) => isRecord(choice) && typeof choice['value'] === 'string' && typeof choice['label'] === 'string' && typeof choice['hint'] === 'string') &&
+        typeof answer['note'] === 'string';
+      if (!valid) {
+        throw new DaemonError('bad-answer', 'daemon-bad-answer', 'the daemon answer for GET /models is not {"provider", "choices", "note"}', 'update agent-manager (`agent-manager cli update`) and restart the daemon');
+      }
+      return answer as unknown as ModelProviderDto & { choices: ModelChoiceDto[]; note: string };
     },
     list() {
       const now = clock();

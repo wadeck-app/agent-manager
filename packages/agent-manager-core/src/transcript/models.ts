@@ -159,7 +159,7 @@ export function modelFamilyOf(raw: string): string | undefined {
 export type LaunchModelChoice = { value: string; label: string; hint: string };
 
 /** The versions the dialogs offer: the 5.x rows of the table (undated ids; older ones need a dated provider id, #190). */
-const LAUNCHABLE = /^claude-[a-z]+-5(-\d+)?$/;
+export const LAUNCHABLE = /^claude-[a-z]+-5(-\d+)?$/;
 
 /**
  * The model choices of the New session and Fork dialogs, built from MODEL_TABLE (one source of truth): the three latest aliases, then every 5.x version
