@@ -5,8 +5,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ownedDto, ownedRow } from '../logic/fixtures.js';
 import { prose } from '../logic/prose.js';
 import type { AdoptReadinessDto, SessionRowDto } from '../shared.js';
-import { DEFAULT_UI_VARIANTS, SWITCH_READINESS, type SwitchReadinessVariant } from '../logic/uiVariants.js';
-import { UiVariantsContext } from '../ui/UiVariants.js';
 import { DaemonStateProvider } from './DaemonState.js';
 import { OwnedBar } from './OwnedBar.js';
 import { stubFetch } from './testFetch.js';
@@ -252,11 +250,9 @@ describe('a draft in the terminal', () => {
 });
 
 describe('the hand-over icon of the one-line header: plain, structured tooltip, state in a part of the glyph', () => {
-  function compactBar(adoptReadiness: AdoptReadinessDto, look: SwitchReadinessVariant = DEFAULT_UI_VARIANTS.switchReadiness) {
+  function compactBar(adoptReadiness: AdoptReadinessDto) {
     return render(
-      <UiVariantsContext.Provider value={{ ...DEFAULT_UI_VARIANTS, switchReadiness: look }}>
-        <OwnedBar session={ownedRow({ sessionId: ID, adoptReadiness })} onChange={vi.fn()} onForgotten={vi.fn()} inline={{ slot: document.body }} />
-      </UiVariantsContext.Provider>,
+      <OwnedBar session={ownedRow({ sessionId: ID, adoptReadiness })} onChange={vi.fn()} onForgotten={vi.fn()} inline={{ slot: document.body }} />,
     );
   }
 
@@ -283,9 +279,7 @@ describe('the hand-over icon of the one-line header: plain, structured tooltip, 
     ] as const) {
       stubFetch({ ...LIST });
       const { unmount } = render(
-        <UiVariantsContext.Provider value={{ ...DEFAULT_UI_VARIANTS }}>
-          <OwnedBar session={ownedRow({ sessionId: ID, adoptReadiness: readiness })} onChange={vi.fn()} onForgotten={vi.fn()} inline={{ slot: document.body }} />
-        </UiVariantsContext.Provider>,
+        <OwnedBar session={ownedRow({ sessionId: ID, adoptReadiness: readiness })} onChange={vi.fn()} onForgotten={vi.fn()} inline={{ slot: document.body }} />,
       );
       await screen.findByLabelText('Permission mode');
       const found = screen.getByRole('button', { name: words });
@@ -295,16 +289,14 @@ describe('the hand-over icon of the one-line header: plain, structured tooltip, 
     }
   });
 
-  it('a click on a busy session still asks for the confirmation first, whatever the look', async () => {
-    for (const look of SWITCH_READINESS) {
-      const { calls } = stubFetch({ ...LIST });
-      const { unmount } = compactBar(BUSY, look);
-      await screen.findByLabelText('Permission mode');
-      await userEvent.click(button());
-      expect(screen.getByRole('dialog', { name: 'Hand over to Terminal while something runs?' })).toBeInTheDocument();
-      expect(calls.some((call) => call.method === 'POST')).toBe(false);
-      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
-      unmount();
-    }
+  it('a click on a busy session still asks for the confirmation first', async () => {
+    const { calls } = stubFetch({ ...LIST });
+    const { unmount } = compactBar(BUSY);
+    await screen.findByLabelText('Permission mode');
+    await userEvent.click(button());
+    expect(screen.getByRole('dialog', { name: 'Hand over to Terminal while something runs?' })).toBeInTheDocument();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    unmount();
   });
 });

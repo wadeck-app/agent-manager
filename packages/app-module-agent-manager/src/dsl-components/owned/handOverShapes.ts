@@ -10,5 +10,3 @@ export type GlyphTarget = 'hc' | 'stream-json';
 
 export const BASE = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 export const WIDTH = 2;
-/** The dash of an "unknown" outline: short and round, so that it reads as dotted at 16 px. */
-export const UNKNOWN_DASH = '1.6 3';

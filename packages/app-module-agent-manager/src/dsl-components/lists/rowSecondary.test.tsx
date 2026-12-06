@@ -3,7 +3,6 @@ import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { row } from '../logic/fixtures.js';
 import { parseQuery } from '../logic/fuzzy.js';
-import { UI_QUESTIONS } from '../logic/uiVariants.js';
 import { DEFAULT_VIEW_OPTIONS } from '../logic/viewOptions.js';
 import type { SubagentDto } from '../shared.js';
 import type { ListProps } from './common.js';
@@ -34,13 +33,6 @@ function show(List: (props: ListProps) => React.ReactNode, options = List === Tr
 
 // U+00B7 middle dot, U+2022 bullet, U+2219 bullet operator, U+22C5 dot operator, U+2027 hyphenation point, U+30FB katakana middle dot: built from their codes (ASCII source).
 const LOOK_ALIKES = new RegExp(`[${[0xb7, 0x2022, 0x2219, 0x22c5, 0x2027, 0x30fb].map((code) => String.fromCharCode(code)).join('')}]`);
-
-describe('the name and the folder of a row (settled: colour and space)', () => {
-  it('is no longer a question of the dock', () => {
-    expect(Object.keys(UI_QUESTIONS)).not.toContain('rowSeparator');
-    expect(Object.values(UI_QUESTIONS).map((question) => question.id)).not.toContain('ui-row-separator');
-  });
-});
 
 describe.each([
   ['Tree', TreeList],

@@ -2,7 +2,8 @@
 import { spawn } from 'node:child_process';
 import { closeSync, mkdirSync, openSync } from 'node:fs';
 import { join } from 'node:path';
-import { createControlClient, daemonCallError } from '../daemon/daemonClient.js';
+import { DaemonNotRunningError } from '@wadeck-app/singleton-daemon-kit';
+import { START_HINT, createControlClient, daemonCallError } from '../daemon/daemonClient.js';
 import type { DaemonCommands } from '../daemon/daemonClient.js';
 import { resolveDaemonPort } from '../daemon/daemonPort.js';
 import { startDaemon } from '../daemon/runtime.js';
@@ -218,13 +219,25 @@ export function createDaemonCommands(deps: DaemonCommandDeps = DEFAULT_DAEMON_DE
 
   const status: Command = {
     name: 'status',
-    summary: 'Show the daemon: pid, ports, version, uptime and the owned sessions (exit 3 when it is not running)',
+    summary: 'Show the daemon: pid, ports, version, uptime and the owned sessions; says so (exit 0) when it is not running, exit 3 when it seems to run but does not answer',
     args: [],
     options: {},
     exitCodes: exitCodesOf('status'),
     run: async (context): Promise<CommandOutput> => {
-      const payload = await runningStatus(context);
-      return { json: payload, lines: statusLines(payload) };
+      let payload: DaemonStatusPayload;
+      try {
+        payload = await createControlClient(context.configDir).send('status');
+      } catch (error) {
+        // "Not running" is an answer to a status question, not an error (user decision 2026-12-06, D56): said on stdout with the way to start it. A daemon that seems to run but does not answer stays an error (exit 3).
+        if (error instanceof DaemonNotRunningError) {
+          return {
+            json: { running: false, configDir: context.configDir },
+            lines: [`The agent-manager daemon is not running (config folder ${context.configDir}).`, `To start it: ${START_HINT.replace(/^start it with /, '')}`],
+          };
+        }
+        throw daemonCallError(error, context.configDir);
+      }
+      return { json: { running: true, ...payload }, lines: statusLines(payload) };
     },
   };
 

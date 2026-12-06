@@ -28,12 +28,12 @@ verify_hook_isolate() {
 verify_hook_install() {
   local status_code=0 package_dir
 
-  step "(d) with no daemon running: status fails explicitly (exit 3, with the fix), stop is a no-op that says so"
+  step "(d) with no daemon running: status says so with the way to start it (exit 0, it is an answer), stop is a no-op that says so"
   # `start` is not run here: it would leave a daemon process on the runner (the daemon itself is covered by the tests of the package).
   run_cli status || status_code=$?
-  [ "$status_code" -eq 3 ] || fail "agent-manager status exited $status_code with no daemon running: expected 3"
-  assert_contains "agent-manager status" "daemon is not running" "$(last_stderr)"
-  assert_contains "agent-manager status" "agent-manager start --detach" "$(last_stderr)"
+  [ "$status_code" -eq 0 ] || fail "agent-manager status exited $status_code with no daemon running: expected 0"
+  assert_contains "agent-manager status" "daemon is not running" "$(last_stdout)"
+  assert_contains "agent-manager status" "agent-manager start --detach" "$(last_stdout)"
   run_cli stop || fail "agent-manager stop exited with status $? with no daemon running: it must be a no-op"
   assert_contains "agent-manager stop" "nothing to stop" "$(last_stdout)"
 

@@ -1,5 +1,4 @@
 import { Scope } from '../ui/Scope.js';
-import { UiVariants } from '../ui/UiVariants.js';
 import type { ApiError, CustomGroupDto, SessionRowDto } from '../shared.js';
 import { Workspace } from '../workspace/Workspace.js';
 
@@ -36,11 +35,8 @@ export interface AgentWorkspaceProps {
  */
 export function AgentWorkspace({ sessions, userStateError, customGroups, hiddenDead, ownedError, ownedErrorText, unreadableText, guardrailsErrorText, ownedDownText, ownedStateErrorText }: AgentWorkspaceProps) {
   return (
-    // The design questions of the UI audit: one A/B dock for the whole page (see logic/uiVariants.ts). Outside the Scope: the scope wrapper carries the Font question.
-    <UiVariants>
-      <Scope>
-        <Workspace sessions={sessions} userStateError={userStateError ?? ''} customGroups={customGroups} hiddenDead={hiddenDead ?? 0} ownedError={ownedError ?? null} ownedErrorText={ownedErrorText ?? ''} unreadableText={unreadableText ?? ''} guardrailsErrorText={guardrailsErrorText ?? ''} ownedDownText={ownedDownText ?? ''} ownedStateErrorText={ownedStateErrorText ?? ''} />
-      </Scope>
-    </UiVariants>
+    <Scope>
+      <Workspace sessions={sessions} userStateError={userStateError ?? ''} customGroups={customGroups} hiddenDead={hiddenDead ?? 0} ownedError={ownedError ?? null} ownedErrorText={ownedErrorText ?? ''} unreadableText={unreadableText ?? ''} guardrailsErrorText={guardrailsErrorText ?? ''} ownedDownText={ownedDownText ?? ''} ownedStateErrorText={ownedStateErrorText ?? ''} />
+    </Scope>
   );
 }

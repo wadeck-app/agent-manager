@@ -446,6 +446,43 @@ export default defineScenarios([
     },
   },
   {
+    id: 'code-blocks',
+    label: 'Code blocks in a message and in a tool call',
+    hint: 'Select "Code blocks": an agent message holds a fenced code block and inline code, and a Bash call (open it) has an input and an output box. Each code block is one depth level deeper than the region around it (styles/agents.css, .am-code).',
+    pages: PAGES,
+    create: () => {
+      const id = '00000000-0000-4000-8000-000000000015';
+      const fence = '`'.repeat(3);
+      const text = `Run \`npm test\` first, then the build:\n\n${fence}ts\nexport function add(a: number, b: number): number {\n  return a + b;\n}\n${fence}\n\nThat is all.`;
+      const output = 'PASS src/add.test.ts\nTests: 3 passed';
+      const call: LogToolCallEntry = {
+        key: 'call:toolu_bash_1',
+        offset: 300,
+        timestamp: Date.now() - 17 * MINUTE,
+        kind: 'tool-call',
+        id: 'toolu_bash_1',
+        name: 'Bash',
+        inputSummary: 'npm test',
+        input: { command: 'npm test', description: 'Run the tests' },
+        inputTruncated: false,
+        status: 'ok',
+        startedAt: Date.now() - 17 * MINUTE,
+        finishedAt: Date.now() - 17 * MINUTE + 800,
+        durationMs: 800,
+        resultPreview: output,
+        resultPreviewTruncated: false,
+        resultBytes: output.length,
+        resultOffset: 400,
+      };
+      return {
+        routes: routesOf({
+          rows: [row({ id, name: 'Code blocks', state: 'idle', status: 'idle', minutesAgo: 2 })],
+          entries: { [id]: [userPrompt(1, 'u-code-1', 'Show me the code.'), assistantText(2, 'u-code-2', text), call] },
+        }),
+      };
+    },
+  },
+  {
     id: 'thread-long-quote',
     label: 'Thread dialog with a long quote',
     hint: 'Select "Long quote", hover the long message in the log, open the thread button: the quote is cut at 3 lines behind "Show full".',

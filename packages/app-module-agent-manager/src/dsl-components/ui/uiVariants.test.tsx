@@ -1,5 +1,5 @@
 import { hoverTip, liveTooltip } from '../detail/status/liveTooltip.js';
-import { AbExperiments, UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
+import { UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ import { DetailHeader } from '../detail/DetailHeader.js';
 import { THREAD_TOOLTIP, ThreadButton } from '../detail/log/ThreadButton.js';
 import { parseQuery } from '../logic/fuzzy.js';
 import { ownedRow, row } from '../logic/fixtures.js';
-import { DEFAULT_UI_VARIANTS, UI_QUESTIONS, type UiVariantValues } from '../logic/uiVariants.js';
+import { DEFAULT_UI_VARIANTS, type UiVariantValues } from '../logic/uiVariants.js';
 import { DEFAULT_VIEW_OPTIONS, type ViewOptions } from '../logic/viewOptions.js';
 import { TreeList } from '../lists/TreeList.js';
 import { OwnedStateChip } from '../owned/OwnedStateChip.js';
@@ -18,7 +18,7 @@ import { stubFetch } from '../owned/testFetch.js';
 import { Toolbar } from '../workspace/Toolbar.js';
 import { Scope } from './Scope.js';
 import { TrailSlot } from './TrailSlot.js';
-import { UiVariants, UiVariantsContext } from './UiVariants.js';
+import { UiVariantsContext } from './UiVariants.js';
 
 afterEach(() => vi.unstubAllGlobals());
 beforeEach(() => window.localStorage.clear());
@@ -28,44 +28,6 @@ function withVariants(values: Partial<UiVariantValues>, children: React.ReactNod
 }
 
 const ACTIONS: HeaderActionsProps = { busy: false, onFork: vi.fn(), forkBlocked: undefined, forkMeaning: 'Fork it', pinned: false, onTogglePin: vi.fn(), canMarkSeen: false, onMarkSeen: vi.fn() };
-
-describe('the design questions of the A/B dock', () => {
-  it('every question lists its default among its options, with a hint that is not empty', () => {
-    for (const question of Object.values(UI_QUESTIONS)) {
-      const keys = Object.keys(question.options);
-      expect(keys).toContain(question.initial);
-      expect(keys[0]).toBe(question.initial);
-      for (const option of Object.values(question.options) as { label: string; hint: string }[]) {
-        expect(option.label).not.toBe('');
-        expect(option.hint.length).toBeGreaterThan(30);
-      }
-    }
-  });
-
-  it('the ids are unique and prefixed, so they never collide with the folder picker', () => {
-    const ids = Object.values(UI_QUESTIONS).map((question) => question.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.every((id) => id.startsWith('ui-'))).toBe(true);
-  });
-});
-
-describe('the folded state of the dock', () => {
-  it('is restored when the experiments are switched on after the page mounted (the shell learns the setting late)', () => {
-    window.localStorage.setItem('ab.collapsed', 'collapsed');
-    const page = (enabled: boolean) => (
-      <AbExperiments enabled={enabled}>
-        <UiVariants>
-          <span>page</span>
-        </UiVariants>
-      </AbExperiments>
-    );
-    const { rerender } = render(page(false));
-    expect(screen.queryByTestId('ab-dock')).toBeNull();
-    rerender(page(true));
-    expect(screen.getByRole('button', { name: `Show the A/B tests (${Object.keys(UI_QUESTIONS).length})` })).toBeInTheDocument();
-    expect(screen.getByTestId('ab-dock')).not.toBeVisible();
-  });
-});
 
 describe('the header actions (settled look: one line of icons)', () => {
   it('Fork, Pin and Mark as seen are three icon buttons, the one that is off says why', () => {
@@ -271,12 +233,6 @@ describe('the header shell', () => {
 
 describe('the font', () => {
   const scopeOf = (container: HTMLElement) => container.querySelector('.agents-scope') as HTMLElement;
-
-  it('the question is settled: Geist is the font and there is no font question in the dock', () => {
-    expect(Object.keys(UI_QUESTIONS)).not.toContain('font');
-    expect(Object.values(UI_QUESTIONS).map((question) => question.id)).not.toContain('ui-font');
-    expect(DEFAULT_UI_VARIANTS).not.toHaveProperty('font');
-  });
 
   it('the scope wrapper carries no data-font: the family is set by the stylesheet, Geist first with the fallback stack', () => {
     const { container } = render(<Scope>content</Scope>);

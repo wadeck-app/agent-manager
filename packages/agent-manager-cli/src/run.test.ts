@@ -35,10 +35,10 @@ describe('run', () => {
     expect(result.out).toMatch(/agent-manager status +Show the daemon/);
   });
 
-  it('exits 3 (daemon unreachable) for status when no daemon runs in the isolated config folder', async () => {
+  it('says the daemon is not running (exit 0) for status when no daemon runs in the isolated config folder', async () => {
     const result = await h.cli(['status']);
-    expect(result.code).toBe(3);
-    expect(result.out).toBe('');
+    expect(result.code).toBe(0);
+    expect(result.out).toContain('The agent-manager daemon is not running');
   });
 
   // cli register / unregister are real since M1b (see commands/appCore.test.ts): they are never run here, a run must not reach any app-core.

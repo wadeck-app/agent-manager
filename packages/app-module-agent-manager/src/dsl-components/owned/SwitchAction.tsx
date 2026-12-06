@@ -11,7 +11,6 @@ import { useDaemonDown } from './DaemonState.js';
 import { HandOverIcon } from './HandOverIcon.js';
 import { ReasonList } from './ReasonList.js';
 
-import { useUiVariant } from '../ui/UiVariants.js';
 import type { OwnedChange } from '../workspace/useOwnedRows.js';
 
 const DAEMON_DOWN_TITLE = 'The agent-manager daemon is not running, so the session cannot be handed over. Start it in a terminal: agent-manager start --detach';
@@ -27,8 +26,6 @@ export interface SwitchActionProps {
   onError: (text: string) => void;
   /** The one-line header: an icon button coloured by the readiness (its words are the accessible name and the tooltip); the badge and the daemon line are the header's. */
   compact?: boolean;
-  /** The dev dock preview of the hand-over readiness: the button looks as usual but a click only says that it is a preview (nothing is sent, the daemon state does not matter). */
-  previewOnly?: boolean;
 }
 
 
@@ -41,16 +38,15 @@ function movedText(dto: OwnedSessionDto, target: SwitchView['target'], notes: re
  * The hand-over button of an owned session: Web <-> herdr-core terminal, same session id and conversation. Free = it hands over at once; busy or unknown = its name says
  * what is interrupted, and a click opens a dialog that lists the reasons (the "Hand over anyway" button is the only thing that sends `force`). The daemon
  * recomputes the readiness: when it finds the session not free after all, the dialog opens with ITS reasons, whatever the page showed. The button is a plain muted icon: its
- * glyph changes in a part with the readiness (the A/B question ui-switch-readiness); at most a small part of it takes a tone, never the button, never a pill.
+ * glyph changes in a part with the readiness ; at most a small part of it takes a tone, never the button, never a pill.
  */
-export function SwitchAction({ session, disabled, onChange, onNote, onError, compact = false, previewOnly = false }: SwitchActionProps) {
+export function SwitchAction({ session, disabled, onChange, onNote, onError, compact = false }: SwitchActionProps) {
   const view = switchViewOf(session);
-  const readinessStyle = useUiVariant('switchReadiness');
   const [open, setOpen] = useState(false);
   const [serverText, setServerText] = useState('');
   const [sending, setSending] = useState(false);
   const [dialogError, setDialogError] = useState('');
-  const daemonDown = useDaemonDown() && !previewOnly;
+  const daemonDown = useDaemonDown();
   if (view === undefined) {
     return null;
   }
@@ -86,10 +82,6 @@ export function SwitchAction({ session, disabled, onChange, onNote, onError, com
   };
 
   const click = (): void => {
-    if (previewOnly) {
-      onNote('Preview only (A/B dock): nothing was handed over. Pick Real in "Preview hand-over" to leave the preview.');
-      return;
-    }
     if (view.needsConfirm) {
       setServerText('');
       setDialogError('');
@@ -122,7 +114,7 @@ export function SwitchAction({ session, disabled, onChange, onNote, onError, com
     </ConfirmDialog>
   ) : null;
   if (compact) {
-    // The one-line header: a plain muted icon button. Its glyph says the readiness in a part (readinessStyle), its accessible name and its tooltip say it in words:
+    // The one-line header: a plain muted icon button. Its glyph says the readiness in a part, its accessible name and its tooltip say it in words:
     // the headline, then one row per kind of thing that is interrupted with its count (the whole reasons are in the confirmation).
     const tipRows = daemonDown ? [] : moveTipRows(view.reasons);
     const title = daemonDown ? DAEMON_DOWN_TITLE : tipRows.length === 0 ? `${view.label}. ${view.title}` : `${baseLabel}: click to review what it interrupts`;
@@ -132,11 +124,11 @@ export function SwitchAction({ session, disabled, onChange, onNote, onError, com
       <>
         <span data-adopt-button="" data-readiness={view.readiness} className="inline-flex shrink-0">
           {tipRows.length === 0 ? (
-            <IconButton variant="ghost" aria-label={name} tooltip={title} disabled={off} onClick={click} icon={<HandOverIcon variant={readinessStyle} state={view.readiness} target={view.target} />} />
+            <IconButton variant="ghost" aria-label={name} tooltip={title} disabled={off} onClick={click} icon={<HandOverIcon state={view.readiness} target={view.target} />} />
           ) : (
             // The IconButton tooltip is a text: the structured rows need our own Tooltip, and an EMPTY title tells the IconButton not to add its own (the only title passed to a button, ui/noNativeTitle.test.ts). The dsl-ui IconButton has no `tooltipRows` yet.
             <Tooltip content={title} rows={tipRows} maxWidth="sm">
-              <IconButton variant="ghost" aria-label={name} title="" disabled={off} onClick={click} icon={<HandOverIcon variant={readinessStyle} state={view.readiness} target={view.target} />} />
+              <IconButton variant="ghost" aria-label={name} title="" disabled={off} onClick={click} icon={<HandOverIcon state={view.readiness} target={view.target} />} />
             </Tooltip>
           )}
         </span>
@@ -149,7 +141,7 @@ export function SwitchAction({ session, disabled, onChange, onNote, onError, com
       {/* The base button takes no data attribute and no title: the wrapper carries them (the tests and the tooltip read them there). */}
       <Tooltip content={daemonDown ? DAEMON_DOWN_TITLE : view.title}>
         <span data-adopt-button="" data-readiness={view.readiness} className="inline-flex shrink-0">
-          <ButtonAction variant="secondary" size="sm" disabled={disabled || sending || daemonDown} onClick={click} icon={<HandOverIcon variant={readinessStyle} state={view.readiness} target={view.target} className="h-3.5 w-3.5" />} label={view.label} />
+          <ButtonAction variant="secondary" size="sm" disabled={disabled || sending || daemonDown} onClick={click} icon={<HandOverIcon state={view.readiness} target={view.target} className="h-3.5 w-3.5" />} label={view.label} />
         </span>
       </Tooltip>
       {daemonDown ? (

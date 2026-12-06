@@ -85,15 +85,16 @@ describe('agent-manager start | stop | status', () => {
   });
 
   describe('when the daemon is not running', () => {
-    it('status exits 3 with the fix, never a success, and prints nothing on stdout (also with --json)', async () => {
-      for (const argv of [['status'], ['status', '--json']]) {
-        const result = await h.cli(argv);
-        expect(result.code).toBe(EXIT.daemonUnreachable);
-        expect(result.out).toBe('');
-        expect(result.err).toContain('the agent-manager daemon is not running');
-        expect(result.err).toContain('Fix: start it with');
-        expect(result.err).toContain(h.configDir);
-      }
+    it('status says the daemon is not running with the way to start it, exit 0 (an answer, not an error), running: false with --json', async () => {
+      const plain = await h.cli(['status']);
+      expect(plain.code).toBe(0);
+      expect(plain.err).toBe('');
+      expect(plain.out).toContain('The agent-manager daemon is not running');
+      expect(plain.out).toContain('agent-manager start --detach');
+      expect(plain.out).toContain(h.configDir);
+      const json = await h.cli(['status', '--json']);
+      expect(json.code).toBe(0);
+      expect(JSON.parse(json.out)).toEqual({ running: false, configDir: h.configDir });
     });
 
     it('stop says there is nothing to stop and exits 0', async () => {
@@ -121,7 +122,7 @@ describe('agent-manager start | stop | status', () => {
       expect(result.err).toContain(path);
       expect(result.err).toContain('never empties it by itself');
       expect(readFileSync(path, 'utf8')).toBe('{broken');
-      expect((await h.cli(['status'])).code).toBe(EXIT.daemonUnreachable);
+      expect(JSON.parse((await h.cli(['status', '--json'])).out)).toMatchObject({ running: false });
     });
   });
 
@@ -154,7 +155,7 @@ describe('agent-manager start | stop | status', () => {
       expect(result.code).toBe(0);
       expect(result.out).toContain('agent-manager daemon started: pid');
       expect(result.out).toContain('agent-manager daemon stopped (command)');
-      expect((await h.cli(['status'])).code).toBe(EXIT.daemonUnreachable);
+      expect(JSON.parse((await h.cli(['status', '--json'])).out)).toMatchObject({ running: false });
     });
 
     it('status counts the owned sessions and stop reports the live ones it closed', async () => {

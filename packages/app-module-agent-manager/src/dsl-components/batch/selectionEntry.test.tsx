@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { SelectionProvider, useSelection } from '../lists/selection.js';
-import { UI_QUESTIONS } from '../logic/uiVariants.js';
 import { SelectionEntry } from './SelectionEntry.js';
 
 const IDS = ['a', 'b', 'c'];
@@ -24,10 +23,6 @@ const state = (): string => screen.getByLabelText('state').textContent ?? '';
 const toggle = (): HTMLElement => screen.getByRole('button', { name: 'Selection mode' });
 
 describe('the entry point of the selection mode (one icon toggle, settled)', () => {
-  it('is not an A/B question any more', () => {
-    expect(Object.keys(UI_QUESTIONS)).not.toContain('selectionEntry');
-  });
-
   it('is one icon-only toggle with a pressed state, and no checkbox, no Select button', () => {
     render(<Toolbar />);
     expect(toggle()).toHaveAttribute('aria-pressed', 'false');

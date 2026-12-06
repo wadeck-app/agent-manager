@@ -26,8 +26,8 @@ export const COMMAND_EXIT_CODES: Readonly<Record<string, readonly ExitCodeDoc[]>
     { code: EXIT.usage, meaning: 'wrong option or argument' },
   ],
   status: [
-    { code: EXIT.ok, meaning: 'the daemon is running (its state is printed)' },
-    { code: EXIT.daemonUnreachable, meaning: 'the daemon is not running or did not answer' },
+    { code: EXIT.ok, meaning: 'the daemon is running (its state is printed), or it is not running (said in the output, with the command to start it; --json gives running: false)' },
+    { code: EXIT.daemonUnreachable, meaning: 'a daemon seems to run (port file) but does not answer, so it cannot be told from a stuck one' },
     { code: EXIT.usage, meaning: 'wrong option or argument' },
   ],
 };

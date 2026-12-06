@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import type { AgentRow } from '../data/types.js';
 import { ForkDialog } from '../launch/ForkDialog.js';
 import { FORK_MEANING, forkBlockedReason } from '../logic/forkForm.js';
-import { applyReadinessPreview } from '../logic/readinessPreview.js';
 import { threadChipText } from '../logic/threadForm.js';
 import type { OwnedSessionDto } from '../shared.js';
 import { ButtonAction, IconButton, Tooltip } from '@wadeck-app/dsl-ui';
@@ -12,9 +11,7 @@ import { LivenessChip } from './LivenessChip.js';
 import { LogFilterMenu } from './log/LogFilterMenu.js';
 import { AdoptAction } from '../owned/AdoptAction.js';
 import { OwnedBar } from '../owned/OwnedBar.js';
-import { ReadinessPreviewControls } from '../owned/ReadinessPreviewControls.js';
 import { STATE_LOOK } from '../ui/stateLook.js';
-import { useUiVariant } from '../ui/UiVariants.js';
 import type { OwnedChange } from '../workspace/useOwnedRows.js';
 import { HeaderActions } from './HeaderActions.js';
 import { HeaderLine } from './HeaderLine.js';
@@ -56,9 +53,6 @@ export function DetailHeader({ session, now, busy, onBack, onTogglePin, onMarkSe
   const forkBlocked = forkBlockedReason(session);
   // The element of the header line the controls of an owned session are drawn into (the one-line looks).
   const [slot, setSlot] = useState<HTMLElement | null>(null);
-  // The test helper of the A/B dock (never active without the dock): what the header says about handing over is forced, on any agent.
-  const previewState = useUiVariant('readinessPreview');
-  const preview = applyReadinessPreview(session, previewState);
   const actions = <HeaderActions busy={busy} onFork={() => setForkFor(forkId)} forkBlocked={forkBlocked} forkMeaning={FORK_MEANING} pinned={session.pinned} onTogglePin={() => onTogglePin(!session.pinned)} canMarkSeen={canMarkSeen} onMarkSeen={onMarkSeen} />;
   // A permission request of a Web session is already shown by its card under the log: the reason would say the same a third time.
   const reasonLine =
@@ -95,7 +89,7 @@ export function DetailHeader({ session, now, busy, onBack, onTogglePin, onMarkSe
         <span className="lg:hidden">
           <IconButton icon={<ArrowLeft aria-hidden="true" className="h-4 w-4" />} aria-label="Back to the list" onClick={onBack} />
         </span>
-        <HeaderLine session={preview.session} status={status} now={now} />
+        <HeaderLine session={session} status={status} now={now} />
         {/* The action icons wrap onto a second row on a narrow screen instead of leaving the viewport. */}
         <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1">
           {/* The controls of an owned session are drawn here by its bar (a portal), as icons. */}
@@ -114,8 +108,7 @@ export function DetailHeader({ session, now, busy, onBack, onTogglePin, onMarkSe
           {status.statusNote}
         </p>
       )}
-      <OwnedBar key={session.sessionId.toLowerCase()} session={preview.synthetic ? session : preview.session} onChange={onOwnedChange} onForgotten={onForgotten} inline={{ slot }} />
-      {previewState === 'real' ? null : <ReadinessPreviewControls preview={preview} state={previewState} slot={slot} />}
+      <OwnedBar key={session.sessionId.toLowerCase()} session={session} onChange={onOwnedChange} onForgotten={onForgotten} inline={{ slot }} />
       {reasonLine}
       {forkDialog}
     </header>

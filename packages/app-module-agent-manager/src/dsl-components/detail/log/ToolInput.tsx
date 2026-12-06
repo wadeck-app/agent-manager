@@ -4,7 +4,7 @@ import { ShortenedNote } from './ShortenedNote.js';
 import { LOG_META, LOG_MONO } from './sizes.js';
 import { useFullEntry } from './useFullEntry.js';
 
-const INPUT_BOX = `max-h-60 overflow-auto whitespace-pre-wrap break-words rounded bg-muted-bg p-2 ${LOG_MONO}`;
+const INPUT_BOX = `max-h-60 overflow-auto whitespace-pre-wrap break-words am-code rounded p-2 ${LOG_MONO}`;
 
 /**
  * The input of a tool call. A large one reaches the page as its first 200 characters of raw JSON (`inputPreview`): shown as they are, followed by an ellipsis,

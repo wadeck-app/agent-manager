@@ -6,7 +6,6 @@ import type { NoticeItem } from '../logic/notices.js';
 import { DEFAULT_VIEW_OPTIONS } from '../logic/viewOptions.js';
 import { focusSearch } from '../ui/hooks.js';
 import { NoticesButton } from '../ui/Notices.js';
-import { DEFAULT_UI_VARIANTS, UI_QUESTIONS } from '../logic/uiVariants.js';
 import { TrailSlot } from '../ui/TrailSlot.js';
 import { Toolbar, type ToolbarProps } from './Toolbar.js';
 
@@ -185,11 +184,6 @@ describe('Toolbar header placement (settled: the breadcrumb row)', () => {
     </UrlParamContext.Provider>
   );
 
-  it('has no dock question any more: the old stored value of ui-header-placement is simply ignored', () => {
-    expect(Object.keys(UI_QUESTIONS)).not.toContain('headerPlacement');
-    expect(Object.values(UI_QUESTIONS).map((question) => question.id)).not.toContain('ui-header-placement');
-    expect(DEFAULT_UI_VARIANTS).not.toHaveProperty('headerPlacement');
-  });
 
   it('renders one h1 through HeaderActions, in the trail slot and not in the page', () => {
     render(inTrail());

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_UI_VARIANTS, SWITCH_READINESS, type UiVariantValues } from '../logic/uiVariants.js';
+import { DEFAULT_UI_VARIANTS, type UiVariantValues } from '../logic/uiVariants.js';
 import { ownedDto, ownedRow, row } from '../logic/fixtures.js';
 import { DaemonStateProvider } from '../owned/DaemonState.js';
 import { stubFetch } from '../owned/testFetch.js';
@@ -77,17 +77,15 @@ describe('the one-line header (the default)', () => {
     expect(container).not.toHaveTextContent(/Busy: 1 running|Free to move/);
   });
 
-  it('every look draws the three states differently (free, busy, unknown are three distinct glyphs)', async () => {
-    for (const look of SWITCH_READINESS) {
-      const drawn = new Set<string>();
-      for (const state of [{ state: 'free' as const, reasons: [] }, BUSY, { state: 'unknown' as const, reasons: ['Cannot tell'] }]) {
-        const { container, unmount } = header(ownedRow({ sessionId: ID, adoptReadiness: state }), { switchReadiness: look });
-        const button = await within(container as HTMLElement).findByRole('button', { name: /^Hand over to Terminal/ });
-        drawn.add(button.querySelector('[data-handover-glyph]')?.innerHTML ?? '');
-        unmount();
-      }
-      expect(drawn.size, look).toBe(3);
+  it('draws the three states differently (free, busy, unknown are three distinct glyphs)', async () => {
+    const drawn = new Set<string>();
+    for (const state of [{ state: 'free' as const, reasons: [] }, BUSY, { state: 'unknown' as const, reasons: ['Cannot tell'] }]) {
+      const { container, unmount } = header(ownedRow({ sessionId: ID, adoptReadiness: state }));
+      const button = await within(container as HTMLElement).findByRole('button', { name: /^Hand over to Terminal/ });
+      drawn.add(button.querySelector('[data-handover-glyph]')?.innerHTML ?? '');
+      unmount();
     }
+    expect(drawn.size).toBe(3);
   });
 
   it('with the daemon down the owned icons are off, the hand-over icon too', async () => {
