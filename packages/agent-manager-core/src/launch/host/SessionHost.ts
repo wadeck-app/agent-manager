@@ -12,6 +12,7 @@ import { resolveSessionsDir } from '../../sessionsDir.js';
 import { classifyReadiness } from '../../transcript/readiness.js';
 import type { AdoptReadiness } from '../../transcript/readiness.js';
 import { readInFlight, readSubagentActivity } from '../../transcript/readInFlight.js';
+import { resumeModelArg } from '../../transcript/models.js';
 import { readResumeFacts } from '../../transcript/resumeFacts.js';
 import type { ResumeFacts } from '../../transcript/resumeFacts.js';
 import { BgLauncher } from '../BgLauncher.js';
@@ -24,7 +25,7 @@ import type { HcLaunchRequest, HcLaunchResult } from '../HcLauncher.js';
 import { transcriptHasUuid } from '../../transcript/hasEntry.js';
 import { resolveProjectsDir, transcriptPath } from '../../transcript/transcriptPath.js';
 import type { TranscriptPathResult } from '../../transcript/transcriptPath.js';
-import { assertModel, assertPermissionMode, assertResumeId } from '../streamJsonArgs.js';
+import { assertPermissionMode, assertResumeId } from '../streamJsonArgs.js';
 import { StreamJsonSession } from '../StreamJsonSession.js';
 import type { StreamJsonSessionOptions } from '../StreamJsonSession.js';
 import type { ExitInfo, InterruptReceipt, PendingPermission, SessionEvent } from '../types.js';
@@ -1177,11 +1178,13 @@ export class SessionHost {
     if (facts.model === undefined) {
       notes.push('the transcript names no model, so none is passed: Claude Code picks its default for the resumed session (check it in the status line)');
     } else {
-      try {
-        assertModel(facts.model);
-        out.model = facts.model;
-      } catch (error) {
-        notes.push(`the model ${JSON.stringify(facts.model)} of the transcript cannot be passed (${getErrorMessage(error)}): Claude Code picks its default for the resumed session`);
+      // The transcript id is not safe for --model (Bedrock refuses it, research/resume-model.md): the alias of the family, or nothing with the reason.
+      const arg = resumeModelArg(facts.model);
+      if (arg.model !== undefined) {
+        out.model = arg.model;
+      }
+      if (arg.note !== undefined) {
+        notes.push(arg.note);
       }
     }
     if (facts.permissionMode === undefined) {

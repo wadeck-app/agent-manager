@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AUTO_COMPACT_BUFFER, compactAtOf, contextWindowOf, describeModel, describeModelName, MODEL_TABLE, parseModelId, sameModel } from './models.js';
+import { AUTO_COMPACT_BUFFER, compactAtOf, contextWindowOf, describeModel, describeModelName, MODEL_TABLE, parseModelId, resumeModelArg, sameModel } from './models.js';
 
 // Every id spelling below was observed on real transcripts (research/statusline-data-in-transcripts.md).
 describe('parseModelId', () => {
@@ -84,5 +84,38 @@ describe('contextWindowOf', () => {
     const window = contextWindowOf({ id: 'claude-sonnet-4-6' }, 300_000);
     expect(window).toMatchObject({ tokens: 1_000_000, source: 'observed-over-default' });
     expect(window.note).toContain('300000');
+  });
+});
+
+// Measured (research/resume-model.md): on Bedrock the bare id of a transcript and the canonical id are refused by `claude --model`, the alias works.
+describe('resumeModelArg', () => {
+  it.each([
+    ['anthropic.claude-haiku-4-5-20251001-v1:0', 'haiku'],
+    ['us.anthropic.claude-haiku-4-5-20251001-v1:0', 'haiku'],
+    ['claude-haiku-4-5', 'haiku'],
+    ['claude-3-5-haiku@20241022', 'haiku'],
+    ['claude-sonnet-5-5', 'sonnet'],
+    ['us.anthropic.claude-opus-5-5[1m]', 'opus'],
+  ])('%s is passed as the alias %s, and the note says so', (raw, alias) => {
+    const out = resumeModelArg(raw);
+    expect(out.model).toBe(alias);
+    expect(out.note).toContain(raw);
+    expect(out.note).toContain(`alias ${alias}`);
+  });
+
+  it('an alias already is the safe value: passed as is, no note', () => {
+    expect(resumeModelArg('haiku')).toEqual({ model: 'haiku' });
+  });
+
+  it('a family without alias is not passed, and the note gives the model and the reason', () => {
+    const out = resumeModelArg('claude-fable-5-1');
+    expect(out.model).toBeUndefined();
+    expect(out.note).toMatch(/^the model of the conversation \(claude-fable-5-1\) was not passed to the resume: .+; Claude Code uses its default model$/);
+  });
+
+  it('a value that could become a flag is not passed', () => {
+    const out = resumeModelArg('--dangerously-skip-permissions');
+    expect(out.model).toBeUndefined();
+    expect(out.note).toContain('was not passed');
   });
 });

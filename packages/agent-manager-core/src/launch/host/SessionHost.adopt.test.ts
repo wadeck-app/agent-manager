@@ -302,14 +302,14 @@ describe('adopt: the external process runs in an hc terminal', () => {
     const result = await f.host.adopt(EXT);
 
     expect(result).toMatchObject({ from: 'hc', forced: false, readiness: { state: 'free', reasons: [] } });
-    expect(result.session).toMatchObject({ id: EXT, hostKind: 'stream-json', status: 'live', model: 'claude-haiku-4-5', permissionMode: 'plan', cwd: f.cwd });
+    expect(result.session).toMatchObject({ id: EXT, hostKind: 'stream-json', status: 'live', model: 'haiku', permissionMode: 'plan', cwd: f.cwd });
     // Only the proven foreground pid is touched: find, then the quiet-prompt keys, never a kill, never a removal of the user's terminal.
     expect(f.world.hcCalls.filter((call) => call.startsWith('keys') || call.startsWith('kill') || call.startsWith('rm'))).toEqual([`keys ${address} ctrl+c ctrl+c`]);
     expect(f.world.hcCalls[0]).toBe('find 5001');
     expect(result.notes.join(' ')).toContain(`hc rm ${address}`);
     // The child was started with --resume <same id> and the explicit model and mode.
     const [argv] = await claudeArgvs(f.claudeLog);
-    expect(argv).toEqual(expect.arrayContaining(['--resume', EXT, '--model', 'claude-haiku-4-5', '--permission-mode', 'plan']));
+    expect(argv).toEqual(expect.arrayContaining(['--resume', EXT, '--model', 'haiku', '--permission-mode', 'plan']));
     expect(isPidAlive(result.session.pid ?? 0)).toBe(true);
     // One record, in the file and in the list.
     expect((await readOwnedState(ownedStatePath(f.configDir))).map((record) => record.id)).toEqual([EXT]);
@@ -383,8 +383,8 @@ describe('adopt: the external process runs in an hc terminal', () => {
     const error = await rejection(f.host.adopt(EXT));
     expect(error.code).toBe('adopt-target-failed');
     expect(error.reason).toContain('was stopped in its terminal');
-    expect(error.fix).toContain(`claude --resume ${EXT} --model claude-haiku-4-5 --permission-mode plan`);
-    expect(f.host.get(EXT)).toMatchObject({ hostKind: 'stream-json', status: 'exited', model: 'claude-haiku-4-5', permissionMode: 'plan' });
+    expect(error.fix).toContain(`claude --resume ${EXT} --model haiku --permission-mode plan`);
+    expect(f.host.get(EXT)).toMatchObject({ hostKind: 'stream-json', status: 'exited', model: 'haiku', permissionMode: 'plan' });
     expect(f.host.get(EXT).resumable).toBe(true);
   });
 });
@@ -467,12 +467,29 @@ describe('adopt: what is passed to the resume', () => {
     expect(result.notes.join(' ')).toMatch(/names no model/);
   });
 
+  it('the bare Bedrock id of the transcript is passed as the alias (the id is refused by claude --model), and the note says it', async () => {
+    const f = await setup();
+    rewrite(f, [humanPrompt(1, 'a', { cwd: f.cwd }), assistantWith('anthropic.claude-haiku-4-5-20251001-v1:0')]);
+    const result = await f.host.adopt(EXT);
+    expect(f.world.startOptions[0]?.model).toBe('haiku');
+    expect(result.notes.join(' ')).toContain('anthropic.claude-haiku-4-5-20251001-v1:0');
+    expect(result.notes.join(' ')).toContain('alias haiku');
+  });
+
+  it('a model family without alias is not passed, and the note says Claude Code uses its default model', async () => {
+    const f = await setup();
+    rewrite(f, [humanPrompt(1, 'a', { cwd: f.cwd }), assistantWith('claude-fable-5-1')]);
+    const result = await f.host.adopt(EXT);
+    expect(f.world.startOptions[0]?.model).toBeUndefined();
+    expect(result.notes.join(' ')).toMatch(/\(claude-fable-5-1\) was not passed to the resume: .*Claude Code uses its default model/);
+  });
+
   it('an unusable model name is not passed (never a flag), with a note', async () => {
     const f = await setup();
     rewrite(f, [humanPrompt(1, 'a', { cwd: f.cwd }), assistantWith('--dangerously-skip-permissions')]);
     const result = await f.host.adopt(EXT);
     expect(f.world.startOptions[0]?.model).toBeUndefined();
-    expect(result.notes.join(' ')).toMatch(/cannot be passed/);
+    expect(result.notes.join(' ')).toMatch(/was not passed/);
   });
 });
 
@@ -547,7 +564,7 @@ describe('adoptCheck (read-only)', () => {
   it('hc: the terminal and the pid; other-terminal: the pid and why; ended; owned', async () => {
     const f = await setup();
     f.external();
-    expect(await f.host.adoptCheck(EXT)).toMatchObject({ state: 'hc', pid: 5001, terminal: 't7', cwd: f.cwd, model: 'claude-haiku-4-5', permissionMode: 'plan' });
+    expect(await f.host.adoptCheck(EXT)).toMatchObject({ state: 'hc', pid: 5001, terminal: 't7', cwd: f.cwd, model: 'haiku', permissionMode: 'plan' });
     f.world.hcDown = 'hc is down';
     expect(await f.host.adoptCheck(EXT)).toMatchObject({ state: 'other-terminal', pid: 5001, hcReason: 'hc is down' });
     f.world.registry = [];

@@ -142,3 +142,25 @@ function windowEvidence(model: { id?: string; displayName?: string } | undefined
   }
   return { tokens: DEFAULT_WINDOW, source: 'default', note: 'no 1M signal for this model: the 200k default is assumed' };
 }
+
+/** The aliases `claude --model` accepts on every provider (the launch dialog offers the same three). */
+const RESUME_ALIASES: readonly string[] = ['haiku', 'sonnet', 'opus'];
+
+/**
+ * The value to pass as `--model` when a conversation is resumed, from the model of its transcript (research/resume-model.md). The transcript id is NOT safe:
+ * on Bedrock `anthropic.claude-haiku-4-5-20251001-v1:0` and `claude-haiku-4-5` are refused by `claude --model`, the alias works. So the alias of the family
+ * (haiku, sonnet, opus; "the latest of the family", which the note says) is passed, and a model without alias is not passed: the note says why, never a silent default.
+ */
+export function resumeModelArg(raw: string): { model?: string; note?: string } {
+  const family = /(?:^|-)(haiku|sonnet|opus)(?:-|$)/.exec(parseModelId(raw).canonical)?.[1];
+  if (family === undefined || !RESUME_ALIASES.includes(family)) {
+    const why = /^[A-Za-z0-9][A-Za-z0-9_.:/[\]-]{0,255}$/.test(raw)
+      ? 'it is not of the haiku, sonnet or opus family, so no alias is known, and an exact id is refused by some providers (Bedrock)'
+      : 'it is not an alias or a model id';
+    return { note: `the model of the conversation (${raw}) was not passed to the resume: ${why}; Claude Code uses its default model` };
+  }
+  if (raw.trim().toLowerCase() === family) {
+    return { model: family };
+  }
+  return { model: family, note: `the model of the conversation (${raw}) is passed as the alias ${family} (the latest ${family}: an exact id is refused by some providers, Bedrock among them); check the model in the status line` };
+}
