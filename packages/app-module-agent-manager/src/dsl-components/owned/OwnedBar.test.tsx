@@ -137,6 +137,17 @@ describe('OwnedBar: an interrupted session', () => {
     expect(await screen.findByText(/Send your message again if the lost turn still matters/)).toBeInTheDocument();
   });
 
+
+  // User feedback 2026-12-06: Resume was a filled square button next to plain icon buttons; it is the same kind of icon button as Stop, Forget and Fork, with the circle-fading-play glyph.
+  it('Resume is a plain icon button like Forget: same classes, the circle-fading-play glyph, no visible text', async () => {
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, status: 'interrupted', state: 'interrupted', resumable: true })) });
+    render(<OwnedBar session={interrupted()} onChange={vi.fn()} onForgotten={vi.fn()} inline={{ slot: document.body.appendChild(document.createElement('div')) }} />);
+    const resume = await screen.findByRole('button', { name: 'Resume' });
+    const forget = screen.getByRole('button', { name: 'Forget' });
+    expect(resume.className).toBe(forget.className);
+    expect(resume.textContent).toBe('');
+    expect(resume.querySelector('svg.lucide-circle-fading-play')).not.toBeNull();
+  });
   it('with a leftover claude process, Resume becomes Resume anyway behind a confirmation that names the pid, and sends the acknowledgement', async () => {
     const { calls } = stubFetch({
       'GET /owned': listed(ownedDto({ id: ID, status: 'interrupted', state: 'interrupted', resumable: true, leftoverPid: 4242 })),

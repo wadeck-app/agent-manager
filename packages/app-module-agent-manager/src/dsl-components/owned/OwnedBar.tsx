@@ -1,5 +1,6 @@
 import { Banner, ButtonAction, CompactSelect, IconButton } from '@wadeck-app/dsl-ui';
-import { CircleStop, RotateCcw, Square, Trash2 } from 'lucide-react';
+import { CircleStop, Square, Trash2 } from 'lucide-react';
+import { CircleFadingPlay } from '../ui/CircleFadingPlay.js';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Scope } from '../ui/Scope.js';
@@ -221,7 +222,7 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
       {liveWeb && session.ownedState === 'running' ? <IconButton aria-label="Interrupt" icon={<Square aria-hidden="true" className="h-4 w-4" />} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => void interrupt()} /> : null}
       {live ? <IconButton aria-label="Stop" tooltip="Stop this session" icon={<Square aria-hidden="true" className="h-4 w-4" />} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => setPending('stop')} /> : null}
       <SwitchAction session={session} disabled={busy} onChange={onChange} onNote={setNote} onError={setError} compact />
-      {ended && resumable ? <IconButton variant="primary" aria-label={leftover === undefined ? (bg ? 'Resume (claude respawn)' : 'Resume') : 'Resume anyway'} icon={<RotateCcw aria-hidden="true" className="h-4 w-4" />} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => (leftover === undefined ? void resume() : setPending('resume'))} /> : null}
+      {ended && resumable ? <IconButton aria-label={leftover === undefined ? (bg ? 'Resume (claude respawn)' : 'Resume') : 'Resume anyway'} tooltip={leftover === undefined ? (bg ? 'Resume this session (claude respawn)' : 'Resume this session') : 'Resume although a claude process may still run'} icon={<CircleFadingPlay aria-hidden="true" className="h-4 w-4" />} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => (leftover === undefined ? void resume() : setPending('resume'))} /> : null}
       {forgettable ? <IconButton aria-label="Forget" icon={<Trash2 aria-hidden="true" className="h-4 w-4" />} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => setPending('forget')} /> : null}
     </>
   );
@@ -294,7 +295,7 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
               disabled={busy || daemonDown}
               {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})}
               onClick={() => (leftover === undefined ? void resume() : setPending('resume'))}
-              icon={<RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />}
+              icon={<CircleFadingPlay aria-hidden="true" className="h-3.5 w-3.5" />}
               label={leftover === undefined ? (bg ? 'Resume (claude respawn)' : 'Resume') : 'Resume anyway'}
             />
           ) : null}
