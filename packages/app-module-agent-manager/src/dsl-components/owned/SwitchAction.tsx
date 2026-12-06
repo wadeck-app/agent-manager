@@ -127,11 +127,11 @@ export function SwitchAction({ session, disabled, onChange, onNote, onError, com
       <>
         <span data-adopt-button="" data-readiness={view.readiness} className="inline-flex shrink-0">
           {tipRows.length === 0 ? (
-            <IconButton variant="ghost" aria-label={name} tooltip={title} disabled={off} onClick={click} icon={<HandOverIcon state={view.readiness} target={view.target} />} />
+            <IconButton variant="ghost" aria-label={name} tooltip={title} loading={sending} disabled={off} onClick={click} icon={<HandOverIcon state={view.readiness} target={view.target} />} />
           ) : (
             // The IconButton tooltip is a text: the structured rows need our own Tooltip, and an EMPTY title tells the IconButton not to add its own (the only title passed to a button, ui/noNativeTitle.test.ts). The dsl-ui IconButton has no `tooltipRows` yet.
             <Tooltip content={title} rows={tipRows} maxWidth="sm">
-              <IconButton variant="ghost" aria-label={name} title="" disabled={off} onClick={click} icon={<HandOverIcon state={view.readiness} target={view.target} />} />
+              <IconButton variant="ghost" aria-label={name} title="" loading={sending} disabled={off} onClick={click} icon={<HandOverIcon state={view.readiness} target={view.target} />} />
             </Tooltip>
           )}
         </span>
@@ -144,7 +144,7 @@ export function SwitchAction({ session, disabled, onChange, onNote, onError, com
       {/* The base button takes no data attribute and no title: the wrapper carries them (the tests and the tooltip read them there). */}
       <Tooltip content={daemonDown ? DAEMON_DOWN_TITLE : view.title}>
         <span data-adopt-button="" data-readiness={view.readiness} className="inline-flex shrink-0">
-          <ButtonAction variant="secondary" size="sm" disabled={disabled || sending || daemonDown} onClick={click} icon={<HandOverIcon state={view.readiness} target={view.target} className="h-3.5 w-3.5" />} label={view.label} />
+          <ButtonAction variant="secondary" size="sm" loading={sending} disabled={disabled || sending || daemonDown} onClick={click} icon={<HandOverIcon state={view.readiness} target={view.target} className="h-3.5 w-3.5" />} label={view.label} />
         </span>
       </Tooltip>
       {daemonDown ? (

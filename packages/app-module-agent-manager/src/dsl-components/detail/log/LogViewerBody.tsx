@@ -1,4 +1,5 @@
 import { ButtonAction, IconButton } from '@wadeck-app/dsl-ui';
+import { PendingButton } from '../deps.js';
 import { ArrowDown, ChevronUp, LoaderCircle, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Banner, ThreadDialog, useChatLayout } from '../deps.js';
@@ -264,7 +265,7 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
   const models = rows.map((row) => describeRow(row, deliveryOf));
   const unseen = Math.max(0, state.appended - seenMark);
   const retryButton = (
-<ButtonAction variant="secondary" size="sm" icon={<RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />} label="Retry" onClick={retry} />
+<PendingButton icon={<RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />} label="Retry" onAction={retry} />
   );
   // The rail always exists: the Permissions tab has something to say for every session (its bypasses, or that there are none).
   const showAside = true;

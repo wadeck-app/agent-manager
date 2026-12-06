@@ -60,6 +60,8 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
   const owned = isOwned(session);
   const { dto, error: readError, refresh } = useOwnedSession(session.sessionId, session.ownedState, owned && (session.host === 'stream-json' || session.host === 'bg'));
   const [busy, setBusy] = useState(false);
+  // Which button started the running request: that one shows the spinner (the others are only off).
+  const [working, setWorking] = useState<'interrupt' | 'resume' | undefined>(undefined);
   const [pending, setPending] = useState<Pending | undefined>(undefined);
   const [dialogError, setDialogError] = useState('');
   const [error, setError] = useState('');
@@ -103,6 +105,7 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
     setDialogError('');
     const result = await work();
     setBusy(false);
+    setWorking(undefined);
     if (!result.ok) {
       (pending === undefined ? setError : setDialogError)(result.text);
       return false;
@@ -118,6 +121,7 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
   const takeSession = (value: OwnedSessionResponse): OwnedSessionDto | undefined => (value.ok ? value.session : undefined);
 
   const interrupt = async (): Promise<void> => {
+    setWorking('interrupt');
     const done = await run(
       () => requestJson<OwnedInterruptResponse>(`/owned/${id}/interrupt`, { method: 'POST' }),
       (value) => (value.ok ? undefined : failureText(value, 200)),
@@ -146,6 +150,7 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
   };
 
   const resume = async (): Promise<void> => {
+    setWorking('resume');
     let resumed: OwnedSessionDto | undefined;
     const done = await run(
       () => requestJson<OwnedSessionResponse>(`/owned/${id}/resume`, { method: 'POST', ...(leftover === undefined ? {} : { body: { acknowledgeLeftover: true } }) }),
@@ -219,10 +224,10 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
       <HostBadge session={session} textOnly />
       {/* The header line already says Working or Needs you: the chip only adds what it does not say. */}
       <OwnedStateChip session={session} iconOnly compact />
-      {liveWeb && session.ownedState === 'running' ? <IconButton aria-label="Interrupt" icon={<Square aria-hidden="true" className="h-4 w-4" />} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => void interrupt()} /> : null}
+      {liveWeb && session.ownedState === 'running' ? <IconButton aria-label="Interrupt" icon={<Square aria-hidden="true" className="h-4 w-4" />} loading={working === 'interrupt'} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => void interrupt()} /> : null}
       {live ? <IconButton aria-label="Stop" tooltip="Stop this session" icon={<Square aria-hidden="true" className="h-4 w-4" />} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => setPending('stop')} /> : null}
       <SwitchAction session={session} disabled={busy} onChange={onChange} onNote={setNote} onError={setError} compact />
-      {ended && resumable ? <IconButton aria-label={leftover === undefined ? (bg ? 'Resume (claude respawn)' : 'Resume') : 'Resume anyway'} tooltip={leftover === undefined ? (bg ? 'Resume this session (claude respawn)' : 'Resume this session') : 'Resume although a claude process may still run'} icon={<CircleFadingPlay aria-hidden="true" className="h-4 w-4" />} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => (leftover === undefined ? void resume() : setPending('resume'))} /> : null}
+      {ended && resumable ? <IconButton aria-label={leftover === undefined ? (bg ? 'Resume (claude respawn)' : 'Resume') : 'Resume anyway'} tooltip={leftover === undefined ? (bg ? 'Resume this session (claude respawn)' : 'Resume this session') : 'Resume although a claude process may still run'} icon={<CircleFadingPlay aria-hidden="true" className="h-4 w-4" />} loading={working === 'resume'} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => (leftover === undefined ? void resume() : setPending('resume'))} /> : null}
       {forgettable ? <IconButton aria-label="Forget" icon={<Trash2 aria-hidden="true" className="h-4 w-4" />} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => setPending('forget')} /> : null}
     </>
   );
@@ -279,7 +284,7 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
           <OwnedStateChip session={session} />
           {dto?.model !== undefined ? <span className="text-xs text-muted">{`launched with model ${dto.model}`}</span> : null}
           {liveWeb && session.ownedState === 'running' ? (
-            <ButtonAction variant="secondary" size="sm" disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => void interrupt()} icon={<Square aria-hidden="true" className="h-3.5 w-3.5" />} label="Interrupt" />
+            <ButtonAction variant="secondary" size="sm" loading={working === 'interrupt'} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => void interrupt()} icon={<Square aria-hidden="true" className="h-3.5 w-3.5" />} label="Interrupt" />
           ) : null}
           {liveBg ? (
             <ButtonAction variant="secondary" size="sm" disabled disabledReason={BG_NO_INTERRUPT} icon={<Square aria-hidden="true" className="h-3.5 w-3.5" />} label="Interrupt" />
@@ -292,6 +297,7 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
             <ButtonAction
               variant="primary"
               size="sm"
+              loading={working === 'resume'}
               disabled={busy || daemonDown}
               {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})}
               onClick={() => (leftover === undefined ? void resume() : setPending('resume'))}

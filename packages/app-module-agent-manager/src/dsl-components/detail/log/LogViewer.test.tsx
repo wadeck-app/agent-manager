@@ -104,6 +104,22 @@ describe('LogViewer', () => {
     expect(screen.getByRole('button', { name: /Retry/ })).toBeInTheDocument();
   });
 
+  // User feedback 2026-12-06: a Retry that visibly does nothing. A second failure says when it was checked and the new reason.
+  it('Retry of the log banner says when it checked and the new reason when it still fails', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const failure = (message: string): (() => Response) => () => respond({ ok: false, error: { code: 'transcript-unreadable', message, hint: 'Close the program that locks it.' } });
+    queue = [() => respond(answer([userPrompt('u', 'first message')])), failure('The transcript cannot be read.'), failure('The transcript is locked by another program.')];
+    render(<LogViewer session={session} />);
+    await screen.findByText('first message');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2100);
+    });
+    await screen.findByRole('alert');
+    fireEvent.click(screen.getByRole('button', { name: /Retry/ }));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/Checked \d\d:\d\d:\d\d: still failing: The transcript is locked by another program/));
+    expect(screen.getByRole('button', { name: /Retry/ })).toBeEnabled();
+  });
+
   it('reloads the tail once by itself on a stale cursor, then shows the banner', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const stale = (): Response => respond({ ok: false, error: { code: 'cursor-stale', message: 'The cursor does not fit.', hint: 'Reload the log.' } });

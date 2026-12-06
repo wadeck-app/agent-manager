@@ -1,26 +1,38 @@
 import { useContext, useEffect, useRef } from 'react';
 import { ButtonAction, type BannerVariant } from '@wadeck-app/dsl-ui';
+import type { ActionOutcome } from './actionResult.js';
 import { SetterContext } from './bannerStackKit.js';
 import { FoldedBanner } from './FoldedBanner.js';
+import { usePendingAction } from './usePendingAction.js';
 
 /**
  * A message for the stack of the page (draws nothing itself). Without a stack above it, it is a folded banner of its own, so it never goes missing.
- * `onAction` may change at every render: only the latest is called.
+ * `onClick` may change at every render: only the latest is called. It may return a promise of an ActionResult: the button is busy while it runs and the banner
+ * says when it was checked and what the result is (never a click that visibly does nothing).
  */
-export function StackedBanner({ id, variant, text, action }: { id: string; variant: BannerVariant; text: string; action?: { label: string; onClick: () => void } | undefined }) {
+export function StackedBanner({ id, variant, text, action }: { id: string; variant: BannerVariant; text: string; action?: { label: string; onClick: () => ActionOutcome } | undefined }) {
   const stack = useContext(SetterContext);
-  const latest = useRef(action?.onClick);
-  latest.current = action?.onClick;
+  const pending = usePendingAction(() => action?.onClick());
+  const start = useRef(pending.start);
+  start.current = pending.start;
   const label = action?.label;
+  const { busy, line } = pending;
   useEffect(() => {
     if (stack === null) {
       return undefined;
     }
-    stack(id, { variant, text, actionLabel: label }, () => latest.current?.());
+    stack(id, { variant, text, actionLabel: label, busy, line }, () => start.current());
     return () => stack(id, undefined, () => undefined);
-  }, [stack, id, variant, text, label]);
+  }, [stack, id, variant, text, label, busy, line]);
   if (stack !== null) {
     return null;
   }
-  return <FoldedBanner variant={variant} text={text} action={action === undefined ? undefined : <ButtonAction variant="secondary" size="sm" label={action.label} onClick={action.onClick} />} />;
+  return (
+    <FoldedBanner
+      variant={variant}
+      text={text}
+      line={line}
+      action={action === undefined ? undefined : <ButtonAction variant="secondary" size="sm" label={action.label} loading={busy} onClick={pending.start} />}
+    />
+  );
 }

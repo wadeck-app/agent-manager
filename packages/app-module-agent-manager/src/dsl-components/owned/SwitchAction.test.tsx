@@ -78,6 +78,27 @@ describe('the hand-over button: free', () => {
     expect(await screen.findByText(/hc read t7; to close it, run hc kill t7 then hc rm t7/)).toBeInTheDocument();
   });
 
+  // User feedback 2026-12-06: every button gives feedback. The hand-over shows it is busy while the daemon moves the session.
+  it('is busy (aria-busy) while the hand-over request runs, then the result is written', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    stubFetch({
+      ...LIST,
+      [SWITCH]: async () => {
+        await gate;
+        return switched('hc');
+      },
+    });
+    bar({ adoptReadiness: FREE });
+    await screen.findByLabelText('Permission mode');
+    await userEvent.click(button());
+    await waitFor(() => expect(button()).toHaveAttribute('aria-busy', 'true'));
+    release();
+    expect(await screen.findByText(/now runs as a Terminal session/)).toBeInTheDocument();
+  });
+
   it('says in its tooltip that the folder must be trusted by Claude Code', async () => {
     stubFetch({ ...LIST });
     bar({ adoptReadiness: FREE });

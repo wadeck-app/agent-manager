@@ -7,6 +7,10 @@ export interface StackedItem {
   variant: BannerVariant;
   text: string;
   actionLabel?: string | undefined;
+  /** The action is running: its button is busy. */
+  busy?: boolean | undefined;
+  /** What the last run said ("Checked 12:00:01: still failing: ..."). */
+  line?: string | undefined;
 }
 
 export type StackSetter = (id: string, item: StackedItem | undefined, run: () => void) => void;

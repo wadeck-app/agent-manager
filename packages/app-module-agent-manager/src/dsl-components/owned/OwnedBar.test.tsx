@@ -138,6 +138,27 @@ describe('OwnedBar: an interrupted session', () => {
   });
 
 
+  // User feedback 2026-12-06: every button gives feedback. While the request runs, Resume shows it is busy (aria-busy, no second click), then the note says the outcome.
+  it('Resume is busy (aria-busy, disabled) while its request runs, and the outcome is written after', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const resumed = ownedDto({ id: ID, state: 'idle', status: 'live' });
+    stubFetch({
+      'GET /owned': listed(ownedDto({ id: ID, status: 'interrupted', state: 'interrupted', resumable: true })),
+      [`POST /owned/${ID}/resume`]: async () => {
+        await gate;
+        return { body: { ok: true, session: resumed } };
+      },
+    });
+    bar(interrupted());
+    await userEvent.click(await screen.findByRole('button', { name: 'Resume' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Resume/ })).toHaveAttribute('aria-busy', 'true'));
+    release();
+    expect(await screen.findByText(/The session was resumed/)).toBeInTheDocument();
+  });
+
   // User feedback 2026-12-06: Resume was a filled square button next to plain icon buttons; it is the same kind of icon button as Stop, Forget and Fork, with the circle-fading-play glyph.
   it('Resume is a plain icon button like Forget: same classes, the circle-fading-play glyph, no visible text', async () => {
     stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, status: 'interrupted', state: 'interrupted', resumable: true })) });

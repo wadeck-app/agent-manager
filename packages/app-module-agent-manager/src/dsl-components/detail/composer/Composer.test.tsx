@@ -394,6 +394,31 @@ describe('Composer disabled', () => {
     await screen.findByText(/could not be read.*Registry unreadable\. Check the folder/);
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
   });
+
+  // User feedback 2026-12-06: Retry visibly did nothing. It is busy while the status is read again, then says when it checked and why it still fails.
+  it('Retry is busy while it asks again, then says when it checked and the new reason when it still fails', async () => {
+    let release: () => void = () => undefined;
+    let calls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => {
+        calls += 1;
+        if (calls === 1) {
+          return Promise.resolve(json({ ok: false, error: { code: 'x', message: 'Registry unreadable', hint: 'Check the folder' } }));
+        }
+        return new Promise<Response>((resolve) => {
+          release = () => resolve(json({ ok: false, error: { code: 'x', message: 'Registry still locked', hint: 'Close the other app' } }));
+        });
+      }),
+    );
+    render(<Composer session={session} />);
+    await screen.findByText(/could not be read.*Registry unreadable/);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Retry/ })).toHaveAttribute('aria-busy', 'true'));
+    release();
+    await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/Checked \d\d:\d\d:\d\d: still failing: Registry still locked\. Close the other app/));
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled();
+  });
 });
 
 describe('Composer for a Background session', () => {

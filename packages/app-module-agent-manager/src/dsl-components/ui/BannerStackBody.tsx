@@ -13,7 +13,7 @@ export function BannerStackBody({ entries, first, open, onToggle, run }: { entri
   // Something is hidden when there are other messages, or when the first has more to say than its title.
   const foldable = more > 0 || prose(firstItem.text) !== title;
   const variant = firstItem.variant;
-  const action = (id: string, item: StackedItem) => (item.actionLabel === undefined ? null : <ButtonAction variant="secondary" size="sm" label={item.actionLabel} onClick={() => run(id)} />);
+  const action = (id: string, item: StackedItem) => (item.actionLabel === undefined ? null : <ButtonAction variant="secondary" size="sm" label={item.actionLabel} loading={item.busy === true} onClick={() => run(id)} />);
   return (
     <Banner
       variant={variant}
@@ -34,6 +34,11 @@ export function BannerStackBody({ entries, first, open, onToggle, run }: { entri
             <li key={id} data-stacked-item={item.variant} className="flex flex-wrap items-start gap-x-2">
               <span className="min-w-[10rem] flex-1">{prose(item.text)}</span>
               {action(id, item)}
+              {item.line === undefined ? null : (
+                <span data-action-result="" className="block w-full text-xs">
+                  {item.line}
+                </span>
+              )}
             </li>
           ))}
         </ul>
@@ -41,6 +46,11 @@ export function BannerStackBody({ entries, first, open, onToggle, run }: { entri
         <span data-folded="true">
           {title}
           {more > 0 ? <span className="ml-1 whitespace-nowrap font-semibold">{`and ${more} more`}</span> : null}
+          {firstItem.line === undefined ? null : (
+            <span data-action-result="" className="block text-xs">
+              {firstItem.line}
+            </span>
+          )}
         </span>
       )}
     </Banner>

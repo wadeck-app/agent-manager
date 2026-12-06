@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { LogEntry, LogOk, LogResponse } from '../deps.js';
 import { requestJson } from '../deps.js';
+import type { ActionResult } from '../deps.js';
 import { initialLogState, logReducer, type LogState } from './logReducer.js';
 import { LOCATE_PAGE_LIMIT, PAGE_LIMIT, POLL_MS } from './sizes.js';
 
@@ -31,8 +32,8 @@ export interface LogFeed {
   state: LogState;
   problem: LogProblem | undefined;
   loadingOlder: boolean;
-  /** Ask the server again now (the Retry button). */
-  retry: () => void;
+  /** Ask the server again now (the Retry button). Settles with what the new answer said, so the button can show it. */
+  retry: () => Promise<ActionResult>;
   loadOlder: () => void;
   /**
    * Loads older pages (500 entries each, one request at a time) until an entry at or before `offset` is held, the start of the transcript, the page bound, or
@@ -58,7 +59,7 @@ export function useLog(sessionId: string): LogFeed {
   const olderCursor = useRef<string | null>(null);
   const olderBusy = useRef(false);
   const controllerRef = useRef<AbortController | null>(null);
-  const pollNow = useRef<() => void>(() => undefined);
+  const pollNow = useRef<() => Promise<ActionResult>>(() => Promise.resolve({ ok: false, message: 'the log is not loaded yet' }));
   olderCursor.current = state.olderCursor;
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -69,7 +70,7 @@ export function useLog(sessionId: string): LogFeed {
     const base = `/sessions/${encodeURIComponent(sessionId)}/log`;
     let cursor: string | null = null;
     let staleRetried = false;
-    let running = false;
+    let inflight: Promise<ActionResult> | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     dispatch({ type: 'reset' });
     setProblem(undefined);
@@ -81,24 +82,35 @@ export function useLog(sessionId: string): LogFeed {
       timer = setTimeout(() => void run(), ms);
     };
 
-    const run = async (): Promise<void> => {
-      if (running || controller.signal.aborted) {
-        return;
+    // One request at a time: a call while one runs gets the result of that one.
+    const run = (): Promise<ActionResult> => {
+      if (controller.signal.aborted) {
+        return Promise.resolve({ ok: false, message: 'the log view was closed' });
+      }
+      if (inflight !== undefined) {
+        return inflight;
       }
       if (document.hidden) {
         // Paused: the visibility listener refreshes at once when the tab shows again.
-        return;
+        return Promise.resolve({ ok: false, message: 'this page is hidden, so nothing was asked. Show the tab and try again' });
       }
-      running = true;
+      inflight = poll().finally(() => {
+        inflight = undefined;
+      });
+      return inflight;
+    };
+
+    const poll = async (): Promise<ActionResult> => {
+      let outcome: ActionResult = { ok: true };
       const first = cursor === null;
       const query = first ? `limit=${PAGE_LIMIT}` : `limit=${PAGE_LIMIT}&after=${encodeURIComponent(cursor ?? '')}`;
       const result = await requestJson<LogResponse>(`${base}?${query}`, { signal: controller.signal });
-      running = false;
       if (controller.signal.aborted) {
-        return;
+        return { ok: false, message: 'the log view was closed' };
       }
       let next = POLL_MS;
       if (!result.ok) {
+        outcome = { ok: false, message: result.text };
         setProblem({ message: result.text, hint: 'The log refreshes by itself every few seconds; use Retry to ask now.', source: 'poll' });
       } else if (!result.value.ok) {
         const answer = result.value;
@@ -108,6 +120,8 @@ export function useLog(sessionId: string): LogFeed {
           cursor = null;
           next = 0;
         } else {
+          // violations-suppress: ts/no-err-message-direct a field of an API response body, not a caught Error
+          outcome = { ok: false, message: answer.error.message };
           setProblem(problemOf('poll', answer));
         }
       } else {
@@ -121,6 +135,7 @@ export function useLog(sessionId: string): LogFeed {
         }
         if (answer.more && !first && !advanced) {
           // The server says there is more but the cursor did not move: never re-ask at once, back off to the normal pace and say so.
+          outcome = { ok: false, message: 'The log reader did not advance (the cursor stayed the same while more was announced)' };
           setProblem({ message: 'The log reader did not advance (the cursor stayed the same while more was announced).', hint: 'It retries at the normal pace; report it if it persists.', source: 'poll' });
           next = POLL_MS;
         } else {
@@ -128,6 +143,7 @@ export function useLog(sessionId: string): LogFeed {
         }
       }
       schedule(next);
+      return outcome;
     };
 
     const onVisibility = (): void => {
@@ -139,7 +155,7 @@ export function useLog(sessionId: string): LogFeed {
     document.addEventListener('visibilitychange', onVisibility);
     pollNow.current = () => {
       clearTimeout(timer);
-      void run();
+      return run();
     };
     void run();
     return () => {
@@ -151,30 +167,35 @@ export function useLog(sessionId: string): LogFeed {
 
   const retry = useCallback(() => pollNow.current(), []);
 
-  const loadOlder = useCallback(() => {
+  const loadOlderResult = useCallback((): Promise<ActionResult> => {
     const before = olderCursor.current;
     const controller = controllerRef.current;
     if (before === null || olderBusy.current || controller === null) {
-      return;
+      return Promise.resolve({ ok: false, message: 'older entries are being loaded already, or there are none left' });
     }
     olderBusy.current = true;
     setLoadingOlder(true);
-    void requestJson<LogResponse>(`/sessions/${encodeURIComponent(sessionId)}/log?limit=${PAGE_LIMIT}&before=${encodeURIComponent(before)}`, { signal: controller.signal }).then((result) => {
+    return requestJson<LogResponse>(`/sessions/${encodeURIComponent(sessionId)}/log?limit=${PAGE_LIMIT}&before=${encodeURIComponent(before)}`, { signal: controller.signal }).then((result): ActionResult => {
       olderBusy.current = false;
       if (controller.signal.aborted) {
-        return;
+        return { ok: false, message: 'the log view was closed' };
       }
       setLoadingOlder(false);
       if (!result.ok) {
         setProblem({ message: result.text, hint: 'Older entries could not be loaded; use Retry.', source: 'older' });
-      } else if (!result.value.ok) {
-        setProblem(problemOf('older', result.value));
-      } else {
-        dispatch({ type: 'older', answer: result.value });
-        setProblem((previous) => (previous?.source === 'older' ? undefined : previous));
+        return { ok: false, message: result.text };
       }
+      if (!result.value.ok) {
+        setProblem(problemOf('older', result.value));
+        // violations-suppress: ts/no-err-message-direct a field of an API response body, not a caught Error
+        return { ok: false, message: result.value.error.message };
+      }
+      dispatch({ type: 'older', answer: result.value });
+      setProblem((previous) => (previous?.source === 'older' ? undefined : previous));
+      return { ok: true };
     });
   }, [sessionId]);
+  const loadOlder = useCallback(() => void loadOlderResult(), [loadOlderResult]);
 
   const loadOlderUntil = useCallback(
     async (offset: number, options: OlderSearchOptions): Promise<OlderSearch> => {
@@ -241,13 +262,7 @@ export function useLog(sessionId: string): LogFeed {
     [sessionId],
   );
 
-  const retryAll = useCallback(() => {
-    if (problem?.source === 'older') {
-      loadOlder();
-    } else {
-      retry();
-    }
-  }, [problem, loadOlder, retry]);
+  const retryAll = useCallback((): Promise<ActionResult> => (problem?.source === 'older' ? loadOlderResult() : retry()), [problem, loadOlderResult, retry]);
 
   return { state, problem, loadingOlder, retry: retryAll, loadOlder, loadOlderUntil };
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ActionResult } from '../deps.js';
 import { requestJson } from '../deps.js';
 import type { ReplyStatusOk, ReplyStatusResponse } from '../deps.js';
 
@@ -11,7 +12,8 @@ export interface ReplyStatusState {
   status?: ReplyStatusOk;
   /** Why the status could not be read, with what to do. */
   error?: string;
-  refresh: () => void;
+  /** Asks again now. The promise settles with what the new answer said (ok, or the new reason), so a button can show it. */
+  refresh: () => Promise<ActionResult>;
 }
 
 /**
@@ -24,6 +26,17 @@ export function useReplyStatus(sessionId: string, follow: (status: ReplyStatusOk
   const last = useRef<ReplyStatusOk | undefined>(undefined);
   const [state, setState] = useState<Omit<ReplyStatusState, 'refresh'>>({ loading: true });
   const [tick, setTick] = useState(0);
+  // The callers of `refresh` waiting for the next answer; a request replaced by a newer one leaves them for the newer one.
+  const waiters = useRef<Array<(result: ActionResult) => void>>([]);
+  const settle = (result: ActionResult): void => {
+    const waiting = waiters.current;
+    waiters.current = [];
+    for (const resolve of waiting) {
+      resolve(result);
+    }
+  };
+  const settleRef = useRef(settle);
+  settleRef.current = settle;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -36,13 +49,19 @@ export function useReplyStatus(sessionId: string, follow: (status: ReplyStatusOk
         }
         if (!result.ok) {
           setState((previous) => ({ ...previous, loading: false, error: result.text }));
+          settleRef.current({ ok: false, message: result.text });
         } else if (!result.value.ok) {
           const { message, hint } = result.value.error;
-          setState((previous) => ({ ...previous, loading: false, error: `${message.replace(/\.$/, '')}. ${hint}` }));
+          const text = `${message.replace(/\.$/, '')}. ${hint}`;
+          setState((previous) => ({ ...previous, loading: false, error: text }));
+          settleRef.current({ ok: false, message: text });
         } else {
           last.current = result.value;
           setState({ loading: false, status: result.value });
+          settleRef.current({ ok: true, message: 'the reply status was read' });
         }
+      } else {
+        settleRef.current({ ok: false, message: 'this page is hidden, so nothing was asked. Show the tab and try again' });
       }
       if (followRef.current(last.current)) {
         timer = setTimeout(() => void run(), STATUS_POLL_MS);
@@ -55,6 +74,13 @@ export function useReplyStatus(sessionId: string, follow: (status: ReplyStatusOk
     };
   }, [sessionId, tick, probeAll]);
 
-  const refresh = useCallback(() => setTick((value) => value + 1), []);
+  const refresh = useCallback(
+    () =>
+      new Promise<ActionResult>((resolve) => {
+        waiters.current.push(resolve);
+        setTick((value) => value + 1);
+      }),
+    [],
+  );
   return { ...state, refresh };
 }

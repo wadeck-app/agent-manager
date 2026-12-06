@@ -76,7 +76,7 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
   useEffect(() => {
     if (lastLife.current !== lifeKey) {
       lastLife.current = lifeKey;
-      refreshStatus();
+      void refreshStatus();
     }
   }, [lifeKey, refreshStatus]);
   const { send, sending } = useSendReply(sessionId);
@@ -149,7 +149,7 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
     change('', []);
     const { auditWarning, duplicate } = outcome.response;
     setNotes([...(duplicate ? ['This message had already been sent: nothing was sent twice.'] : []), ...(auditWarning === '' ? [] : [auditWarning])]);
-    live.refresh();
+    void live.refresh();
   };
 
   const requestSend = (): void => {

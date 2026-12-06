@@ -17,6 +17,8 @@ export { getErrorMessage } from '../logic/errorText.js';
 export { Banner } from '@wadeck-app/dsl-ui';
 export { FoldedBanner } from '../ui/FoldedBanner.js';
 export { StackedBanner } from '../ui/StackedBanner.js';
+export type { ActionResult } from '../ui/actionResult.js';
+export { PendingButton } from '../ui/PendingButton.js';
 export { DialogActions } from '../ui/DialogActions.js';
 export { AppDialog } from '../ui/AppDialog.js';
 export { FOCUS_RING } from '../ui/focusRing.js';
