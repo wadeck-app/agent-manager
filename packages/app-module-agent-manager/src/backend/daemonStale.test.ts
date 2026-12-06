@@ -63,6 +63,45 @@ describe('GET /sessions: a daemon older than the installed build (D62)', () => {
   });
 });
 
+describe('GET /sessions: the daemon restarts itself after an update (D65)', () => {
+  const ADVICE = 'agent-manager stop, then agent-manager start --detach';
+  const base = { enabled: true, pending: false, waitingFor: 0, starting: 0, failure: null };
+  const stale = async (selfRestart: unknown): Promise<string> => {
+    daemon = await startFakeDaemon(box.config, { version: '2026.12.6-129', ...(selfRestart === undefined ? {} : { selfRestart }) });
+    return (await mod(() => '2026.12.6-141').call('GET', '/sessions')).body.daemonStaleText as string;
+  };
+
+  it('waiting for live Web sessions: says it restarts itself when they end, with their number, and keeps the manual command', async () => {
+    const text = await stale({ ...base, pending: true, waitingFor: 2 });
+    expect(text).toContain('daemon runs 2026.12.6-129, installed 2026.12.6-141');
+    expect(text).toContain('the daemon restarts itself when the live Web sessions end (2)');
+    expect(text).toContain(ADVICE);
+    expect(text).not.toContain('restart it to load the new version');
+  });
+
+  it('enabled and nothing to wait for: says it restarts itself at its next check', async () => {
+    const text = await stale(base);
+    expect(text).toContain('the daemon restarts itself at its next check (every minute)');
+    expect(text).toContain(ADVICE);
+  });
+
+  it('a failed restart: says why and what to do', async () => {
+    const text = await stale({ ...base, failure: 'the replacement daemon could not be started (spawn EACCES). Fix: agent-manager start --detach' });
+    expect(text).toContain('the automatic restart failed: the replacement daemon could not be started (spawn EACCES)');
+    expect(text).toContain(ADVICE);
+  });
+
+  it('switched off in config.yml: the manual sentence says so', async () => {
+    const text = await stale({ ...base, enabled: false });
+    expect(text).toContain('restart it to load the new version');
+    expect(text).toContain('daemonSelfRestart: false');
+  });
+
+  it('a daemon that does not report the state (older): the plain sentence of D62, unchanged', async () => {
+    expect(await stale(undefined)).toBe(SENTENCE);
+  });
+});
+
 describe('readInstalledVersion', () => {
   it('reads the version stamped in the manifest.json next to api-backend/', () => {
     const dir = join(box.data, 'module');

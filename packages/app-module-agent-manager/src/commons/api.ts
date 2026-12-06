@@ -951,6 +951,8 @@ export interface DaemonStatusDto {
   port?: number;
   apiPort?: number;
   configDir?: string;
+  /** Whether the daemon restarts itself after an update and what it waits for (D65). Absent: a daemon older than the feature. */
+  selfRestart?: { enabled: boolean; pending: boolean; waitingFor: number; starting: number; failure: string | null };
 }
 
 /** The provider of the models, found by the daemon without a model call (research/model-versions.md). `evidence` names what was read, never a secret. */

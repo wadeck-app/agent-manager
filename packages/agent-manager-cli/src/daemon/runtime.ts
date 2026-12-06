@@ -9,6 +9,8 @@ import { modelProviderReport } from '@wadeck-app/agent-manager-core/transcript';
 import type { ModelProviderReport } from '@wadeck-app/agent-manager-core/transcript';
 import { cachedReport, createApiServer } from './apiServer.js';
 import type { ApiServer } from './apiServer.js';
+import { createSelfUpdate } from './selfUpdate.js';
+import type { SelfRestartState, SelfUpdate, SelfUpdateOptions } from './selfUpdate.js';
 
 /*
  * The daemon process: the session host (owned sessions, decision L1) behind two loopback servers that share one bearer token.
@@ -46,6 +48,11 @@ export interface DaemonRuntimeOptions {
   maxBodyBytes?: number;
   /** Test seam: reads the health_token file (a test makes it fail to prove the start is undone). Default: reads `<config folder>/health_token`. */
   readToken?: (path: string) => Promise<string>;
+  /**
+   * The self-restart after an update (D65): what only the caller knows (the switch from config.yml, how the installed version is read, how the replacement is spawned, the history file).
+   * Absent = off, and the status says so (tests that do not care).
+   */
+  selfRestart?: Pick<SelfUpdateOptions, 'enabled' | 'readInstalledVersion' | 'spawnReplacement' | 'history'> & Partial<Pick<SelfUpdateOptions, 'now' | 'schedule' | 'spawnGraceMs'>>;
   /** Receives every warning and unexpected error of the daemon (the `start` command writes them to stderr). */
   log?: (text: string) => void;
 }
@@ -55,6 +62,8 @@ export interface DaemonStatusPayload extends HostStatus {
   port: number;
   apiPort: number;
   configDir: string;
+  /** Whether this daemon restarts itself after an update, and what it waits for (D65). */
+  selfRestart: SelfRestartState;
 }
 
 export interface DaemonRuntime {
@@ -62,6 +71,8 @@ export interface DaemonRuntime {
   apiPort: number;
   pid: number;
   host: SessionHost;
+  /** The watcher that restarts the daemon after an update (D65); `checkNow()` runs one check. */
+  selfUpdate: SelfUpdate;
   init: InitResult;
   /** Resolves with the reason once the daemon is fully stopped (children closed, servers closed). */
   done: Promise<ShutdownReason>;
@@ -90,12 +101,30 @@ export async function startDaemon(options: DaemonRuntimeOptions): Promise<Daemon
   let token: string | undefined;
   let controlPort = 0;
   let apiPort = 0;
-  const statusPayload = (): DaemonStatusPayload => ({ ...host.status(), version: options.version, port: controlPort, apiPort, configDir: options.configDir });
+  const selfUpdate: SelfUpdate = createSelfUpdate({
+    enabled: options.selfRestart?.enabled ?? false,
+    daemonVersion: options.version,
+    readInstalledVersion: options.selfRestart?.readInstalledVersion ?? (() => options.version),
+    blockers: () => host.restartBlockers(),
+    spawnReplacement:
+      options.selfRestart?.spawnReplacement ??
+      (() => {
+        throw new Error('no replacement spawner configured');
+      }),
+    // The ordered end of the daemon (children closed, state written), exactly like `agent-manager stop`.
+    stopSelf: () => stop('command'),
+    history: options.selfRestart?.history ?? { read: () => [], record: () => undefined },
+    now: options.selfRestart?.now ?? Date.now,
+    log: (text) => log(text),
+    ...(options.selfRestart?.schedule === undefined ? {} : { schedule: options.selfRestart.schedule }),
+    ...(options.selfRestart?.spawnGraceMs === undefined ? {} : { spawnGraceMs: options.selfRestart.spawnGraceMs }),
+  });
+  const statusPayload = (): DaemonStatusPayload => ({ ...host.status(), version: options.version, port: controlPort, apiPort, configDir: options.configDir, selfRestart: selfUpdate.state() });
   const api: ApiServer = createApiServer({
     host,
     getToken: () => token,
     modelProvider: cachedReport(options.modelProvider ?? (() => modelProviderReport({ env: options.claude?.env ?? process.env })), 30_000),
-    statusExtra: () => ({ version: options.version, port: controlPort, apiPort, configDir: options.configDir }),
+    statusExtra: () => ({ version: options.version, port: controlPort, apiPort, configDir: options.configDir, selfRestart: selfUpdate.state() }),
     ...(options.sseHeartbeatMs === undefined ? {} : { sseHeartbeatMs: options.sseHeartbeatMs }),
     ...(options.maxBodyBytes === undefined ? {} : { maxBodyBytes: options.maxBodyBytes }),
     ...(options.maxSseClients === undefined ? {} : { maxSseClients: options.maxSseClients }),
@@ -117,6 +146,7 @@ export async function startDaemon(options: DaemonRuntimeOptions): Promise<Daemon
   let orderly: Promise<void> | undefined;
   const closeEverything = (): Promise<void> => {
     orderly ??= (async () => {
+      selfUpdate.stop();
       const result = await host.shutdown();
       for (const failure of result.failed) {
         log(`error: the claude process of session ${failure.sessionId} did not end at shutdown: ${failure.reason}`);
@@ -174,11 +204,13 @@ export async function startDaemon(options: DaemonRuntimeOptions): Promise<Daemon
     throw error;
   }
 
+  selfUpdate.start();
+
   async function stop(reason: ShutdownReason = 'command'): Promise<void> {
     await closeEverything();
     await handle.stop(reason);
     await done;
   }
 
-  return { port: controlPort, apiPort, pid: process.pid, host, init, done, stop };
+  return { port: controlPort, apiPort, pid: process.pid, host, selfUpdate, init, done, stop };
 }

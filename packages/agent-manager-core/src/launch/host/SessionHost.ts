@@ -513,6 +513,14 @@ export class SessionHost {
     return { pid: this.#daemonPid, startedAt: this.#startedAt, uptimeMs: now - this.#startedAt, owned, leftovers: this.#leftovers.size, stopping: this.#stopping };
   }
 
+  /**
+   * What a daemon restart would cut or race (D65): `liveWeb` = stream-json children (they end with the daemon; hc and bg sessions survive a restart, so they are not counted),
+   * `inFlight` = starts (launch, resume, adopt) and switches under way.
+   */
+  restartBlockers(): { liveWeb: number; inFlight: number } {
+    return { liveWeb: this.#live.size, inFlight: this.#startingCount + this.#switching.size };
+  }
+
   async launch(request: LaunchRequest): Promise<OwnedSessionView> {
     return this.#audited('launch', undefined, { hostKind: request.hostKind, ...(request.tool === undefined ? {} : { tool: request.tool }), cwd: request.cwd, model: request.model ?? null, permissionMode: request.permissionMode ?? null, ...(request.forkOf === undefined ? {} : { forkOf: request.forkOf }), ...(request.resumeSessionAt === undefined ? {} : { resumeSessionAt: request.resumeSessionAt }) }, async () => {
       this.#assertRunning();
