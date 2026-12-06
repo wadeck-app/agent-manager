@@ -36,6 +36,34 @@ export const HOST_CHOICES: readonly HostChoice[] = [
   },
 ];
 
+/** The tools of the Terminal host (#189). Claude Code is the default; the other two are started in a herdr-core terminal only. An enum, never a program path. */
+export type LaunchToolId = 'claude' | 'opencode' | 'codex';
+
+export interface ToolChoice {
+  id: LaunchToolId;
+  label: string;
+  description: string;
+}
+
+export const TOOL_CHOICES: readonly ToolChoice[] = [
+  { id: 'claude', label: 'Claude Code', description: 'The default: model aliases, permission modes, remote approval, fork and hand over.' },
+  { id: 'opencode', label: 'OpenCode', description: 'Starts opencode in the terminal. No remote approval, fork or hand over; answer its prompts in the terminal.' },
+  { id: 'codex', label: 'Codex', description: 'Starts codex in the terminal. No remote approval, fork or hand over; answer its prompts in the terminal.' },
+];
+
+/** What the dialog and the row say about every tool other than Claude Code (T-29 e). */
+export const TOOL_GUARDRAILS_NOTE = 'Not covered by the Claude guardrails plugin: nothing here stops a command of this tool. Answer its permission prompts in its terminal.';
+
+/**
+ * The sandbox modes of Codex the dialog offers: a mirror of the allow-list of the daemon (agent-manager-core toolArgs.ts), which is the authority and refuses
+ * anything else. `danger-full-access` and every flag that skips approvals are not offered.
+ */
+export const CODEX_SANDBOX_OPTIONS: readonly ChoiceOption[] = [
+  { value: '', label: 'Default (Codex decides)' },
+  { value: 'read-only', label: 'read-only: no writes' },
+  { value: 'workspace-write', label: 'workspace-write: writes in the folder' },
+];
+
 export interface ChoiceOption {
   /** '' means "do not pass the option": Claude Code uses its own default. */
   value: string;
@@ -81,11 +109,18 @@ export function isRiskyMode(value: string): boolean {
 
 export interface LaunchPrefs {
   hostKind: OwnedHostKind;
+  /** Absent = Claude Code. Applies to the Terminal host only (see selectedTool). */
+  tool?: LaunchToolId;
   model: string;
   permissionMode: string;
 }
 
 export const DEFAULT_LAUNCH_PREFS: LaunchPrefs = { hostKind: 'stream-json', model: '', permissionMode: '' };
+
+/** The tool the choices describe: another tool only with the Terminal host (the others run Claude Code), else Claude Code. */
+export function selectedTool(prefs: Pick<LaunchPrefs, 'hostKind'> & Partial<LaunchPrefs>): LaunchToolId {
+  return prefs.hostKind === 'hc' && prefs.tool !== undefined ? prefs.tool : 'claude';
+}
 
 /** A value the options offer AND that may come from storage or the address: a risky option (YOLO) is chosen in the dialog, never restored. */
 export function knows(options: readonly ChoiceOption[], value: unknown): value is string {
@@ -130,12 +165,15 @@ export function readLaunchPrefs(): ReadLaunchPrefs {
       invalid.push(`${field} ${JSON.stringify(saved[field])}`);
     }
   };
+  const tool = TOOL_CHOICES.find((choice) => choice.id === saved['tool']);
   check('hostKind', host !== undefined);
+  check('tool', tool !== undefined);
   check('model', knows(MODEL_OPTIONS, saved['model']));
   check('permissionMode', knows(PERMISSION_MODE_OPTIONS, saved['permissionMode']));
   return {
     prefs: {
       hostKind: host === undefined ? DEFAULT_LAUNCH_PREFS.hostKind : host.id,
+      ...(tool === undefined || tool.id === 'claude' ? {} : { tool: tool.id }),
       model: knows(MODEL_OPTIONS, saved['model']) ? saved['model'] : DEFAULT_LAUNCH_PREFS.model,
       permissionMode: knows(PERMISSION_MODE_OPTIONS, saved['permissionMode']) ? saved['permissionMode'] : DEFAULT_LAUNCH_PREFS.permissionMode,
     },
@@ -149,7 +187,9 @@ export function readLaunchPrefs(): ReadLaunchPrefs {
  */
 export function saveLaunchPrefs(prefs: LaunchPrefs): string {
   try {
-    window.localStorage.setItem(LAUNCH_STORAGE_KEY, JSON.stringify(isRiskyMode(prefs.permissionMode) ? { ...prefs, permissionMode: '' } : prefs));
+    // The model and the mode of another tool are not Claude's: they are not kept (a model of OpenCode would be refused as a Claude model when read back).
+    const kept = prefs.tool !== undefined && prefs.tool !== 'claude' ? { ...prefs, model: '', permissionMode: '' } : isRiskyMode(prefs.permissionMode) ? { ...prefs, permissionMode: '' } : prefs;
+    window.localStorage.setItem(LAUNCH_STORAGE_KEY, JSON.stringify(kept));
     return '';
   } catch (error) {
     return `Your choices could not be remembered for next time (${getErrorMessage(error)}). Allow site data for this page in the browser, or free its storage, then pick them again.`;
@@ -206,6 +246,7 @@ export function nameProblem(text: string, hostKind: OwnedHostKind): string {
 
 export interface LaunchForm {
   hostKind: OwnedHostKind;
+  tool?: LaunchToolId;
   cwd: string;
   model: string;
   permissionMode: string;
@@ -217,5 +258,6 @@ export function launchBody(form: LaunchForm): OwnedLaunchRequest {
   const model = form.model.trim();
   const permissionMode = form.permissionMode.trim();
   const name = form.name.trim();
-  return { hostKind: form.hostKind, cwd: form.cwd.trim(), ...(model === '' ? {} : { model }), ...(permissionMode === '' ? {} : { permissionMode }), ...(name === '' ? {} : { name }) };
+  const tool = selectedTool({ hostKind: form.hostKind, ...(form.tool === undefined ? {} : { tool: form.tool }) });
+  return { hostKind: form.hostKind, ...(tool === 'claude' ? {} : { tool }), cwd: form.cwd.trim(), ...(model === '' ? {} : { model }), ...(permissionMode === '' ? {} : { permissionMode }), ...(name === '' ? {} : { name }) };
 }

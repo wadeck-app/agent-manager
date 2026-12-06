@@ -3,8 +3,13 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { failureText, requestJson } from '../data/http.js';
 import { useFolderCheck, type FolderCheck } from '../data/useFolders.js';
 import {
+  CODEX_SANDBOX_OPTIONS,
   HOST_CHOICES,
   MODEL_OPTIONS,
+  TOOL_CHOICES,
+  TOOL_GUARDRAILS_NOTE,
+  selectedTool,
+  type LaunchToolId,
   PERMISSION_MODE_OPTIONS,
   choiceHint,
   isRiskyMode,
@@ -84,8 +89,20 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
   const folderText = checkProblem(folderCheck, cwd.trim());
   const blocked = daemonDown || cwd.trim() === '' || cwdText !== '' || folderText !== '' || nameText !== '' || launching;
 
+  const tool = selectedTool(prefs);
+  const toolName = TOOL_CHOICES.find((choice) => choice.id === tool)?.label ?? 'Claude Code';
+
   const change = (next: Partial<LaunchPrefs>): void => {
     const merged = { ...prefs, ...next };
+    setPrefs(merged);
+    setPrefsNote(saveLaunchPrefs(merged));
+  };
+
+  // Another tool starts with its own empty model and mode (the Claude lists do not apply to it); Claude Code is the absence of the field.
+  const changeTool = (next: LaunchToolId): void => {
+    const { tool: previous, ...rest } = prefs;
+    void previous;
+    const merged: LaunchPrefs = { ...rest, ...(next === 'claude' ? {} : { tool: next }), model: '', permissionMode: '' };
     setPrefs(merged);
     setPrefsNote(saveLaunchPrefs(merged));
   };
@@ -167,7 +184,28 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
           </div>
         </fieldset>
 
+        {prefs.hostKind === 'hc' ? (
+          <Tooltip className={TIP_FILL} content={TOOL_CHOICES.find((choice) => choice.id === tool)?.description ?? ''}>
+            <span data-tip-fill="" data-launch-tool="" className="block w-full">
+              <FieldSelect label="Tool" value={tool} onChange={(next) => changeTool(next as LaunchToolId)} options={TOOL_CHOICES.map((choice) => ({ value: choice.id, label: choice.label }))} disabled={launching} />
+            </span>
+          </Tooltip>
+        ) : null}
+        {tool !== 'claude' ? (
+          <Banner variant="warning">
+            {toolName}: {TOOL_GUARDRAILS_NOTE} It writes its session only when you send its first message, so the row says "waiting for the first message" until then.
+          </Banner>
+        ) : null}
+
         <div className="grid items-start gap-3 sm:grid-cols-2">
+          {tool !== 'claude' ? (
+            <FieldText label="Model (optional)" value={prefs.model} onChange={(next) => change({ model: next })} disabled={launching} autoComplete="off" description={tool === 'opencode' ? 'provider/model, e.g. anthropic/claude-sonnet-5-5 (opencode models lists them). Empty: OpenCode decides.' : 'A Codex model name, e.g. gpt-5.1. Empty: Codex decides.'} />
+          ) : null}
+          {tool === 'codex' ? (
+            <FieldSelect label="Sandbox" value={prefs.permissionMode} onChange={(next) => change({ permissionMode: next })} options={[...CODEX_SANDBOX_OPTIONS]} disabled={launching} />
+          ) : null}
+          {tool === 'claude' ? (
+          <>
           {/* The hint of the selected model (alias or exact version) is the tooltip of the field, not text under it. */}
           <Tooltip className={TIP_FILL} content={choiceHint(MODEL_OPTIONS, prefs.model)}>
             <span data-tip-fill="" className="block w-full">
@@ -180,9 +218,11 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
               <FieldSelect label="Permission mode" value={prefs.permissionMode} onChange={(next) => change({ permissionMode: next })} options={[...PERMISSION_MODE_OPTIONS]} disabled={launching} />
             </span>
           </Tooltip>
+          </>
+          ) : null}
         </div>
 
-        {isRiskyMode(prefs.permissionMode) ? <YoloWarning /> : null}
+        {tool === 'claude' && isRiskyMode(prefs.permissionMode) ? <YoloWarning /> : null}
 
         <FieldText label="Name (optional)" value={name} onChange={setName} disabled={launching} autoComplete="off" error={nameText} description={'Shown in the list instead of the folder name.'} />
 
@@ -196,7 +236,9 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
         {launching ? (
           <p role="status" className="flex items-center gap-2 text-sm text-muted">
             <LoaderCircle aria-hidden="true" className="h-am-icon-sm w-am-icon-sm animate-spin motion-reduce:animate-none" />
-            {prefs.hostKind === 'hc'
+            {tool !== 'claude'
+              ? `Starting ${toolName} in a terminal...`
+              : prefs.hostKind === 'hc'
               ? 'Starting the terminal and waiting for Claude Code to register: this can take several seconds.'
               : prefs.hostKind === 'bg'
                 ? 'Starting the background session (claude --bg) and waiting for the supervisor to list it: this can take several seconds.'

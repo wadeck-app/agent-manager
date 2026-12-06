@@ -15,8 +15,9 @@ const CARD_BOX = 'flex min-h-0 shrink flex-col gap-1.5 border-t px-4 py-2';
 export const HC_FEEDBACK_MS = 8000;
 
 /** The sessions the card is for: alive, waiting (the registry says `waiting`: state needs-you), and not a Web session (those have PermissionCard) nor a Background one (the header says: answer in claude attach). */
-export function wantsHcCard(session: Pick<AgentRow, 'alive' | 'state' | 'launchedBy' | 'host'>): boolean {
-  return session.alive && session.state === 'needs-you' && !isWebOwned(session) && !isBgOwned(session);
+export function wantsHcCard(session: Pick<AgentRow, 'alive' | 'state' | 'launchedBy' | 'host'> & { tool?: AgentRow['tool'] }): boolean {
+  // OpenCode and Codex: the dialog parser reads the layout of Claude Code only; a key typed into the dialog of another tool could approve something else.
+  return session.tool === undefined && session.alive && session.state === 'needs-you' && !isWebOwned(session) && !isBgOwned(session);
 }
 
 /**

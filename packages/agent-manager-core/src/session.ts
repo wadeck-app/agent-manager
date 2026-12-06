@@ -48,6 +48,8 @@ export interface Session {
   livenessCheck: LivenessCheck;
   /** Why the check says 'unknown', or why a process that exists is not this session (pid reused). */
   livenessDetail?: string;
+  /** Only on a row made from the record of a terminal that runs OpenCode or Codex (#189): there is no registry file, the terminal is found by this address. Never read from a registry file. */
+  hcTerminal?: { address: string; tool: 'opencode' | 'codex' };
 }
 
 /** A registry file that could not become a Session: shown by the UI, never dropped silently. */

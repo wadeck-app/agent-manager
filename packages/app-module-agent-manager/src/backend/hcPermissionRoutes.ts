@@ -1,4 +1,5 @@
 import { defaultConfigDir } from '@wadeck-app/agent-manager-core';
+import { toolName } from '@wadeck-app/agent-manager-core/launch';
 import { HC_APPROVAL_DECISIONS, ReplyError, createHcApproval, type HcApproval, type HcApprovalDecision } from '@wadeck-app/agent-manager-core/reply';
 import type { HcPermissionDecisionOk, HcPermissionOk } from '../commons/api.js';
 import { CodedRequestError, fail, shaped } from './apiError.js';
@@ -19,7 +20,14 @@ const PROMPT_ID = /^[0-9a-f]{16}$/;
 const BODY_FIELDS = ['decision', 'promptId'];
 
 /** Codes that are a state conflict (nothing typed, the page should read the dialog again): 409. The rest of the core codes is a failure of hc or of the disk: 502. */
-const CONFLICTS = ['prompt-changed', 'already-answered', 'not-blocked', 'not-a-permission-dialog', 'dialog-not-recognized', 'no-terminal', 'ambiguous-terminal', 'terminal-gone', 'dialog-too-long'];
+const CONFLICTS = ['tool-not-claude', 'prompt-changed', 'already-answered', 'not-blocked', 'not-a-permission-dialog', 'dialog-not-recognized', 'no-terminal', 'ambiguous-terminal', 'terminal-gone', 'dialog-too-long'];
+
+/** The permission prompts of OpenCode and Codex are answered in their terminal: the dialogs parsed here are the ones of Claude Code (T-29 e). */
+const NOT_CLAUDE_FIX = 'Answer the permission prompt in that terminal. The Claude guardrails plugin does not cover this tool either.';
+
+function notClaudeText(tool: string): string {
+  return `This session runs ${toolName(tool as 'opencode' | 'codex')}, not Claude Code: its permission prompts are not read nor answered from here`;
+}
 
 function statusOf(code: string): number {
   if (code === 'invalid-decision') {
@@ -75,6 +83,9 @@ export function registerHcPermissionRoutes(kit: RouteKit, options: ModuleOptions
         return fail(200, 'registry-unreadable', `The session registry cannot be read: ${found.registryError.message}`, found.registryError.hint);
       }
       const { session } = found;
+      if (session.hcTerminal !== undefined) {
+        return fail(200, 'tool-not-claude', notClaudeText(session.hcTerminal.tool), NOT_CLAUDE_FIX);
+      }
       if (!session.alive) {
         return fail(200, 'session-dead', `The session ${session.sessionId} has ended (its process ${session.pid} is gone): there is no dialog to answer`, 'Refresh the session list.');
       }
@@ -111,6 +122,9 @@ export function registerHcPermissionRoutes(kit: RouteKit, options: ModuleOptions
         return fail(409, 'registry-unreadable', `The session registry cannot be read: ${found.registryError.message}`, found.registryError.hint);
       }
       const { session } = found;
+      if (session.hcTerminal !== undefined) {
+        return fail(409, 'tool-not-claude', `${notClaudeText(session.hcTerminal.tool)}; nothing was typed`, NOT_CLAUDE_FIX);
+      }
       if (!session.alive) {
         return fail(409, 'session-dead', `The session ${session.sessionId} has ended (its process ${session.pid} is gone): nothing was typed`, 'Refresh the session list.');
       }

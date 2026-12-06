@@ -87,3 +87,33 @@ describe('YOLO in the address (#192)', () => {
     expect(read({ new: '1', model: 'claude-sonnet-5-5' }).prefs.model).toBe('claude-sonnet-5-5');
   });
 });
+
+describe('the tool in the address (#189)', () => {
+  it('tool=codex with host=terminal selects it; the model is then free text and perm is a sandbox mode of Codex', () => {
+    const url = read({ new: '1', host: 'terminal', tool: 'codex', model: 'gpt-5.1', perm: 'read-only' });
+    expect(url).toEqual({ prefs: { hostKind: 'hc', tool: 'codex', model: 'gpt-5.1', permissionMode: 'read-only' }, cwd: '', name: '', problems: [] });
+  });
+
+  it('an unknown tool, a tool on another host, a Claude alias for a tool and a full-access sandbox are each said, with what is used instead', () => {
+    expect(read({ new: '1', host: 'terminal', tool: 'gemini' }).problems.join('\n')).toMatch(/tool=gemini.*claude, opencode, codex/);
+    const web = read({ new: '1', host: 'web', tool: 'codex' });
+    expect(web.prefs.tool).toBeUndefined();
+    expect(web.problems.join('\n')).toMatch(/tool=codex.*Terminal/);
+    const control = read({ new: '1', host: 'terminal', tool: 'opencode', perm: 'plan' });
+    expect(control.prefs.permissionMode).toBe('');
+    expect(control.problems.join('\n')).toMatch(/perm=plan/);
+    expect(read({ new: '1', host: 'terminal', tool: 'codex', perm: 'danger-full-access' }).problems.join('\n')).toMatch(/perm=danger-full-access/);
+  });
+
+  it('writes tool only for another tool on the Terminal host, and round-trips', () => {
+    const state = { prefs: { hostKind: 'hc' as const, tool: 'opencode' as const, model: 'anthropic/x', permissionMode: '' }, cwd: '/p', name: '' };
+    expect(launchUrlParams(state)).toEqual({ new: '1', host: 'terminal', tool: 'opencode', model: 'anthropic/x', perm: '', folder: '/p' });
+    expect(launchUrlParams({ prefs: { hostKind: 'hc', model: '', permissionMode: '' }, cwd: '', name: '' })).not.toHaveProperty('tool');
+    const service = fakeService({ tool: 'codex' });
+    syncLaunchUrl(service, { prefs: DEFAULT_LAUNCH_PREFS, cwd: '', name: '' });
+    expect(service.map.has('tool')).toBe(false);
+    const written = fakeService();
+    syncLaunchUrl(written, state);
+    expect(read(Object.fromEntries(written.map)).prefs).toEqual(state.prefs);
+  });
+});

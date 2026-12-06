@@ -200,3 +200,66 @@ describe('New session dialog: the Background session choice', () => {
     expect(await screen.findByText(/does not trust the folder .*accept the trust dialog/)).toBeInTheDocument();
   });
 });
+
+describe('New session dialog: the Tool (#189)', () => {
+  it('is offered with the Terminal host only', async () => {
+    open();
+    expect(screen.queryByLabelText('Tool')).toBeNull();
+    await userEvent.click(screen.getByRole('radio', { name: /Terminal session/ }));
+    expect(screen.getByLabelText('Tool')).toHaveValue('claude');
+    await userEvent.click(screen.getByRole('radio', { name: /Web session/ }));
+    expect(screen.queryByLabelText('Tool')).toBeNull();
+  });
+
+  it('OpenCode: the Claude model aliases, the permission modes and YOLO are gone, the guardrails note says what is not covered, the model is free text', async () => {
+    open();
+    await userEvent.click(screen.getByRole('radio', { name: /Terminal session/ }));
+    await userEvent.selectOptions(screen.getByLabelText('Tool'), 'opencode');
+    expect(screen.queryByLabelText('Permission mode')).toBeNull();
+    expect(screen.queryByLabelText('Sandbox')).toBeNull();
+    expect(screen.queryByText(/YOLO/)).toBeNull();
+    expect(screen.getByLabelText('Model (optional)')).toHaveValue('');
+    expect(screen.getByText(/not covered by the Claude guardrails plugin/i)).toBeInTheDocument();
+    expect(screen.getByText(/waiting for the first message/)).toBeInTheDocument();
+  });
+
+  it('Codex: a sandbox select without full access, and the launch body carries the tool, the model and the sandbox', async () => {
+    const { calls } = stubFetch({ 'POST /owned/launch': { body: { ok: true, session: ownedDto({ hostKind: 'hc' }) } } });
+    const { onLaunched } = open();
+    await userEvent.click(screen.getByRole('radio', { name: /Terminal session/ }));
+    await userEvent.selectOptions(screen.getByLabelText('Tool'), 'codex');
+    const options = Array.from(screen.getByLabelText('Sandbox').querySelectorAll('option')).map((option) => option.getAttribute('value'));
+    expect(options).toEqual(['', 'read-only', 'workspace-write']);
+    await userEvent.selectOptions(screen.getByLabelText('Sandbox'), 'read-only');
+    await userEvent.type(screen.getByLabelText('Model (optional)'), 'gpt-5.1');
+    await userEvent.type(folder(), '/work/shop');
+    await userEvent.click(launchButton());
+    await waitFor(() => expect(onLaunched).toHaveBeenCalled());
+    expect(calls.find((call) => call.path === '/owned/launch')?.body).toEqual({ hostKind: 'hc', tool: 'codex', cwd: '/work/shop', model: 'gpt-5.1', permissionMode: 'read-only' });
+  });
+
+  it('keeps the tool in the address and restores it from there; changing the tool empties the model and mode of the previous one', async () => {
+    const first = open();
+    await userEvent.click(screen.getByRole('radio', { name: /Terminal session/ }));
+    await userEvent.selectOptions(screen.getByLabelText('Model'), 'haiku');
+    await userEvent.selectOptions(screen.getByLabelText('Tool'), 'opencode');
+    await waitFor(() => expect(first.url.map.get('tool')).toBe('opencode'));
+    expect(first.url.map.get('model')).toBe('');
+    first.unmount();
+    open({}, { new: '1', host: 'terminal', tool: 'codex', perm: 'workspace-write', model: 'gpt-5.1' });
+    expect(screen.getByLabelText('Tool')).toHaveValue('codex');
+    expect(screen.getByLabelText('Sandbox')).toHaveValue('workspace-write');
+    expect(screen.getByLabelText('Model (optional)')).toHaveValue('gpt-5.1');
+  });
+
+  it('a refused launch (a tool that is not installed) is written with its fix', async () => {
+    stubFetch({ 'POST /owned/launch': { status: 422, body: { ok: false, error: { code: 'tool-not-found', message: 'Codex could not be started: not found on PATH', hint: 'put it on the PATH of herdr-core' } } } });
+    open();
+    await userEvent.click(screen.getByRole('radio', { name: /Terminal session/ }));
+    await userEvent.selectOptions(screen.getByLabelText('Tool'), 'codex');
+    await userEvent.type(folder(), '/work/shop');
+    await userEvent.click(launchButton());
+    expect(await screen.findByText(/not found on PATH/)).toBeInTheDocument();
+    expect(screen.getByText(/PATH of herdr-core/)).toBeInTheDocument();
+  });
+});

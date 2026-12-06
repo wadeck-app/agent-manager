@@ -6,8 +6,8 @@ export { assertResumeSessionAt, buildStreamJsonArgs } from './streamJsonArgs.js'
 export type { StreamJsonArgsOptions } from './streamJsonArgs.js';
 export { DEFAULT_CLAUDE_COMMAND, DEFAULT_CLOSE_TIMEOUT_MS, DEFAULT_CONTROL_TIMEOUT_MS, DEFAULT_STDERR_TAIL_CHARS, StreamJsonSession } from './StreamJsonSession.js';
 export type { StreamJsonSessionOptions } from './StreamJsonSession.js';
-export { DEFAULT_POLL_INTERVAL_MS, DEFAULT_REGISTRY_TIMEOUT_MS, DEFAULT_RUN_TIMEOUT_MS, HcLauncher, buildRunArgs } from './HcLauncher.js';
-export type { HcLaunchRequest, HcLaunchResult, HcLauncherOptions } from './HcLauncher.js';
+export { DEFAULT_POLL_INTERVAL_MS, DEFAULT_REGISTRY_TIMEOUT_MS, DEFAULT_RUN_TIMEOUT_MS, HcLauncher, buildRunArgs, buildToolRunArgs } from './HcLauncher.js';
+export type { HcLaunchRequest, HcLaunchResult, HcLauncherOptions, HcToolLaunchRequest, HcToolLaunchResult } from './HcLauncher.js';
 export { LAUNCH_TOOLS, assertToolArgv, buildToolCommand, parseTool, toolName, toolPermissionModes } from './toolArgs.js';
 export type { LaunchTool, OtherTool, ToolCommand, ToolLaunchOptions } from './toolArgs.js';
 export { defaultCodexSessionsRoot, defaultOpenCodeDbPath, findCodexSessions, findOpenCodeSessions, normalizeFolder, pickLinkedSession } from './toolSessionStores.js';
@@ -37,7 +37,7 @@ export { appendHostAudit, hostAuditFile } from './host/hostAudit.js';
 export type { HostAuditAction, HostAuditRecord } from './host/hostAudit.js';
 export { describeLeftover, findLeftovers } from './host/leftovers.js';
 export type { Leftover } from './host/leftovers.js';
-export { DEFAULT_BG_OBSERVE_INTERVAL_MS, DEFAULT_MAX_LIVE_SESSIONS, DEFAULT_MAX_RECORDS, DEFAULT_SWITCH_POLL_MS, DEFAULT_SWITCH_STOP_TIMEOUT_MS, SessionHost, bgOwnedState } from './host/SessionHost.js';
+export { DEFAULT_BG_OBSERVE_INTERVAL_MS, DEFAULT_TOOL_POLL_INTERVAL_MS, DEFAULT_MAX_LIVE_SESSIONS, DEFAULT_MAX_RECORDS, DEFAULT_SWITCH_POLL_MS, DEFAULT_SWITCH_STOP_TIMEOUT_MS, SessionHost, bgOwnedState } from './host/SessionHost.js';
 export type { BgLauncherLike, HcLauncherLike, HostStatus, AdoptCheck, AdoptResult, InitResult, SessionHostOptions, ShutdownResult, SwitchResult } from './host/SessionHost.js';
 export { checkFolderTrust } from './host/trust.js';
 export type { FolderTrust } from './host/trust.js';
@@ -58,6 +58,7 @@ export type {
   PersistedStatus,
   SwitchFailure,
   SwitchRecord,
+  ToolLinkError,
 } from './host/types.js';
 export {
   DEFAULT_DENY_MESSAGE,

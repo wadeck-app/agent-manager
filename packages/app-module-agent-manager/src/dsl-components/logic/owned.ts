@@ -10,6 +10,14 @@ export const HOST_MEANING: Record<OwnedHostKind, string> = {
   bg: 'Background: a claude --bg session hosted by the Claude Code supervisor, so it outlives agent-manager; answer permission prompts with claude attach.',
 };
 
+/** The tool of a row that runs OpenCode or Codex (#189), undefined for Claude Code. Such a row has no fork, hand over, permission mode, YOLO or remote approval. */
+export function toolOf(session: { tool?: SessionRowDto['tool'] }): SessionRowDto['tool'] {
+  return session.tool;
+}
+
+/** The display name of a tool. */
+export const TOOL_LABEL: Record<NonNullable<SessionRowDto['tool']>, string> = { opencode: 'OpenCode', codex: 'Codex' };
+
 export function isOwned(session: Pick<SessionRowDto, 'launchedBy'>): boolean {
   return session.launchedBy === 'agent-manager';
 }
@@ -48,8 +56,9 @@ export interface OwnedStateChip {
  * The owned-state chip of a session, undefined when there is nothing to add (a discovered session, an hc terminal the daemon does not observe, a ready
  * session). A session with no registry file yet reads "Starting" until its first message creates it.
  */
-export function ownedStateChip(session: Pick<SessionRowDto, 'launchedBy' | 'ownedState' | 'ownedRawState' | 'registryPending' | 'pendingPermissions'> & { host?: SessionRowDto['host'] }): OwnedStateChip | undefined {
-  if (session.launchedBy !== 'agent-manager' || session.ownedState === undefined) {
+export function ownedStateChip(session: Pick<SessionRowDto, 'launchedBy' | 'ownedState' | 'ownedRawState' | 'registryPending' | 'pendingPermissions'> & { host?: SessionRowDto['host']; tool?: SessionRowDto['tool'] }): OwnedStateChip | undefined {
+  // A terminal of another tool does not wait for a Claude registry file: its link state is said by its own chip and line.
+  if (session.launchedBy !== 'agent-manager' || session.ownedState === undefined || (session.tool !== undefined && session.ownedState === 'unobserved')) {
     return undefined;
   }
   switch (session.ownedState) {
@@ -118,17 +127,17 @@ function versionOf(claudeVersion: string): string | undefined {
 export function rowFromOwned(dto: OwnedSessionDto, now: number): SessionRowDto {
   const live = dto.status === 'live';
   const folder = folderOf(dto.cwd);
-  const version = versionOf(dto.claudeVersion);
+  const version = dto.tool === undefined ? versionOf(dto.claudeVersion) : undefined;
   return {
     sessionId: dto.id,
     displayName: dto.name ?? folder,
     folder,
     cwd: dto.cwd,
     pid: dto.pid ?? 0,
-    harness: version === undefined ? 'Claude Code' : `Claude Code ${version}`,
+    harness: dto.tool !== undefined ? TOOL_LABEL[dto.tool] : version === undefined ? 'Claude Code' : `Claude Code ${version}`,
     harnessVariant: 'default',
     ...(version === undefined ? {} : { version }),
-    status: dto.state === 'running' ? 'busy' : dto.state === 'requires_action' ? 'waiting' : dto.state === 'idle' ? 'idle' : dto.state === 'unobserved' ? 'starting' : dto.state,
+    status: dto.state === 'running' ? 'busy' : dto.state === 'requires_action' ? 'waiting' : dto.state === 'idle' ? 'idle' : dto.state === 'unobserved' ? (dto.tool === undefined ? 'starting' : 'terminal') : dto.state,
     alive: live,
     statusUpdatedAt: now,
     state: stateFromOwned(dto.state, live),
@@ -141,7 +150,7 @@ export function rowFromOwned(dto: OwnedSessionDto, now: number): SessionRowDto {
     seen: true,
     reason: dto.state === 'requires_action' ? 'permission prompt' : '',
     lastActivity: '',
-    activityNote: 'No transcript yet: Claude Code writes it with the first message.',
+    activityNote: dto.tool === undefined ? 'No transcript yet: Claude Code writes it with the first message.' : (dto.note ?? ''),
     subagentCount: 0,
     // No transcript yet: nothing can be read of what runs, so it is not free (the next poll replaces this row with the real one).
     adoptReadiness: { state: 'unknown', reasons: ['Cannot tell whether something is running (no transcript yet: Claude Code writes it with the first message). Treated as busy.'] },
@@ -155,6 +164,7 @@ export function rowFromOwned(dto: OwnedSessionDto, now: number): SessionRowDto {
     ...(dto.forkedFrom === undefined ? {} : { forkedFrom: dto.forkedFrom }),
     ...(dto.forkedFrom === undefined || dto.forkedAtMessage === undefined ? {} : { threadOf: { sessionId: dto.forkedFrom, messageId: dto.forkedAtMessage, ...(dto.forkedAtQuote === undefined ? {} : { quote: dto.forkedAtQuote }) } }),
     registryPending: true,
+    ...(dto.tool === undefined ? {} : { tool: dto.tool, ...(dto.toolLink === undefined ? {} : { toolLink: dto.toolLink }), ...(dto.toolSessionId === undefined ? {} : { toolSessionId: dto.toolSessionId }), ...(dto.note === undefined ? {} : { toolNote: dto.note }) }),
   };
 }
 
@@ -168,6 +178,7 @@ export function applyOwnedDto(row: SessionRowDto, dto: OwnedSessionDto): Session
     ...(dto.switchFailure === undefined ? {} : { switchFailure: dto.switchFailure }),
     // A switch changes the host: the new one shows at once, and the readiness of the old one is forgotten (the next refresh reads the new process).
     ...(moved ? { host: dto.hostKind, adoptReadiness: { state: 'unknown' as const, reasons: ['The session was just handed over to another host: its state is read again at the next refresh. Treated as busy.'] } } : {}),
+    ...(dto.tool === undefined ? {} : { tool: dto.tool, ...(dto.toolLink === undefined ? {} : { toolLink: dto.toolLink }), ...(dto.toolSessionId === undefined ? {} : { toolSessionId: dto.toolSessionId }), ...(dto.note === undefined ? {} : { toolNote: dto.note }) }),
     alive: live,
     ownedState: dto.state,
     ...(dto.rawState === undefined ? {} : { ownedRawState: dto.rawState }),

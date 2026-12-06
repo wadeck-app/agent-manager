@@ -1,4 +1,5 @@
 import { readFile, stat } from 'node:fs/promises';
+import { toolName } from '@wadeck-app/agent-manager-core/launch';
 import { join } from 'node:path';
 import { defaultConfigDir, getErrorMessage, resolveSessionsDir, type RegistryResult, type Session } from '@wadeck-app/agent-manager-core';
 import {
@@ -306,7 +307,13 @@ function serviceFactory(options: ModuleOptions, owned: OwnedSource, problems: Ma
   const withOwned = options.transports === undefined || options.daemon !== undefined;
   const transports = withOwned && !given.some((transport) => transport.id === OWNED_TRANSPORT_ID) ? [...given, createOwnedTransport(owned)] : given;
   const askOwned = createPreferredTransport(owned, problems);
-  const preferredTransport = (session: Session): Promise<string | undefined> => (transports.some((transport) => transport.id === OWNED_TRANSPORT_ID) ? askOwned(session) : Promise.resolve(undefined));
+  const preferredTransport = (session: Session): Promise<string | undefined> => {
+    // A terminal of OpenCode or Codex is reached by hc only (no socket, no daemon send): typed there, found by the address of its record.
+    if (session.hcTerminal !== undefined) {
+      return Promise.resolve('hc');
+    }
+    return transports.some((transport) => transport.id === OWNED_TRANSPORT_ID) ? askOwned(session) : Promise.resolve(undefined);
+  };
   // The registry sessions plus the owned live ones that have no registry file yet (a stream-json child writes it with its first message).
   const readSessions = async (): Promise<RegistryResult> => {
     const registry = await readRegistry(resolveSessionsDir(process.env));
@@ -399,8 +406,10 @@ async function messagesOf(session: Session, service: ReplyService, configDir: st
     warnings.push(`The reply audit cannot be read (${getErrorMessage(error)}): the delivery states are not shown. Check the permissions of ${join(configDir, 'audit')}.`);
     return [];
   }
+  // OpenCode and Codex: no transcript this module reads, so a reply is never confirmed, and never called delivered (the state says what is known).
+  const isTool = session.hcTerminal !== undefined;
   let transcript: ReplyTranscriptEntry[] = [];
-  if (records.some((record) => record.outcome === 'sent')) {
+  if (!isTool && records.some((record) => record.outcome === 'sent')) {
     const located = await transcriptPath(session.cwd, session.sessionId, resolveProjectsDir(process.env));
     if (!located.ok) {
       const { message } = located.error;
@@ -475,6 +484,10 @@ async function messagesOf(session: Session, service: ReplyService, configDir: st
       return { ...common, state: 'failed', ui: 'failed', reason: record.outcome, hint: '' };
     }
     // Every sent record is in one of the two maps (the owned ones with no evidence are in the second): see the loops above.
+    if (session.hcTerminal !== undefined) {
+      const name = toolName(session.hcTerminal.tool);
+      return { ...common, state: 'sent', ui: deliveryUiOf('sent'), reason: `typed into the ${name} terminal ${session.hcTerminal.address} by hc send; agent-manager does not read the sessions of ${name}, so the delivery cannot be confirmed`, hint: `Look at the ${name} terminal to see that it received the message.` };
+    }
     const status = ownedStatuses.get(record.msgId) ?? generalStatuses.get(record.msgId) ?? { state: 'unknown' as const, reason: 'the delivery state of this reply was not computed', hint: 'Report this: it is a bug of agent-manager.' };
     return { ...common, state: status.state, ui: deliveryUiOf(status.state), reason: status.reason, hint: status.hint ?? '' };
   });

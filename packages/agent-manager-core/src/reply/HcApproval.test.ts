@@ -696,3 +696,18 @@ describe('decide', () => {
     expect(() => createHcApproval({})).toThrow(/needs configDir/);
   });
 });
+
+describe('a terminal of OpenCode or Codex (#189, T-29 e)', () => {
+  const toolSession = (): Session => ({ ...session(), pid: 0, hcTerminal: { address: 't2', tool: 'codex' } });
+
+  it('is never read nor answered: the dialogs of these tools are not parsed, no key is typed, no hc call is made', async () => {
+    const { approval, calls, keyCalls } = setup();
+    const read = await failureOf(approval.read(toolSession()));
+    expect(read.code).toBe('tool-not-claude');
+    expect(read.fix).toContain('terminal');
+    const decided = await failureOf(approval.decide(toolSession(), 'allow', '0123456789abcdef'));
+    expect(decided.code).toBe('tool-not-claude');
+    expect(keyCalls()).toHaveLength(0);
+    expect(calls()).toHaveLength(0);
+  });
+});

@@ -17,6 +17,10 @@ export interface OwnedRowFields {
   threadOf?: { sessionId: string; messageId: string; quote?: string };
   switchFailure?: { at: number; target: 'stream-json' | 'hc' | 'bg'; reason: string };
   registryPending?: true;
+  tool?: 'opencode' | 'codex';
+  toolLink?: 'waiting' | 'linked' | 'error';
+  toolSessionId?: string;
+  toolNote?: string;
 }
 
 export const DISCOVERED: OwnedRowFields = { launchedBy: 'discovered', host: null, pendingPermissions: 0 };
@@ -47,7 +51,8 @@ function statusOf(view: OwnedView): { status: string; statusGroup: StatusGroup; 
   }
   // An hc terminal that has no registry file yet is booting: the daemon does not see it, so no state is invented.
   if (state === 'unobserved') {
-    return { status: 'starting', statusGroup: 'other' };
+    // A terminal of another tool is not booting forever: the daemon cannot see what it does (no registry), so the row says where it is.
+    return { status: view.tool === undefined ? 'starting' : 'terminal', statusGroup: 'other' };
   }
   if (state === 'exited' || state === 'interrupted') {
     return { status: state, statusGroup: 'other' };
@@ -70,7 +75,8 @@ export function sessionFromOwned(view: OwnedView, now: number): Session {
     cwd: view.cwd,
     folder: folderOf(view.cwd),
     startedAt: view.startedAt,
-    version: view.claudeVersion,
+    ...(view.tool === undefined ? { version: view.claudeVersion } : {}),
+    ...(view.tool !== undefined && view.hcAddress !== undefined ? { hcTerminal: { address: view.hcAddress, tool: view.tool } } : {}),
     ...(view.hostKind === 'stream-json' ? { kind: 'interactive', entrypoint: 'sdk-cli' } : view.hostKind === 'bg' ? { kind: 'bg', entrypoint: 'cli' } : {}),
     ...(view.name === undefined ? {} : { name: view.name }),
     status,
@@ -118,6 +124,7 @@ export function rowFieldsOf(view: OwnedView, registryPending: boolean): OwnedRow
     ...(view.forkedFrom === undefined || view.forkedAtMessage === undefined ? {} : { threadOf: { sessionId: view.forkedFrom, messageId: view.forkedAtMessage, ...(view.forkedAtQuote === undefined ? {} : { quote: view.forkedAtQuote }) } }),
     ...(view.switchFailure === undefined ? {} : { switchFailure: view.switchFailure }),
     ...(registryPending ? { registryPending: true as const } : {}),
+    ...(view.tool === undefined ? {} : { tool: view.tool, ...(view.toolLink === undefined ? {} : { toolLink: view.toolLink }), ...(view.toolSessionId === undefined ? {} : { toolSessionId: view.toolSessionId }), ...(view.note === undefined ? {} : { toolNote: view.note }) }),
   };
 }
 

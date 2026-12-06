@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
@@ -22,12 +22,13 @@ import { LaunchError } from '../errors.js';
 import { HcControl, promptDraft } from '../HcControl.js';
 import type { HcControlLike, HcTerminalInfo } from '../HcControl.js';
 import { HcLauncher } from '../HcLauncher.js';
-import type { HcLaunchRequest, HcLaunchResult } from '../HcLauncher.js';
+import type { HcLaunchRequest, HcLaunchResult, HcToolLaunchRequest, HcToolLaunchResult } from '../HcLauncher.js';
 import { transcriptHasUuid } from '../../transcript/hasEntry.js';
 import { resolveProjectsDir, transcriptPath } from '../../transcript/transcriptPath.js';
 import type { TranscriptPathResult } from '../../transcript/transcriptPath.js';
 import { assertPermissionMode, assertResumeId } from '../streamJsonArgs.js';
 import { StreamJsonSession } from '../StreamJsonSession.js';
+import { buildToolCommand, toolName } from '../toolArgs.js';
 import type { StreamJsonSessionOptions } from '../StreamJsonSession.js';
 import type { ExitInfo, InterruptReceipt, PendingPermission, SessionEvent } from '../types.js';
 import { readClaudeVersion } from './claudeVersion.js';
@@ -37,6 +38,8 @@ import type { HostAuditAction } from './hostAudit.js';
 import { describeLeftover, findLeftovers } from './leftovers.js';
 import type { Leftover } from './leftovers.js';
 import { ownedStatePath, readOwnedState, writeOwnedState } from './stateFile.js';
+import { defaultToolFinder, needsLink, resolveToolLinks } from './toolLink.js';
+import type { ToolFinder } from './toolLink.js';
 import { checkFolderTrust } from './trust.js';
 import type { FolderTrust } from './trust.js';
 import { MAX_MESSAGES_PER_SESSION, MAX_RESULT_TEXT_CHARS, MAX_STDERR_TAIL_CHARS, MAX_SWITCH_HISTORY } from './types.js';
@@ -65,7 +68,12 @@ export const DEFAULT_SWITCH_POLL_MS = 300;
 
 export interface HcLauncherLike {
   launch(request: HcLaunchRequest): Promise<HcLaunchResult>;
+  /** Starts OpenCode or Codex (#189). A launcher without it makes such a launch fail with a message. */
+  launchTool?(request: HcToolLaunchRequest): Promise<HcToolLaunchResult>;
 }
+
+/** How often the stores of OpenCode and Codex are read while a terminal of another tool waits for its session (the first 10 minutes; later slower, see #toolDelayMs). */
+export const DEFAULT_TOOL_POLL_INTERVAL_MS = 5000;
 
 /** What the host needs of the X2 launcher (BgLauncher): tests give a fake. */
 export interface BgLauncherLike {
@@ -110,6 +118,10 @@ export interface SessionHostOptions {
   bgObserveIntervalMs?: number;
   /** How long after a respawn a stopped snapshot is ignored. Default DEFAULT_BG_RESPAWN_GRACE_MS. */
   bgRespawnGraceMs?: number;
+  /** Test seam: the read-only readers of the OpenCode and Codex session stores. Default: toolSessionStores.ts. */
+  findToolSessions?: ToolFinder;
+  /** The base period of the lazy link poll. Default DEFAULT_TOOL_POLL_INTERVAL_MS. */
+  toolPollIntervalMs?: number;
   /** The `claude --version` reader. Default: runs the program above. */
   readVersion?: () => Promise<string>;
   /** Test seam: finds the transcript of a session to fork (a fork of a session without transcript is refused). Default: transcriptPath() under the projects folder of the child's environment (AGENT_MANAGER_PROJECTS_DIR, CLAUDE_CONFIG_DIR, else ~/.claude/projects). */
@@ -246,6 +258,19 @@ const NOTE_BG =
   'a background session: the Claude Code supervisor hosts it and survives this daemon, the daemon only observes it (claude agents --json). Replies go through the socket reply transport and arrive as peer messages; interrupting and answering permission prompts need a terminal (claude attach)';
 const NOTE_HC = 'an hc session is not owned by the daemon: its state is the one of the Claude Code registry, replies go through the hc reply transport';
 
+/** What the row says about a terminal of another tool, in words: the link state and what the Claude-only features do not cover. */
+function noteOfTool(record: OwnedSessionRecord): string {
+  const name = toolName(record.tool ?? 'codex');
+  const covered = `not covered by the Claude guardrails plugin: answer ${name}'s permission prompts in its terminal`;
+  if (record.toolLinkError !== undefined) {
+    return `${name} terminal ${record.hcAddress ?? ''}: ${record.toolLinkError.reason}. ${record.toolLinkError.fix}. ${covered}`;
+  }
+  if (record.toolSessionId !== undefined) {
+    return `${name} session ${record.toolSessionId} in the terminal ${record.hcAddress ?? ''}; ${covered}`;
+  }
+  return `waiting for the first message: ${name} writes its session only then, and this terminal is linked to it when it appears; ${covered}`;
+}
+
 /**
  * Whether a supervisor job holds its session (research/adopt-bg.md b4, b6, b7): a live process (`pid`) holds it, whatever `state` says (`done` + `pid` is an idle
  * live session); without a pid a job holds it only in a state that is not an end (`stopped`, `failed`, `done`: a stopped idle job stays `done` with no pid).
@@ -306,6 +331,11 @@ export class SessionHost {
   readonly #bgSeen = new Map<string, BgAgent>();
   #bgTimer: NodeJS.Timeout | undefined;
   #bgWatching = false;
+  readonly #findTool: ToolFinder;
+  readonly #toolIntervalMs: number;
+  #toolTimer: NodeJS.Timeout | undefined;
+  #toolWatching = false;
+  #toolPolling: Promise<void> | undefined;
   readonly #warned = new Set<string>();
   readonly #bgGraceMs: number;
   /** Consecutive failed polls (the backoff). */
@@ -366,6 +396,8 @@ export class SessionHost {
     this.#switchPollMs = options.switchPollMs ?? DEFAULT_SWITCH_POLL_MS;
     this.#bg = options.bgLauncher ?? new BgLauncher({ onWarning: (text) => this.#warnOnce(text), ...(this.#claude.command === undefined ? {} : { command: this.#claude.command }), ...(this.#claude.commandArgs === undefined ? {} : { commandArgs: this.#claude.commandArgs }), ...(this.#claude.env === undefined ? {} : { env: this.#claude.env }) });
     this.#bgIntervalMs = options.bgObserveIntervalMs ?? DEFAULT_BG_OBSERVE_INTERVAL_MS;
+    this.#findTool = options.findToolSessions ?? defaultToolFinder;
+    this.#toolIntervalMs = options.toolPollIntervalMs ?? DEFAULT_TOOL_POLL_INTERVAL_MS;
     this.#bgGraceMs = options.bgRespawnGraceMs ?? DEFAULT_BG_RESPAWN_GRACE_MS;
     this.#readVersion = options.readVersion ?? (() => readClaudeVersion(this.#claude));
     this.#startSession = options.startSession ?? ((sessionOptions) => StreamJsonSession.start(sessionOptions));
@@ -422,6 +454,7 @@ export class SessionHost {
     }
     this.#initialized = true;
     this.#watchBg();
+    this.#watchTools();
     for (const id of interrupted) {
       this.#emit('session.interrupted', id, { leftoverPid: this.#leftovers.get(id)?.pid ?? null });
     }
@@ -481,10 +514,16 @@ export class SessionHost {
   }
 
   async launch(request: LaunchRequest): Promise<OwnedSessionView> {
-    return this.#audited('launch', undefined, { hostKind: request.hostKind, cwd: request.cwd, model: request.model ?? null, permissionMode: request.permissionMode ?? null, ...(request.forkOf === undefined ? {} : { forkOf: request.forkOf }), ...(request.resumeSessionAt === undefined ? {} : { resumeSessionAt: request.resumeSessionAt }) }, async () => {
+    return this.#audited('launch', undefined, { hostKind: request.hostKind, ...(request.tool === undefined ? {} : { tool: request.tool }), cwd: request.cwd, model: request.model ?? null, permissionMode: request.permissionMode ?? null, ...(request.forkOf === undefined ? {} : { forkOf: request.forkOf }), ...(request.resumeSessionAt === undefined ? {} : { resumeSessionAt: request.resumeSessionAt }) }, async () => {
       this.#assertRunning();
       if (request.resumeSessionAt !== undefined && request.forkOf === undefined) {
         throw new LaunchError('resume-at-without-fork', 'resumeSessionAt was given without forkOf', 'pass forkOf (the session to branch from): without a fork the session would be resumed in place, not branched');
+      }
+      if (request.forkOf !== undefined) {
+        this.#assertForkSourceIsClaude(request.forkOf);
+      }
+      if (request.tool !== undefined && (request.hostKind !== 'hc' || request.forkOf !== undefined || request.resumeSessionAt !== undefined)) {
+        throw new LaunchError('tool-host-unsupported', `${toolName(request.tool)} can only be started in a herdr-core terminal, without fork or thread`, "use hostKind 'hc' and no forkOf or resumeSessionAt");
       }
       let releaseThread: (() => void) | undefined;
       if (request.forkOf !== undefined) {
@@ -514,6 +553,11 @@ export class SessionHost {
         throw error;
       }
       try {
+        if (request.tool !== undefined) {
+          // OpenCode and Codex run no claude: `claude --version` is not asked.
+          this.#assertRunning();
+          return await this.#launchTool(request, request.tool);
+        }
         const claudeVersion = await this.#readVersion();
         // A stop that began while `claude --version` ran: nothing may be started after the shutdown.
         this.#assertRunning();
@@ -748,6 +792,9 @@ export class SessionHost {
   async #runSwitch(id: string, target: HostKind, force: boolean, steps: string[], freshRef: { value: boolean }): Promise<SwitchResult> {
     this.#assertRunning();
     const record = this.#record(id);
+    if (record.tool !== undefined) {
+      throw this.#notClaude(record, 'be moved to another host');
+    }
     const from = record.hostKind;
     if ((target !== 'stream-json' && target !== 'hc') || from === 'bg') {
       throw new LaunchError('switch-host-unsupported', `moving a session ${from === 'bg' ? 'from' : 'to'} the host ${JSON.stringify(from === 'bg' ? from : target)} is not supported`, "only 'stream-json' (Web) and 'hc' (a herdr-core terminal) can be switched, in both directions; a background session is stopped with claude stop");
@@ -1084,6 +1131,10 @@ export class SessionHost {
 
   /** The facts of an adoption: registry entries of the id, the herdr-core terminal of the process, the transcript, what a resume would pass. Read-only. */
   async #adoptLook(id: string): Promise<{ check: AdoptCheck; entry?: Session; bgJob?: string; info?: HcTerminalInfo; located?: { path: string; projectDir: string }; fresh: boolean; model?: string; permissionMode?: string; resumeNotes: string[] }> {
+    const owner = [...this.#records.values()].find((record) => record.tool !== undefined && (record.id === id || record.toolSessionId?.toLowerCase() === id.toLowerCase()));
+    if (owner !== undefined) {
+      throw this.#notClaude(owner, 'be adopted as a Web session');
+    }
     assertResumeId(id);
     const known = this.#records.get(id);
     if (known !== undefined) {
@@ -1640,6 +1691,7 @@ export class SessionHost {
     this.#stopping = true;
     // The bg sessions belong to the supervisor: they keep running, the daemon only stops looking.
     this.#unwatchBg();
+    this.#unwatchTools();
     this.#emit('host.stopping', undefined, { live: this.#live.size });
     const entries = [...this.#live.entries()];
     const result: ShutdownResult = { closed: [], failed: [] };
@@ -1737,6 +1789,45 @@ export class SessionHost {
       throw error;
     }
     this.#emit('session.launched', id, { hostKind: 'stream-json', cwd: request.cwd, model: request.model ?? null, permissionMode: request.permissionMode ?? null, claudeVersion, pid: session.pid, ...(request.forkOf === undefined ? {} : { forkedFrom: request.forkOf }), ...(request.resumeSessionAt === undefined ? {} : { forkedAtMessage: request.resumeSessionAt }), ...(request.forkedAtQuote === undefined || request.resumeSessionAt === undefined ? {} : { forkedAtQuote: request.forkedAtQuote }) });
+    return this.#view(record);
+  }
+
+  async #launchTool(request: LaunchRequest, tool: NonNullable<LaunchRequest['tool']>): Promise<OwnedSessionView> {
+    const launchTool = this.#hcLauncher.launchTool?.bind(this.#hcLauncher);
+    if (launchTool === undefined) {
+      throw new LaunchError('tool-launcher-missing', `the hc launcher of this daemon cannot start ${toolName(tool)}`, 'this is a bug of agent-manager (a launcher without launchTool was given to the host), please report it');
+    }
+    const name = request.name ?? `am-${randomBytes(4).toString('hex')}`;
+    const options = { ...(request.model === undefined ? {} : { model: request.model }), ...(request.permissionMode === undefined ? {} : { permissionMode: request.permissionMode }) };
+    // Refused here too, whoever calls the host: a bypass or a malformed value never reaches hc.
+    buildToolCommand(tool, options);
+    // Every flag is built by the allow-list of the launcher from these two choices; the request carries nothing else.
+    const launched = await launchTool({ cwd: request.cwd, name, tool, options });
+    const note = `the hc terminal ${launched.address} (${name}) was started and left running: close it with hc kill ${launched.address}`;
+    const record: OwnedSessionRecord = {
+      // A local id: the session of the tool does not exist before its first message (D59), so this is NOT a session id of the tool.
+      id: randomUUID(),
+      hostKind: 'hc',
+      tool,
+      cwd: request.cwd,
+      ...(request.model === undefined ? {} : { model: request.model }),
+      ...(request.permissionMode === undefined ? {} : { permissionMode: request.permissionMode }),
+      name,
+      claudeVersion: '',
+      // The time taken before hc run: a session of the tool created before it is never this terminal's.
+      startedAt: launched.startedAt,
+      status: 'live',
+      hcAddress: launched.address,
+    };
+    this.#records.set(record.id, record);
+    try {
+      await this.#persist();
+    } catch (error) {
+      this.#records.delete(record.id);
+      throw new LaunchError('state-file-write-failed', getErrorMessage(error), `${note}; fix the problem above, then retry`);
+    }
+    this.#emit('session.launched', record.id, { hostKind: 'hc', tool, cwd: request.cwd, model: request.model ?? null, permissionMode: request.permissionMode ?? null, hcAddress: launched.address });
+    this.#watchTools();
     return this.#view(record);
   }
 
@@ -2086,6 +2177,106 @@ export class SessionHost {
     this.#unwatchBgIfIdle();
   }
 
+  #pendingLinks(): OwnedSessionRecord[] {
+    return [...this.#records.values()].filter(needsLink);
+  }
+
+  /** The wait before the next read of the stores: the base period for the first 10 minutes of the youngest waiting terminal, then slower (a terminal that never gets a message must stay cheap). */
+  #toolDelayMs(): number {
+    const now = this.#clock();
+    const youngest = Math.min(...this.#pendingLinks().map((record) => now - record.startedAt));
+    return Number.isFinite(youngest) && youngest > 600_000 ? this.#toolIntervalMs * (youngest > 3_600_000 ? 12 : 6) : this.#toolIntervalMs;
+  }
+
+  /** Starts the lazy link poll when a terminal of another tool waits for its session (and only then). */
+  #watchTools(): void {
+    if (this.#stopping || this.#toolWatching || this.#pendingLinks().length === 0) {
+      return;
+    }
+    this.#toolWatching = true;
+    void this.#toolPollThenWait();
+  }
+
+  async #toolPollThenWait(): Promise<void> {
+    await this.pollTools();
+    if (!this.#toolWatching || this.#stopping) {
+      return;
+    }
+    clearTimeout(this.#toolTimer);
+    this.#toolTimer = setTimeout(() => void this.#toolPollThenWait(), this.#toolDelayMs());
+    this.#toolTimer.unref();
+  }
+
+  #unwatchTools(): void {
+    this.#toolWatching = false;
+    clearTimeout(this.#toolTimer);
+    this.#toolTimer = undefined;
+  }
+
+  /**
+   * One read of the OpenCode and Codex stores for the terminals that wait for their session (the timer and the tests call it; it never overlaps itself).
+   * Read-only; a store problem or an ambiguous match is written on the record (toolLinkError) and shown, never guessed (D59, T-29).
+   */
+  pollTools(): Promise<void> {
+    this.#toolPolling ??= this.#runToolPoll().finally(() => {
+      this.#toolPolling = undefined;
+    });
+    return this.#toolPolling;
+  }
+
+  async #runToolPoll(): Promise<void> {
+    const pending = this.#pendingLinks();
+    if (pending.length === 0) {
+      this.#unwatchTools();
+      return;
+    }
+    const outcomes = await resolveToolLinks(pending, [...this.#records.values()], this.#findTool, process.platform === 'win32', this.#clock());
+    let changed = false;
+    for (const outcome of outcomes) {
+      const record = this.#records.get(outcome.id);
+      // A record forgotten or linked while the stores were read is left alone.
+      if (record === undefined || !needsLink(record)) {
+        continue;
+      }
+      if (outcome.kind === 'linked') {
+        record.toolSessionId = outcome.toolSessionId;
+        delete record.toolLinkError;
+        changed = true;
+        this.#emit('session.tool_linked', record.id, { tool: record.tool ?? null, toolSessionId: outcome.toolSessionId, toolVersion: outcome.version });
+      } else if (outcome.kind === 'error') {
+        const before = record.toolLinkError;
+        record.toolLinkError = outcome.error;
+        changed = true;
+        if (before?.code !== outcome.error.code || before.reason !== outcome.error.reason) {
+          this.#emit('session.tool_link_failed', record.id, { tool: record.tool ?? null, code: outcome.error.code, reason: outcome.error.reason });
+          this.#warnOnce(`${toolName(record.tool ?? 'codex')} terminal ${record.hcAddress ?? record.id}: ${outcome.error.reason} (${outcome.error.fix})`);
+        }
+      } else if (record.toolLinkError !== undefined) {
+        delete record.toolLinkError;
+        changed = true;
+      }
+    }
+    if (changed) {
+      await this.#persistOrWarn();
+    }
+    if (this.#pendingLinks().length === 0) {
+      this.#unwatchTools();
+    }
+  }
+
+  #assertForkSourceIsClaude(sourceId: string): void {
+    const source = [...this.#records.values()].find((record) => record.tool !== undefined && (record.id === sourceId || record.toolSessionId?.toLowerCase() === sourceId.toLowerCase()));
+    if (source?.tool !== undefined) {
+      throw this.#notClaude(source, 'be forked');
+    }
+  }
+
+  /** The refusal of every Claude-only action (fork, switch, adopt, resume, send through the daemon, interrupt, mode, permission answers) on a record of another tool. */
+  #notClaude(record: OwnedSessionRecord, what: string): LaunchError {
+    const name = toolName(record.tool ?? 'codex');
+    return new LaunchError('tool-not-claude', `the session ${record.id} runs ${name}, not Claude Code: it cannot ${what}`, `use the ${name} terminal itself (hc read ${record.hcAddress ?? '<address>'} shows it, hc kill ${record.hcAddress ?? '<address>'} closes it); replies are typed there by the hc reply transport and permission prompts are answered in that terminal`);
+  }
+
   #sessionOptions(cwd: string, model: string | undefined, permissionMode: string | undefined): StreamJsonSessionOptions {
     return {
       cwd,
@@ -2226,6 +2417,9 @@ export class SessionHost {
   }
 
   #assertStream(record: OwnedSessionRecord, what: string): void {
+    if (record.tool !== undefined) {
+      throw this.#notClaude(record, what);
+    }
     if (record.hostKind === 'bg') {
       throw new LaunchError(
         'not-owned',
@@ -2316,11 +2510,12 @@ export class SessionHost {
     const leftover = this.#leftovers.get(record.id);
     const resumable = (record.hostKind === 'bg' ? true : record.hostKind === 'stream-json' && live === undefined) && !this.#starting.has(record.id) && !this.#stopping && (record.status === 'exited' || record.status === 'interrupted');
     const bg = record.hostKind === 'bg' ? this.#bgView(record) : undefined;
-    const note = record.hostKind === 'hc' ? NOTE_HC : record.hostKind === 'bg' ? NOTE_BG : state === 'interrupted' ? NOTE_INTERRUPTED : state === 'exited' && record.exit?.by === 'daemon-shutdown' ? NOTE_EXITED_BY_SHUTDOWN : undefined;
+    const note = record.tool !== undefined ? noteOfTool(record) : record.hostKind === 'hc' ? NOTE_HC : record.hostKind === 'bg' ? NOTE_BG : state === 'interrupted' ? NOTE_INTERRUPTED : state === 'exited' && record.exit?.by === 'daemon-shutdown' ? NOTE_EXITED_BY_SHUTDOWN : undefined;
     return {
       ...record,
       state,
       resumable,
+      ...(record.tool === undefined ? {} : { toolLink: record.toolLinkError !== undefined ? ('error' as const) : record.toolSessionId !== undefined ? ('linked' as const) : ('waiting' as const) }),
       pendingPermissions: live?.session.pendingPermissions().length ?? 0,
       ...(note === undefined ? {} : { note }),
       ...(leftover === undefined ? {} : { leftoverPid: leftover.pid }),

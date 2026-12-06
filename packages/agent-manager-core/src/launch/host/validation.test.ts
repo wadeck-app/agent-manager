@@ -213,3 +213,41 @@ describe('parseAdoptKillBody', () => {
     expect(() => parseAdoptKillBody(null)).toThrow(/JSON object/);
   });
 });
+
+describe('parseLaunchBody tool (#189, T-29 a and b)', () => {
+  it('defaults to Claude Code (no tool in the request) and accepts opencode and codex with the hc host', async () => {
+    const cwd = folder();
+    expect((await parseLaunchBody({ hostKind: 'hc', cwd })).tool).toBeUndefined();
+    expect(await parseLaunchBody({ hostKind: 'hc', cwd, tool: 'claude' })).toEqual({ hostKind: 'hc', cwd });
+    expect(await parseLaunchBody({ hostKind: 'hc', cwd, tool: 'opencode', model: 'anthropic/claude-sonnet-5-5' })).toEqual({ hostKind: 'hc', cwd, tool: 'opencode', model: 'anthropic/claude-sonnet-5-5' });
+    expect(await parseLaunchBody({ hostKind: 'hc', cwd, tool: 'codex', model: 'gpt-5.1', permissionMode: 'workspace-write' })).toEqual({ hostKind: 'hc', cwd, tool: 'codex', model: 'gpt-5.1', permissionMode: 'workspace-write' });
+  });
+
+  it('refuses an unknown tool or a program path with the list of tools', async () => {
+    for (const tool of ['gemini', '/usr/bin/opencode', '', 3]) {
+      const failure = await asyncError(parseLaunchBody({ hostKind: 'hc', cwd: folder(), tool }));
+      expect(failure.code).toBe('invalid-tool');
+      expect(failure.fix).toContain('opencode');
+    }
+  });
+
+  it.each(['stream-json', 'bg'])('refuses opencode and codex on the %s host: only the Terminal host exists for them', async (hostKind) => {
+    const failure = await asyncError(parseLaunchBody({ hostKind, cwd: folder(), tool: 'codex' }));
+    expect(failure.code).toBe('tool-host-unsupported');
+    expect(failure.fix).toContain('hc');
+  });
+
+  it('refuses fork and thread fields for another tool', async () => {
+    const failure = await asyncError(parseLaunchBody({ hostKind: 'stream-json', cwd: folder(), tool: 'opencode', forkOf: '11111111-2222-4333-8444-555555555555' }));
+    expect(failure.code).toBe('tool-host-unsupported');
+  });
+
+  it('checks the model and the permission mode with the rules of the tool, never those of Claude', async () => {
+    const cwd = folder();
+    // A Claude alias is not an OpenCode model; bypassPermissions is no Codex sandbox mode; OpenCode has no mode at all.
+    expect((await asyncError(parseLaunchBody({ hostKind: 'hc', cwd, tool: 'opencode', model: 'haiku' }))).code).toBe('invalid-model');
+    expect((await asyncError(parseLaunchBody({ hostKind: 'hc', cwd, tool: 'codex', permissionMode: 'bypassPermissions' }))).code).toBe('invalid-permission-mode');
+    expect((await asyncError(parseLaunchBody({ hostKind: 'hc', cwd, tool: 'codex', permissionMode: 'danger-full-access' }))).code).toBe('invalid-permission-mode');
+    expect((await asyncError(parseLaunchBody({ hostKind: 'hc', cwd, tool: 'opencode', permissionMode: 'default' }))).code).toBe('invalid-permission-mode');
+  });
+});

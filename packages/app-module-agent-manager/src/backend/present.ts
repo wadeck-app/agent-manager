@@ -1,4 +1,5 @@
 import type { Session, StatusGroup } from '@wadeck-app/agent-manager-core';
+import { toolName } from '@wadeck-app/agent-manager-core/launch';
 import { plural } from '../commons/plural.js';
 
 /** What the views read for one session: the core Session plus the texts the DSL cannot compute. Dates stay numbers (the shell formats them). */
@@ -46,6 +47,17 @@ export function latestVersion(sessions: readonly Session[]): string | undefined 
 }
 
 export function presentSession(session: Session, latest?: string): SessionRow {
+  if (session.hcTerminal !== undefined) {
+    // OpenCode or Codex: no registry, no version of Claude Code to compare with the latest one.
+    return {
+      ...session,
+      displayName: session.name ?? session.folder,
+      statusDetail: session.status,
+      aliveText: session.alive ? 'alive' : 'dead',
+      harness: toolName(session.hcTerminal.tool),
+      harnessVariant: 'default',
+    };
+  }
   const known = session.version !== undefined;
   return {
     ...session,

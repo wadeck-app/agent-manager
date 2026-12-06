@@ -31,7 +31,10 @@ export function modelAliasOf(model: Pick<ModelDto, 'id' | 'displayName'> | undef
  * Why a session cannot be forked, undefined when it can. A session that has no registry file yet has no message, so no transcript: Claude Code has nothing to
  * continue (the daemon refuses it with the same reason, this says it before the click).
  */
-export function forkBlockedReason(session: Pick<SessionRowDto, 'registryPending' | 'cwd'>): string | undefined {
+export function forkBlockedReason(session: Pick<SessionRowDto, 'registryPending' | 'cwd'> & { tool?: SessionRowDto['tool'] }): string | undefined {
+  if (session.tool !== undefined) {
+    return `This session runs ${session.tool === 'codex' ? 'Codex' : 'OpenCode'}: only Claude Code sessions can be forked.`;
+  }
   if (session.registryPending === true) {
     return 'This session has no message yet, so there is no conversation to fork. Send it a message first.';
   }

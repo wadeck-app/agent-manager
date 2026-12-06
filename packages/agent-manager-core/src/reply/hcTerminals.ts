@@ -17,6 +17,8 @@ const LIST_CONCURRENCY = 4;
 
 export interface TerminalFacts {
   address: string;
+  /** `foreground.name`: `claude.exe`, `codex`, `opencode.exe`, `powershell.exe`. */
+  foregroundName: string | undefined;
   /** `foreground.pid`: the program that has the terminal now (claude.exe for a Claude Code terminal). */
   foregroundPid: number | undefined;
   /** `status.state`: idle, working, done, blocked or error; undefined when the program reports none. */
@@ -88,6 +90,7 @@ export function createHcTerminals(options: HcTerminalsOptions): HcTerminals {
     const pid = foreground?.['pid'];
     return {
       address,
+      foregroundName: asText(foreground?.['name']),
       foregroundPid: typeof pid === 'number' ? pid : undefined,
       statusState: asText(status?.['state']),
       statusKind: asText(status?.['kind']),
@@ -156,7 +159,31 @@ export function createHcTerminals(options: HcTerminalsOptions): HcTerminals {
   // The terminal the last match found, by session pid: a read re-reads this one terminal instead of listing all of them again.
   const lastMatch = new Map<number, string>();
 
+  /**
+   * The terminal of a record of OpenCode or Codex (#189): found by the address the daemon recorded when it started it, read now (never a cached list), and
+   * accepted only while the program that has the terminal is that tool (a shell after the tool ended, or another tool, is no match: typing there would
+   * run commands). Unmeasured: the foreground name of every version of the tools (measured: `opencode.exe` and `codex` on Windows, 2026-12-06).
+   */
+  async function resolveToolTerminal(session: Session & { hcTerminal: NonNullable<Session['hcTerminal']> }): Promise<Resolved> {
+    const { address, tool } = session.hcTerminal;
+    const terminal = await getTerminal(address);
+    const running = (terminal.foregroundName ?? '').toLowerCase().replace(/.exe$/, '');
+    if (running !== tool) {
+      return {
+        ok: false,
+        code: 'no-terminal',
+        reason: `the herdr-core terminal ${address} does not run ${tool} any more (it runs ${terminal.foregroundName ?? 'an unknown program'}): the tool ended or was replaced, typing there would reach another program`,
+        fix: `look at the terminal with hc read ${address}; start a new session from the New session dialog, and forget this entry`,
+        examined: 1,
+      };
+    }
+    return { ok: true, terminal, examined: 1 };
+  }
+
   function resolveTerminal(session: Session, fresh: boolean): Promise<Resolved> {
+    if (session.hcTerminal !== undefined) {
+      return resolveToolTerminal({ ...session, hcTerminal: session.hcTerminal });
+    }
     return resolvePid(session.pid, fresh);
   }
 
@@ -186,6 +213,13 @@ export function createHcTerminals(options: HcTerminalsOptions): HcTerminals {
   }
 
   async function freshTerminal(session: Session): Promise<TerminalFacts> {
+    if (session.hcTerminal !== undefined) {
+      const resolved = await resolveToolTerminal({ ...session, hcTerminal: session.hcTerminal });
+      if (!resolved.ok) {
+        throw new ReplyError(resolved.code, resolved.reason, resolved.fix);
+      }
+      return resolved.terminal;
+    }
     // A user action (a send, a decision) forgets the negative answer of the polls: a terminal started a moment ago is found.
     misses.delete(session.pid);
     const known = lastMatch.get(session.pid);
@@ -218,6 +252,9 @@ export function createHcTerminals(options: HcTerminalsOptions): HcTerminals {
   }
 
   async function polledTerminal(session: Session): Promise<TerminalFacts> {
+    if (session.hcTerminal !== undefined) {
+      return freshTerminal(session);
+    }
     const known = lastMatch.get(session.pid);
     if (known !== undefined) {
       try {

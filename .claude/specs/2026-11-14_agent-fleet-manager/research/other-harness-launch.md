@@ -103,3 +103,11 @@ Tags as above. Launched `opencode` and `codex` once each with `hc run --bg` in a
 - [M] `node:sqlite` of Node 24.22.1 opens `opencode.db` with `readOnly: true`, no warning. `session.directory` is written with forward slashes (`C:/Users/...`), `time_created` is epoch ms, `parent_id` null for a root session. Codex first line: `type: session_meta`, `payload.{id, cwd, cli_version, timestamp}`; it is large (base instructions), the reader takes up to 512 KB to find its end; day folders use the local date.
 - [C] Implemented and tested in `agent-manager-core/src/launch/` (`toolArgs.ts`: enum + allow-list, `toolSessionStores.ts`: read-only readers). Not wired into the launcher, the host, the routes or the dialog.
 - [U] `hc send` typing into these TUIs; the Codex trust and hooks dialogs blocking a launch; a locked OpenCode database while its TUI writes (the reader has a 2 s busy timeout and fails loudly).
+
+## 7. Slice 1 wiring (2026-12-06, #189)
+
+- [M] `hc run --bg ... <program>` with a program not on the PATH fails at once (exit 1) with `{"error":{"kind":"spawn_failed","message":"cannot start \"x\": x: not found on PATH","hint":"check the program name and cwd"}}`; no terminal is created. The launcher maps it to `tool-not-found` (PATH of herdr-core, not of the daemon). Measured with a nonexistent program name, no model call.
+- [C] Terminal match for replies: the record keeps the `hc` address; the transport reads `hc get` of it now and accepts it only while `foreground.name` (without `.exe`, lower case) equals the tool. Foreground names measured above (`opencode.exe`, `codex`).
+- [C] Lazy link (D59): poll of the stores every 5 s (6x after 10 min, 12x after 1 h) while a live record has no tool session; one new session of the folder since the launch and not linked elsewhere = link; two, or a rival unlinked terminal of the same tool and folder = sticky `ambiguous-tool-session`; unreadable store = error cleared by the next good read.
+- [C] Delivery of a reply typed into these terminals is never confirmed (no transcript read): state `sent`, reason says so.
+- [U] Still unmeasured: `hc send` typing into these TUIs, end-to-end link with a real first message, a terminal that ended (the record stays live until forgotten).

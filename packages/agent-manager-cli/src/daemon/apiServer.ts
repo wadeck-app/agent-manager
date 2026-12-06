@@ -56,6 +56,7 @@ class HttpError extends Error {
 
 const CONFLICT = new Set([
   'not-owned',
+  'tool-not-claude',
   'session-not-live',
   'already-live',
   'session-live',
@@ -121,6 +122,10 @@ const VALIDATION = new Set([
   'switch-host-unsupported',
   'invalid-terminal-address',
   'adopt-confirm-mismatch',
+  'invalid-tool',
+  'tool-host-unsupported',
+  'unknown-tool-option',
+  'invalid-prompt',
 ]);
 const SERVER_SIDE = new Set(['state-file-write-failed', 'state-file-unreadable', 'kill-failed', 'host-not-ready', 'host-already-initialized', 'fork-anchor-unreadable', 'hc-control-unavailable']);
 

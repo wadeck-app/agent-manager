@@ -1,4 +1,5 @@
 import { open, stat } from 'node:fs/promises';
+import { toolName } from '@wadeck-app/agent-manager-core/launch';
 import { defaultConfigDir, getErrorMessage, type Session } from '@wadeck-app/agent-manager-core';
 import {
   DEFAULT_MAX_LINE_BYTES,
@@ -430,6 +431,11 @@ export function registerLogRoute(kit: RouteKit, owned: OwnedSource): void {
         return fail(200, 'registry-unreadable', `The session registry cannot be read: ${found.registryError.message}`, found.registryError.hint);
       }
       const { session } = found;
+      // OpenCode and Codex (#189): their sessions are not read by this page, so there is no log to show: said once, calmly, with where the conversation is.
+      if (session.hcTerminal !== undefined) {
+        const name = toolName(session.hcTerminal.tool);
+        return ok(await emptyLog(session, `The log of ${name} sessions is not shown here: agent-manager does not read them. The conversation is in the ${name} terminal ${session.hcTerminal.address}; replies sent from this page are typed there.`));
+      }
       const located = await transcriptPath(session.cwd, session.sessionId, resolveProjectsDir(process.env));
       if (!located.ok) {
         if (located.error.code === 'not-found') {

@@ -148,6 +148,25 @@ describe('launch validation', () => {
   });
 });
 
+describe('launch of another tool (#189, T-29 a and b)', () => {
+  it.each([
+    ['an unknown tool', { hostKind: 'hc', tool: 'gemini' }, 'invalid-tool'],
+    ['a program path as the tool', { hostKind: 'hc', tool: '/usr/bin/codex' }, 'invalid-tool'],
+    ['another host for OpenCode', { hostKind: 'stream-json', tool: 'opencode' }, 'tool-host-unsupported'],
+    ['a fork of another tool', { hostKind: 'hc', tool: 'codex', forkOf: '11111111-2222-4333-8444-555555555555' }, 'tool-host-unsupported'],
+    ['a Claude model for OpenCode', { hostKind: 'hc', tool: 'opencode', model: 'haiku' }, 'invalid-model'],
+    ['the full-access sandbox of Codex', { hostKind: 'hc', tool: 'codex', permissionMode: 'danger-full-access' }, 'invalid-permission-mode'],
+    ['a bypass flag as a field', { hostKind: 'hc', tool: 'codex', dangerouslyBypass: true }, 'unknown-field'],
+  ])('refuses %s with a 400 that says what to fix, before anything starts', async (_name, body, code) => {
+    const daemon = await startTestDaemon();
+    const response = await daemon.call('POST', '/sessions/launch', { ...body, cwd: daemon.project });
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe(code);
+    expect(response.body.error.fix.length).toBeGreaterThan(10);
+    expect((await daemon.call('GET', '/sessions')).body.sessions).toEqual([]);
+  });
+});
+
 describe('fork through POST /sessions/launch (forkOf)', () => {
   const SOURCE = '11111111-2222-4333-8444-555555555555';
 

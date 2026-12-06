@@ -4,6 +4,8 @@ import { getErrorMessage } from '../../errors.js';
 import { MAX_TEXT_CHARS } from '../../reply/compose.js';
 import { MAX_UPLOAD_BYTES, detectImageExt } from '../../reply/uploads.js';
 import { LaunchError } from '../errors.js';
+import { buildToolCommand, parseTool, toolName } from '../toolArgs.js';
+import type { OtherTool } from '../toolArgs.js';
 import { assertForkSourceId, assertModel, assertPermissionMode, assertResumeSessionAt } from '../streamJsonArgs.js';
 import type { ImageInput } from '../types.js';
 import { HOST_KINDS } from './types.js';
@@ -66,6 +68,8 @@ export interface LaunchRequest {
   resumeSessionAt?: string;
   /** Needs resumeSessionAt: a one-line quote of the message (at most MAX_QUOTE_CHARS), kept in the record for the chip of the thread. */
   forkedAtQuote?: string;
+  /** Absent = Claude Code. `opencode` and `codex` start in a herdr-core terminal only (#189, T-29): an enum, never a program path. */
+  tool?: OtherTool;
 }
 
 /** The working directory: an absolute path of an existing folder (a relative one would be read against the daemon, not the caller). */
@@ -93,19 +97,31 @@ export async function assertWorkingDirectory(cwd: unknown): Promise<string> {
 }
 
 export async function parseLaunchBody(value: unknown): Promise<LaunchRequest> {
-  const body = objectBody(value, ['hostKind', 'cwd', 'model', 'permissionMode', 'name', 'forkOf', 'resumeSessionAt', 'forkedAtQuote'], '{"hostKind":"stream-json","cwd":"<absolute folder>"}');
+  const body = objectBody(value, ['hostKind', 'tool', 'cwd', 'model', 'permissionMode', 'name', 'forkOf', 'resumeSessionAt', 'forkedAtQuote'], '{"hostKind":"stream-json","cwd":"<absolute folder>"}');
   const hostKind = body['hostKind'];
   if (!HOST_KINDS.some((kind) => kind === hostKind)) {
     return bad('invalid-host-kind', `hostKind ${JSON.stringify(hostKind)} is not valid`, `use one of ${HOST_KINDS.join(', ')} ('stream-json' is owned by the daemon, 'hc' starts a herdr-core terminal, 'bg' starts a Claude Code background session)`);
   }
+  const tool = body['tool'] === undefined ? 'claude' : parseTool(body['tool']);
   const cwd = await assertWorkingDirectory(body['cwd']);
   const model = optionalText(body, 'model');
-  if (model !== undefined) {
-    assertModel(model);
-  }
   const permissionMode = optionalText(body, 'permissionMode');
-  if (permissionMode !== undefined) {
-    assertPermissionMode(permissionMode);
+  if (tool !== 'claude') {
+    if (hostKind !== 'hc') {
+      return bad('tool-host-unsupported', `${toolName(tool)} cannot start with hostKind ${JSON.stringify(hostKind)}`, "only the Terminal host ('hc') exists for OpenCode and Codex: use hostKind 'hc'");
+    }
+    if (body['forkOf'] !== undefined || body['resumeSessionAt'] !== undefined || body['forkedAtQuote'] !== undefined) {
+      return bad('tool-host-unsupported', `fork and thread fields do not exist for ${toolName(tool)}`, 'remove forkOf, resumeSessionAt and forkedAtQuote: only Claude Code sessions can be forked');
+    }
+    // The rules of the tool (never those of Claude) and the bypass refusal: the one allow-list builder decides what is acceptable.
+    buildToolCommand(tool, { ...(model === undefined ? {} : { model }), ...(permissionMode === undefined ? {} : { permissionMode }) });
+  } else {
+    if (model !== undefined) {
+      assertModel(model);
+    }
+    if (permissionMode !== undefined) {
+      assertPermissionMode(permissionMode);
+    }
   }
   const name = optionalText(body, 'name');
   if (name !== undefined && (name.length > MAX_NAME_CHARS || /[\u0000-\u001f\u007f]/.test(name))) {
@@ -136,6 +152,7 @@ export async function parseLaunchBody(value: unknown): Promise<LaunchRequest> {
   }
   return {
     hostKind: hostKind as HostKind,
+    ...(tool === 'claude' ? {} : { tool }),
     cwd,
     ...(model === undefined ? {} : { model }),
     ...(permissionMode === undefined ? {} : { permissionMode }),

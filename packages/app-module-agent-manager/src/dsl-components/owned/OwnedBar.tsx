@@ -8,7 +8,7 @@ import type { AgentRow } from '../data/types.js';
 import { MOVE_DAEMON_DOWN } from '../logic/adoptSwitch.js';
 import { PERMISSION_MODE_OPTIONS, YOLO_WARNING, isRiskyMode } from '../logic/launchForm.js';
 import { lastResultNotice } from '../logic/lastResultNotice.js';
-import { isBgOwned, isLiveBg, isLiveWeb, isOwned } from '../logic/owned.js';
+import { TOOL_LABEL, isBgOwned, isLiveBg, isLiveWeb, isOwned } from '../logic/owned.js';
 import type { OwnedForgetResponse, OwnedInterruptResponse, OwnedPermissionModeResponse, OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
 import { ConfirmDialog } from '../ui/ConfirmDialog.js';
 import { NoticeRow } from '../ui/NoticeRow.js';
@@ -80,7 +80,10 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
   const liveBg = isLiveBg(session);
   const liveWeb = isLiveWeb(session);
   const live = liveWeb || liveBg;
+  const tool = session.tool;
   const ended = session.ownedState === 'interrupted' || session.ownedState === 'exited';
+  // A terminal of another tool is not observed, so it never reads as ended: Forget is offered for it on its own (the entry only; the terminal keeps running).
+  const forgettable = ended || tool !== undefined;
   const resumable = dto?.resumable === true;
   // A Web turn that ended in an error (a refused model, an API error): until a later result is not an error, it is the first thing the user needs.
   const lastError = session.host === 'stream-json' && dto !== undefined ? lastResultNotice(dto) : undefined;
@@ -219,7 +222,7 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
       {live ? <IconButton aria-label="Stop" tooltip="Stop this session" icon={<Square aria-hidden="true" className="h-4 w-4" />} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => setPending('stop')} /> : null}
       <SwitchAction session={session} disabled={busy} onChange={onChange} onNote={setNote} onError={setError} compact />
       {ended && resumable ? <IconButton variant="primary" aria-label={leftover === undefined ? (bg ? 'Resume (claude respawn)' : 'Resume') : 'Resume anyway'} icon={<RotateCcw aria-hidden="true" className="h-4 w-4" />} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => (leftover === undefined ? void resume() : setPending('resume'))} /> : null}
-      {ended ? <IconButton aria-label="Forget" icon={<Trash2 aria-hidden="true" className="h-4 w-4" />} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => setPending('forget')} /> : null}
+      {forgettable ? <IconButton aria-label="Forget" icon={<Trash2 aria-hidden="true" className="h-4 w-4" />} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => setPending('forget')} /> : null}
     </>
   );
 
@@ -253,6 +256,19 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
       {session.ownedState === 'exited' && dto !== undefined && !resumable && dto.note !== undefined && dto.note !== '' ? <Banner variant="info">{dto.note}</Banner> : null}
       {readError !== '' && (session.host === 'stream-json' || bg) ? <Banner variant="warning">{`The daemon record of this session could not be read, so some actions may be missing. ${readError}`}</Banner> : null}
 
+      {tool !== undefined && session.toolNote !== undefined && session.toolNote !== '' ? (
+        session.toolLink === 'error' ? (
+          <div data-tool-link-error="">
+            <Banner variant="warning">
+              <p data-tool-note="">{session.toolNote}</p>
+            </Banner>
+          </div>
+        ) : (
+          <p data-tool-note="" className="text-xs text-muted">
+            {session.toolNote}
+          </p>
+        )
+      ) : null}
       {bg && dto?.observeError !== undefined ? <Banner variant="warning">{`The daemon could not read the state of background sessions (claude agents --json), so the state shown may be stale: ${dto.observeError}`}</Banner> : null}
       {liveBg ? <BgAttach command={dto?.attachCommand} waitingFor={session.ownedState === 'requires_action' ? (dto?.waitingFor ?? 'prompt') : undefined} permissionMode={dto?.permissionMode} compact={bgCompact} /> : null}
 
@@ -282,7 +298,7 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
               label={leftover === undefined ? (bg ? 'Resume (claude respawn)' : 'Resume') : 'Resume anyway'}
             />
           ) : null}
-          {ended ? <IconButton icon={<Trash2 aria-hidden="true" className="h-3.5 w-3.5" />} aria-label="Forget" disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => setPending('forget')} /> : null}
+          {forgettable ? <IconButton icon={<Trash2 aria-hidden="true" className="h-3.5 w-3.5" />} aria-label="Forget" disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => setPending('forget')} /> : null}
           {liveWeb ? modeSelect : null}
         </div>
       ) : (
@@ -345,9 +361,9 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
         </ConfirmDialog>
       ) : null}
       {pending === 'forget' ? (
-        <ConfirmDialog title="Forget this session?" confirmLabel="Forget it" danger busy={busy} error={dialogError} onConfirm={() => void forget()} onCancel={closeDialog}>
-          {bg ? <p>The session leaves the list, and agent-manager runs claude rm for it: it is also removed from the Claude Code supervisor (and from claude agents), with the worktree Claude Code made for it when that is safe to delete. It can no longer be resumed from here.</p> : <p>The session leaves the list and the daemon forgets it, so it can no longer be resumed from here.</p>}
-          <p>The transcript file of Claude Code stays on disk.</p>
+        <ConfirmDialog title={tool === undefined ? 'Forget this session?' : 'Forget this entry?'} confirmLabel="Forget it" danger busy={busy} error={dialogError} onConfirm={() => void forget()} onCancel={closeDialog}>
+          {tool !== undefined ? <p>{`The entry leaves the list. The ${TOOL_LABEL[tool]} terminal keeps running: close it with hc kill if you do not need it. Its session stays in the files of ${TOOL_LABEL[tool]}.`}</p> : bg ? <p>The session leaves the list, and agent-manager runs claude rm for it: it is also removed from the Claude Code supervisor (and from claude agents), with the worktree Claude Code made for it when that is safe to delete. It can no longer be resumed from here.</p> : <p>The session leaves the list and the daemon forgets it, so it can no longer be resumed from here.</p>}
+          {tool === undefined ? <p>The transcript file of Claude Code stays on disk.</p> : null}
         </ConfirmDialog>
       ) : null}
     </div>

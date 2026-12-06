@@ -2,6 +2,7 @@ import type { AgentRow } from '../data/types.js';
 import type { CustomGroupDto, GroupColor, GroupSort } from '../shared.js';
 import type { ParsedQuery } from '../logic/fuzzy.js';
 import type { ViewOptions } from '../logic/viewOptions.js';
+import { TOOL_LABEL } from '../logic/owned.js';
 
 /** What every list mode receives. The rows are already filtered by the search: a list only draws what it is given. */
 export interface ListProps {
@@ -54,6 +55,11 @@ export function sessionName(session: AgentRow): string {
 
 /** The second line of a row: why it needs you, what it is doing, or what it finished. Empty when there is nothing true to say. */
 export function detailLine(session: AgentRow): string {
+  // OpenCode and Codex: no transcript this page reads; the line says where the link to the tool session stands (calm while it waits).
+  if (session.tool !== undefined) {
+    const name = TOOL_LABEL[session.tool];
+    return session.toolLink === 'linked' ? `${name} session linked` : session.toolLink === 'error' ? `Could not link to the ${name} session: open the row for the reason` : `Waiting for the first message (${name})`;
+  }
   // A launched session whose registry file does not exist yet: nothing was said, and the row says so (the transcript starts with the first message).
   if (session.registryPending === true && session.lastActivity === '' && (session.state === 'idle' || session.state === 'working')) {
     return 'Starting... no transcript yet';

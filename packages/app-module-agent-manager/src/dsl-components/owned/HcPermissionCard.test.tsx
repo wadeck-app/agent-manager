@@ -251,3 +251,10 @@ describe('HcPermissionCard: answering', () => {
     await screen.findByRole('status');
   });
 });
+
+describe('a terminal of OpenCode or Codex (#189, T-29 e)', () => {
+  it('never wants the card: its dialogs are not parsed, no key is typed from here', () => {
+    expect(wantsHcCard(waitingRow({ launchedBy: 'agent-manager', host: 'hc', tool: 'codex' }))).toBe(false);
+    expect(wantsHcCard(waitingRow({ launchedBy: 'agent-manager', host: 'hc' }))).toBe(true);
+  });
+});

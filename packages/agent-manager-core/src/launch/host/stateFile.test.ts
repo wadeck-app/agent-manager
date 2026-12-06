@@ -123,3 +123,28 @@ describe('the switch history of a record', () => {
     await expect(readOwnedState(path)).rejects.toThrow(/switches\[0\]\.to/);
   });
 });
+
+describe('owned-sessions.json records of another tool (#189)', () => {
+  const toolRecord: OwnedSessionRecord = { id: '55555555-5555-4555-8555-555555555555', hostKind: 'hc', cwd: '/work/p', claudeVersion: '', startedAt: 5, status: 'live', hcAddress: 't9', tool: 'codex' };
+
+  it('keeps tool, the lazy link and a link error through a write and a read, with no claude version', async () => {
+    const path = ownedStatePath(configDir());
+    const error = { code: 'ambiguous-tool-session', reason: 'two sessions', fix: 'close one', at: 9 };
+    await writeOwnedState(path, [toolRecord, { ...toolRecord, id: '66666666-6666-4666-8666-666666666666', toolSessionId: 'abc', toolLinkError: error }]);
+    const records = await readOwnedState(path);
+    expect(records[0]).toEqual(toolRecord);
+    expect(records[1]).toMatchObject({ tool: 'codex', toolSessionId: 'abc', toolLinkError: error });
+  });
+
+  it.each([
+    ['a tool that is not opencode or codex', { tool: 'claude' }, /tool "claude"/],
+    ['a tool on a stream-json record', { tool: 'codex', hostKind: 'stream-json' }, /only hc records/],
+    ['a tool session id without a tool', { tool: undefined, toolSessionId: 'x', claudeVersion: '1' }, /without/],
+    ['a claude record without its version', { tool: undefined, claudeVersion: undefined }, /claudeVersion/],
+  ])('refuses %s, naming the file', async (_name, patch, message) => {
+    const path = ownedStatePath(configDir());
+    writeFileSync(path, JSON.stringify({ version: STATE_FILE_VERSION, sessions: [{ ...toolRecord, ...patch }] }));
+    const failed = await failure(path);
+    expect(failed.reason).toMatch(message);
+  });
+});

@@ -1,3 +1,4 @@
+import type { OtherTool } from '../toolArgs.js';
 import type { ExitCause } from '../types.js';
 
 /**
@@ -48,9 +49,18 @@ export interface SwitchRecord {
   forced: boolean;
 }
 
+/** Why a terminal of another tool is not linked to a session of that tool (T-29 c and d): shown on the row, never a guess. */
+export interface ToolLinkError {
+  code: string;
+  reason: string;
+  fix: string;
+  /** Epoch ms of the last attempt that failed. */
+  at: number;
+}
+
 /** One entry of `<config dir>/owned-sessions.json`. No token and no message text is ever stored here. */
 export interface OwnedSessionRecord {
-  /** The Claude Code session id (the registry id, the transcript name). */
+  /** The Claude Code session id (the registry id, the transcript name). For a record of another tool (`tool` set): a local UUID made by the daemon, NOT a session id of that tool. */
   id: string;
   hostKind: HostKind;
   cwd: string;
@@ -59,7 +69,7 @@ export interface OwnedSessionRecord {
   permissionMode?: string;
   /** A label shown in lists (stream-json), or the terminal name (hc). */
   name?: string;
-  /** `claude --version` as run by the daemon at launch (for hc: on the PATH of the daemon, not necessarily the one of the terminal). */
+  /** `claude --version` as run by the daemon at launch (for hc: on the PATH of the daemon, not necessarily the one of the terminal). Empty for a record of another tool (claude is not run). */
   claudeVersion: string;
   /** Epoch ms of the launch. */
   startedAt: number;
@@ -70,6 +80,12 @@ export interface OwnedSessionRecord {
   daemonPid?: number;
   /** hc: the terminal address (`t1z`). */
   hcAddress?: string;
+  /** OpenCode or Codex (#189, D58). Absent = Claude Code. Only with hostKind `hc`; fork, switch, adopt, resume and remote approval do not exist for it. */
+  tool?: OtherTool;
+  /** The id the tool gave its session, set by the lazy link (D59) once exactly one new session of that folder exists. Absent until the first message of the terminal. */
+  toolSessionId?: string;
+  /** Set while the link failed: an ambiguous match (kept until the record is forgotten) or an unreadable store (cleared by the next good attempt). */
+  toolLinkError?: ToolLinkError;
   /** bg: the short job id of the supervisor (what `claude attach`, `stop`, `respawn` and `rm` take). */
   jobId?: string;
   exit?: OwnedExit;
@@ -125,6 +141,8 @@ export interface OwnedSessionView extends Omit<OwnedSessionRecord, 'status'> {
   /** The persisted status, kept for the files and the audit. */
   status: PersistedStatus;
   state: OwnedState;
+  /** Another tool only: `waiting` (no session of the tool found yet: its first message has not been written), `linked`, or `error` (see toolLinkError). */
+  toolLink?: 'waiting' | 'linked' | 'error';
   /** True when POST /sessions/:id/resume is accepted now. */
   resumable: boolean;
   pendingPermissions: number;
@@ -181,6 +199,10 @@ export type HostEventType =
   | 'session.switched'
   /** An external session (not started by the daemon) was resumed as a Web session: same id, new host. */
   | 'session.adopted'
+  /** Another tool: its terminal was linked to the session the tool wrote (toolSessionId). */
+  | 'session.tool_linked'
+  /** Another tool: the link could not be made (ambiguous or unreadable store): see toolLinkError. */
+  | 'session.tool_link_failed'
   | 'session.warning'
   | 'host.warning'
   | 'host.stopping'

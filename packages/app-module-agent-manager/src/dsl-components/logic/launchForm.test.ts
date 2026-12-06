@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_LAUNCH_PREFS, HOST_CHOICES, LAUNCH_STORAGE_KEY, MODEL_OPTIONS, PERMISSION_MODE_OPTIONS, YOLO_WARNING, choiceHint, cwdProblem, isRiskyMode, launchBody, nameProblem, readLaunchPrefs, saveLaunchPrefs } from './launchForm.js';
+import { DEFAULT_LAUNCH_PREFS, HOST_CHOICES, LAUNCH_STORAGE_KEY, MODEL_OPTIONS, PERMISSION_MODE_OPTIONS, YOLO_WARNING, CODEX_SANDBOX_OPTIONS, TOOL_CHOICES, TOOL_GUARDRAILS_NOTE, selectedTool, choiceHint, cwdProblem, isRiskyMode, launchBody, nameProblem, readLaunchPrefs, saveLaunchPrefs } from './launchForm.js';
 import { launchModelChoices } from '@wadeck-app/agent-manager-core/models';
 
 afterEach(() => {
@@ -161,5 +161,37 @@ describe('YOLO (bypassPermissions, #192)', () => {
     const read = readLaunchPrefs();
     expect(read.prefs.permissionMode).toBe('');
     expect(read.problem).toContain('bypassPermissions');
+  });
+});
+
+describe('the Tool choice of the Terminal host (#189)', () => {
+  it('offers Claude Code, OpenCode and Codex, and the sandbox modes of Codex mirror the allow-list of the daemon (never full access)', () => {
+    expect(TOOL_CHOICES.map((choice) => choice.id)).toEqual(['claude', 'opencode', 'codex']);
+    expect(CODEX_SANDBOX_OPTIONS.map((option) => option.value)).toEqual(['', 'read-only', 'workspace-write']);
+    expect(CODEX_SANDBOX_OPTIONS.some((option) => /danger|bypass|never/i.test(option.value))).toBe(false);
+    expect(TOOL_GUARDRAILS_NOTE).toMatch(/not covered by the Claude guardrails plugin/i);
+  });
+
+  it('is sent as `tool` only with the Terminal host and only for another tool; Claude Code sends no tool field', () => {
+    expect(launchBody({ hostKind: 'hc', tool: 'codex', cwd: '/s', model: 'gpt-5.1', permissionMode: 'read-only', name: '' })).toEqual({ hostKind: 'hc', tool: 'codex', cwd: '/s', model: 'gpt-5.1', permissionMode: 'read-only' });
+    expect(launchBody({ hostKind: 'hc', tool: 'claude', cwd: '/s', model: '', permissionMode: '', name: '' })).toEqual({ hostKind: 'hc', cwd: '/s' });
+    // A tool left over from an earlier choice never rides on another host.
+    expect(launchBody({ hostKind: 'stream-json', tool: 'codex', cwd: '/s', model: '', permissionMode: '', name: '' })).toEqual({ hostKind: 'stream-json', cwd: '/s' });
+  });
+
+  it('is remembered without the Claude-only model and mode, and restored; an unknown stored tool is replaced AND said', () => {
+    expect(saveLaunchPrefs({ hostKind: 'hc', tool: 'opencode', model: 'anthropic/claude-sonnet-5-5', permissionMode: '' })).toBe('');
+    expect(JSON.parse(window.localStorage.getItem(LAUNCH_STORAGE_KEY) ?? '{}')).toEqual({ hostKind: 'hc', tool: 'opencode', model: '', permissionMode: '' });
+    expect(readLaunchPrefs()).toEqual({ prefs: { hostKind: 'hc', tool: 'opencode', model: '', permissionMode: '' }, problem: '' });
+    window.localStorage.setItem(LAUNCH_STORAGE_KEY, JSON.stringify({ hostKind: 'hc', tool: 'gemini', model: '', permissionMode: '' }));
+    const stored = readLaunchPrefs();
+    expect(stored.prefs.tool).toBeUndefined();
+    expect(stored.problem).toContain('tool');
+  });
+
+  it('knows which choices apply: the tool applies to the Terminal host only', () => {
+    expect(selectedTool({ hostKind: 'hc', tool: 'codex', model: '', permissionMode: '' })).toBe('codex');
+    expect(selectedTool({ hostKind: 'bg', tool: 'codex', model: '', permissionMode: '' })).toBe('claude');
+    expect(selectedTool({ hostKind: 'hc', model: '', permissionMode: '' })).toBe('claude');
   });
 });

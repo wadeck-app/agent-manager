@@ -133,6 +133,16 @@ export interface SessionRowDto extends SessionStatusDto {
    * The state of an hc terminal is not read for the list (it is, at the moment of the switch).
    */
   adoptReadiness: AdoptReadinessDto;
+  /**
+   * OpenCode or Codex terminal (#189, Terminal host only); absent for Claude Code. These rows have no fork, thread, hand over, permission mode, YOLO or remote
+   * approval, and the Claude guardrails plugin does not cover them (`toolNote` says so). `sessionId` is a local id of the daemon until `toolSessionId` exists.
+   */
+  tool?: OwnedToolDto;
+  /** The link state of that terminal (D59). */
+  toolLink?: ToolLinkDto;
+  toolSessionId?: string;
+  /** The daemon's sentence about the row (waiting for the first message, the link error with its fix, the guardrails note). */
+  toolNote?: string;
   /** A stopped owned session whose last move to another host failed after the old host was stopped: where it was going and why it failed. Cleared by the next start. */
   switchFailure?: SwitchFailureDto;
   /** The id of the session this owned session was forked from; absent when it is not a fork. */
@@ -821,6 +831,20 @@ export type CsrfResponse = CsrfOk | ApiFailure;
 /** 'bg': a Claude Code background session (`claude --bg`): hosted by its supervisor, only observed by the daemon, permission prompts answered in a terminal. */
 export type OwnedHostKind = 'stream-json' | 'hc' | 'bg';
 
+/** The tools other than Claude Code that the Terminal host can start (#189). A row or record without a tool is Claude Code. */
+export type OwnedToolDto = 'opencode' | 'codex';
+
+/** Where the link of a terminal of another tool to the session of that tool stands (D59): `waiting` = its first message has not been written yet (calm), `error` = see the row note. */
+export type ToolLinkDto = 'waiting' | 'linked' | 'error';
+
+export interface ToolLinkErrorDto {
+  code: string;
+  reason: string;
+  fix: string;
+  /** Epoch ms of the last failed attempt. */
+  at: number;
+}
+
 /**
  * idle / running / requires_action: a live stream-json child (requires_action: it waits for a permission decision); exited: the process ended; interrupted: the
  * daemon that owned it ended while it was live (a resume continues the conversation, the lost turn is NOT replayed); unobserved: an hc session (the daemon does
@@ -874,6 +898,13 @@ export interface OwnedSessionDto {
   pid?: number;
   /** hc: the terminal address ('t1z'). */
   hcAddress?: string;
+  /** OpenCode or Codex (absent = Claude Code). Then `id` is a local id made by the daemon, not a session id of that tool. */
+  tool?: OwnedToolDto;
+  /** The id the tool gave its session, once the terminal is linked to it. */
+  toolSessionId?: string;
+  /** Why the terminal is not linked to a session of the tool (ambiguous match, unreadable store). */
+  toolLinkError?: ToolLinkErrorDto;
+  toolLink?: ToolLinkDto;
   /** bg: the short id of the supervisor job (what `claude attach`, `stop`, `respawn` and the removal command take). */
   jobId?: string;
   /** A claude process of an interrupted session that is still alive after a daemon crash (never killed automatically; a resume then needs acknowledgeLeftover). */
@@ -945,6 +976,8 @@ export type OwnedListResponse = OwnedListOk | OwnedListFailed;
 /** Body of POST /owned/launch (no other field). `cwd` must be an absolute path of an existing folder. */
 export interface OwnedLaunchRequest {
   hostKind: OwnedHostKind;
+  /** OpenCode or Codex (Terminal host only); absent = Claude Code. */
+  tool?: OwnedToolDto;
   cwd: string;
   model?: string;
   permissionMode?: string;

@@ -99,13 +99,13 @@ export function createHcTransport(options: HcTransportOptions = {}): ReplyTransp
       throw error;
     }
     checks.push({ name: 'hc-present', ok: true, detail: `${command} answered` });
-    checks.push({ name: 'herdr-core-reachable', ok: true, detail: `${resolved.examined} Claude Code terminal(s) listed` });
+    checks.push({ name: 'herdr-core-reachable', ok: true, detail: session.hcTerminal === undefined ? `${resolved.examined} Claude Code terminal(s) listed` : `${session.hcTerminal.address} answered` });
     if (!resolved.ok) {
       return unavailable(resolved.code, 'terminal-match', resolved.reason, resolved.fix);
     }
     const { terminal } = resolved;
     details['terminal'] = terminal.address;
-    checks.push({ name: 'terminal-match', ok: true, detail: `${terminal.address} runs pid ${session.pid}` });
+    checks.push({ name: 'terminal-match', ok: true, detail: session.hcTerminal === undefined ? `${terminal.address} runs pid ${session.pid}` : `${terminal.address} runs ${session.hcTerminal.tool}` });
     if (terminal.statusState === 'blocked') {
       const failure = blockedFailure(terminal);
       return unavailable(failure.code, 'not-blocked', failure.reason, failure.fix);
@@ -163,7 +163,7 @@ export function createHcTransport(options: HcTransportOptions = {}): ReplyTransp
     const startedNote = started === false ? '; the program did not go working within a few seconds (it may be queued behind a running turn, or have ignored the text)' : '';
     return {
       accepted: true,
-      detail: `typed into ${terminal.address} by hc send (status ${status ?? 'not reported'}${typeof turn === 'number' ? `, turn ${turn}` : ''})${startedNote}; delivery is confirmed when the transcript shows a user line (origin human) with the text`,
+      detail: `typed into ${terminal.address} by hc send (status ${status ?? 'not reported'}${typeof turn === 'number' ? `, turn ${turn}` : ''})${startedNote}; ${session.hcTerminal === undefined ? 'delivery is confirmed when the transcript shows a user line (origin human) with the text' : `delivery cannot be confirmed for ${session.hcTerminal.tool}: agent-manager does not read its session, look at the terminal`}`,
       sentAt: clock(),
       ...(typeof started === 'boolean' ? { started } : {}),
       ...(handle === undefined ? {} : { handle }),

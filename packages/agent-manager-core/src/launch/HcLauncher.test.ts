@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { removeDir, registryEntry } from '../testFixtures.js';
 import { LaunchError } from './errors.js';
-import { HcLauncher, buildRunArgs, launchInspector } from './HcLauncher.js';
+import { HcLauncher, buildRunArgs, buildToolRunArgs, launchInspector } from './HcLauncher.js';
 import type { ProcessFacts, ProcessInspector } from '../processIdentity.js';
 import type { HcLauncherOptions } from './HcLauncher.js';
 
@@ -259,5 +259,49 @@ describe('HcLauncher arguments and failures (review fixes)', () => {
     expect(error.code).toBe('hc-query-failed');
     expect(error.reason).toContain('t1z');
     expect(error.fix).toContain('hc kill t1z');
+  });
+});
+
+describe('buildToolRunArgs and launchTool (#189, T-29 a and b)', () => {
+  it('builds the run arguments only through the allow-list: the program is the enum value, flags are the allowed ones', () => {
+    expect(buildToolRunArgs({ cwd: '/work/shop', name: 'am-shop', tool: 'opencode', options: { model: 'anthropic/claude-sonnet-5-5' } })).toEqual(['run', '--json', '--bg', '--no-parent', '--no-notify', '--name', 'am-shop', '--cwd', '/work/shop', 'opencode', '-m', 'anthropic/claude-sonnet-5-5']);
+    expect(buildToolRunArgs({ cwd: '/w', name: 'a', tool: 'codex', options: { permissionMode: 'workspace-write' } }).slice(-5)).toEqual(['codex', '-s', 'workspace-write', '-a', 'on-request']);
+  });
+
+  it('refuses a bypass option and a program path before any hc call', () => {
+    expect(() => buildToolRunArgs({ cwd: '/w', name: 'a', tool: 'codex', options: { permissionMode: 'danger-full-access' } })).toThrow(/danger-full-access/);
+    expect(() => buildToolRunArgs({ cwd: '/w', name: 'a', tool: 'opencode', options: { auto: true } as never })).toThrow(/do not exist/);
+    expect(() => buildToolRunArgs({ cwd: '/w', name: 'a', tool: '/x/codex' as never, options: {} })).toThrow(/tool/);
+  });
+
+  it('runs the terminal, returns its address and the launch time and does not wait for any session', async () => {
+    const fixture = setup({ run: { stdout: { address: 't1z', agent: 'opencode', name: 'am-test', state: 'live', turn: 0 } } }, { clock: () => 1234 });
+    const result = await fixture.launcher.launchTool({ cwd: fixture.cwd, name: 'am-test', tool: 'opencode', options: {} });
+    expect(result).toEqual({ address: 't1z', name: 'am-test', cwd: fixture.cwd, startedAt: 1234 });
+    const calls = fixture.calls();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.argv).toEqual(['run', '--json', '--bg', '--no-parent', '--no-notify', '--name', 'am-test', '--cwd', fixture.cwd, 'opencode']);
+  });
+
+  it('says that the program is not installed (spawn_failed) and where to fix it, never a silent fallback', async () => {
+    const fixture = setup({ run: { exit: 1, stdout: { error: { kind: 'spawn_failed', message: 'cannot start "codex": codex: not found on PATH', hint: 'check the program name and cwd' } } } });
+    const error = await rejection(fixture.launcher.launchTool({ cwd: fixture.cwd, name: 'am-test', tool: 'codex', options: {} }));
+    expect(error.code).toBe('tool-not-found');
+    expect(error.reason).toContain('Codex');
+    expect(error.reason).toContain('not found on PATH');
+    expect(error.fix).toContain('PATH of herdr-core');
+  });
+
+  it('reports any other hc run failure like the Claude launch', async () => {
+    const fixture = setup({ run: { exit: 1, stdout: { error: { kind: 'name_taken', message: 'the name is used', hint: 'pick another' } } } });
+    const error = await rejection(fixture.launcher.launchTool({ cwd: fixture.cwd, name: 'am-test', tool: 'opencode', options: {} }));
+    expect(error.code).toBe('hc-run-failed');
+    expect(error.fix).toBe('pick another');
+  });
+
+  it('validates the name and the folder like the Claude launch', async () => {
+    const fixture = setup({});
+    expect((await rejection(fixture.launcher.launchTool({ cwd: fixture.cwd, name: 'Bad Name', tool: 'opencode', options: {} }))).code).toBe('invalid-terminal-name');
+    expect((await rejection(fixture.launcher.launchTool({ cwd: 'relative', name: 'am-x', tool: 'opencode', options: {} }))).code).toBe('cwd-not-absolute');
   });
 });

@@ -284,3 +284,54 @@ describe('send', () => {
     expect((await failureOf(transport.send(session(), message('a\0b')))).code).toBe('invalid-text');
   });
 });
+
+describe('terminals of OpenCode and Codex (matched by the address of the record, #189)', () => {
+  const toolSession = (tool: 'opencode' | 'codex' = 'codex', address = 't5'): Session => ({ ...session(1, 'local-id'), pid: 0, hcTerminal: { address, tool } });
+  const toolTerminal = (name: string, state: string | null = 'idle') => ({ foreground: { pid: 777, name }, status: state === null ? null : { app: 'x', state } });
+  const WITH_CODEX: Scenario = { ...BASE, get: { ...BASE.get, t5: toolTerminal('codex'), t6: toolTerminal('opencode.exe') } };
+
+  it('probes and sends to the terminal of the record, without listing the Claude terminals', async () => {
+    const { transport, calls } = setup(WITH_CODEX);
+    expect((await transport.probe(toolSession())).available).toBe(true);
+    const result = await transport.send(toolSession(), message('hello'));
+    expect(result.accepted).toBe(true);
+    expect(sends(calls())[0]?.argv).toEqual(['send', '--json', '--', 't5', 'hello']);
+    expect(calls().some((call) => call.argv[0] === 'ls')).toBe(false);
+  });
+
+  it('accepts the program name with or without .exe, whatever the case', async () => {
+    const { transport } = setup(WITH_CODEX);
+    expect((await transport.probe(toolSession('opencode', 't6'))).available).toBe(true);
+  });
+
+  it('never claims a confirmed delivery: the detail says the transcript check does not exist for these tools', async () => {
+    const { transport } = setup(WITH_CODEX);
+    const result = await transport.send(toolSession(), message('hello'));
+    expect(result.detail).toContain('typed into t5');
+    expect(result.detail).toMatch(/cannot be confirmed/);
+    expect(result.detail).not.toMatch(/delivery is confirmed when/);
+  });
+
+  it('refuses a terminal that no longer runs the tool (a shell, or the other tool), naming what runs there', async () => {
+    const { transport, calls } = setup({ ...WITH_CODEX, get: { t5: toolTerminal('powershell.exe') } });
+    const probe = await transport.probe(toolSession());
+    expect(probe.available).toBe(false);
+    expect(probe.reason).toContain('powershell.exe');
+    const error = await failureOf(transport.send(toolSession(), message()));
+    expect(error.code).toBe('no-terminal');
+    expect(sends(calls())).toHaveLength(0);
+    const other = await failureOf(setup({ ...WITH_CODEX, get: { t5: toolTerminal('opencode.exe') } }).transport.send(toolSession('codex'), message()));
+    expect(other.code).toBe('no-terminal');
+  });
+
+  it('says the terminal ended when hc does not know the address', async () => {
+    const { transport } = setup({ ...WITH_CODEX, get: {} });
+    expect((await failureOf(transport.send(toolSession(), message()))).code).toBe('terminal-gone');
+  });
+
+  it('refuses to type into a blocked terminal like for Claude (a dialog would be answered)', async () => {
+    const { transport, calls } = setup({ ...WITH_CODEX, get: { t5: toolTerminal('codex', 'blocked') } });
+    expect((await failureOf(transport.send(toolSession(), message()))).code).toBe('terminal-blocked');
+    expect(sends(calls())).toHaveLength(0);
+  });
+});

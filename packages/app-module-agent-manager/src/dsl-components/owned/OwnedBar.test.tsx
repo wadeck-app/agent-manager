@@ -356,3 +356,39 @@ describe('OwnedBar: YOLO in the header (#192)', () => {
     expect(calls.find((call) => call.method === 'POST')).toMatchObject({ body: { mode: 'plan' } });
   });
 });
+
+describe('OwnedBar: a terminal of OpenCode or Codex (#189)', () => {
+  const NOTE = "waiting for the first message: Codex writes its session only then; not covered by the Claude guardrails plugin: answer Codex's permission prompts in its terminal";
+  const toolRow = (over: Parameters<typeof ownedRow>[0] = {}) =>
+    ownedRow({ sessionId: ID, host: 'hc', ownedState: 'unobserved', tool: 'codex', toolLink: 'waiting', toolNote: NOTE, harness: 'Codex', status: 'terminal', state: 'other', adoptReadiness: { state: 'free', reasons: [] }, ...over });
+
+  it('shows the tool and the daemon sentence, offers no hand over, mode, YOLO, interrupt or stop, and a Forget that leaves the terminal alone', async () => {
+    stubFetch({});
+    bar(toolRow());
+    expect(document.querySelector('[data-tool-badge="codex"]')).toHaveTextContent('Codex');
+    expect(document.querySelector('[data-tool-note]')).toHaveTextContent(/waiting for the first message/);
+    expect(document.querySelector('[data-tool-note]')).toHaveTextContent(/not covered by the Claude guardrails plugin/);
+    expect(screen.queryByLabelText('Permission mode')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Hand over/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Stop|Interrupt|Resume/ })).toBeNull();
+    expect(screen.queryByText(/YOLO/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Forget' }));
+    const dialog = screen.getByRole('dialog', { name: 'Forget this entry?' });
+    expect(dialog).toHaveTextContent(/terminal keeps running/);
+    expect(dialog).toHaveTextContent(/Codex/);
+  });
+
+  it('a link error is a warning with the reason and the fix (never a guess of the session)', () => {
+    stubFetch({});
+    bar(toolRow({ toolLink: 'error', toolNote: 'Codex terminal t5: two sessions started in /work. Launch one session at a time in a folder' }));
+    expect(document.querySelector('[data-tool-note]')).toHaveTextContent(/two sessions started/);
+    expect(document.querySelector('[data-tool-link-error]')).not.toBeNull();
+  });
+
+  it('a Claude terminal has no tool badge and no tool note', () => {
+    stubFetch({});
+    bar(ownedRow({ sessionId: ID, host: 'hc', ownedState: 'unobserved' }));
+    expect(document.querySelector('[data-tool-badge]')).toBeNull();
+    expect(document.querySelector('[data-tool-note]')).toBeNull();
+  });
+});

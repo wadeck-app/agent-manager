@@ -380,6 +380,10 @@ export function createHcApproval(options: HcApprovalOptions = {}): HcApproval {
 
   /** One consistent look at the terminal: hc get, hc read, then hc get again (the two gets must agree: the dialog did not change while the screen was read). */
   async function look(session: Session, polled: boolean): Promise<{ state: HcPromptState; id: string | undefined; dialog: Extract<ParsedDialog, { ok: true }> | undefined; facts: TerminalFacts }> {
+    // Only the permission dialog of Claude Code is parsed (measured layout): typing a key into a dialog of another tool could approve something else.
+    if (session.hcTerminal !== undefined) {
+      throw new ReplyError('tool-not-claude', `the terminal ${session.hcTerminal.address} runs ${session.hcTerminal.tool}: its permission prompts are not read nor answered from here`, 'answer the prompt in that terminal; agent-manager approves only the permission dialogs of Claude Code');
+    }
     // A read (the poll of the card) may use a list of terminals up to 15 s old to find the terminal; a decision always lists them again.
     const known = await (polled ? terminals.polledTerminal(session) : terminals.freshTerminal(session));
     // `known` was read from hc just now (a terminal is never taken from the cache without being read again): it is the first of the two looks.

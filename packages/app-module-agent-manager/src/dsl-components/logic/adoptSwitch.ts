@@ -33,7 +33,8 @@ const NO_READINESS = 'This page has no readiness for the session (an older modul
 
 /** Where the session can be handed over to, and the label of that action; undefined when it cannot be (a discovered, background or ended session). */
 function targetOf(session: SessionRowDto): { target: SwitchTarget; base: string } | undefined {
-  if (!isOwned(session)) {
+  // OpenCode and Codex terminals are never handed over: the switch re-opens a Claude Code conversation with --resume.
+  if (!isOwned(session) || session.tool !== undefined) {
     return undefined;
   }
   if (isLiveWeb(session)) {
@@ -51,7 +52,7 @@ const TARGET_LABEL: Record<SwitchTarget, string> = { hc: 'Terminal', 'stream-jso
 /** A stopped owned session whose last hand-over failed: nothing runs, so there is nothing to interrupt; the start is the same switch route. */
 function recoveryOf(session: SessionRowDto): SwitchView | undefined {
   const failure = session.switchFailure;
-  if (failure === undefined || !isOwned(session) || session.alive || (session.host !== 'stream-json' && session.host !== 'hc') || (failure.target !== 'stream-json' && failure.target !== 'hc') || failure.target === session.host) {
+  if (failure === undefined || session.tool !== undefined || !isOwned(session) || session.alive || (session.host !== 'stream-json' && session.host !== 'hc') || (failure.target !== 'stream-json' && failure.target !== 'hc') || failure.target === session.host) {
     return undefined;
   }
   return {

@@ -5,7 +5,7 @@ import { getErrorMessage } from '../../errors.js';
 import { LaunchError } from '../errors.js';
 import { HOST_KINDS } from './types.js';
 import { MAX_QUOTE_CHARS } from './validation.js';
-import type { ExitBy, HostKind, OwnedExit, OwnedSessionRecord, PersistedStatus, SwitchFailure, SwitchRecord } from './types.js';
+import type { ExitBy, HostKind, OwnedExit, OwnedSessionRecord, PersistedStatus, SwitchFailure, SwitchRecord, ToolLinkError } from './types.js';
 
 /*
  * `<config dir>/owned-sessions.json`: the sessions the daemon launched, so that a restart can list them and resume them. Versioned; written
@@ -136,6 +136,14 @@ function parseSwitchFailure(value: unknown, where: string): SwitchFailure {
   return { at: reader.number('at'), target, reason: reader.string('reason') };
 }
 
+function parseToolLinkError(value: unknown, where: string): ToolLinkError {
+  if (!isRecord(value)) {
+    throw new Error(`${where} must be an object`);
+  }
+  const reader = new Reader(value, where);
+  return { code: reader.string('code'), reason: reader.string('reason'), fix: reader.string('fix'), at: reader.number('at') };
+}
+
 function parseRecord(value: unknown, index: number): OwnedSessionRecord {
   const where = `sessions[${index}]`;
   if (!isRecord(value)) {
@@ -157,6 +165,17 @@ function parseRecord(value: unknown, index: number): OwnedSessionRecord {
   const daemonPid = reader.optionalNumber('daemonPid');
   const hcAddress = reader.optionalString('hcAddress');
   const jobId = reader.optionalString('jobId');
+  const tool = reader.optionalString('tool');
+  if (tool !== undefined && tool !== 'opencode' && tool !== 'codex') {
+    throw new Error(`${where}.tool ${JSON.stringify(tool)} is not one of opencode, codex (Claude Code records have no tool)`);
+  }
+  if (tool !== undefined && hostKind !== 'hc') {
+    throw new Error(`${where}.tool is set on a ${hostKind} record: only hc records can run another tool`);
+  }
+  const toolSessionId = reader.optionalString('toolSessionId');
+  if (toolSessionId !== undefined && tool === undefined) {
+    throw new Error(`${where}.toolSessionId is set without ${where}.tool`);
+  }
   if (hostKind === 'bg' && jobId === undefined) {
     throw new Error(`${where}.jobId is required for a bg session`);
   }
@@ -185,13 +204,17 @@ function parseRecord(value: unknown, index: number): OwnedSessionRecord {
     ...(model === undefined ? {} : { model }),
     ...(permissionMode === undefined ? {} : { permissionMode }),
     ...(name === undefined ? {} : { name }),
-    claudeVersion: reader.string('claudeVersion'),
+    // A record of another tool runs no claude: its version is empty.
+    claudeVersion: tool === undefined ? reader.string('claudeVersion') : (reader.optionalString('claudeVersion') ?? ''),
     startedAt: reader.number('startedAt'),
     status: status as PersistedStatus,
     ...(pid === undefined ? {} : { pid }),
     ...(daemonPid === undefined ? {} : { daemonPid }),
     ...(hcAddress === undefined ? {} : { hcAddress }),
     ...(jobId === undefined ? {} : { jobId }),
+    ...(tool === undefined ? {} : { tool }),
+    ...(toolSessionId === undefined ? {} : { toolSessionId }),
+    ...(value['toolLinkError'] === undefined ? {} : { toolLinkError: parseToolLinkError(value['toolLinkError'], `${where}.toolLinkError`) }),
     ...(value['exit'] === undefined ? {} : { exit: parseExit(value['exit'], `${where}.exit`) }),
     ...(interruptedAt === undefined ? {} : { interruptedAt }),
     ...(resumedAt === undefined ? {} : { resumedAt }),

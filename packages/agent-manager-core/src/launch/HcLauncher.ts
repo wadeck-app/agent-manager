@@ -10,6 +10,8 @@ import { readSessionRegistry } from '../readSessionRegistry.js';
 import type { RegistryResult, Session } from '../session.js';
 import { resolveSessionsDir } from '../sessionsDir.js';
 import { LaunchError } from './errors.js';
+import { buildToolCommand, parseTool, toolName } from './toolArgs.js';
+import type { LaunchTool, OtherTool, ToolLaunchOptions } from './toolArgs.js';
 import { assertModel, assertNewSessionId, assertPermissionMode, assertResumeId } from './streamJsonArgs.js';
 
 /*
@@ -80,6 +82,35 @@ export interface HcLaunchResult {
 export function buildRunArgs(request: HcLaunchRequest): string[] {
   assertClaudeArgs(request.args);
   return ['run', '--json', '--bg', '--no-parent', '--no-notify', '--name', request.name, '--cwd', request.cwd, 'claude', ...request.args];
+}
+
+export interface HcToolLaunchRequest {
+  /** An existing absolute folder. */
+  cwd: string;
+  /** The hc terminal name: 1-32 of a-z 0-9 - _ , unique among live terminals. */
+  name: string;
+  /** OpenCode or Codex (an enum: never a program path). */
+  tool: OtherTool;
+  /** The choices of the dialog; every flag is built by the allow-list of toolArgs.ts, none comes from the caller. */
+  options: ToolLaunchOptions;
+}
+
+export interface HcToolLaunchResult {
+  address: string;
+  name: string;
+  cwd: string;
+  /** Epoch ms taken just before `hc run`: a session of the tool created before it is never this terminal's (T-29 c). */
+  startedAt: number;
+}
+
+/**
+ * The arguments of `hc run` for OpenCode or Codex (#189, T-29): the program is the enum value, every argument comes from buildToolCommand (the allow-list,
+ * bypass flags refused) and the result is checked again by assertToolArgv. Same hc options as buildRunArgs, no --force.
+ */
+export function buildToolRunArgs(request: HcToolLaunchRequest): string[] {
+  const tool = parseTool(request.tool);
+  const { program, args } = buildToolCommand(tool, request.options);
+  return ['run', '--json', '--bg', '--no-parent', '--no-notify', '--name', request.name, '--cwd', request.cwd, program, ...args];
 }
 
 /** The flags of claude whose value is checked like the stream-json launcher checks it. */
@@ -155,7 +186,38 @@ export class HcLauncher {
     return { address, name: request.name, cwd: request.cwd, session, linkedAfterMs: this.#clock() - startedAt };
   }
 
+  /**
+   * Starts OpenCode or Codex in a new hc terminal (#189). Neither tool writes its session before the first message (measured), so nothing is waited
+   * for: the link to the tool session is made later by the host (D59, lazy link). A missing program is the visible error `tool-not-found`.
+   */
+  async launchTool(request: HcToolLaunchRequest): Promise<HcToolLaunchResult> {
+    const args = buildToolRunArgs(request);
+    await this.#validateTarget(request.name, request.cwd);
+    const startedAt = this.#clock();
+    const timeoutFix = `a terminal named ${request.name} may have been started anyway: look for it with hc ls, close it with hc kill ${request.name} (never --force), then retry`;
+    const run = await this.#hc(args, this.#runTimeoutMs, 'run', timeoutFix);
+    const failure = failureOf(run);
+    if (run.code !== 0 || failure !== undefined) {
+      if (failure?.kind === 'spawn_failed') {
+        throw new LaunchError('tool-not-found', `${toolName(request.tool)} could not be started in a herdr-core terminal: ${failure.message}`, `install ${toolName(request.tool)} or put its folder on the PATH of herdr-core (the terminal inherits the environment of herdr-core, not the one of agent-manager), restart herdr-core, then retry`);
+      }
+      const reason = failure === undefined ? `hc run failed (exit ${String(run.code)}): ${excerpt(run.stderr || run.stdout) || 'no output'}` : `hc run refused (${failure.kind}): ${failure.message}`;
+      throw new LaunchError('hc-run-failed', reason, failure?.hint !== undefined && failure.hint !== '' ? failure.hint : 'check that herdr-core runs (hc server status) and that the name is not used by a live terminal (hc ls), then retry');
+    }
+    const address = asText(asRecord(parseJson(run.stdout.trim()))?.['address']);
+    if (address === undefined || address === '') {
+      throw new LaunchError('hc-bad-answer', `hc run exited 0 but printed no terminal address (${excerpt(run.stdout) || 'no output'}): a terminal may have been started`, `look at hc ls for the terminal named ${request.name}; report this: the hc output format changed (tested with hc 0.1.23)`);
+    }
+    return { address, name: request.name, cwd: request.cwd, startedAt };
+  }
+
   async #validate(request: HcLaunchRequest): Promise<void> {
+    await this.#validateTarget(request.name, request.cwd);
+    assertClaudeArgs(request.args);
+  }
+
+  async #validateTarget(name: string, cwdPath: string): Promise<void> {
+    const request = { name, cwd: cwdPath };
     if (!HC_NAME.test(request.name)) {
       throw new LaunchError('invalid-terminal-name', `the terminal name ${JSON.stringify(request.name)} is not valid for hc`, 'use 1 to 32 characters of a-z, 0-9, "-" and "_", starting with a letter or digit');
     }
@@ -172,7 +234,6 @@ export class HcLauncher {
       }
       throw new LaunchError('cwd-missing', `the working directory ${request.cwd} cannot be used (${getErrorMessage(error)})`, 'create the folder or pass the path of an existing project folder');
     }
-    assertClaudeArgs(request.args);
   }
 
   async #hc(args: readonly string[], timeoutMs: number, what: string, timeoutFix?: string): Promise<HcRun> {

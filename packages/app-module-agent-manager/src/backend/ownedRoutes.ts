@@ -1,4 +1,4 @@
-import { LaunchError, MAX_QUOTE_CHARS, assertResumeSessionAt, parseDecisionBody, parseLaunchBody, parsePermissionModeBody, parseSwitchBody, parseAdoptBody, parseAdoptKillBody } from '@wadeck-app/agent-manager-core/launch';
+import { LaunchError, MAX_QUOTE_CHARS, toolName, assertResumeSessionAt, parseDecisionBody, parseLaunchBody, parsePermissionModeBody, parseSwitchBody, parseAdoptBody, parseAdoptKillBody } from '@wadeck-app/agent-manager-core/launch';
 import { SAFE_ID } from '@wadeck-app/agent-manager-core/reply';
 import { forkNameOf } from '../commons/forkName.js';
 import type { OwnedAdoptCheckOk, OwnedAdoptOk, OwnedDecisionOk, OwnedForgetOk, OwnedForkOk, OwnedInterruptOk, OwnedListResponse, OwnedPermissionModeOk, OwnedPermissionsOk, OwnedSessionDto, OwnedSessionOk, OwnedSwitchOk } from '../commons/api.js';
@@ -214,6 +214,10 @@ export function registerOwnedRoutes(kit: RouteKit, source: OwnedSource): void {
         return fail(code === 'daemon-not-running' ? 409 : 502, code, `The daemon could not be asked about the session to fork: ${message}`, hint);
       }
       const { view } = ownedFound;
+      // OpenCode and Codex sessions have no fork: said before anything is read or started (the daemon refuses it too).
+      if (view?.tool !== undefined) {
+        return fail(409, 'tool-not-claude', `The session ${session.sessionId} runs ${toolName(view.tool)}, not Claude Code: it cannot be forked`, `Only Claude Code sessions can be forked. Start a new ${toolName(view.tool)} session from the New session dialog.`);
+      }
       const model = body.model ?? view?.model;
       const permissionMode = body.permissionMode ?? view?.permissionMode;
       // What came from the record and not from the body: the answer says so, nothing is defaulted silently.

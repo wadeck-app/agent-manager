@@ -168,6 +168,8 @@ function registerSessions(kit: RouteKit, source: OwnedSource, guardrailsOptions:
         subagentCount: digest.subagentCount,
         adoptReadiness: adoptReadinessOf({ status: row.status, ...(row.waitingFor === undefined ? {} : { waitingFor: row.waitingFor }), ...(row.statusAgeMs === undefined ? {} : { statusAgeMs: row.statusAgeMs }), alive: row.alive, pendingPermissions: (joined.fields.get(row.sessionId.toLowerCase()) ?? DISCOVERED).pendingPermissions }, digest, now),
         ...(joined.fields.get(row.sessionId.toLowerCase()) ?? DISCOVERED),
+        // A terminal of another tool has no transcript this module reads: the daemon's sentence replaces "No transcript yet" (waiting for the first message, the link error, the guardrails note).
+        ...(row.hcTerminal === undefined ? {} : { lastActivity: '', activityNote: joined.fields.get(row.sessionId.toLowerCase())?.toolNote ?? '' }),
         ...(guardrails.byId.has(row.sessionId.toLowerCase()) ? { guardrailBlocks: guardrails.byId.get(row.sessionId.toLowerCase()) } : {}),
       };
     });
