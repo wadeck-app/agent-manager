@@ -4,7 +4,7 @@ import { APP_CORE_MODULE_ID } from './AppCoreRegistration.js';
 import { checkStagedModules } from './appModuleStaging.js';
 import { defaultConfigDir } from './configDir.js';
 import { parseDuration } from './duration.js';
-import { findLeftoverPlatformPackages, leftoverPlatformPackageWarnings, ownScopeDir } from './leftoverPlatformPackage.js';
+import { leftoverWarnings, ownScopeDir } from './leftoverPlatformPackage.js';
 import { currentVersion } from './version.js';
 
 type Check = () => Promise<SelfCheckResult>;
@@ -41,7 +41,7 @@ export function selfChecks(): Check[] {
     }),
     // A warning, never a failure: an old platform package (the unsigned Go executable) installed on its own survives the update; the warning names the command that removes it
     check('Old platform package (leftover)', () => {
-      for (const line of leftoverPlatformPackageWarnings(findLeftoverPlatformPackages(ownScopeDir()))) {
+      for (const line of leftoverWarnings(ownScopeDir())) {
         process.stderr.write(`[warn] platform package - ${line}\n`);
       }
     }),

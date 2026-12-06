@@ -1,60 +1,48 @@
 import { describe, expect, it } from 'vitest';
 import { join } from 'node:path';
-import { findLeftoverPlatformPackages, leftoverPlatformPackageWarnings } from './leftoverPlatformPackage.js';
+import type { LeftoverProbe } from '@wadeck-app/shared-cli';
+import { leftoverWarnings } from './leftoverPlatformPackage.js';
 
 const scope = join('/g', 'node_modules', '@wadeck-app');
 const nestedScope = join(scope, 'agent-manager-cli', 'node_modules', '@wadeck-app');
 
-describe('findLeftoverPlatformPackages', () => {
-  it('finds nothing next to a single-package install', () => {
-    expect(findLeftoverPlatformPackages(scope, () => false)).toEqual([]);
+/** A probe: the listed paths are present, the `unreadable` ones fail with a reason, everything else is absent. */
+function probeOf(present: string[], unreadable: string[] = []): LeftoverProbe {
+  return (path) => (present.includes(path) ? 'present' : unreadable.includes(path) ? { unreadable: 'EACCES: permission denied' } : 'absent');
+}
+
+describe('leftoverWarnings', () => {
+  it('says nothing next to a single-package install', () => {
+    expect(leftoverWarnings(scope, probeOf([]))).toEqual([]);
   });
 
-  it('finds an old platform package installed on its own, with its path', () => {
-    const present = new Set([join(scope, 'agent-manager-cli-darwin-arm64')]);
-    expect(findLeftoverPlatformPackages(scope, (path) => present.has(path))).toEqual([
-      { name: '@wadeck-app/agent-manager-cli-darwin-arm64', path: join(scope, 'agent-manager-cli-darwin-arm64'), location: 'top-level' },
-    ]);
-  });
-
-  it('finds the copy nested in agent-manager-cli, which a failed update may leave', () => {
-    const present = new Set([join(nestedScope, 'agent-manager-cli-win32-x64')]);
-    expect(findLeftoverPlatformPackages(scope, (path) => present.has(path))).toEqual([
-      { name: '@wadeck-app/agent-manager-cli-win32-x64', path: join(nestedScope, 'agent-manager-cli-win32-x64'), location: 'nested' },
-    ]);
-  });
-
-  it('looks at every platform the old releases shipped, top-level copies first then nested ones', () => {
-    const found = findLeftoverPlatformPackages(scope, () => true);
-    expect(found.map((item) => `${item.location}:${item.name}`)).toEqual([
-      'top-level:@wadeck-app/agent-manager-cli-win32-x64',
-      'top-level:@wadeck-app/agent-manager-cli-darwin-arm64',
-      'top-level:@wadeck-app/agent-manager-cli-darwin-x64',
-      'top-level:@wadeck-app/agent-manager-cli-linux-x64',
-      'nested:@wadeck-app/agent-manager-cli-win32-x64',
-      'nested:@wadeck-app/agent-manager-cli-darwin-arm64',
-      'nested:@wadeck-app/agent-manager-cli-darwin-x64',
-      'nested:@wadeck-app/agent-manager-cli-linux-x64',
-    ]);
-  });
-});
-
-describe('leftoverPlatformPackageWarnings', () => {
-  it('names the package, its path and the exact command that removes it', () => {
-    const [line] = leftoverPlatformPackageWarnings([{ name: '@wadeck-app/agent-manager-cli-darwin-arm64', path: '/g/x', location: 'top-level' }]);
-    expect(line).toContain('@wadeck-app/agent-manager-cli-darwin-arm64 is still installed at /g/x');
+  it('names a package installed on its own, its path and the exact command that removes it', () => {
+    const [line, ...rest] = leftoverWarnings(scope, probeOf([join(scope, 'agent-manager-cli-darwin-arm64')]));
+    expect(rest).toEqual([]);
+    expect(line).toContain(`@wadeck-app/agent-manager-cli-darwin-arm64 is still installed at ${join(scope, 'agent-manager-cli-darwin-arm64')}`);
     expect(line).toContain('Fix: npm uninstall -g @wadeck-app/agent-manager-cli-darwin-arm64');
+    expect(line).not.toContain('cannot remove');
   });
 
-  it('for a nested copy says npm uninstall cannot remove it and gives the reinstall command and the folder', () => {
-    const [line] = leftoverPlatformPackageWarnings([{ name: '@wadeck-app/agent-manager-cli-win32-x64', path: '/g/nested/x', location: 'nested' }]);
-    expect(line).toContain('@wadeck-app/agent-manager-cli-win32-x64 is still installed at /g/nested/x');
+  it('for the copy nested in agent-manager-cli says npm uninstall cannot remove it and gives the reinstall command and the folder', () => {
+    const nestedPath = join(nestedScope, 'agent-manager-cli-win32-x64');
+    const [line, ...rest] = leftoverWarnings(scope, probeOf([nestedPath]));
+    expect(rest).toEqual([]);
+    expect(line).toContain(`@wadeck-app/agent-manager-cli-win32-x64 is still installed at ${nestedPath}`);
     expect(line).toContain('Fix: npm uninstall -g @wadeck-app/agent-manager-cli-win32-x64 cannot remove this nested copy');
     expect(line).toContain('npm install -g @wadeck-app/agent-manager-cli@latest');
-    expect(line).toContain('delete the folder /g/nested/x');
+    expect(line).toContain(`delete the folder ${nestedPath}`);
   });
 
-  it('says nothing when there is nothing', () => {
-    expect(leftoverPlatformPackageWarnings([])).toEqual([]);
+  it('looks at the four platforms in both places', () => {
+    expect(leftoverWarnings(scope, () => 'present')).toHaveLength(8);
+  });
+
+  it('an unreadable folder gives a visible warning with the path and the reason, never silence', () => {
+    const unreadablePath = join(nestedScope, 'agent-manager-cli-linux-x64');
+    const [line, ...rest] = leftoverWarnings(scope, probeOf([], [unreadablePath]));
+    expect(rest).toEqual([]);
+    expect(line).toContain(`could not check ${unreadablePath}`);
+    expect(line).toContain('EACCES: permission denied');
   });
 });
