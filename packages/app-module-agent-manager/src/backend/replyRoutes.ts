@@ -27,6 +27,7 @@ import {
 } from '@wadeck-app/agent-manager-core/reply';
 import { readTail, resolveProjectsDir, transcriptPath, type Entry } from '@wadeck-app/agent-manager-core/transcript';
 import type { BatchRecipientResult, BatchRecipientState, BatchReplyOk, DeliveryStateName, DeliveryUi, ReplyDefaultTransportSetOk, ReplyMarkerDto, ReplyMessageDto, ReplyOk, ReplyRequest, ReplyResponse, ReplyStatusLimits, ReplyStatusOk, ReplyTransportSetOk, TransportStatusDto } from '../commons/api.js';
+import { toTranscriptEntry } from './replyTranscript.js';
 import { BATCH_CONCURRENCY, MAX_BATCH_RECIPIENTS } from '../commons/batch.js';
 import { SESSION_ID_PATTERN } from './userState.js';
 import { CodedRequestError, fail, shaped } from './apiError.js';
@@ -343,30 +344,6 @@ function serviceFactory(options: ModuleOptions, owned: OwnedSource, problems: Ma
     }
     return current;
   };
-}
-
-function toTranscriptEntry(entry: Entry): ReplyTranscriptEntry {
-  const timestamp = entry.kind === 'tool-call' ? (entry.startedAt ?? entry.timestamp) : entry.timestamp;
-  const base = timestamp === undefined ? {} : { timestamp };
-  switch (entry.kind) {
-    case 'user-prompt':
-      return { type: 'user', ...base, message: { content: entry.text }, ...(entry.originKind === undefined && entry.originMsgId === undefined ? {} : { origin: { ...(entry.originKind === undefined ? {} : { kind: entry.originKind }), ...(entry.originMsgId === undefined ? {} : { msg_id: entry.originMsgId }) } }) };
-    case 'queue-operation':
-      return { type: 'queue-operation', operation: entry.operation, content: entry.contentPreview ?? '', ...base };
-    case 'assistant-text':
-    case 'thinking':
-    case 'tool-call':
-      return { type: 'assistant', ...base };
-    case 'system-notice':
-    case 'usage':
-    case 'fork-ref':
-    case 'unknown':
-    case 'unparsable':
-    case 'oversize':
-      return { type: entry.kind, ...base };
-    default:
-      throw new Error(`Unknown transcript entry kind ${String((entry as { kind: unknown }).kind)}`);
-  }
 }
 
 /** What the user sees about the marker: one sentence. */
