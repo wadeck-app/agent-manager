@@ -77,7 +77,7 @@ export function AdoptDialog({ target, onAdopted, onClose }: AdoptDialogProps) {
   const [error, setError] = useState('');
   // The daemon found something the page did not show: its words replace the hint, and the confirm button becomes "Adopt anyway".
   const [serverReasons, setServerReasons] = useState('');
-  const [done, setDone] = useState<{ notes: string[]; from: 'hc' | 'other-terminal' | 'ended' } | undefined>(undefined);
+  const [done, setDone] = useState<{ notes: string[]; from: 'hc' | 'other-terminal' | 'bg' | 'ended' } | undefined>(undefined);
   // Slice B: what was typed to confirm the end of the process, and whether the daemon said something runs (then the stop is sent with force after a second confirmation).
   const [typed, setTyped] = useState('');
   const [stopForce, setStopForce] = useState(false);
@@ -124,6 +124,7 @@ export function AdoptDialog({ target, onAdopted, onClose }: AdoptDialogProps) {
           <div data-adopt-done="" className="flex flex-col gap-2 text-sm text-content">
             <p>The session now runs as a Web session: same session id, same conversation. You can answer it in this page.</p>
             {done.from === 'hc' ? <p>Its herdr-core terminal was ended by the adoption.</p> : null}
+            {done.from === 'bg' ? <p>The background session was stopped with claude stop.</p> : null}
             {done.from === 'other-terminal' ? <p>The process that ran it in another terminal was ended by pid.</p> : null}
             {done.notes.length > 0 ? <ul className="list-disc pl-5">{done.notes.map((note) => <li key={note}>{prose(note)}</li>)}</ul> : null}
           </div>

@@ -46,6 +46,6 @@ Core `SessionHost.adopt.test.ts` (25: hc idle, shell terminal, busy refused and 
 ## Not done
 
 - (Done in slice B, see `proc-start.md`: end by pid of a process in another terminal.)
-- bg sessions (`claude stop`), a claude that is not the foreground program of its hc terminal (reported `other-terminal`), other machines (`machine/t7`).
+- (bg sessions: see `adopt-bg.md`) a claude that is not the foreground program of its hc terminal (reported `other-terminal`), other machines (`machine/t7`).
 - An ended session is adoptable only while the dialog is open or from its "not in the list" page by URL; the list does not show ended external sessions.
 - Real-claude integration of the hc case (shell terminal, then adopt): [U] e2.

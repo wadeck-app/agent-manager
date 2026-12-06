@@ -178,9 +178,12 @@ export interface AdoptCheck {
   id: string;
   /**
    * hc: runs in a herdr-core terminal (found by its foreground pid), adoptable now. other-terminal: a live process the daemon cannot prove is in hc (the user
-   * must exit it). ended: no live process holds it. held: several live processes hold it. owned: the daemon already lists it.
+   * must exit it). bg: hosted by the Claude Code supervisor (`claude --bg`, research/adopt-bg.md), ended with `claude stop <job>`. ended: no live process
+   * holds it. held: several live processes hold it. owned: the daemon already lists it.
    */
-  state: 'hc' | 'other-terminal' | 'ended' | 'held' | 'owned';
+  state: 'hc' | 'other-terminal' | 'bg' | 'ended' | 'held' | 'owned';
+  /** bg: the job the supervisor lists for this session (the id `claude stop` takes), or why it is not known (the adoption is then refused). */
+  bg?: { jobId?: string; reason?: string };
   /** The pid of the live process that holds the session (hc and other-terminal). */
   pid?: number;
   /** hc: the herdr-core terminal that runs it. */
@@ -206,8 +209,8 @@ export interface AdoptCheck {
 export interface AdoptResult {
   /** The adopted session, now a Web session (same id). */
   session: OwnedSessionView;
-  /** Where it ran: a herdr-core terminal (stopped by the adoption), a process in another terminal (ended by pid after a typed confirmation) or nowhere (its process had ended). */
-  from: 'hc' | 'other-terminal' | 'ended';
+  /** Where it ran: a herdr-core terminal (stopped by the adoption), a bg job of the supervisor (`claude stop`), a process in another terminal (ended by pid after a typed confirmation) or nowhere (its process had ended). */
+  from: 'hc' | 'other-terminal' | 'bg' | 'ended';
   forced: boolean;
   readiness: AdoptReadiness;
   /** What stays to know (the model or mode that could not be passed, a stale registry file, the terminal left in hc, an orphaned tool). */
@@ -238,6 +241,14 @@ const NOTE_EXITED_BY_SHUTDOWN = 'the session was closed when the daemon stopped;
 const NOTE_BG =
   'a background session: the Claude Code supervisor hosts it and survives this daemon, the daemon only observes it (claude agents --json). Replies go through the socket reply transport and arrive as peer messages; interrupting and answering permission prompts need a terminal (claude attach)';
 const NOTE_HC = 'an hc session is not owned by the daemon: its state is the one of the Claude Code registry, replies go through the hc reply transport';
+
+/**
+ * Whether a supervisor job holds its session (research/adopt-bg.md b4, b6, b7): a live process (`pid`) holds it, whatever `state` says (`done` + `pid` is an idle
+ * live session); without a pid a job holds it only in a state that is not an end (`stopped`, `failed`, `done`: a stopped idle job stays `done` with no pid).
+ */
+export function bgHolds(agent: Pick<BgAgent, 'pid' | 'state'>): boolean {
+  return agent.pid !== undefined || (agent.state !== 'stopped' && agent.state !== 'failed' && agent.state !== 'done');
+}
 
 function truncate(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max)}...` : text;
@@ -933,6 +944,9 @@ export class SessionHost {
       if (check.state === 'held') {
         throw new LaunchError('session-held', `the session ${id} is held by several live processes: ${check.message}`, 'exit all but one of them in their terminals (Ctrl+C twice), then adopt; two claude processes on one conversation lose messages (nothing was stopped)');
       }
+      if (check.state === 'bg' && check.bg?.jobId === undefined) {
+        throw new LaunchError('adopt-bg-unlisted', `the session ${id} is a background session but ${check.bg?.reason ?? 'its job is not known'}`, 'run claude agents to see it, stop it with claude stop <job> (or exit it in claude attach), then adopt again; agent-manager does not end a supervisor process by pid (nothing was stopped)');
+      }
       if (check.state === 'other-terminal' && stopProcess !== undefined) {
         // Slice B: the typed confirmation is checked first; the identity of the process is proved again right before the kill.
         this.#assertKillConfirmed(id, check, stopProcess.confirm);
@@ -940,7 +954,7 @@ export class SessionHost {
         throw new LaunchError('adopt-process-alive', `the session ${id} still runs in a process agent-manager did not start (pid ${check.pid ?? '?'}${check.hcReason === undefined ? '' : `; not in a herdr-core terminal: ${check.hcReason}`})`, 'exit it yourself in its terminal (press Ctrl+C twice, or type /exit), then adopt again; or use "Stop this process and adopt" (typed confirmation) to end it by pid (nothing was stopped)');
       }
       if (stopProcess !== undefined && check.state !== 'other-terminal') {
-        throw new LaunchError('adopt-kill-not-needed', `the session ${id} is ${check.state === 'hc' ? 'in a herdr-core terminal' : 'not held by a live process'}: there is no process in another terminal to stop`, 'use the plain adoption (no typed confirmation is needed; nothing was stopped)');
+        throw new LaunchError('adopt-kill-not-needed', `the session ${id} is ${check.state === 'hc' ? 'in a herdr-core terminal' : check.state === 'bg' ? 'a background session (ended with claude stop, never by pid)' : 'not held by a live process'}: there is no process in another terminal to stop`, 'use the plain adoption (no typed confirmation is needed; nothing was stopped)');
       }
       if (check.blocked !== undefined) {
         throw new LaunchError(check.blocked.code, check.blocked.reason, check.blocked.fix);
@@ -954,9 +968,10 @@ export class SessionHost {
       // Readiness: only a live process can be busy. Computed here, never trusted from the page.
       let readiness: AdoptReadiness = { state: 'free', reasons: [] };
       const info = look.info;
+      const bgJob = look.bgJob;
       const killing = check.state === 'other-terminal' && stopProcess !== undefined && check.pid !== undefined;
-      const source: SwitchSource = check.state === 'hc' && info !== undefined && check.pid !== undefined ? { live: true, pids: [check.pid], info } : killing && check.pid !== undefined ? { live: true, pids: [check.pid] } : { live: false, pids: [] };
-      const external: OwnedSessionRecord = { id, hostKind: killing ? 'stream-json' : 'hc', cwd, ...(info === undefined ? {} : { hcAddress: info.address }), claudeVersion: '', startedAt: this.#clock(), status: source.live ? 'live' : 'exited' };
+      const source: SwitchSource = check.state === 'hc' && info !== undefined && check.pid !== undefined ? { live: true, pids: [check.pid], info } : (killing || check.state === 'bg') && check.pid !== undefined ? { live: true, pids: [check.pid] } : { live: false, pids: [] };
+      const external: OwnedSessionRecord = { id, hostKind: killing || check.state === 'bg' ? 'stream-json' : 'hc', cwd, ...(info === undefined ? {} : { hcAddress: info.address }), claudeVersion: '', startedAt: this.#clock(), status: source.live ? 'live' : 'exited' };
       if (source.live) {
         readiness = await this.#readiness(external, source, located);
         if (readiness.state !== 'free' && !force) {
@@ -965,7 +980,7 @@ export class SessionHost {
       }
       const claudeVersion = await this.#readVersion();
       // No other process holds the id (one look at the supervisor here; the check after the stop reads the registry only).
-      const unverified = await this.#assertNotHeld(id, source);
+      const unverified = await this.#assertNotHeld(id, source, bgJob);
       if (unverified.length > 0) {
         if (!force) {
           throw new LaunchError('switch-not-ready', `the session ${id} may be held by something that could not be checked: ${unverified.join('; ')}`, 'check it (claude agents, the registry), or confirm and adopt again with force: true (the audit says what was not checked)');
@@ -978,6 +993,10 @@ export class SessionHost {
         stopped = true;
         stoppedFrom = { what: `terminal ${info.address}`, cwd, ...(look.model === undefined ? {} : { model: look.model }), ...(look.permissionMode === undefined ? {} : { permissionMode: look.permissionMode }) };
         notes.push(`the finished terminal ${info.address} was left in herdr-core (it was not started by agent-manager): remove it with hc rm ${info.address} when you no longer need it`);
+      } else if (check.state === 'bg' && bgJob !== undefined && check.pid !== undefined) {
+        await this.#stopBgJob(id, bgJob, check.pid, steps, notes);
+        stopped = true;
+        stoppedFrom = { what: `background session ${bgJob}`, cwd, ...(look.model === undefined ? {} : { model: look.model }), ...(look.permissionMode === undefined ? {} : { permissionMode: look.permissionMode }) };
       } else if (killing && look.entry !== undefined) {
         await this.#endExternal(id, look.entry, steps, notes);
         stopped = true;
@@ -998,7 +1017,7 @@ export class SessionHost {
       } catch (error) {
         await this.#writeAudit('resume', id, `failed: ${truncate(getErrorMessage(error), 300)}`, { hostKind: 'stream-json', via: 'adopt' });
         const reason = error instanceof LaunchError ? error.reason : getErrorMessage(error);
-        throw new LaunchError('adopt-target-failed', `the session ${id} ${stopped ? 'was stopped in its terminal but ' : ''}could not be resumed as a Web session: ${reason}`, `${stopped ? 'the old process is gone; ' : ''}retry the adoption, or resume it by hand: ${manual}`);
+        throw new LaunchError('adopt-target-failed', `the session ${id} ${stopped ? (check.state === 'bg' ? 'was stopped (claude stop) but ' : 'was stopped in its terminal but ') : ''}could not be resumed as a Web session: ${reason}`, `${stopped ? 'the old process is gone; ' : ''}retry the adoption, or resume it by hand: ${manual}`);
       }
       const live = this.#attach(id, session);
       steps.push(`started claude --resume as a Web session (pid ${session.pid})`);
@@ -1051,7 +1070,7 @@ export class SessionHost {
   }
 
   /** The facts of an adoption: registry entries of the id, the herdr-core terminal of the process, the transcript, what a resume would pass. Read-only. */
-  async #adoptLook(id: string): Promise<{ check: AdoptCheck; entry?: Session; info?: HcTerminalInfo; located?: { path: string; projectDir: string }; model?: string; permissionMode?: string; resumeNotes: string[] }> {
+  async #adoptLook(id: string): Promise<{ check: AdoptCheck; entry?: Session; bgJob?: string; info?: HcTerminalInfo; located?: { path: string; projectDir: string }; model?: string; permissionMode?: string; resumeNotes: string[] }> {
     assertResumeId(id);
     const known = this.#records.get(id);
     if (known !== undefined) {
@@ -1067,8 +1086,13 @@ export class SessionHost {
     let state: AdoptCheck['state'] = 'ended';
     let info: HcTerminalInfo | undefined;
     let hcReason: string | undefined;
+    let bg: { jobId?: string; reason?: string } | undefined;
     if (live.length > 1) {
       state = 'held';
+    } else if (live.length === 1 && live[0]!.kind === 'bg') {
+      // A bg session (research/adopt-bg.md): hosted by the supervisor, never in an hc terminal, never ended by pid. The job id is the supervisor's own word.
+      state = 'bg';
+      bg = await this.#findBgJob(id);
     } else if (live.length === 1) {
       const control = this.#hcControl;
       const found = control === undefined ? ({ found: false, reason: 'this daemon has no control over herdr-core terminals' } as const) : await control.findByPid(live[0]!.pid);
@@ -1109,6 +1133,7 @@ export class SessionHost {
     }
     const messages: Record<AdoptCheck['state'], string> = {
       hc: `The session runs in the herdr-core terminal ${info?.address ?? '?'} (pid ${pid ?? '?'}). Adopting ends it there and resumes the same conversation as a Web session.`,
+      bg: bg?.jobId === undefined ? `The session is a background session (pid ${pid ?? '?'}) but ${bg?.reason ?? 'its job is not known'}. It is not stopped.` : `The session is the background session ${bg.jobId} of the Claude Code supervisor (pid ${pid ?? '?'}). Adopting stops it with claude stop ${bg.jobId} and resumes the same conversation as a Web session.`,
       'other-terminal': `The session runs in a process agent-manager did not start (pid ${pid ?? '?'}). agent-manager never ends a process it does not own by itself: exit it in its terminal (press Ctrl+C twice, or type /exit), then adopt.`,
       ended: 'No process holds the session any more. Adopting resumes the same conversation as a Web session.',
       held: `${live.length} live processes hold the session (pids ${live.map((session) => session.pid).join(', ')}): exit all but one of them in their terminals (Ctrl+C twice).`,
@@ -1121,13 +1146,29 @@ export class SessionHost {
       ...(pid === undefined ? {} : { pid }),
       ...(info === undefined ? {} : { terminal: info.address }),
       ...(hcReason === undefined ? {} : { hcReason }),
+      ...(bg === undefined ? {} : { bg }),
       ...(kill === undefined ? {} : { kill }),
       ...(cwd === undefined ? {} : { cwd }),
       ...(model === undefined ? {} : { model }),
       ...(permissionMode === undefined ? {} : { permissionMode }),
       ...(blocked === undefined ? {} : { blocked }),
     };
-    return { check, ...(state === 'other-terminal' && live[0] !== undefined ? { entry: live[0] } : {}), ...(info === undefined ? {} : { info }), ...(located.ok ? { located: { path: located.path, projectDir: located.projectDir } } : {}), ...(model === undefined ? {} : { model }), ...(permissionMode === undefined ? {} : { permissionMode }), resumeNotes };
+    return { check, ...(state === 'other-terminal' && live[0] !== undefined ? { entry: live[0] } : {}), ...(bg?.jobId === undefined ? {} : { bgJob: bg.jobId }), ...(info === undefined ? {} : { info }), ...(located.ok ? { located: { path: located.path, projectDir: located.projectDir } } : {}), ...(model === undefined ? {} : { model }), ...(permissionMode === undefined ? {} : { permissionMode }), resumeNotes };
+  }
+
+  /** The job of the supervisor that runs the session: the entry of `claude agents --json --all` with this session id and a live process. Never guessed from the registry file. */
+  async #findBgJob(id: string): Promise<{ jobId?: string; reason?: string }> {
+    let agents: BgAgent[];
+    try {
+      agents = await this.#bg.list();
+    } catch (error) {
+      return { reason: `the supervisor could not be asked (${getErrorMessage(error)}); run claude agents to see why` };
+    }
+    const found = agents.filter((agent) => agent.sessionId !== undefined && agent.sessionId.toLowerCase() === id.toLowerCase() && bgHolds(agent));
+    if (found.length === 1) {
+      return { jobId: found[0]!.id };
+    }
+    return { reason: found.length === 0 ? 'claude agents does not list a live job for it' : `claude agents lists ${found.length} live jobs for it (${found.map((agent) => agent.id).join(', ')})` };
   }
 
   /** The model and permission mode a resume passes, from the transcript. What cannot be passed safely is left out and SAID in the notes (never a silent default). */
@@ -1239,7 +1280,7 @@ export class SessionHost {
    * source's own was found, or any entry when nothing of ours runs): refused with `session-held`. `unverified`: something that cannot be told (an entry that
    * cannot be matched to the process this switch stops, a supervisor that cannot be asked): returned as reasons, the caller needs `force` for them.
    */
-  async #assertNotHeld(id: string, source: SwitchSource): Promise<string[]> {
+  async #assertNotHeld(id: string, source: SwitchSource, ownJob?: string): Promise<string[]> {
     const registry = await this.#registryEntries(id);
     const own = registry.filter((entry) => source.pids.includes(entry.pid));
     const others = registry.filter((entry) => !source.pids.includes(entry.pid));
@@ -1254,7 +1295,7 @@ export class SessionHost {
     }
     try {
       for (const agent of await this.#bg.list()) {
-        if (agent.sessionId !== undefined && agent.sessionId.toLowerCase() === id.toLowerCase() && agent.state !== 'stopped' && agent.state !== 'failed') {
+        if (agent.sessionId !== undefined && agent.sessionId.toLowerCase() === id.toLowerCase() && agent.id !== ownJob && bgHolds(agent)) {
           hard.push(`the background session ${agent.id} (state ${agent.state ?? 'unknown'})`);
         }
       }
@@ -1431,6 +1472,32 @@ export class SessionHost {
     }
     await audit('ok', { processName: proof.name, startedAt: proof.startedAt });
     notes.push(`the process ${pid} was ended by pid with its children: a tool it ran may have been interrupted at any point (its result never reached the conversation), and a command that detached itself from claude may still run`);
+  }
+
+  /**
+   * Ends a bg session the way its host documents: `claude stop <job>` (argv, the hex id checked by BgLauncher), then waits until no live registry entry holds the
+   * id (measured: the entry is removed within seconds, research/adopt-bg.md b5). Never signals the pid. The finished job stays in the supervisor list (b6): a note says so.
+   */
+  async #stopBgJob(id: string, jobId: string, pid: number, steps: string[], notes: string[]): Promise<void> {
+    const audit = (outcome: string, extra: Record<string, string | number | boolean | null> = {}): Promise<void> => this.#writeAudit('stop', id, outcome, { hostKind: 'bg', via: 'adopt', how: 'claude-stop', jobId, pid, ...extra });
+    try {
+      await this.#bg.stop(jobId);
+    } catch (error) {
+      await audit(`failed: ${truncate(getErrorMessage(error), 250)}`);
+      const reason = error instanceof LaunchError ? error.reason : getErrorMessage(error);
+      throw new LaunchError('adopt-bg-stop-failed', `claude stop ${jobId} did not stop the background session ${id}: ${reason}`, `run claude stop ${jobId} in a terminal to see the message, or exit it in claude attach ${jobId}, then adopt again; nothing else was changed (the process was not signalled)`);
+    }
+    steps.push(`ran claude stop ${jobId}`);
+    const deadline = this.#clock() + this.#switchStopTimeoutMs;
+    while ((await this.#registryEntries(id)).length > 0) {
+      if (this.#clock() >= deadline) {
+        await audit(`failed: still listed live ${this.#switchStopTimeoutMs} ms after claude stop`);
+        throw new LaunchError('switch-stop-timeout', `the background session ${jobId} is still running ${this.#switchStopTimeoutMs} ms after claude stop`, `look at claude agents (claude attach ${jobId}), end it there, then adopt again; the Web session was NOT started`);
+      }
+      await this.#sleep(this.#switchPollMs);
+    }
+    await audit('ok');
+    notes.push(`the background job ${jobId} stays in the supervisor list (claude agents), finished: attaching or respawning it from there would start a second claude on this conversation. Remove it with claude rm ${jobId} (the conversation is kept)`);
   }
 
   /** True when no process with this pid runs, or the pid is now another program (reused). */

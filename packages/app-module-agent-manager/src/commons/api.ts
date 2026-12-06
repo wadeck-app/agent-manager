@@ -1006,7 +1006,9 @@ export type OwnedSwitchResponse = OwnedSwitchOk | ApiFailure;
  */
 export interface AdoptCheckDto {
   id: string;
-  state: 'hc' | 'other-terminal' | 'ended' | 'held' | 'owned';
+  state: 'hc' | 'other-terminal' | 'bg' | 'ended' | 'held' | 'owned';
+  /** bg: hosted by the Claude Code supervisor (research/adopt-bg.md); `jobId` is what `claude stop` takes, `reason` says why it is not known (the adoption is then refused). */
+  bg?: { jobId?: string; reason?: string };
   pid?: number;
   terminal?: string;
   hcReason?: string;
@@ -1039,7 +1041,7 @@ export interface OwnedAdoptKillRequest {
 export interface OwnedAdoptOk {
   ok: true;
   session: OwnedSessionDto;
-  from: 'hc' | 'other-terminal' | 'ended';
+  from: 'hc' | 'other-terminal' | 'bg' | 'ended';
   forced: boolean;
   readiness: AdoptReadinessDto;
   notes: string[];

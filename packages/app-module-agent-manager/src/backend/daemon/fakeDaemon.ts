@@ -29,7 +29,7 @@ export interface FakeDaemon {
   /** When set, POST /sessions/:id/switch answers this body (a malformed one, to test the module). Default: the session on the other host. */
   switchAnswer?: unknown;
   /** The external sessions of the fake (by id, not listed in `sessions`): where their process runs, for GET /sessions/:id/adopt-check and POST /sessions/:id/adopt. An id not listed here is `ended`. */
-  external: Record<string, { state: 'hc' | 'other-terminal' | 'ended' | 'held'; pid?: number; terminal?: string; kill?: { available: boolean; reason?: string; processName?: string; startedAt?: string; confirmWith: string[] }; blocked?: { code: string; reason: string; fix: string } }>;
+  external: Record<string, { state: 'hc' | 'other-terminal' | 'bg' | 'ended' | 'held'; bg?: { jobId?: string; reason?: string }; pid?: number; terminal?: string; kill?: { available: boolean; reason?: string; processName?: string; startedAt?: string; confirmWith: string[] }; blocked?: { code: string; reason: string; fix: string } }>;
   /** When set, POST /sessions/:id/adopt answers this body (a malformed one, to test the module). */
   adoptAnswer?: unknown;
   /** When set, every `GET /sessions` after this many answered ones fails with HTTP 500 (a daemon that goes away in the middle of one request). */
@@ -161,7 +161,7 @@ export async function startFakeDaemon(configDir: string, options: { token?: stri
     if (parts.length === 3 && parts[2] === 'adopt-check' && method === 'GET') {
       const known = daemon.sessions.some((candidate) => candidate.id === parts[1]);
       const external = daemon.external[parts[1] ?? ''] ?? { state: 'ended' as const };
-      reply(res, 200, { check: { id: parts[1], state: known ? 'owned' : external.state, message: `fake: ${known ? 'owned' : external.state}`, ...(external.pid === undefined ? {} : { pid: external.pid }), ...(external.terminal === undefined ? {} : { terminal: external.terminal }), ...(external.kill === undefined ? {} : { kill: external.kill }), ...(external.blocked === undefined ? {} : { blocked: external.blocked }) } });
+      reply(res, 200, { check: { id: parts[1], state: known ? 'owned' : external.state, message: `fake: ${known ? 'owned' : external.state}`, ...(external.pid === undefined ? {} : { pid: external.pid }), ...(external.bg === undefined ? {} : { bg: external.bg }), ...(external.terminal === undefined ? {} : { terminal: external.terminal }), ...(external.kill === undefined ? {} : { kill: external.kill }), ...(external.blocked === undefined ? {} : { blocked: external.blocked }) } });
       return;
     }
     if (parts.length === 3 && parts[2] === 'adopt' && method === 'POST') {
@@ -176,7 +176,7 @@ export async function startFakeDaemon(configDir: string, options: { token?: stri
       }
       const session = ownedView({ id: parts[1] ?? '', hostKind: 'stream-json', pid: 4343, model: 'haiku' });
       daemon.sessions.unshift(session);
-      reply(res, 200, { session, from: external.state === 'hc' ? 'hc' : 'ended', forced: (body as { force?: boolean }).force === true, readiness: { state: 'free', reasons: [] }, notes: ['fake adoption'] });
+      reply(res, 200, { session, from: external.state === 'hc' || external.state === 'bg' ? external.state : 'ended', forced: (body as { force?: boolean }).force === true, readiness: { state: 'free', reasons: [] }, notes: ['fake adoption'] });
       return;
     }
     if (parts.length === 3 && parts[2] === 'adopt-kill' && method === 'POST') {

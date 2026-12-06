@@ -26,6 +26,8 @@ describe('HTTP status of the adoption error codes', () => {
     ['adopt-kill-not-needed', 409],
     ['adopt-confirm-mismatch', 400],
     ['adopt-kill-failed', 422],
+    ['adopt-bg-unlisted', 409],
+    ['adopt-bg-stop-failed', 422],
     ['session-held', 409],
     ['switch-not-ready', 409],
     ['adopt-no-conversation', 422],

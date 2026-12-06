@@ -406,6 +406,8 @@ const ADOPT_OTHER_ID = '00000000-0000-4000-8000-000000000009';
 const ADOPT_REFUSED_PROOF_ID = '00000000-0000-4000-8000-000000000010';
 const ADOPT_ENDED_ID = '00000000-0000-4000-8000-000000000011';
 const LIVENESS_UNKNOWN_ID = '00000000-0000-4000-8000-000000000012';
+const ADOPT_BG_ID = '00000000-0000-4000-8000-000000000013';
+const ADOPT_BG_UNLISTED_ID = '00000000-0000-4000-8000-000000000014';
 
 export default defineScenarios([
   {
@@ -628,6 +630,32 @@ export default defineScenarios([
           cwd: '/work/shop',
           message: 'The session runs in a terminal agent-manager does not own.',
         },
+      }),
+  },
+  {
+    id: 'adopt-bg',
+    label: 'Adopt: background session of the supervisor (claude stop)',
+    hint: 'Select "Adopt bg", click Adopt into Web: the session is the bg job 1fda03b0; the dialog says the adoption runs claude stop 1fda03b0 and keeps the finished job in claude agents (the answer is a mock, nothing is stopped).',
+    pages: PAGES,
+    create: () =>
+      adoptScenario({
+        id: ADOPT_BG_ID,
+        name: 'Adopt bg',
+        from: 'bg',
+        check: { id: ADOPT_BG_ID, state: 'bg', bg: { jobId: '1fda03b0' }, pid: 20396, cwd: '/work/shop', model: 'haiku', permissionMode: 'default', message: 'The session is the background session 1fda03b0 of the Claude Code supervisor.' },
+      }),
+  },
+  {
+    id: 'adopt-bg-unlisted',
+    label: 'Adopt: background session the supervisor does not list',
+    hint: 'Select "Adopt bg unlisted", click Adopt into Web: the dialog refuses ("This background session cannot be stopped from here") with the reason and what to do; no confirm button, no pid kill.',
+    pages: PAGES,
+    create: () =>
+      adoptScenario({
+        id: ADOPT_BG_UNLISTED_ID,
+        name: 'Adopt bg unlisted',
+        from: 'bg',
+        check: { id: ADOPT_BG_UNLISTED_ID, state: 'bg', bg: { reason: 'claude agents does not list a live job for it' }, pid: 20396, cwd: '/work/shop', message: 'The session is a background session but its job is not known.' },
       }),
   },
   {

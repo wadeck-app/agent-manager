@@ -83,3 +83,26 @@ describe('confirmsStop', () => {
     expect(confirmsStop('5001', [])).toBe(false);
   });
 });
+
+describe('adoptViewOf: a bg session of the supervisor (research/adopt-bg.md)', () => {
+  it('ready: says claude stop <job>, keeps the job in the list, offers no kill and no typed confirmation', () => {
+    const view = adoptViewOf(check({ state: 'bg', pid: 20396, bg: { jobId: '1fda03b0' } }), undefined);
+    expect(view).toMatchObject({ kind: 'ready', canConfirm: true, confirmLabel: 'Adopt', danger: false });
+    expect(view.stop).toBeUndefined();
+    expect(view.lines.join(' ')).toMatch(/claude stop 1fda03b0/);
+    expect(view.lines.join(' ')).toMatch(/claude rm 1fda03b0/);
+  });
+
+  it('something runs (the row hint): red "Adopt anyway" with the reasons', () => {
+    const view = adoptViewOf(check({ state: 'bg', pid: 20396, bg: { jobId: '1fda03b0' } }), { state: 'busy', reasons: ['Tool Bash is running'] });
+    expect(view).toMatchObject({ danger: true, confirmLabel: 'Adopt anyway', reasons: ['Tool Bash is running'] });
+  });
+
+  it('a job the supervisor does not list is a refusal with the reason and the way out (never a pid kill)', () => {
+    const view = adoptViewOf(check({ state: 'bg', pid: 20396, bg: { reason: 'claude agents does not list a live job for it' } }), undefined);
+    expect(view).toMatchObject({ kind: 'refused', canConfirm: false });
+    expect(view.stop).toBeUndefined();
+    expect(view.lines.join(' ')).toMatch(/does not list a live job for it/);
+    expect(view.lines.join(' ')).toMatch(/does not end a supervisor process by pid/);
+  });
+});

@@ -105,9 +105,14 @@ export function adoptViewOf(check: AdoptCheckDto, hint: AdoptReadinessDto | unde
       stop: stopOffer(check),
     };
   }
-  const reasons = check.state === 'hc' && hint !== undefined && hint.state !== 'free' ? hint.reasons : [];
+  if (check.state === 'bg' && check.bg?.jobId === undefined) {
+    return refused('This background session cannot be stopped from here', [`It is a background session (pid ${check.pid ?? '?'}) but ${check.bg?.reason ?? 'the supervisor does not list its job'}. agent-manager does not end a supervisor process by pid.`, 'Run claude agents to see it, stop it with claude stop <job> (or exit it in claude attach <job>), then adopt again.']);
+  }
+  const reasons = (check.state === 'hc' || check.state === 'bg') && hint !== undefined && hint.state !== 'free' ? hint.reasons : [];
   const where =
-    check.state === 'hc'
+    check.state === 'bg'
+      ? `It is the background session ${check.bg?.jobId ?? '?'} of the Claude Code supervisor (pid ${check.pid ?? '?'}). Adopting runs claude stop ${check.bg?.jobId ?? '?'} (the supervisor ends the process, the conversation is kept; when something runs, only after your confirmation), then resumes the same session id and conversation as a Web session. The finished job stays in claude agents: remove it there with claude rm ${check.bg?.jobId ?? '?'} so nobody attaches to it by mistake.`
+      : check.state === 'hc'
       ? `It runs in the herdr-core terminal ${check.terminal ?? '?'} (pid ${check.pid ?? '?'}). Adopting ends it there (Ctrl+C twice when it is idle; when something runs, only after your confirmation, hc kill closes the whole terminal), then resumes the same session id and conversation as a Web session.`
       : 'Its process has ended. Adopting resumes the same session id and conversation as a Web session.';
   return {

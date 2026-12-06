@@ -43,7 +43,15 @@ interface World {
   terminals: Map<string, HcTerminalInfo>;
   /** Every call on the fake hc, in order. */
   hcCalls: string[];
-  bgAgents: { id: string; sessionId: string; state: string }[];
+  bgAgents: { id: string; sessionId: string; state: string; pid?: number; status?: string }[];
+  /** Every `claude stop <job>` the host ran. */
+  bgStops: string[];
+  /** The stop throws this. */
+  bgStopError?: string;
+  /** The supervisor cannot be asked (list throws this). */
+  bgListError?: string;
+  /** The stop is accepted but the registry entry stays (the session keeps running). */
+  bgStopIgnored?: boolean;
   transcript: Obj[];
   located: boolean;
   transcriptFile: string;
@@ -112,6 +120,7 @@ async function setup(options: Partial<SessionHostOptions> = {}, maxLive?: number
     terminals: new Map(),
     hcCalls: [],
     bgAgents: [],
+    bgStops: [],
     transcript: [humanPrompt(1, 'hello', { cwd, permissionMode: 'plan' }), assistantWith('claude-haiku-4-5')],
     located: true,
     transcriptFile: join(root, 'transcript.jsonl'),
@@ -176,7 +185,19 @@ async function setup(options: Partial<SessionHostOptions> = {}, maxLive?: number
     closeTimeoutMs: 3000,
     hcLauncher: { launch: () => Promise.reject(new Error('the adoption never launches an hc terminal')) },
     hcControl: control,
-    bgLauncher: { launch: () => Promise.reject(new Error('no bg launch in these tests')), list: () => Promise.resolve(world.bgAgents.map((agent) => ({ ...agent, cwd, kind: 'interactive' }))), stop: () => Promise.resolve(), respawn: () => Promise.resolve(), remove: () => Promise.resolve() },
+    bgLauncher: { launch: () => Promise.reject(new Error('no bg launch in these tests')), list: () => (world.bgListError === undefined ? Promise.resolve(world.bgAgents.map((agent) => ({ ...agent, cwd, kind: 'background' }))) : Promise.reject(new Error(world.bgListError))), stop: (jobId) => {
+        world.bgStops.push(jobId);
+        if (world.bgStopError !== undefined) {
+          return Promise.reject(new Error(world.bgStopError));
+        }
+        if (world.bgStopIgnored !== true) {
+          // Measured (research/adopt-bg.md b5, b6): the registry file goes, the job stays listed, finished, without pid.
+          const job = world.bgAgents.find((agent) => agent.id === jobId);
+          world.registry = world.registry.filter((session) => session.jobId !== jobId && session.pid !== job?.pid);
+          world.bgAgents = world.bgAgents.map((agent) => (agent.id === jobId ? { id: agent.id, sessionId: agent.sessionId, state: 'done' } : agent));
+        }
+        return Promise.resolve();
+      }, respawn: () => Promise.resolve(), remove: () => Promise.resolve() },
     processInspector: {
       inspect: (pids, inspectOptions) => {
         world.inspected.push({ pids: [...pids], fresh: inspectOptions?.fresh === true });
@@ -782,5 +803,124 @@ describe('adoptCheck: the identity proof shown to the person (slice B)', () => {
     expect((await f.host.adoptCheck(EXT)).kill).toBeUndefined();
     const g = await setup();
     expect((await g.host.adoptCheck(EXT)).kill).toBeUndefined();
+  });
+});
+
+describe('adopt: a bg session (research/adopt-bg.md)', () => {
+  const JOB = '1fda03b0';
+  const BG_PID = 7001;
+  /** The measured shape: registry entry kind bg, and the supervisor lists the job with its pid. */
+  const bgExternal = (f: Fixture): void => {
+    f.world.registry.push(regSession(BG_PID, EXT, { cwd: f.cwd, kind: 'bg' }));
+    f.world.bgAgents.push({ id: JOB, sessionId: EXT, state: 'done', pid: BG_PID, status: 'idle' });
+  };
+
+  it('adoptCheck says bg with the job of the supervisor, and offers no kill', async () => {
+    const f = await setup();
+    bgExternal(f);
+    const check = await f.host.adoptCheck(EXT);
+    expect(check.state).toBe('bg');
+    expect(check.bg).toEqual({ jobId: JOB });
+    expect(check.pid).toBe(BG_PID);
+    expect(check.kill).toBeUndefined();
+    expect(check.message).toMatch(new RegExp(`claude stop ${JOB}`));
+    expect(f.world.inspected).toEqual([]);
+    expect(f.world.hcCalls).toEqual([]);
+  });
+
+  it('adopt runs claude stop <job> (never a pid kill, never hc), then resumes as a Web session with the same id', async () => {
+    const f = await setup();
+    bgExternal(f);
+    const result = await f.host.adopt(EXT);
+    expect(result.from).toBe('bg');
+    expect(result.session.id).toBe(EXT);
+    expect(f.world.bgStops).toEqual([JOB]);
+    expect(f.world.terminated).toEqual([]);
+    expect(f.world.hcCalls).toEqual([]);
+    expect(f.world.startOptions[0]?.resume).toBe(EXT);
+    expect(result.notes.join(' ')).toMatch(new RegExp(`claude rm ${JOB}`));
+    const audit = f.audit();
+    expect(audit.map((line) => line.action)).toEqual(['stop', 'resume', 'adopt']);
+    expect(audit[0]?.details).toMatchObject({ hostKind: 'bg', via: 'adopt', how: 'claude-stop', jobId: JOB, pid: BG_PID });
+    expect(audit[2]?.details).toMatchObject({ from: 'bg' });
+  });
+
+  it('a stopped job that stays listed as done without a pid does not hold the session', async () => {
+    const f = await setup();
+    f.world.bgAgents.push({ id: JOB, sessionId: EXT, state: 'done' });
+    const result = await f.host.adopt(EXT);
+    expect(result.from).toBe('ended');
+    expect(f.world.bgStops).toEqual([]);
+  });
+
+  it('a busy bg session is refused with switch-not-ready until force, and nothing is stopped', async () => {
+    const f = await setup();
+    f.world.registry.push(regSession(BG_PID, EXT, { cwd: f.cwd, kind: 'bg', status: 'busy', statusGroup: 'busy', statusAgeMs: 1000 }));
+    f.world.bgAgents.push({ id: JOB, sessionId: EXT, state: 'working', pid: BG_PID, status: 'busy' });
+    const error = await rejection(f.host.adopt(EXT));
+    expect(error.code).toBe('switch-not-ready');
+    expect(f.world.bgStops).toEqual([]);
+    const forced = await f.host.adopt(EXT, { force: true });
+    expect(forced.forced).toBe(true);
+    expect(f.world.bgStops).toEqual([JOB]);
+  });
+
+  it('a bg session the supervisor does not list is refused adopt-bg-unlisted, nothing is stopped or killed', async () => {
+    const f = await setup();
+    f.world.registry.push(regSession(BG_PID, EXT, { cwd: f.cwd, kind: 'bg' }));
+    const error = await rejection(f.host.adopt(EXT));
+    expect(error.code).toBe('adopt-bg-unlisted');
+    expect(f.world.bgStops).toEqual([]);
+    expect(f.world.terminated).toEqual([]);
+    expect((await f.host.adoptCheck(EXT)).bg?.reason).toMatch(/does not list a live job/);
+  });
+
+  it('a supervisor that cannot be asked is said with its error', async () => {
+    const f = await setup();
+    f.world.registry.push(regSession(BG_PID, EXT, { cwd: f.cwd, kind: 'bg' }));
+    f.world.bgListError = 'daemon down';
+    const error = await rejection(f.host.adopt(EXT));
+    expect(error.code).toBe('adopt-bg-unlisted');
+    expect(error.reason).toMatch(/daemon down/);
+  });
+
+  it('the typed-confirmation kill route does not apply to a bg session (adopt-kill-not-needed), nothing is ended', async () => {
+    const f = await setup();
+    bgExternal(f);
+    const error = await rejection(f.host.adopt(EXT, { stopProcess: { confirm: EXT.slice(0, 8) } }));
+    expect(error.code).toBe('adopt-kill-not-needed');
+    expect(f.world.bgStops).toEqual([]);
+    expect(f.world.terminated).toEqual([]);
+  });
+
+  it('claude stop failing is adopt-bg-stop-failed, audited, with no pid signal and no record', async () => {
+    const f = await setup();
+    bgExternal(f);
+    f.world.bgStopError = 'supervisor refused';
+    const error = await rejection(f.host.adopt(EXT));
+    expect(error.code).toBe('adopt-bg-stop-failed');
+    expect(error.reason).toMatch(/supervisor refused/);
+    expect(f.world.terminated).toEqual([]);
+    expect(f.world.startOptions).toEqual([]);
+    expect(f.audit()[0]?.outcome).toMatch(/^failed/);
+  });
+
+  it('a stop that leaves the process alive times out (switch-stop-timeout) and the Web session is NOT started', async () => {
+    const f = await setup();
+    bgExternal(f);
+    f.world.bgStopIgnored = true;
+    const error = await rejection(f.host.adopt(EXT));
+    expect(error.code).toBe('switch-stop-timeout');
+    expect(f.world.startOptions).toEqual([]);
+  });
+
+  it('a start that fails after the stop leaves an exited record (Resume is one click away)', async () => {
+    const f = await setup();
+    bgExternal(f);
+    f.world.startError = new Error('spawn failed');
+    const error = await rejection(f.host.adopt(EXT));
+    expect(error.code).toBe('adopt-target-failed');
+    expect(error.reason).toMatch(/was stopped \(claude stop\) but/);
+    expect(f.world.bgStops).toEqual([JOB]);
   });
 });

@@ -86,7 +86,7 @@ export interface SwitchAnswer {
 /** What the daemon answers an adoption: the session as a Web session, where it ran, what stays to know. */
 export interface AdoptAnswer {
   session: OwnedView;
-  from: 'hc' | 'other-terminal' | 'ended';
+  from: 'hc' | 'other-terminal' | 'bg' | 'ended';
   forced: boolean;
   readiness: { state: 'free' | 'busy' | 'unknown'; reasons: string[] };
   notes: string[];
@@ -352,7 +352,7 @@ export function createDaemonApi(options: DaemonApiOptions = {}): DaemonApi {
       const answer = await call<unknown>('POST', `/sessions/${enc(id)}/${route}`, { body: requestBody, switching: true });
       const readiness = isRecord(answer) ? answer['readiness'] : undefined;
       const state = isRecord(readiness) ? readiness['state'] : undefined;
-      if (!isRecord(answer) || !isRecord(answer['session']) || typeof answer['session']['id'] !== 'string' || !isRecord(readiness) || (state !== 'free' && state !== 'busy' && state !== 'unknown') || !isStrings(readiness['reasons']) || !isStrings(answer['notes']) || (answer['from'] !== 'hc' && answer['from'] !== 'other-terminal' && answer['from'] !== 'ended') || typeof answer['forced'] !== 'boolean') {
+      if (!isRecord(answer) || !isRecord(answer['session']) || typeof answer['session']['id'] !== 'string' || !isRecord(readiness) || (state !== 'free' && state !== 'busy' && state !== 'unknown') || !isStrings(readiness['reasons']) || !isStrings(answer['notes']) || (answer['from'] !== 'hc' && answer['from'] !== 'other-terminal' && answer['from'] !== 'bg' && answer['from'] !== 'ended') || typeof answer['forced'] !== 'boolean') {
         throw badWriteAnswer('the adoption', '{"session", "from", "forced", "readiness", "notes"}');
       }
       return { session: normalizeView(answer['session'] as unknown as OwnedSessionView), from: answer['from'], forced: answer['forced'], readiness: { state, reasons: readiness['reasons'] }, notes: answer['notes'] };
@@ -428,7 +428,7 @@ export function createDaemonApi(options: DaemonApiOptions = {}): DaemonApi {
     async adoptCheck(id) {
       const answer = await call<unknown>('GET', `/sessions/${enc(id)}/adopt-check`);
       const check = isRecord(answer) ? answer['check'] : undefined;
-      const states = ['hc', 'other-terminal', 'ended', 'held', 'owned'];
+      const states = ['hc', 'other-terminal', 'bg', 'ended', 'held', 'owned'];
       if (!isRecord(check) || typeof check['id'] !== 'string' || typeof check['state'] !== 'string' || !states.includes(check['state']) || typeof check['message'] !== 'string') {
         throw new DaemonError('bad-answer', 'daemon-bad-answer', 'the daemon answer for the adoption check is not {"check": {"id", "state", "message"}}', 'update agent-manager (`agent-manager cli update`) and restart the daemon');
       }

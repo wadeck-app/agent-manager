@@ -80,6 +80,7 @@ const CONFLICT = new Set([
   'adopt-process-alive',
   'adopt-kill-refused',
   'adopt-kill-not-needed',
+  'adopt-bg-unlisted',
 ]);
 const NOT_FOUND = new Set(['unknown-session', 'unknown-permission-request', 'fork-source-not-found', 'fork-anchor-not-found']);
 const VALIDATION = new Set([
