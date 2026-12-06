@@ -159,61 +159,13 @@
   font-display: swap;
 }
 
-/* The depth system (decisions D51 and D52; the step is settled at 8%). The regions of the Agents page are LEVELS of one surface: level N = the theme surface (the top nav of the shell, level 0) mixed N x step with black, so the delta between
-   two consecutive levels is the same everywhere. Level 1: the second row of the shell page header and the workspace (list column, detail header, reply box); level 2: the log scroll area and the search field; level 3: the agent messages;
-   level 4: a code block inside a level-3 message (see .am-code). The step is ONE variable of the module scope, read through `var(--surface-step, 8%)` so that the day the shell provides --surface-step nothing here changes. An element is on a
-   level through a STATIC `data-depth="N"` of the JSX. Mixed in srgb: the channels of the theme surface scale, so the hue of the theme (slate in dark) is kept and light and dark follow their own surface. `[class]` raises the specificity above
-   the utilities (bg-surface, bg-bg). */
-.agents-scope {
-  --am-depth-step: var(--surface-step, 8%);
-}
-
-.agents-scope [data-depth='1'] {
-  --am-depth: 1;
-}
-
-.agents-scope [data-depth='2'] {
-  --am-depth: 2;
-}
-
-.agents-scope [data-depth='3'] {
-  --am-depth: 3;
-}
-
-.agents-scope [data-depth][class] {
-  --am-depth-bg: color-mix(in srgb, black calc(var(--am-depth) * var(--am-depth-step)), var(--color-surface));
-  background-color: var(--am-depth-bg);
-}
-
-/* The second row is the page header of the shell (not ours): it is level 1 while it holds the toolbar of the page (`data-toolbar` exists only while this module's page is shown, so nothing has to be set from outside). The module scope does not
-   contain this element: the step is read here with the same fallback. */
+/* Depth: the regions of the Agents page are levels of dsl-ui (data-surface-level="N" on the element, bg-surface-deeper for a code block; theme.css owns the tokens, the step setting and the muted text). Level 1: the workspace; level 2: the log scroll
+   area and the search field; level 3: the agent messages; a code block is the level after its container. The second row of the shell page header is not ours: it is level 1 while it holds the toolbar of the page (`data-toolbar` exists only while
+   this module's page is shown), so the element is re-pointed here the way [data-surface-level='1'] does it. */
 html .top-shell-bar:has([data-toolbar]) {
-  --am-depth-step: var(--surface-step, 8%);
-  background-color: color-mix(in srgb, black var(--am-depth-step), var(--color-surface));
-}
-
-/* A surface drawn by a component inside a level (sticky group headers, the reply box, the list footer, buttons on the surface) follows the level around it instead of showing the lighter surface. */
-.agents-scope [data-depth] .bg-surface:not([data-depth]) {
-  background-color: var(--am-depth-bg);
-}
-
-/* A code block (pre, code, tool input and output, command boxes) is ONE LEVEL deeper than the region that holds it: --am-depth is inherited from the nearest level, so a block in a level-3 agent message is level 4 and a block in the log
-   (a tool call) is level 3. Outside every level (a dialog) the block is level 1. The element must not carry bg-surface or bg-muted-bg. */
-.agents-scope .am-code {
-  --am-code-level: calc(var(--am-depth, 0) + 1);
-  background-color: color-mix(in srgb, black calc(var(--am-code-level) * var(--am-depth-step)), var(--color-surface));
-}
-
-/* Muted text loses contrast on the deeper levels of the LIGHT theme (the muted grey is AA on white only): it moves toward the content colour in proportion to the darkening (2.4 x the percentage of black, at most 100%). The dark theme
-   gains contrast from the same darkening and keeps its muted colour. Inside a code block the level is the one of the block. */
-html:not(.dark) .agents-scope [data-depth] .text-muted,
-html:not(.dark) .top-shell-bar:has([data-toolbar]) .text-muted {
-  color: color-mix(in srgb, var(--color-content) min(100%, calc(var(--am-depth, 1) * var(--am-depth-step) * 2.4)), var(--color-muted));
-}
-
-html:not(.dark) .agents-scope .am-code .text-muted,
-html:not(.dark) .agents-scope .am-code.text-muted {
-  color: color-mix(in srgb, var(--color-content) min(100%, calc(var(--am-code-level) * var(--am-depth-step) * 2.4)), var(--color-muted));
+  background-color: var(--color-surface-1);
+  --color-surface: var(--color-surface-1);
+  --color-muted: var(--color-on-surface-muted-1);
 }
 
 /* The family comes through a variable, so one edit changes the log font. `.font-mono` inside the log (inline code, tool output) follows it: elsewhere it keeps the app monospace font. The log text is wider than Geist (a monospace

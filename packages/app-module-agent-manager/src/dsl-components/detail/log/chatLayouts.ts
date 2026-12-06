@@ -59,7 +59,7 @@ const BUBBLES: ChatLayout = {
   gap: 'gap-2',
   interrupt: 'border-warning bg-primary-light',
   user: { ...NONE, header: 'inline', time: 'header', outer: 'flex justify-end', card: `${BLOCK} flex max-w-am-prose flex-col gap-1 rounded-lg border px-3.5 py-2.5`, tone: 'border-transparent bg-primary-light' },
-  assistant: { ...NONE, header: 'inline', time: 'header', outer: 'flex justify-start', card: `${BLOCK} flex max-w-am-prose flex-col gap-1 rounded-lg border px-3.5 py-2.5`, tone: 'border-border bg-surface' },
+  assistant: { ...NONE, header: 'inline', time: 'header', outer: 'flex justify-start', card: `${BLOCK} flex max-w-am-prose flex-col gap-1 rounded-lg border px-3.5 py-2.5`, tone: 'border-border' },
 };
 
 const CLAUDE_AI: ChatLayout = {

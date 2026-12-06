@@ -1,0 +1,11 @@
+import { Banner } from '@wadeck-app/dsl-ui';
+import { YOLO_WARNING } from '../logic/launchForm.js';
+
+/** The visible warning while YOLO (bypassPermissions) is the chosen permission mode: shown in the dialog itself, never only in a tooltip. */
+export function YoloWarning() {
+  return (
+    <div data-yolo-warning="" role="note">
+      <Banner variant="danger">{YOLO_WARNING}</Banner>
+    </div>
+  );
+}

@@ -36,3 +36,15 @@ describe('fork form helpers', () => {
     expect(forkBody({ sourceSessionId: 'a', name: ' try B ', model: 'haiku', permissionMode: 'plan' })).toEqual({ sourceSessionId: 'a', name: 'try B', model: 'haiku', permissionMode: 'plan' });
   });
 });
+
+describe('modelAliasOf uses the family, not a substring', () => {
+  it('a model id whose name only contains an alias as a fragment has no family', () => {
+    expect(modelAliasOf({ id: 'claude-opuscule-2', displayName: 'claude-opuscule-2' })).toBe('');
+    expect(modelAliasOf({ displayName: 'Sonnetry 1' })).toBe('');
+  });
+
+  it('a version id maps to the alias of its family; a family without alias in the dialog maps to nothing', () => {
+    expect(modelAliasOf({ id: 'us.anthropic.claude-sonnet-5-5', displayName: 'Sonnet 5.5' })).toBe('sonnet');
+    expect(modelAliasOf({ id: 'claude-fable-5-1', displayName: 'Fable 5.1' })).toBe('');
+  });
+});

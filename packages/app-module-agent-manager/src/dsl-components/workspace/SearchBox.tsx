@@ -84,7 +84,7 @@ export function SearchBox({ text, onText, shown, total, problems, onMove, onEnte
         ref={fieldRef}
         data-tip-fill=""
         data-agent-search=""
-        data-depth="2"
+        data-surface-level="2"
         type="text"
         aria-label="Search agents"
         aria-describedby={problems.length > 0 ? problemsId : undefined}
@@ -97,7 +97,7 @@ export function SearchBox({ text, onText, shown, total, problems, onMove, onEnte
         onKeyDown={onKeyDown}
         // Compact: leaving the field empty folds it back to the icon.
         onBlur={() => setOpened(false)}
-        className={`h-[1.375rem] w-full rounded border bg-bg pl-8 text-xs text-content placeholder:text-muted ${text === '' ? 'pr-2' : 'pr-24'} ${problems.length > 0 ? 'border-warning' : 'border-border'} ${FOCUS_RING}`}
+        className={`h-[1.375rem] w-full rounded border pl-8 text-xs text-content placeholder:text-muted ${text === '' ? 'pr-2' : 'pr-24'} ${problems.length > 0 ? 'border-warning' : 'border-border'} ${FOCUS_RING}`}
       />
       </Tooltip>
       {text !== '' ? (

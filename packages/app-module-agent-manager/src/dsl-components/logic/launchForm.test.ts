@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_LAUNCH_PREFS, HOST_CHOICES, LAUNCH_STORAGE_KEY, cwdProblem, launchBody, nameProblem, readLaunchPrefs, saveLaunchPrefs } from './launchForm.js';
+import { DEFAULT_LAUNCH_PREFS, HOST_CHOICES, LAUNCH_STORAGE_KEY, MODEL_OPTIONS, PERMISSION_MODE_OPTIONS, YOLO_WARNING, choiceHint, cwdProblem, isRiskyMode, launchBody, nameProblem, readLaunchPrefs, saveLaunchPrefs } from './launchForm.js';
+import { launchModelChoices } from '@wadeck-app/agent-manager-core/models';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -114,5 +115,51 @@ describe('the Background session choice (X2)', () => {
     saveLaunchPrefs({ hostKind: 'bg', model: '', permissionMode: '' });
     expect(readLaunchPrefs().prefs.hostKind).toBe('bg');
     expect(launchBody({ hostKind: 'bg', cwd: '/shop', model: 'haiku', permissionMode: '', name: '' })).toEqual({ hostKind: 'bg', cwd: '/shop', model: 'haiku' });
+  });
+});
+
+describe('the model choices (D57)', () => {
+  it('are Default, the latest aliases and the 5.x versions of the core table, each with a hint; the default stays first', () => {
+    const values = MODEL_OPTIONS.map((option) => option.value);
+    expect(values).toEqual(['', ...launchModelChoices().map((choice) => choice.value)]);
+    expect(values).toEqual(expect.arrayContaining(['haiku', 'sonnet', 'opus', 'claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5']));
+    expect(MODEL_OPTIONS[0]?.label).toBe('Default (Claude Code decides)');
+    for (const option of MODEL_OPTIONS) {
+      expect(option.hint, option.value).toBeTruthy();
+    }
+    expect(choiceHint(MODEL_OPTIONS, 'claude-sonnet-5-5')).toContain('claude-sonnet-5-5');
+    expect(choiceHint(MODEL_OPTIONS, 'not-offered')).toBe('');
+  });
+
+  it('remembers a version and puts it in the launch body as the exact id', () => {
+    expect(saveLaunchPrefs({ hostKind: 'hc', model: 'claude-haiku-5-5', permissionMode: '' })).toBe('');
+    expect(readLaunchPrefs()).toEqual({ prefs: { hostKind: 'hc', model: 'claude-haiku-5-5', permissionMode: '' }, problem: '' });
+    expect(launchBody({ hostKind: 'hc', cwd: '/shop', model: 'claude-haiku-5-5', permissionMode: '', name: '' })).toEqual({ hostKind: 'hc', cwd: '/shop', model: 'claude-haiku-5-5' });
+  });
+});
+
+describe('YOLO (bypassPermissions, #192)', () => {
+  it('is offered in the permission modes, flagged risky, with the explicit warning', () => {
+    const yolo = PERMISSION_MODE_OPTIONS.find((option) => option.value === 'bypassPermissions');
+    expect(yolo?.label).toMatch(/YOLO/);
+    expect(yolo?.risky).toBe(true);
+    expect(PERMISSION_MODE_OPTIONS.filter((option) => option.risky === true)).toHaveLength(1);
+    expect(YOLO_WARNING).toMatch(/every tool runs without asking/i);
+    expect(YOLO_WARNING).toMatch(/guardrails plugin/i);
+    expect(YOLO_WARNING).toMatch(/only/i);
+    expect(isRiskyMode('bypassPermissions')).toBe(true);
+    expect(isRiskyMode('plan')).toBe(false);
+  });
+
+  it('is never remembered: the next dialog starts on the default, without a complaint', () => {
+    expect(saveLaunchPrefs({ hostKind: 'stream-json', model: 'haiku', permissionMode: 'bypassPermissions' })).toBe('');
+    expect(JSON.parse(window.localStorage.getItem(LAUNCH_STORAGE_KEY) ?? '{}')).toEqual({ hostKind: 'stream-json', model: 'haiku', permissionMode: '' });
+  });
+
+  it('a stored YOLO (written by hand) is replaced by the default AND said', () => {
+    window.localStorage.setItem(LAUNCH_STORAGE_KEY, JSON.stringify({ hostKind: 'stream-json', model: '', permissionMode: 'bypassPermissions' }));
+    const read = readLaunchPrefs();
+    expect(read.prefs.permissionMode).toBe('');
+    expect(read.problem).toContain('bypassPermissions');
   });
 });

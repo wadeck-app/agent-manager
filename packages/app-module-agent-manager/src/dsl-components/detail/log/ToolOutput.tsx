@@ -14,7 +14,7 @@ export function ToolOutput({ text, bytes }: { text: string; bytes?: number }) {
         <span className={`${LOG_META} text-muted`}>Output{bytes === undefined ? '' : ` (${formatBytes(bytes)})`}</span>
         <CopyButton text={text} label="Copy output" />
       </div>
-      <pre className={`max-h-96 overflow-auto whitespace-pre-wrap break-words am-code rounded p-2 ${LOG_MONO}`}>{shown}</pre>
+      <pre className={`max-h-96 overflow-auto whitespace-pre-wrap break-words bg-surface-deeper rounded p-2 ${LOG_MONO}`}>{shown}</pre>
       {capped.cut ? (
         <div className="self-start">
           <ButtonAction variant="link" size="xs" onClick={() => setAll(!all)} label={all ? 'Show less' : `Show more (${capped.hiddenChars} more characters)`} />

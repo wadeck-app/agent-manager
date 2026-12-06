@@ -303,9 +303,9 @@ function hookModel(entry: Extract<LogEntry, { kind: 'hook' }>): RowModel {
     body: !hasMore ? null : () => (
       <div className="flex flex-col gap-1">
         {facts.length === 0 ? null : <p className={`${LOG_META} whitespace-pre-wrap break-words text-muted`}>{facts.join('\n')}</p>}
-        {entry.output === undefined ? null : <pre className={`max-h-60 overflow-auto whitespace-pre-wrap break-words am-code rounded p-2 ${LOG_MONO}`}>{entry.output}</pre>}
+        {entry.output === undefined ? null : <pre className={`max-h-60 overflow-auto whitespace-pre-wrap break-words bg-surface-deeper rounded p-2 ${LOG_MONO}`}>{entry.output}</pre>}
         {entry.outputTruncated === true ? <p className={`${LOG_META} text-muted`}>Shortened: the output is cut at {entry.output?.length} characters.</p> : null}
-        {entry.stderr === undefined ? null : <pre className={`max-h-60 overflow-auto whitespace-pre-wrap break-words am-code rounded p-2 text-hue-red ${LOG_MONO}`}>{entry.stderr}</pre>}
+        {entry.stderr === undefined ? null : <pre className={`max-h-60 overflow-auto whitespace-pre-wrap break-words bg-surface-deeper rounded p-2 text-hue-red ${LOG_MONO}`}>{entry.stderr}</pre>}
         {entry.output === undefined && entry.stderr === undefined ? <p className={`${LOG_META} text-muted`}>This hook printed nothing.</p> : null}
       </div>
     ),

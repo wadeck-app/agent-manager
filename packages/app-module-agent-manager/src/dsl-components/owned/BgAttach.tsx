@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { getErrorMessage } from '../logic/errorText.js';
 import { BgLimits } from './BgLimits.js';
 
-const ATTACH_COMMAND = 'min-w-0 flex-1 truncate am-code rounded px-1.5 py-0.5 font-mono text-am-mono text-content';
+const ATTACH_COMMAND = 'min-w-0 flex-1 truncate bg-surface-deeper rounded px-1.5 py-0.5 font-mono text-am-mono text-content';
 
 export interface BgAttachProps {
   /** `claude attach <id>`, as the daemon gives it. Undefined while the daemon record is not read yet: the panel then says so. */
@@ -90,7 +90,7 @@ export function BgAttach({ command, waitingFor, permissionMode, compact = false 
           <span className="text-xs text-muted">The attach command is not known yet: the daemon record is still being read.</span>
         ) : (
           <>
-            <code data-bg-attach-command="" className="am-code rounded px-2 py-1 font-mono text-am-mono text-content">
+            <code data-bg-attach-command="" className="bg-surface-deeper rounded px-2 py-1 font-mono text-am-mono text-content">
               {command}
             </code>
             <ButtonAction variant="secondary" size="sm" onClick={() => void copy()} icon={copied ? <Check aria-hidden="true" className="h-4 w-4" /> : <Copy aria-hidden="true" className="h-4 w-4" />} label={copied ? 'Copied' : 'Copy command'} />

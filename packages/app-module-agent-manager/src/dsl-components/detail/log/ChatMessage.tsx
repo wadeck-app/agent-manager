@@ -94,8 +94,8 @@ export function ChatMessage({ model, layout, body, now, ring, onThread }: ChatMe
   const toneClass = interrupted ? layout.interrupt : style.tone;
   const cardClass = `${style.card} ${toneClass} ${model.tone === 'muted' ? 'opacity-80' : ''} ${ring}`;
   const rowClass = `${layout.column} ${style.outer}`;
-  // An agent message is depth level 3 (styles/agents.css): the background only.
-  const lookProps = role === 'assistant' ? { 'data-depth': 3 } : {};
+  // An agent message is surface level 3 (dsl-ui): the background only.
+  const lookProps = role === 'assistant' ? { 'data-surface-level': 3 } : {};
   return (
     <div data-chat-role={role} className={rowClass}>
       <div className={cardClass} data-send-look={send === undefined ? undefined : sendLook} {...lookProps}>

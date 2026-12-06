@@ -86,10 +86,10 @@ describe('OwnedBar: a live Web session', () => {
   });
 
   it('a mode the list does not know is shown as it is, never replaced', async () => {
-    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, permissionMode: 'bypassPermissions' })) });
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, permissionMode: 'dontAsk' })) });
     bar();
     const mode = await screen.findByLabelText('Permission mode');
-    await waitFor(() => expect(mode).toHaveValue('bypassPermissions'));
+    await waitFor(() => expect(mode).toHaveValue('dontAsk'));
   });
 });
 
@@ -281,5 +281,54 @@ describe('OwnedBar: the one-line header mode row', () => {
     const row = document.querySelector<HTMLElement>('[data-owned-mode]');
     expect(row?.className).not.toContain('max-w-[11rem]');
     expect(row?.querySelector('select')?.className).toContain('py-0.5');
+  });
+});
+
+describe('OwnedBar: YOLO in the header (#192)', () => {
+  it('asks for a confirmation that says what it lifts; Cancel sends nothing', async () => {
+    const { calls } = stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, permissionMode: 'default' })) });
+    bar();
+    const mode = await screen.findByLabelText('Permission mode');
+    await waitFor(() => expect(mode).toHaveValue('default'));
+    await userEvent.selectOptions(mode, 'bypassPermissions');
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent(/every tool runs without asking/i);
+    expect(dialog).toHaveTextContent(/guardrails plugin still applies, but only to what its rules cover/i);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    expect(mode).toHaveValue('default');
+  });
+
+  it('Confirm posts the mode through the PIN-class route and says so', async () => {
+    const { calls } = stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, permissionMode: 'default' })), [`POST /owned/${ID}/permission-mode`]: { body: { ok: true, sessionId: ID, mode: 'bypassPermissions' } } });
+    bar();
+    const mode = await screen.findByLabelText('Permission mode');
+    await waitFor(() => expect(mode).toHaveValue('default'));
+    await userEvent.selectOptions(mode, 'bypassPermissions');
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Turn YOLO on/ }));
+    expect(await screen.findByText('The permission mode is now bypassPermissions.')).toBeInTheDocument();
+    expect(calls.find((call) => call.method === 'POST')).toMatchObject({ path: `/owned/${ID}/permission-mode`, body: { mode: 'bypassPermissions' } });
+  });
+
+  it('a refusal of Claude Code (the session was not started to allow it) is shown in the dialog with its text', async () => {
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, permissionMode: 'default' })), [`POST /owned/${ID}/permission-mode`]: { status: 409, body: { ok: false, error: { code: 'control-refused', message: 'set_permission_mode refused: bypass not available', hint: 'launch the session in YOLO from the New session dialog' } } } });
+    bar();
+    const mode = await screen.findByLabelText('Permission mode');
+    await waitFor(() => expect(mode).toHaveValue('default'));
+    await userEvent.selectOptions(mode, 'bypassPermissions');
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Turn YOLO on/ }));
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent(/bypass not available.*launch the session in YOLO/);
+  });
+
+  it('a session already in YOLO shows a red marker next to the select, and leaving it needs no confirmation', async () => {
+    const { calls } = stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, permissionMode: 'bypassPermissions' })), [`POST /owned/${ID}/permission-mode`]: { body: { ok: true, sessionId: ID, mode: 'plan' } } });
+    bar();
+    const mode = await screen.findByLabelText('Permission mode');
+    await waitFor(() => expect(mode).toHaveValue('bypassPermissions'));
+    expect(document.querySelector('[data-yolo-active]')).toHaveTextContent('YOLO');
+    await userEvent.selectOptions(mode, 'plan');
+    expect(await screen.findByText('The permission mode is now plan.')).toBeInTheDocument();
+    expect(calls.find((call) => call.method === 'POST')).toMatchObject({ body: { mode: 'plan' } });
   });
 });

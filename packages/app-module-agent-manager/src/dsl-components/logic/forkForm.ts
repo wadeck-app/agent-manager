@@ -1,6 +1,10 @@
 import { forkNameOf } from '../shared.js';
 import type { ModelDto, OwnedForkRequest, SessionRowDto } from '../shared.js';
+import { modelFamilyOf } from '@wadeck-app/agent-manager-core/models';
 import { MODEL_OPTIONS } from './launchForm.js';
+
+/** The values of the dialog that are aliases of a family (the latest of it), as opposed to a version id. */
+const ALIASES: readonly string[] = MODEL_OPTIONS.map((option) => option.value).filter((value) => value !== '' && !value.startsWith('claude-'));
 
 /** What a fork of a session is, in one place for the dialog and the button (research/session-fork.md). */
 export const FORK_MEANING = 'Opens a new Web session in the same folder that continues a copy of this conversation. The original is not changed and keeps running.';
@@ -18,8 +22,9 @@ export function modelAliasOf(model: Pick<ModelDto, 'id' | 'displayName'> | undef
   if (model === undefined) {
     return '';
   }
-  const text = `${model.id ?? ''} ${model.displayName}`.toLowerCase();
-  return MODEL_OPTIONS.map((option) => option.value).find((alias) => alias !== '' && text.includes(alias)) ?? '';
+  // The id wins (it is what Claude Code wrote); the name only when the id has no family.
+  const family = (model.id === undefined ? undefined : modelFamilyOf(model.id)) ?? modelFamilyOf(model.displayName);
+  return family !== undefined && ALIASES.includes(family) ? family : '';
 }
 
 /**

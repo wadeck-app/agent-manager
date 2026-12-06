@@ -28,7 +28,7 @@ export function ChatFrame({ model, open, onToggle, context, now, highlighted, on
         </div>
         <TimeLabel timestamp={model.timestamp} now={now} />
       </div>
-      {open && expandable && body !== null ? <div className="ml-6 mb-1 rounded border border-border bg-bg p-2">{body}</div> : null}
+      {open && expandable && body !== null ? <div className="ml-6 mb-1 rounded border border-border p-2">{body}</div> : null}
     </div>
   );
 }

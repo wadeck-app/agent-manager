@@ -73,3 +73,17 @@ describe('writing the address', () => {
     expect(launchUrlOpen(null)).toBe(false);
   });
 });
+
+describe('YOLO in the address (#192)', () => {
+  it('a link never pre-selects bypassPermissions: it is said and the base is kept', () => {
+    const url = read({ new: '1', perm: 'bypassPermissions' });
+    expect(url.prefs.permissionMode).toBe('');
+    expect(url.problems).toHaveLength(1);
+    expect(url.problems[0]).toContain('perm=bypassPermissions');
+    expect(url.problems[0]).toMatch(/choose it in the dialog/);
+  });
+
+  it('a model version is accepted from the address', () => {
+    expect(read({ new: '1', model: 'claude-sonnet-5-5' }).prefs.model).toBe('claude-sonnet-5-5');
+  });
+});

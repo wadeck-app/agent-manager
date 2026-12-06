@@ -1,3 +1,4 @@
+import { launchModelChoices } from '@wadeck-app/agent-manager-core/models';
 import type { OwnedHostKind, OwnedLaunchRequest } from '../shared.js';
 import { getErrorMessage } from './errorText.js';
 
@@ -39,15 +40,29 @@ export interface ChoiceOption {
   /** '' means "do not pass the option": Claude Code uses its own default. */
   value: string;
   label: string;
+  /** A short sentence for the tooltip of the field while this option is selected (never inline text). */
+  hint?: string;
+  /** A choice that lifts a protection (YOLO): never remembered, never taken from the address, and a visible warning while selected. */
+  risky?: boolean;
 }
 
-/** The model aliases Claude Code accepts (`--model haiku`); the daemon only checks the shape, so a model Claude Code does not know fails at launch with its own message. */
+/** The hint of the option holding `value`, '' when there is none (an unknown value, or an option without hint). */
+export function choiceHint(options: readonly ChoiceOption[], value: string): string {
+  return options.find((option) => option.value === value)?.hint ?? '';
+}
+
+/**
+ * The model choices: Default, the latest aliases and the 5.x versions, built from the model table of agent-manager-core (one source of truth, research/model-versions.md).
+ * The daemon only checks the shape, so a model the account does not serve fails at the first message of the session with Claude Code's own error.
+ */
 export const MODEL_OPTIONS: readonly ChoiceOption[] = [
-  { value: '', label: 'Default (Claude Code decides)' },
-  { value: 'haiku', label: 'Haiku' },
-  { value: 'sonnet', label: 'Sonnet' },
-  { value: 'opus', label: 'Opus' },
+  { value: '', label: 'Default (Claude Code decides)', hint: 'No --model is passed: Claude Code uses its own default model.' },
+  ...launchModelChoices(),
 ];
+
+/** The text shown while YOLO is selected, and in the confirmation of the header switch: what it does and what it does not cover. */
+export const YOLO_WARNING =
+  'YOLO (bypassPermissions): every tool runs without asking, including shell commands and file writes. The Claude guardrails plugin still applies, but only to what its rules cover: nothing else stops a tool.';
 
 /** The permission modes of `claude --permission-mode`; the daemon only checks that it is one word, so Claude Code is the judge of the names. */
 export const PERMISSION_MODE_OPTIONS: readonly ChoiceOption[] = [
@@ -56,7 +71,13 @@ export const PERMISSION_MODE_OPTIONS: readonly ChoiceOption[] = [
   { value: 'acceptEdits', label: 'acceptEdits: file edits without asking' },
   { value: 'plan', label: 'plan: read-only, a plan first' },
   { value: 'auto', label: 'auto: a classifier decides' },
+  { value: 'bypassPermissions', label: 'YOLO: bypassPermissions, no asking', hint: YOLO_WARNING, risky: true },
 ];
+
+/** True for a permission mode that lifts the asking (YOLO). */
+export function isRiskyMode(value: string): boolean {
+  return PERMISSION_MODE_OPTIONS.some((option) => option.value === value && option.risky === true);
+}
 
 export interface LaunchPrefs {
   hostKind: OwnedHostKind;
@@ -66,8 +87,9 @@ export interface LaunchPrefs {
 
 export const DEFAULT_LAUNCH_PREFS: LaunchPrefs = { hostKind: 'stream-json', model: '', permissionMode: '' };
 
-function knows(options: readonly ChoiceOption[], value: unknown): value is string {
-  return typeof value === 'string' && options.some((option) => option.value === value);
+/** A value the options offer AND that may come from storage or the address: a risky option (YOLO) is chosen in the dialog, never restored. */
+export function knows(options: readonly ChoiceOption[], value: unknown): value is string {
+  return typeof value === 'string' && options.some((option) => option.value === value && option.risky !== true);
 }
 
 export interface ReadLaunchPrefs {
@@ -121,10 +143,13 @@ export function readLaunchPrefs(): ReadLaunchPrefs {
   };
 }
 
-/** Returns an error text when the choices could not be kept (a browser that refuses storage), so the dialog can say it instead of forgetting silently. */
+/**
+ * Returns an error text when the choices could not be kept (a browser that refuses storage), so the dialog can say it instead of forgetting silently.
+ * A risky permission mode (YOLO) is not kept: the next dialog starts on the default, so a click of today is not a silent choice of tomorrow.
+ */
 export function saveLaunchPrefs(prefs: LaunchPrefs): string {
   try {
-    window.localStorage.setItem(LAUNCH_STORAGE_KEY, JSON.stringify(prefs));
+    window.localStorage.setItem(LAUNCH_STORAGE_KEY, JSON.stringify(isRiskyMode(prefs.permissionMode) ? { ...prefs, permissionMode: '' } : prefs));
     return '';
   } catch (error) {
     return `Your choices could not be remembered for next time (${getErrorMessage(error)}). Allow site data for this page in the browser, or free its storage, then pick them again.`;

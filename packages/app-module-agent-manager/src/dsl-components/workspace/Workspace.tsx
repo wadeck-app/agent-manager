@@ -453,7 +453,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
     <LiveThreadsProvider count={liveThreads}>
     <RowLookProvider look={rowLook} setLook={changeRowLook}>
     <ChatLayoutProvider layout={chatLayout} setLayout={changeChatLayout}>
-    <div ref={root} data-agent-workspace="" data-depth="1" className="flex min-h-0 flex-col bg-surface">
+    <div ref={root} data-agent-workspace="" data-surface-level="1" className="flex min-h-0 flex-col">
       <Toolbar
         count={rows.length}
         hiddenDead={hiddenDead}

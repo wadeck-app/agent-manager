@@ -16,8 +16,8 @@ const SCOPE = '.agents-scope';
 /** The deliberate rules outside the scope: the portaled library row menu and the portaled library popovers (styles/agents.css says why). Only a panel that holds one of our marks matches them. */
 const PORTAL_MENU = "[data-radix-popper-content-wrapper] [data-testid='context-menu-content']:has([data-am-menu])";
 const PORTAL_POPOVER = "[data-radix-popper-content-wrapper] [data-testid='popover-content']:has([data-am-popover])";
-/** The deliberate rules of the depth system (styles/agents.css) that start outside the scope: the second row is the page header of the shell, which holds our toolbar (`:has([data-toolbar])`), and the light theme is the root without `.dark` (muted text in a level and in a code block). Both are gated by the toolbar marker (`data-toolbar`, which only this module's page draws) or by our `data-depth` marks. */
-const DEPTH_PREFIXES = ['html .top-shell-bar:has([data-toolbar])', 'html:not(.dark) .top-shell-bar:has([data-toolbar])', 'html:not(.dark) .agents-scope [data-depth] ', 'html:not(.dark) .agents-scope .am-code'];
+/** The one deliberate rule of the depth styling (styles/agents.css) that starts outside the scope: the second row is the page header of the shell, which holds our toolbar (`:has([data-toolbar])`). It is gated by the toolbar marker (`data-toolbar`), which only this module's page draws. */
+const DEPTH_PREFIXES = ['html .top-shell-bar:has([data-toolbar])'];
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-css-'));
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));

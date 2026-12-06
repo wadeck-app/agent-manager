@@ -82,7 +82,9 @@ describe('chat layouts', () => {
     user.unmount();
     const agent = render(frame(assistantText('a1', 'hi'), 'bubbles'));
     expect(agent.container.querySelector('[data-chat-role="assistant"]')).toHaveClass('flex', 'justify-start');
-    expect(agent.container.querySelector('[data-chat-role="assistant"] > div')).toHaveClass('border-border', 'bg-surface');
+    // The background is the surface level 3 of dsl-ui (data-surface-level), not a bg class.
+    expect(agent.container.querySelector('[data-chat-role="assistant"] > div')).toHaveClass('border-border');
+    expect(agent.container.querySelector('[data-chat-role="assistant"] > div')).toHaveAttribute('data-surface-level', '3');
     expect(screen.getByText('Claude')).not.toHaveClass('sr-only');
   });
 

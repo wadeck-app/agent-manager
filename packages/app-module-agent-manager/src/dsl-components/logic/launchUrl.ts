@@ -1,6 +1,6 @@
 import type { UrlParamService } from '@wadeck-app/dsl-ui';
 import type { OwnedHostKind } from '../shared.js';
-import { HOST_CHOICES, MODEL_OPTIONS, PERMISSION_MODE_OPTIONS, type ChoiceOption, type LaunchPrefs } from './launchForm.js';
+import { HOST_CHOICES, knows, MODEL_OPTIONS, PERMISSION_MODE_OPTIONS, type ChoiceOption, type LaunchPrefs } from './launchForm.js';
 
 /** The address parameters of the New session dialog: `new=1` opens it, the others carry what it holds (short and stable: a link survives a release). */
 export const LAUNCH_PARAM = { open: 'new', host: 'host', folder: 'folder', model: 'model', permission: 'perm', name: 'name' } as const;
@@ -52,8 +52,11 @@ export function readLaunchUrl(get: (key: string) => string | null, base: LaunchP
     if (value === null) {
       return;
     }
-    if (options.some((option) => option.value === value)) {
+    if (knows(options, value)) {
       apply(value);
+    } else if (options.some((option) => option.value === value)) {
+      // A risky option (YOLO) is never taken from a link: a click on a shared address must not lift the asking.
+      problems.push(`The address holds ${param}=${value}, which lifts a protection, so a link cannot select it: choose it in the dialog yourself. ${current === '' ? 'The default' : current} is used.`);
     } else {
       problems.push(`The address holds ${param}=${value}, which is not a ${label} offered here (${offered(options)}): ${current === '' ? 'the default' : current} is used.`);
     }

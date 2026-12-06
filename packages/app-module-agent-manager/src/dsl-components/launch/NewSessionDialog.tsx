@@ -6,6 +6,8 @@ import {
   HOST_CHOICES,
   MODEL_OPTIONS,
   PERMISSION_MODE_OPTIONS,
+  choiceHint,
+  isRiskyMode,
   cwdProblem,
   launchBody,
   nameProblem,
@@ -21,6 +23,7 @@ import { AppDialog } from '../ui/AppDialog.js';
 import { StyledRadio } from '../ui/StyledRadio.js';
 import { TIP_FILL } from '../ui/tipWrap.js';
 import { DaemonNotRunning } from './DaemonNotRunning.js';
+import { YoloWarning } from './YoloWarning.js';
 import { FolderPicker } from '../folders/FolderPicker.js';
 
 const HOST_ICON: Record<OwnedHostKind, typeof Globe> = { 'stream-json': Globe, hc: SquareTerminal, bg: ServerCog };
@@ -165,7 +168,12 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
         </fieldset>
 
         <div className="grid items-start gap-3 sm:grid-cols-2">
-          <FieldSelect label="Model" value={prefs.model} onChange={(next) => change({ model: next })} options={[...MODEL_OPTIONS]} disabled={launching} />
+          {/* The hint of the selected model (alias or exact version) is the tooltip of the field, not text under it. */}
+          <Tooltip className={TIP_FILL} content={choiceHint(MODEL_OPTIONS, prefs.model)}>
+            <span data-tip-fill="" className="block w-full">
+              <FieldSelect label="Model" value={prefs.model} onChange={(next) => change({ model: next })} options={[...MODEL_OPTIONS]} disabled={launching} />
+            </span>
+          </Tooltip>
           {/* The explanation of the mode is the tooltip of the field, not a hint line above the select (it pushed the select down, out of line with Model). */}
           <Tooltip className={TIP_FILL} content={prefs.hostKind === 'hc' ? 'Applied when Claude Code starts in the terminal.' : prefs.hostKind === 'bg' ? 'Applied at start; a background session cannot change it remotely.' : 'You can change it later from the session header.'}>
             <span data-tip-fill="" className="block w-full">
@@ -173,6 +181,8 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
             </span>
           </Tooltip>
         </div>
+
+        {isRiskyMode(prefs.permissionMode) ? <YoloWarning /> : null}
 
         <FieldText label="Name (optional)" value={name} onChange={setName} disabled={launching} autoComplete="off" error={nameText} description={'Shown in the list instead of the folder name.'} />
 

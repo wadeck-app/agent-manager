@@ -143,6 +143,43 @@ function windowEvidence(model: { id?: string; displayName?: string } | undefined
   return { tokens: DEFAULT_WINDOW, source: 'default', note: 'no 1M signal for this model: the 200k default is assumed' };
 }
 
+/** The model families Claude Code knows an alias for (`claude --model fable` is in its help; the dialogs offer the first three). */
+const FAMILIES: readonly string[] = ['haiku', 'sonnet', 'opus', 'fable'];
+
+/**
+ * The family (haiku, sonnet, opus, fable) of a model id OR of a name Claude Code shows ("Opus 5.5 (1M context)"), whole word only: `claude-opuscule-2` has none.
+ * Undefined for anything else, never a guess.
+ */
+export function modelFamilyOf(raw: string): string | undefined {
+  const found = /(?:^|[^a-z0-9])(haiku|sonnet|opus|fable)(?![a-z0-9])/.exec(raw.trim().toLowerCase())?.[1];
+  return found !== undefined && FAMILIES.includes(found) ? found : undefined;
+}
+
+/** One choice of the model field of the launch dialogs: what `--model` receives, the label shown, and a short sentence for the tooltip. */
+export type LaunchModelChoice = { value: string; label: string; hint: string };
+
+/** The versions the dialogs offer: the 5.x rows of the table (undated ids; older ones need a dated provider id, #190). */
+const LAUNCHABLE = /^claude-[a-z]+-5(-\d+)?$/;
+
+/**
+ * The model choices of the New session and Fork dialogs, built from MODEL_TABLE (one source of truth): the three latest aliases, then every 5.x version
+ * with its canonical id (research/model-versions.md: `claude-haiku-5-5` launches, `claude-sonnet-5-5` is in daily use). An id the account does not serve
+ * fails at the first message of the session, not at the launch (a launch sends no prompt).
+ */
+export function launchModelChoices(): LaunchModelChoice[] {
+  const aliases = FAMILIES.slice(0, 3).map((family): LaunchModelChoice => ({
+    value: family,
+    label: `${family.charAt(0).toUpperCase()}${family.slice(1)} (latest)`,
+    hint: `Alias ${family}: the latest ${family} that Claude Code or your provider maps it to.`,
+  }));
+  const versions = MODEL_TABLE.filter((row) => LAUNCHABLE.test(row.canonical)).map((row): LaunchModelChoice => ({
+    value: row.canonical,
+    label: row.name,
+    hint: `Exact version (${row.canonical}). Refused at the first message if your account does not serve it.`,
+  }));
+  return [...aliases, ...versions];
+}
+
 /** The aliases `claude --model` accepts on every provider (the launch dialog offers the same three). */
 const RESUME_ALIASES: readonly string[] = ['haiku', 'sonnet', 'opus'];
 

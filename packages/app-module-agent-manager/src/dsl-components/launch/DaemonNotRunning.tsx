@@ -1,7 +1,7 @@
 import { CopyButton } from '../detail/log/CopyButton.js';
 import { Banner } from '@wadeck-app/dsl-ui';
 
-const DAEMON_COMMAND = 'am-code rounded border border-border px-2 py-1 font-mono text-am-mono text-content';
+const DAEMON_COMMAND = 'bg-surface-deeper rounded border border-border px-2 py-1 font-mono text-am-mono text-content';
 
 /** The command that starts the daemon, shown (with a copy button) when the daemon is not running. */
 export const DAEMON_START_COMMAND = 'agent-manager start --detach';

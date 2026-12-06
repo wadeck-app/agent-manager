@@ -1,9 +1,10 @@
 import { UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { focusByKeyboard, hoverTip, liveTooltip } from '../detail/status/liveTooltip.js';
 import { LAUNCH_STORAGE_KEY } from '../logic/launchForm.js';
+import { ownedDto } from '../logic/fixtures.js';
 import { stubFetch } from '../owned/testFetch.js';
 import { NewSessionDialog } from './NewSessionDialog.js';
 
@@ -154,5 +155,60 @@ describe('New session dialog: its state lives in the address (F5)', () => {
     // The address now says what the dialog really holds.
     expect(url.get('host')).toBe('terminal');
     expect(url.get('model')).toBe('haiku');
+  });
+});
+
+describe('New session dialog: model versions (D57, #188)', () => {
+  it('offers the latest aliases and the 5.x versions with their labels, and the hint of the selected one is the tooltip, not inline text', async () => {
+    open();
+    const model = screen.getByLabelText('Model');
+    const labels = Array.from((model as HTMLSelectElement).options).map((option) => option.textContent);
+    expect(labels).toEqual(expect.arrayContaining(['Default (Claude Code decides)', 'Haiku (latest)', 'Sonnet (latest)', 'Opus (latest)', 'Haiku 5.5', 'Sonnet 5.5', 'Opus 5.5']));
+    await userEvent.selectOptions(model, 'claude-sonnet-5-5');
+    expect(model).toHaveValue('claude-sonnet-5-5');
+    act(() => model.blur());
+    focusByKeyboard(model);
+    expect(liveTooltip()).toHaveTextContent(/claude-sonnet-5-5/);
+  });
+
+  it('launches with the exact version id', async () => {
+    const { calls } = stubFetch({ 'POST /owned/launch': { body: { ok: true, session: ownedDto({ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }) } } });
+    open();
+    await userEvent.type(folder(), '/work/shop');
+    await userEvent.selectOptions(screen.getByLabelText('Model'), 'claude-haiku-5-5');
+    await userEvent.click(screen.getByRole('button', { name: 'Launch' }));
+    await waitFor(() => expect(calls.some((call) => call.path === '/owned/launch')).toBe(true));
+    expect(calls.find((call) => call.path === '/owned/launch')?.body).toMatchObject({ model: 'claude-haiku-5-5' });
+  });
+});
+
+describe('New session dialog: YOLO (#192)', () => {
+  it('selecting it shows the explicit warning as text of the dialog; another mode removes it', async () => {
+    open();
+    expect(document.querySelector('[data-yolo-warning]')).toBeNull();
+    await userEvent.selectOptions(screen.getByLabelText('Permission mode'), 'bypassPermissions');
+    const warning = document.querySelector('[data-yolo-warning]');
+    expect(warning).toHaveTextContent(/every tool runs without asking/i);
+    expect(warning).toHaveTextContent(/guardrails plugin still applies, but only to what its rules cover/i);
+    await userEvent.selectOptions(screen.getByLabelText('Permission mode'), 'plan');
+    expect(document.querySelector('[data-yolo-warning]')).toBeNull();
+  });
+
+  it('launches with bypassPermissions only after the user chose it, and does not remember it', async () => {
+    const { calls } = stubFetch({ 'POST /owned/launch': { body: { ok: true, session: ownedDto({ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }) } } });
+    open();
+    await userEvent.type(folder(), '/work/shop');
+    await userEvent.selectOptions(screen.getByLabelText('Permission mode'), 'bypassPermissions');
+    await userEvent.click(screen.getByRole('button', { name: 'Launch' }));
+    await waitFor(() => expect(calls.some((call) => call.path === '/owned/launch')).toBe(true));
+    expect(calls.find((call) => call.path === '/owned/launch')?.body).toMatchObject({ permissionMode: 'bypassPermissions' });
+    expect(JSON.parse(window.localStorage.getItem(LAUNCH_STORAGE_KEY) ?? '{}').permissionMode).toBe('');
+  });
+
+  it('a link with perm=bypassPermissions does not select it and says why', () => {
+    open({ new: '1', perm: 'bypassPermissions' });
+    expect(screen.getByLabelText('Permission mode')).toHaveValue('');
+    expect(document.querySelector('[data-yolo-warning]')).toBeNull();
+    expect(screen.getByText(/cannot select it: choose it in the dialog yourself/)).toBeInTheDocument();
   });
 });

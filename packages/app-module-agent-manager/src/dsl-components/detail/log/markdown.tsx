@@ -19,7 +19,7 @@ function renderInline(nodes: readonly Inline[]): ReactNode {
         return <Fragment key={index}>{node.text}</Fragment>;
       case 'code':
         return (
-          <code key={index} className="am-code rounded px-1 py-0.5 font-mono text-[0.9em]">
+          <code key={index} className="bg-surface-deeper rounded px-1 py-0.5 font-mono text-[0.9em]">
             {node.text}
           </code>
         );
@@ -61,7 +61,7 @@ function renderBlocks(blocks: readonly Block[]): ReactNode {
         );
       case 'code':
         return (
-          <div key={index} className="am-code overflow-hidden rounded border border-border">
+          <div key={index} className="bg-surface-deeper overflow-hidden rounded border border-border">
             <div className="flex items-center justify-between gap-2 border-b border-border px-2 py-0.5">
               <span className="truncate text-xs text-muted">{block.lang === '' ? 'text' : block.lang}</span>
               <CopyButton text={block.text} label="Copy code" />

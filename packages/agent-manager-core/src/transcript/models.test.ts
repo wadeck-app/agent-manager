@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AUTO_COMPACT_BUFFER, compactAtOf, contextWindowOf, describeModel, describeModelName, MODEL_TABLE, parseModelId, resumeModelArg, sameModel } from './models.js';
+import { AUTO_COMPACT_BUFFER, compactAtOf, contextWindowOf, describeModel, describeModelName, launchModelChoices, MODEL_TABLE, modelFamilyOf, parseModelId, resumeModelArg, sameModel } from './models.js';
+import { assertModel } from '../launch/streamJsonArgs.js';
 
 // Every id spelling below was observed on real transcripts (research/statusline-data-in-transcripts.md).
 describe('parseModelId', () => {
@@ -117,5 +118,49 @@ describe('resumeModelArg', () => {
     const out = resumeModelArg('--dangerously-skip-permissions');
     expect(out.model).toBeUndefined();
     expect(out.note).toContain('was not passed');
+  });
+});
+
+describe('launchModelChoices', () => {
+  it('offers the three latest aliases first, then the 5.x versions of the table with their canonical id', () => {
+    const values = launchModelChoices().map((choice) => choice.value);
+    expect(values.slice(0, 3)).toEqual(['haiku', 'sonnet', 'opus']);
+    expect(values.slice(3)).toEqual(MODEL_TABLE.filter((row) => /^claude-[a-z]+-5(-\d+)?$/.test(row.canonical)).map((row) => row.canonical));
+    expect(values).toContain('claude-haiku-5-5');
+    expect(values).toContain('claude-sonnet-5-5');
+  });
+
+  it('never offers a 4.x or older id (they need a dated provider id, #190)', () => {
+    expect(launchModelChoices().filter((choice) => /-4(-|$)|claude-3/.test(choice.value))).toEqual([]);
+  });
+
+  it('labels a version with the name of the table and gives a short hint', () => {
+    const sonnet = launchModelChoices().find((choice) => choice.value === 'claude-sonnet-5-5');
+    expect(sonnet).toMatchObject({ label: 'Sonnet 5.5' });
+    expect(sonnet?.hint).toContain('claude-sonnet-5-5');
+    expect(sonnet?.hint.length).toBeLessThan(160);
+    const alias = launchModelChoices().find((choice) => choice.value === 'haiku');
+    expect(alias?.label).toBe('Haiku (latest)');
+    expect(alias?.hint).toContain('latest');
+  });
+
+  it('every value is accepted by the --model shape check of the daemon', () => {
+    for (const choice of launchModelChoices()) {
+      expect(() => assertModel(choice.value)).not.toThrow();
+    }
+  });
+});
+
+describe('modelFamilyOf', () => {
+  it.each([
+    ['anthropic.claude-haiku-4-5-20251001-v1:0', 'haiku'],
+    ['us.anthropic.claude-opus-5-5[1m]', 'opus'],
+    ['claude-sonnet-5-5', 'sonnet'],
+    ['claude-fable-5-1', 'fable'],
+    ['some-other-model', undefined],
+    ['claude-opuscule-2', undefined],
+    ['my-sonnetry', undefined],
+  ])('%s', (raw, family) => {
+    expect(modelFamilyOf(raw)).toBe(family);
   });
 });

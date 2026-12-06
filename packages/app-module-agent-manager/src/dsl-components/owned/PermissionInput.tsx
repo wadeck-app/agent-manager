@@ -14,7 +14,7 @@ export function PermissionInput({ label, text }: { label: string; text: string }
   return (
     <div data-permission-input="">
       <p className="mb-0.5 text-xs text-muted-tint">{label}</p>
-      <pre className={`whitespace-pre-wrap break-words am-code rounded border border-border px-2 py-1 font-mono text-am-mono text-content ${open ? 'max-h-[40vh] overflow-auto' : 'line-clamp-3 overflow-hidden'}`}>{text}</pre>
+      <pre className={`whitespace-pre-wrap break-words bg-surface-deeper rounded border border-border px-2 py-1 font-mono text-am-mono text-content ${open ? 'max-h-[40vh] overflow-auto' : 'line-clamp-3 overflow-hidden'}`}>{text}</pre>
       {large ? (
         <div className="mt-0.5">
           <ButtonAction

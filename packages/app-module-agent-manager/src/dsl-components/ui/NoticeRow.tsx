@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { NoticeItem, NoticeTone } from '../logic/notices.js';
 import { prose } from '../logic/prose.js';
 
-const FIX_COMMAND = 'min-w-0 break-all am-code rounded px-1.5 py-0.5 font-mono text-am-mono text-content';
+const FIX_COMMAND = 'min-w-0 break-all bg-surface-deeper rounded px-1.5 py-0.5 font-mono text-am-mono text-content';
 
 /** The severity icon colour (the row itself is flat, the tone is carried by the icon and the left edge). */
 export const ICON_CLASS: Record<NoticeTone, string> = {

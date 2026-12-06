@@ -34,6 +34,10 @@
       "types": "./dist/launch/index.d.ts",
       "default": "./dist/launch/index.js"
     },
+    "./models": {
+      "types": "./dist/transcript/models.d.ts",
+      "default": "./dist/transcript/models.js"
+    },
     "./reply": {
       "types": "./dist/reply/index.d.ts",
       "default": "./dist/reply/index.js"

@@ -164,3 +164,15 @@ describe('Fork dialog: an owned session', () => {
     expect(calls.find((call) => call.path === '/owned/fork')?.body).toEqual({ sourceSessionId: SOURCE, name: 'fork of x1 session', model: 'opus', permissionMode: 'plan' });
   });
 });
+
+describe('Fork dialog: YOLO and versions (#192, #188)', () => {
+  it('offers the versions of the table, and choosing YOLO in the options shows the warning', async () => {
+    stubFetch({});
+    open(row({ sessionId: SOURCE, displayName: 'shop' }));
+    await openOptions();
+    expect(screen.getByRole('option', { name: 'Sonnet 5.5' })).toBeInTheDocument();
+    expect(document.querySelector('[data-yolo-warning]')).toBeNull();
+    await userEvent.selectOptions(screen.getByLabelText('Permission mode'), 'bypassPermissions');
+    expect(document.querySelector('[data-yolo-warning]')).toHaveTextContent(/every tool runs without asking/i);
+  });
+});

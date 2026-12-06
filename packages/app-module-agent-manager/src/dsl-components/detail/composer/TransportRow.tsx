@@ -72,7 +72,7 @@ export function TransportRow({ transport, busy, onSession, onDefault }: Transpor
         <p className="flex items-center gap-1 pl-5 text-xs text-muted">
           {command !== undefined ? (
             <>
-              <code className="am-code truncate rounded px-1 font-mono text-am-mono text-content">{command}</code>
+              <code className="bg-surface-deeper truncate rounded px-1 font-mono text-am-mono text-content">{command}</code>
               <CopyButton text={command} label={`Copy the command to fix ${transportId}`} />
             </>
           ) : (

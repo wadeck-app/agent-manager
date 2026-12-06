@@ -527,7 +527,7 @@ export default defineScenarios([
   {
     id: 'code-blocks',
     label: 'Code blocks in a message and in a tool call',
-    hint: 'Select "Code blocks": an agent message holds a fenced code block and inline code, and a Bash call (open it) has an input and an output box. Each code block is one depth level deeper than the region around it (styles/agents.css, .am-code).',
+    hint: 'Select "Code blocks": an agent message holds a fenced code block and inline code, and a Bash call (open it) has an input and an output box. Each code block is one surface level deeper than the region around it (bg-surface-deeper).',
     pages: PAGES,
     create: () => {
       const id = '00000000-0000-4000-8000-000000000015';

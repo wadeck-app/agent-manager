@@ -6,7 +6,7 @@ import { Scope } from '../ui/Scope.js';
 import { failureText, requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
 import { MOVE_DAEMON_DOWN } from '../logic/adoptSwitch.js';
-import { PERMISSION_MODE_OPTIONS } from '../logic/launchForm.js';
+import { PERMISSION_MODE_OPTIONS, YOLO_WARNING, isRiskyMode } from '../logic/launchForm.js';
 import { isBgOwned, isLiveBg, isLiveWeb, isOwned } from '../logic/owned.js';
 import type { OwnedForgetResponse, OwnedInterruptResponse, OwnedPermissionModeResponse, OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
 import { ConfirmDialog } from '../ui/ConfirmDialog.js';
@@ -23,6 +23,8 @@ import type { OwnedChange } from '../workspace/useOwnedRows.js';
 const STDERR_TAIL = 'mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words font-mono text-am-mono';
 
 // The longest mode label ("default: ask before each tool") fits whole; on a phone the select shrinks to the row instead of overflowing.
+// The red marker of a live session in YOLO: border, fill and text all danger tokens.
+const YOLO_MARK = 'shrink-0 rounded border border-danger bg-danger-bg px-1.5 text-xs font-semibold text-danger-text';
 const MODE_ROW = 'max-w-full [&_select]:max-w-full';
 // The label is a flex row that may shrink below its content (min-w-0), and so is the span of the select: without it the select keeps its full width and leaves the row.
 const MODE_LABEL = 'flex min-w-0 max-w-full items-center gap-1.5 text-sm text-muted [&>span]:min-w-0 [&>span]:shrink';
@@ -37,7 +39,7 @@ export interface OwnedBarProps {
   inline?: { slot: HTMLElement | null };
 }
 
-type Pending = 'stop' | 'resume' | 'forget';
+type Pending = 'stop' | 'resume' | 'forget' | 'yolo';
 
 /** The honest text of a resume: what comes back and what does not. */
 export const RESUME_TEXT = 'Resume restores the conversation: Claude Code reloads the transcript. The turn that was running when the daemon ended is NOT replayed: send your message again if you still want it.';
@@ -168,6 +170,7 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
       (value) => (value.ok ? undefined : failureText(value, 200)),
     );
     if (done) {
+      closeDialog();
       setNote(`The permission mode is now ${mode}.`);
       refresh();
     }
@@ -185,13 +188,19 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
         size="sm"
         value={mode}
         disabled={busy || dto === undefined || daemonDown}
-        onChange={(next) => void setMode(next)}
+        // YOLO is never one click: the confirmation says what it lifts before anything is sent.
+        onChange={(next) => (isRiskyMode(next) ? setPending('yolo') : void setMode(next))}
         options={[
           ...(mode === '' ? [{ value: '', label: '(not reported)' }] : []),
           ...(unknownMode ? [{ value: mode, label: mode }] : []),
           ...modeOptions.map((option) => ({ value: option.value, label: option.label })),
         ]}
       />
+      {isRiskyMode(mode) ? (
+        <span data-yolo-active="" className={YOLO_MARK}>
+          YOLO
+        </span>
+      ) : null}
     </label>
   );
   // The one-line header (inline): the same actions as icon buttons in the header line (rendered into its slot), the permission mode in a thin row under it.
@@ -316,6 +325,12 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
           <p>{`A claude process of the old daemon (pid ${String(leftover)}) may still be alive for this session. Resuming starts a second one on the same conversation.`}</p>
           <p>Check that the process is gone (Task Manager, or ps) before you go on.</p>
           <p>{RESUME_TEXT}</p>
+        </ConfirmDialog>
+      ) : null}
+      {pending === 'yolo' ? (
+        <ConfirmDialog title="Turn YOLO on for this session?" confirmLabel="Turn YOLO on" danger busy={busy} error={dialogError} onConfirm={() => void setMode('bypassPermissions')} onCancel={closeDialog}>
+          <p>{YOLO_WARNING}</p>
+          <p>You can leave YOLO from this same list; what ran in the meantime cannot be undone from here.</p>
         </ConfirmDialog>
       ) : null}
       {pending === 'forget' ? (
