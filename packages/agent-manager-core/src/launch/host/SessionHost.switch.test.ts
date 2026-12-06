@@ -57,6 +57,10 @@ interface World {
   launchGate?: Promise<void>;
   /** The session id the launched terminal registers (default: the one of --resume). */
   launchRegistersId?: string;
+  /** herdr-core does not answer: the probe of the fake hc fails with this cause. */
+  hcDown?: string;
+  /** How many times the fake hc was probed (kept out of hcCalls: those are the calls that act on terminals). */
+  hcProbes: number;
   trusted: boolean;
   /** The folder is covered only through a parent that is trusted (not verified to be honoured by Claude Code). */
   trustedViaParent?: string;
@@ -100,11 +104,15 @@ async function setup(options: Partial<SessionHostOptions> = {}, maxLive?: number
   const cwd = join(root, 'project');
   mkdirSync(cwd, { recursive: true });
   const claudeLog = join(root, 'claude.ndjson');
-  const world: World = { now: 1_000_000, registry: [], terminals: new Map(), hcCalls: [], bgAgents: [], transcript: QUIET_TRANSCRIPT(), located: true, transcriptFile: join(root, 'transcript.jsonl'), onKeys: 'exit', trusted: true, bgListCalls: 0, nextTerminal: 1, nextPid: 9000 };
+  const world: World = { now: 1_000_000, registry: [], terminals: new Map(), hcCalls: [], bgAgents: [], transcript: QUIET_TRANSCRIPT(), located: true, transcriptFile: join(root, 'transcript.jsonl'), onKeys: 'exit', hcProbes: 0, trusted: true, bgListCalls: 0, nextTerminal: 1, nextPid: 9000 };
   const writeTranscript = (): void => writeFileSync(world.transcriptFile, jsonl(world.transcript));
   writeTranscript();
 
   const control: HcControlLike = {
+    probe: () => {
+      world.hcProbes++;
+      return world.hcDown === undefined ? Promise.resolve() : Promise.reject(new LaunchError('hc-control-failed', world.hcDown, 'check that herdr-core runs (hc server status), then retry'));
+    },
     get: (address) => {
       world.hcCalls.push(`get ${address}`);
       const info = world.terminals.get(address);
@@ -332,6 +340,39 @@ describe('switch X1 -> hc', () => {
     expect(error.reason).toContain('not trusted');
     expect(isPidAlive(before.pid ?? 0)).toBe(true);
     expect(f.world.hcCalls).toEqual([]);
+  });
+
+  it('refuses when herdr-core does not answer BEFORE stopping the Web session: nothing stopped, the cause and the fix are said, the refusal is audited', async () => {
+    const f = await setup();
+    const before = await f.launched();
+    f.world.hcDown = 'hc ls failed (exit 1): connection refused';
+    const error = await rejection(f.host.switchHost(before.id, 'hc'));
+    expect(error.code).toBe('switch-hc-unavailable');
+    expect(error.reason).toContain('herdr-core does not answer (hc ls failed (exit 1): connection refused)');
+    expect(error.reason).toContain(before.id);
+    expect(error.fix).toContain('hc server status');
+    expect(error.fix).toContain('nothing was stopped');
+    expect(isPidAlive(before.pid ?? 0)).toBe(true);
+    expect(f.world.hcCalls).toEqual([]);
+    expect(f.host.get(before.id)).toMatchObject({ hostKind: 'stream-json', state: 'idle' });
+    expect(f.audit().find((line) => line.action === 'switch')).toMatchObject({ outcome: expect.stringContaining('failed: ') });
+    expect(f.audit().some((line) => line.action === 'stop')).toBe(false);
+  });
+
+  it('probes herdr-core once before a switch to hc that goes on (an answering hc changes nothing)', async () => {
+    const f = await setup();
+    const before = await f.launched();
+    const result = await f.host.switchHost(before.id, 'hc');
+    expect(result.to).toBe('hc');
+    expect(f.world.hcProbes).toBe(1);
+  });
+
+  it('a switch to Web does not probe herdr-core for the target (its own control calls are checked before the stop)', async () => {
+    const f = await setup();
+    const { view } = await hcSession(f);
+    f.world.hcDown = undefined;
+    await f.host.switchHost(view.id, 'stream-json');
+    expect(f.world.hcProbes).toBe(0);
   });
 
   it('refuses when another live process holds the id (registry), before stopping anything', async () => {

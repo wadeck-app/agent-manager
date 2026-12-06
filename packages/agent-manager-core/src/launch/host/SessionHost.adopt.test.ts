@@ -137,6 +137,7 @@ async function setup(options: Partial<SessionHostOptions> = {}, maxLive?: number
   (world as World & { rewrite?: () => void }).rewrite = writeTranscript;
 
   const control: HcControlLike = {
+    probe: () => Promise.resolve(),
     get: (address) => {
       world.hcCalls.push(`get ${address}`);
       const info = world.terminals.get(address);

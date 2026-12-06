@@ -26,6 +26,7 @@ describe('HTTP status of the switch error codes', () => {
     ['switch-stop-incomplete', 409],
     ['switch-draft', 409],
     ['switch-host-stopping', 409],
+    ['switch-hc-unavailable', 409],
     ['invalid-switch-target', 400],
     ['switch-host-unsupported', 400],
     ['invalid-terminal-address', 400],
@@ -79,6 +80,7 @@ async function switchDaemon(overrides: { trusted?: boolean; transcript?: string 
     },
     hostSeams: {
       hcControl: {
+        probe: () => Promise.resolve(),
         get: (address) => Promise.resolve(terminals.has(address) ? { address, finished: terminals.get(address)?.finished === true, state: 'done' } : undefined),
         keys: (address) => {
           terminals.set(address, { finished: true });

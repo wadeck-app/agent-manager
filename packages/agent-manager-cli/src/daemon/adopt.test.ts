@@ -56,6 +56,7 @@ async function adoptDaemon(): Promise<{ daemon: TestDaemon; world: World }> {
   const daemon = await startTestDaemon({
     hostSeams: {
       hcControl: {
+        probe: () => Promise.resolve(),
         get: (address) => Promise.resolve(address === 't7' ? { address, finished: !world.alive, foregroundPid: 5001, state: 'done' } : undefined),
         findByPid: (pid) => {
           world.calls.push(`find ${pid}`);

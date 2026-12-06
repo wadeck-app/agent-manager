@@ -34,6 +34,8 @@ export interface HcTerminalInfo {
 export type HcTerminalSearch = { found: true; info: HcTerminalInfo } | { found: false; reason: string };
 
 export interface HcControlLike {
+  /** One cheap read-only call (`hc ls --json`): resolves when herdr-core answers, throws a LaunchError with the cause when it does not. Acts on nothing. */
+  probe(): Promise<void>;
   /** The terminal, or undefined when hc does not know it (removed, or never existed). Throws a LaunchError when hc cannot answer. */
   get(address: string): Promise<HcTerminalInfo | undefined>;
   /**
@@ -109,6 +111,10 @@ export class HcControl implements HcControlLike {
       throw new LaunchError('hc-control-failed', reason, failure?.hint !== undefined && failure.hint !== '' ? `${failure.hint}; check that herdr-core runs (hc server status)` : 'check that herdr-core runs (hc server status) and look at the terminal with hc ls --all, then retry');
     }
     return run;
+  }
+
+  async probe(): Promise<void> {
+    await this.#ok(['ls', '--json'], 'ls');
   }
 
   async get(address: string): Promise<HcTerminalInfo | undefined> {

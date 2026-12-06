@@ -787,6 +787,8 @@ export class SessionHost {
       // 3. The target is feasible.
       const claudeVersion = await this.#readVersion();
       if (target === 'hc') {
+        // herdr-core must answer BEFORE the Web session is stopped: `hc run` after the stop would leave nothing running.
+        await this.#assertHcAnswers(id);
         const trust = await this.#trustCheck(record.cwd);
         if (!trust.trusted) {
           if (trust.inherited === undefined) {
@@ -1225,6 +1227,19 @@ export class SessionHost {
       Reflect.deleteProperty(record, key);
     }
     Object.assign(record, snapshot);
+  }
+
+  /** Nothing is changed by the probe. A host built with a custom hc launcher and no control (a test setup) has nothing to probe with. */
+  async #assertHcAnswers(id: string): Promise<void> {
+    if (this.#hcControl === undefined) {
+      return;
+    }
+    try {
+      await this.#hcControl.probe();
+    } catch (error) {
+      const cause = error instanceof LaunchError ? error.reason : getErrorMessage(error);
+      throw new LaunchError('switch-hc-unavailable', `cannot move the session ${id} to a herdr-core terminal: herdr-core does not answer (${cause})`, 'run `hc server status`, start herdr-core if it is not running, then hand over again; nothing was stopped');
+    }
   }
 
   #controlOrThrow(): HcControlLike {

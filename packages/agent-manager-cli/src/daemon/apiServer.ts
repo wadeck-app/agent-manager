@@ -76,6 +76,7 @@ const CONFLICT = new Set([
   'switch-stop-incomplete',
   'switch-draft',
   'switch-host-stopping',
+  'switch-hc-unavailable',
   'adopt-owned',
   'adopt-process-alive',
   'adopt-kill-refused',

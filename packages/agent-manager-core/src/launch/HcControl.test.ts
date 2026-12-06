@@ -62,6 +62,22 @@ describe('HcControl.get', () => {
   });
 });
 
+describe('HcControl.probe', () => {
+  it('is one read-only hc ls --json: nothing else is called', async () => {
+    const { control, calls } = setup({ ls: { terminals: [] } });
+    await control.probe();
+    expect(calls().map((call) => call.argv)).toEqual([['ls', '--json']]);
+  });
+
+  it('an hc that fails is a LaunchError with the cause and the fix', async () => {
+    const { control } = setup({ ls: { plain: 'connection refused' }, lsExit: 1 });
+    const error = await rejection(control.probe());
+    expect(error.code).toBe('hc-control-failed');
+    expect(error.reason).toContain('connection refused');
+    expect(error.fix).toContain('hc server status');
+  });
+});
+
 describe('HcControl commands', () => {
   it('keys passes the terminal and the keys as arguments, after "--", never --force', async () => {
     const { control, calls } = setup({});
