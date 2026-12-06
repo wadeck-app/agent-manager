@@ -20,10 +20,13 @@ const offline = row({ displayName: 'no-socket', state: 'idle' });
 
 let posts: { path: string; body: { ids: string[]; text: string; requestId: string } }[];
 let batchAnswer: (body: { ids: string[] }) => unknown;
+// When set, the answer of a POST waits for it (a test holds the request to look at the busy state).
+let postGate: Promise<void> | undefined;
 let statusOf: (id: string) => Response;
 
 beforeEach(() => {
   posts = [];
+  postGate = undefined;
   batchAnswer = (body) => ({ ok: true, results: body.ids.map((id): BatchRecipientResult => ({ id, name: `name-${id.slice(-4)}`, state: 'sent', reason: '' })), counts: { sent: body.ids.length, queued: 0, refused: 0, 'maybe-sent': 0, failed: 0 } });
   statusOf = (id) => (id === agentId(offline) ? json(statusFixture({ transportAvailable: false })) : json(statusFixture()));
   vi.stubGlobal(
@@ -32,7 +35,7 @@ beforeEach(() => {
       if (init?.method === 'POST') {
         const body = JSON.parse(String(init.body)) as { ids: string[]; text: string; requestId: string };
         posts.push({ path: url, body });
-        return Promise.resolve(json(batchAnswer(body)));
+        return (postGate ?? Promise.resolve()).then(() => json(batchAnswer(body)));
       }
       const id = /sessions\/([^/]+)\/reply\/status/.exec(url)?.[1];
       return Promise.resolve(id === undefined ? json({}, 404) : statusOf(id));
@@ -206,6 +209,33 @@ describe('the batch send dialog', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     // The retry offers the refused one only, never the maybe-sent one.
     expect(screen.getByRole('button', { name: 'Retry the 1 refused or failed' })).toBeInTheDocument();
+  });
+
+  // User feedback 2026-12-06: every button gives feedback. The Retry of the results stays, is busy while the retry runs, and the results do not vanish.
+  it('the Retry of the refused ones is busy while the retry runs, the results stay on screen, then the new answer replaces them', async () => {
+    const user = userEvent.setup();
+    let calls = 0;
+    batchAnswer = (body) => {
+      calls += 1;
+      return {
+        ok: true,
+        results: body.ids.map((id) => (calls === 1 ? { id, name: 'docs-writer', state: 'refused', reason: 'The session has ended' } : { id, name: 'docs-writer', state: 'sent', reason: '' })),
+        counts: { sent: calls === 1 ? 0 : 1, queued: 0, refused: calls === 1 ? 1 : 0, 'maybe-sent': 0, failed: 0 },
+      };
+    };
+    const dialog = await open([docs], ['docs-writer']);
+    await user.type(within(dialog).getByRole('textbox', { name: 'Message' }), 'hello');
+    await user.click(within(dialog).getByRole('button', { name: 'Send to 1' }));
+    const retry = await screen.findByRole('button', { name: 'Retry the 1 refused or failed' });
+    let release: () => void = () => undefined;
+    postGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await user.click(retry);
+    await waitFor(() => expect(screen.getByRole('button', { name: /Retry the 1 refused or failed/ })).toHaveAttribute('aria-busy', 'true'));
+    expect(screen.getByRole('list', { name: 'Results' })).toBeInTheDocument();
+    release();
+    await waitFor(() => expect(document.querySelector('[data-batch-summary]')).toHaveTextContent('1 sent'));
   });
 
   it('a request that fails before an answer is shown with the PIN or network reason and the form stays, so the same request can be sent again', async () => {

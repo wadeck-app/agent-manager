@@ -271,7 +271,7 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
 
         <DialogActions>
           <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={launching} />
-          <ButtonAction variant="primary" type="submit" icon={<Rocket aria-hidden="true" className="h-4 w-4" />} label="Launch" disabled={blocked} />
+          <ButtonAction variant="primary" type="submit" icon={<Rocket aria-hidden="true" className="h-4 w-4" />} label="Launch" loading={launching} disabled={blocked} />
         </DialogActions>
       </form>
     </AppDialog>

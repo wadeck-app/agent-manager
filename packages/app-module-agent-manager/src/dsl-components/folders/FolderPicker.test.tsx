@@ -180,6 +180,33 @@ describe('V1 tree', () => {
     expect(attempts).toBe(2);
   });
 
+  // User feedback 2026-12-06: every button gives feedback. A Retry that fails again stays, busy while it asks, then says when and why.
+  it('Retry stays on screen, is busy while it asks again, then says when it checked and the new reason', async () => {
+    let attempts = 0;
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const refusal = (message: string): FakeAnswer => ({ status: 403, body: { ok: false, error: { code: 'folder-unreadable', message, hint: 'fix the permissions' } } });
+    stubFetch({
+      ...rootsRoute(),
+      'GET /folders/list': async () => {
+        attempts += 1;
+        if (attempts === 1) {
+          return refusal('/work cannot be read (EACCES)');
+        }
+        await gate;
+        return refusal('/work is locked by another program');
+      },
+    });
+    render(<Host variant="tree" />);
+    await screen.findByRole('alert');
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Retry/ })).toHaveAttribute('aria-busy', 'true'));
+    release();
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/Checked \d\d:\d\d:\d\d: still failing: \/work is locked by another program/));
+  });
+
   it('reads the roots (loading), then says nothing can be browsed yet with the command to run when there is no root', async () => {
     stubFetch({ ...rootsRoute([], 'No folder can be browsed yet: run agent-manager launch-roots add <path>.') });
     render(<Host variant="tree" />);

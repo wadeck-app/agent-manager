@@ -187,7 +187,7 @@ export function BatchRemoveBypassDialog({ rows, onClose }: BatchRemoveBypassDial
           <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={busy} />
           <Tooltip content={block === '' ? 'Asks the PIN once for the whole batch' : block}>
             <span className="inline-flex">
-              <ButtonAction variant="danger" type="submit" icon={<ShieldOff aria-hidden="true" className="h-4 w-4" />} label={chosen.length === 0 ? 'Remove bypasses' : `Remove ${bypassesOf(chosen.length)}`} disabled={block !== '' || busy} />
+              <ButtonAction variant="danger" type="submit" icon={<ShieldOff aria-hidden="true" className="h-4 w-4" />} label={chosen.length === 0 ? 'Remove bypasses' : `Remove ${bypassesOf(chosen.length)}`} loading={busy} disabled={block !== '' || busy} />
             </span>
           </Tooltip>
         </DialogActions>

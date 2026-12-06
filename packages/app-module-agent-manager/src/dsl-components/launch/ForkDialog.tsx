@@ -108,7 +108,7 @@ export function ForkDialog({ session, onClose, onForked }: ForkDialogProps) {
 
         <DialogActions>
           <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={forking} />
-          <ButtonAction variant="primary" type="submit" icon={<GitFork aria-hidden="true" className="h-4 w-4" />} label="Fork" disabled={blocked} />
+          <ButtonAction variant="primary" type="submit" icon={<GitFork aria-hidden="true" className="h-4 w-4" />} label="Fork" loading={forking} disabled={blocked} />
         </DialogActions>
       </form>
     </AppDialog>

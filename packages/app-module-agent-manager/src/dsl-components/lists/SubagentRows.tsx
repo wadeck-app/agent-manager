@@ -1,5 +1,5 @@
 import { SubagentRowNode } from './SubagentRowNode.js';
-import { ButtonAction } from '@wadeck-app/dsl-ui';
+import { PendingButton } from '../ui/PendingButton.js';
 import { RefreshCw } from 'lucide-react';
 import { useSubagents } from '../data/useSubagents.js';
 
@@ -17,7 +17,7 @@ export function SubagentRows({ sessionId }: { sessionId: string }) {
     return (
       <div role="alert" className="flex items-start gap-2 py-1 pl-14 pr-3 text-xs text-danger-text">
         <span className="min-w-0 flex-1">{state.text}</span>
-<ButtonAction variant="secondary" size="sm" icon={<RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />} label="Retry" onClick={retry} />
+<PendingButton icon={<RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />} label="Retry" onAction={retry} />
       </div>
     );
   }

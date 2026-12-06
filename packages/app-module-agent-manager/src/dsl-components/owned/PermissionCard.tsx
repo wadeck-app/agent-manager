@@ -21,7 +21,7 @@ export function PermissionCard({ session }: { session: AgentRow }) {
   const fast = session.ownedState === 'requires_action' || session.pendingPermissions > 0;
   const { permissions, error: pollError, refresh } = usePermissions(session.sessionId, enabled, fast);
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
-  const [inFlight, setInFlight] = useState<string | undefined>(undefined);
+  const [inFlight, setInFlight] = useState<'allow' | 'deny' | undefined>(undefined);
   const [failure, setFailure] = useState('');
   const [feedback, setFeedback] = useState('');
 
@@ -37,7 +37,7 @@ export function PermissionCard({ session }: { session: AgentRow }) {
   const current = waiting[0];
 
   const decide = async (request: OwnedPermissionDto, decision: 'allow' | 'deny', message: string): Promise<void> => {
-    setInFlight(request.requestId);
+    setInFlight(decision);
     setFailure('');
     setFeedback('');
     const text = message.trim();
@@ -72,7 +72,7 @@ export function PermissionCard({ session }: { session: AgentRow }) {
           {feedback}
         </p>
       ) : null}
-      {current !== undefined ? <PermissionRequest key={current.requestId} request={current} total={waiting.length} inFlight={inFlight !== undefined} onDecide={(request, decision, message) => void decide(request, decision, message)} /> : null}
+      {current !== undefined ? <PermissionRequest key={current.requestId} request={current} total={waiting.length} inFlight={inFlight} onDecide={(request, decision, message) => void decide(request, decision, message)} /> : null}
       {waiting.length > 1 ? (
         <ul aria-label="Requests waiting behind this one" className="flex flex-col gap-0.5 text-sm text-muted-tint">
           {waiting.slice(1).map((request) => (

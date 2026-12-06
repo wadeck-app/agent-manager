@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FolderCheckResponse, FolderListResponse, FolderRecentResponse, FolderRootsResponse, FolderSearchResponse } from '../shared.js';
+import type { ActionResult } from '../ui/actionResult.js';
+import { useSettlers } from '../ui/useSettlers.js';
 import { failureText, requestJson } from './http.js';
 
 /** A request in flight, answered, or failed with what to do. `code` is the server's machine code of the failure, when it sent one. */
@@ -27,23 +29,32 @@ function toLoadable<T>(answer: Answer<T>): Loadable<T> {
   return answer.ok ? { status: 'ready', value: answer.value } : { status: 'failed', text: answer.text, ...(answer.code === undefined ? {} : { code: answer.code }) };
 }
 
-/** Runs `load` when the component mounts and again on `retry`; an answer that arrives after the unmount or a newer request is dropped. */
-function useLoaded<T>(load: (signal: AbortSignal) => Promise<Answer<T>>): { state: Loadable<T>; retry: () => void } {
+/**
+ * Runs `load` when the component mounts and again on `retry`; an answer that arrives after the unmount or a newer request is dropped. A retry after a failure keeps
+ * the failure on screen (so its Retry button stays and says what the new answer was) instead of going back to loading; `retry` settles with that answer.
+ */
+function useLoaded<T>(load: (signal: AbortSignal) => Promise<Answer<T>>): { state: Loadable<T>; retry: () => Promise<ActionResult> } {
+  const { wait, settle } = useSettlers();
   const [state, setState] = useState<Loadable<T>>({ status: 'loading' });
   const [tick, setTick] = useState(0);
   const loadRef = useRef(load);
   loadRef.current = load;
   useEffect(() => {
     const controller = new AbortController();
-    setState({ status: 'loading' });
+    setState((before) => (before.status === 'failed' ? before : { status: 'loading' }));
     void loadRef.current(controller.signal).then((answer) => {
       if (!controller.signal.aborted) {
         setState(toLoadable(answer));
+        settle(answer.ok ? { ok: true } : { ok: false, message: answer.text });
       }
     });
     return () => controller.abort();
-  }, [tick]);
-  const retry = useCallback(() => setTick((value) => value + 1), []);
+  }, [tick, settle]);
+  const retry = useCallback(() => {
+    const answered = wait();
+    setTick((value) => value + 1);
+    return answered;
+  }, [wait]);
   return { state, retry };
 }
 
@@ -56,7 +67,7 @@ type ListOk = Extract<FolderListResponse, { ok: true }>;
  * The listings a picker has opened, by path: `ensure` loads a folder once (nothing happens when it is loaded or loading), `reload` asks again after a failure.
  * Answers that arrive after the unmount are dropped. The listing of a folder is never refreshed behind the user's back: it is as it was when opened.
  */
-export function useFolderLists(): { lists: Readonly<Record<string, Loadable<ListOk>>>; ensure: (path: string) => void; reload: (path: string) => void } {
+export function useFolderLists(): { lists: Readonly<Record<string, Loadable<ListOk>>>; ensure: (path: string) => void; reload: (path: string) => Promise<ActionResult> } {
   const [lists, setLists] = useState<Record<string, Loadable<ListOk>>>({});
   const asked = useRef(new Set<string>());
   // A flag, not an AbortController: React may run the effect twice (strict mode) and a request made in between must still be answered.
@@ -67,19 +78,21 @@ export function useFolderLists(): { lists: Readonly<Record<string, Loadable<List
       mounted.current = false;
     };
   }, []);
-  const run = useCallback((path: string): void => {
+  // A reload after a failure keeps the failure on screen (its Retry button stays and says what the new answer was); the promise settles with that answer.
+  const run = useCallback((path: string): Promise<ActionResult> => {
     asked.current.add(path);
-    setLists((current) => ({ ...current, [path]: { status: 'loading' } }));
-    void loadFolderList(path).then((answer) => {
+    setLists((current) => (current[path]?.status === 'failed' ? current : { ...current, [path]: { status: 'loading' } }));
+    return loadFolderList(path).then((answer): ActionResult => {
       if (mounted.current) {
         setLists((current) => ({ ...current, [path]: toLoadable(answer) }));
       }
+      return answer.ok ? { ok: true } : { ok: false, message: answer.text };
     });
   }, []);
   const ensure = useCallback(
     (path: string): void => {
       if (!asked.current.has(path)) {
-        run(path);
+        void run(path);
       }
     },
     [run],

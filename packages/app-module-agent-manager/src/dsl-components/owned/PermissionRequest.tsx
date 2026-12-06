@@ -13,7 +13,8 @@ export const REASON_PLACEHOLDER = 'Reason if you deny (optional)';
 export interface PermissionRequestProps {
   request: OwnedPermissionDto;
   total: number;
-  inFlight: boolean;
+  /** The decision being sent: its button is busy, the other one is off. */
+  inFlight: 'allow' | 'deny' | undefined;
   onDecide: (request: OwnedPermissionDto, decision: 'allow' | 'deny', message: string) => void;
 }
 
@@ -45,11 +46,11 @@ export function PermissionRequest({ request, total, inFlight, onDecide }: Permis
       <div data-permission-actions="" className="flex flex-col-reverse gap-1.5 sm:flex-row sm:items-end sm:gap-2">
         {/* The label stays for screen readers (the accessible name); the sighted user reads the placeholder, which saves a line. */}
         <div data-permission-reason="" className="w-full min-w-0 sm:flex-1 [&_label]:sr-only [&_input]:mt-0">
-          <FieldText label="Reason for the agent if you deny (optional)" placeholder={REASON_PLACEHOLDER} value={reason} onChange={setReason} disabled={inFlight} autoComplete="off" />
+          <FieldText label="Reason for the agent if you deny (optional)" placeholder={REASON_PLACEHOLDER} value={reason} onChange={setReason} disabled={inFlight !== undefined} autoComplete="off" />
         </div>
         <div data-permission-buttons="" className="flex flex-nowrap items-center justify-end gap-2">
-          <ButtonAction variant="danger-outline" disabled={inFlight} onClick={() => onDecide(request, 'deny', reason)} icon={<X aria-hidden="true" className="h-4 w-4" />} label="Deny" />
-          <ButtonAction variant="primary" loading={inFlight} onClick={() => onDecide(request, 'allow', '')} icon={<Check aria-hidden="true" className="h-4 w-4" />} label="Allow once" />
+          <ButtonAction variant="danger-outline" loading={inFlight === 'deny'} disabled={inFlight !== undefined} onClick={() => onDecide(request, 'deny', reason)} icon={<X aria-hidden="true" className="h-4 w-4" />} label="Deny" />
+          <ButtonAction variant="primary" loading={inFlight === 'allow'} disabled={inFlight !== undefined} onClick={() => onDecide(request, 'allow', '')} icon={<Check aria-hidden="true" className="h-4 w-4" />} label="Allow once" />
         </div>
       </div>
     </div>

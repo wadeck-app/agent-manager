@@ -10,7 +10,7 @@ const PROMPT_SCROLL = 'flex min-h-[2rem] flex-1 flex-col gap-1.5 overflow-y-auto
 const HC_NOTICE = 'whitespace-pre-wrap break-words rounded border border-border bg-surface px-2 py-1.5 text-sm text-content';
 
 /** The dialog the terminal shows: what it asks, the command in full (folded when large), the warning that a click types a key, and the two buttons. */
-export function HcPermissionPrompt({ prompt, inFlight, onDecide }: { prompt: HcPermissionPromptDto; inFlight: boolean; onDecide: (decision: 'allow' | 'deny') => void }) {
+export function HcPermissionPrompt({ prompt, inFlight, onDecide }: { prompt: HcPermissionPromptDto; inFlight: 'allow' | 'deny' | undefined; onDecide: (decision: 'allow' | 'deny') => void }) {
   const title = prompt.tool === undefined ? prompt.header : `${prompt.tool}: ${prompt.header}`;
   return (
     <div data-hc-permission={prompt.promptId} className={PROMPT_BOX}>
@@ -40,8 +40,8 @@ export function HcPermissionPrompt({ prompt, inFlight, onDecide }: { prompt: HcP
         </p>
       </div>
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-        <ButtonAction variant="danger-outline" disabled={inFlight} onClick={() => onDecide('deny')} icon={<X aria-hidden="true" className="h-4 w-4" />} label="Deny" />
-        <ButtonAction variant="primary" loading={inFlight} onClick={() => onDecide('allow')} icon={<Check aria-hidden="true" className="h-4 w-4" />} label="Allow once" />
+        <ButtonAction variant="danger-outline" loading={inFlight === 'deny'} disabled={inFlight !== undefined} onClick={() => onDecide('deny')} icon={<X aria-hidden="true" className="h-4 w-4" />} label="Deny" />
+        <ButtonAction variant="primary" loading={inFlight === 'allow'} disabled={inFlight !== undefined} onClick={() => onDecide('allow')} icon={<Check aria-hidden="true" className="h-4 w-4" />} label="Allow once" />
       </div>
     </div>
   );

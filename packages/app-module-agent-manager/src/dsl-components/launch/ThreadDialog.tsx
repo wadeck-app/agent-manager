@@ -137,7 +137,7 @@ export function ThreadDialog({ session, anchor, onClose, onStarted }: ThreadDial
 
         <DialogActions>
           <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={starting} />
-          <ButtonAction variant="primary" type="submit" icon={<MessageSquareShare aria-hidden="true" className="h-4 w-4" />} label="Start thread" disabled={blocked} />
+          <ButtonAction variant="primary" type="submit" icon={<MessageSquareShare aria-hidden="true" className="h-4 w-4" />} label="Start thread" loading={starting} disabled={blocked} />
         </DialogActions>
       </form>
     </AppDialog>

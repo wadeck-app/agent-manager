@@ -100,6 +100,27 @@ describe('the bypasses of the session from the admin CLI', () => {
     expect(reload).toHaveBeenCalled();
   });
 
+  // User feedback 2026-12-06: every button gives feedback. The revoke icon of the row is busy while the PIN and the plugin answer.
+  it('the revoke button of the row is busy (aria-busy) while the request runs', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    stubFetch({
+      ...CSRF,
+      [REVOKE]: async () => {
+        await gate;
+        return { body: { ok: true, id: 'a1b2c3d4', category: 'rm', sessionId: SID, cwd: '/w/shop', auditError: '' } };
+      },
+    });
+    render(<PermissionsPanel session={session} feed={feed({ kind: 'ok', data: data([cliGrant('a1b2c3d4')]) })} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke the rm bypass' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm revoke' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Revoke the rm bypass' })).toHaveAttribute('aria-busy', 'true'));
+    release();
+    expect(await screen.findByRole('status')).toHaveTextContent('Revoked the rm bypass');
+  });
+
   it('a refusal (PIN cancelled, grant gone, plugin error) is an alert with the server text; the row stays and nothing claims success', async () => {
     stubFetch({ ...CSRF, [REVOKE]: { status: 409, body: { ok: false, error: { code: 'grant-not-found', message: 'No active bypass a1b2c3d4 for session x', hint: 'Refresh the list.' } } } });
     const reload = vi.fn();

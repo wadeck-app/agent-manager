@@ -42,6 +42,25 @@ describe('Fork dialog: the daemon is not running', () => {
 });
 
 describe('Fork dialog: a discovered session', () => {
+  // User feedback 2026-12-06: every button gives feedback. Fork is busy (aria-busy) while the daemon forks.
+  it('Fork is busy while the request runs', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    stubFetch({
+      'POST /owned/fork': async () => {
+        await gate;
+        return { body: { ok: true, session: ownedDto({ id: FORK, forkedFrom: SOURCE }) } };
+      },
+    });
+    const { onForked } = open(row({ sessionId: SOURCE, displayName: 'shop' }));
+    await userEvent.click(forkButton());
+    await waitFor(() => expect(screen.getByRole('button', { name: /Fork/ })).toHaveAttribute('aria-busy', 'true'));
+    release();
+    await waitFor(() => expect(onForked).toHaveBeenCalledTimes(1));
+  });
+
   it('starts with "fork of <name>", Claude Code deciding model and mode, and posts only what the user chose', async () => {
     const { calls } = stubFetch({ 'POST /owned/fork': { body: { ok: true, session: ownedDto({ id: FORK, forkedFrom: SOURCE, name: 'fork of shop' }) } } });
     const { onForked, onClose } = open(row({ sessionId: SOURCE, displayName: 'shop', model: { id: 'anthropic.claude-haiku-4-5-20251001-v1:0', displayName: 'Haiku 4.5', known: true } }));

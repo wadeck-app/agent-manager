@@ -129,6 +129,29 @@ describe('BatchAddBypassDialog', () => {
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
   });
 
+  // User feedback 2026-12-06: every button gives feedback. Add bypass is busy (aria-busy) while the PIN and the plugin answer.
+  it('the Add bypass button is busy while the request runs', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const answer: BatchGrantResult[] = [granted(shopA, 'c0ffee01'), granted(shopB, 'c0ffee02'), granted(api, 'c0ffee03')];
+    stubFetch({
+      ...CSRF,
+      ...rulesRoutes(),
+      [ADD]: async () => {
+        await gate;
+        return { body: { ok: true, requestId: 'r', category: 'rm', mode: 'once', replayed: false, results: answer, counts: { granted: 3, refused: 0, failed: 0, 'not-attempted': 0 } } };
+      },
+    });
+    render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
+    const dialog = await screen.findByRole('dialog');
+    await fillAndSubmit(dialog);
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: /Add bypass/ })).toHaveAttribute('aria-busy', 'true'));
+    release();
+    await screen.findByText('3 granted');
+  });
+
   it('sends one request with the full session ids, then lists granted, refused (with the reason) and not attempted per session', async () => {
     const answer: BatchGrantResult[] = [
       granted(shopA, 'c0ffee01'),
@@ -259,6 +282,29 @@ describe('BatchRemoveBypassDialog', () => {
     const dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(/api-owner.*The plugin did not answer in 10 s/);
   });
+  // User feedback 2026-12-06: every button gives feedback. Remove is busy (aria-busy) while the PIN and the plugin answer.
+  it('the Remove button is busy while the request runs', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    stubFetch({
+      ...CSRF,
+      ...grantsRoutes(),
+      [REVOKE]: async () => {
+        await gate;
+        return { body: { ok: true, requestId: 'r', replayed: false, results: [], counts: { revoked: 0, refused: 0, failed: 0 } } };
+      },
+    });
+    render(<BatchRemoveBypassDialog rows={rows} onClose={vi.fn()} />);
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByRole('group', { name: 'rm' });
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Select all rm bypasses' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove 2 bypasses' }));
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: /Remove 2 bypasses/ })).toHaveAttribute('aria-busy', 'true'));
+    release();
+  });
+
 
   it('ticking a category ticks its bypasses; the confirm line counts what is ticked; the request names session and grant ids', async () => {
     const answer: BatchRevokeResult[] = [

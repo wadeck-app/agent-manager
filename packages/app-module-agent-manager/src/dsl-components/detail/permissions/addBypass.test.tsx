@@ -123,6 +123,30 @@ describe('Add bypass: the dialog', () => {
     expect(reload).toHaveBeenCalled();
   });
 
+
+  // User feedback 2026-12-06: every button gives feedback. Add bypass is busy (aria-busy) while the PIN and the plugin answer.
+  it('Add bypass is busy while the request runs', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    stubFetch({
+      ...CSRF,
+      [RULES]: { body: rules() },
+      [ADD]: async () => {
+        await gate;
+        return { body: added };
+      },
+    });
+    render(<PermissionsPanel session={session} feed={feed(okCli())} />);
+    const dialog = await openDialog();
+    await within(dialog).findByText(/Allow rm once/);
+    fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: 'clean the build folder' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: /Add bypass/ })).toHaveAttribute('aria-busy', 'true'));
+    release();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add a bypass' })).toBeNull());
+  });
   it('a refusal (PIN expired, not bypassable ...) is an alert in the dialog with the server text; the dialog stays, nothing claims success', async () => {
     const reload = vi.fn();
     stubFetch({ ...CSRF, [RULES]: { body: rules() }, [ADD]: { status: 409, body: { ok: false, error: { code: 'pin-expired', message: 'The PIN was entered more than 10 minutes ago: enter it again and retry', hint: 'The plugin said: elevation-required' } } } });

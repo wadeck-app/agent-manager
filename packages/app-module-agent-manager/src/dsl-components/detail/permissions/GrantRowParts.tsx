@@ -18,19 +18,27 @@ const CONFIRM_BOX = 'flex flex-col gap-1.5 rounded border border-warning bg-warn
 /** The revoke of a row: the icon that asks and the box that confirms. Nothing is sent before "Confirm revoke" (then the PIN dialog of the shell). */
 export function useGrantRevoke({ grant, now, busy, onRevoke }: GrantRowProps): { icon: ReactNode; confirmBox: ReactNode } {
   const [confirming, setConfirming] = useState(false);
+  // This row's own request: its button is the busy one (the others are only off while any revoke runs).
+  const [revoking, setRevoking] = useState(false);
   const revocable = GUARDRAILS_REVOKE_ENABLED && grant.cli !== undefined;
   const expired = leftOf(grant, now).expired;
   const subject = `the ${grant.category} bypass`;
   const run = async (): Promise<void> => {
     setConfirming(false);
     if (grant.cli !== undefined) {
-      await onRevoke(grant.cli);
+      setRevoking(true);
+      try {
+        await onRevoke(grant.cli);
+      } finally {
+        setRevoking(false);
+      }
     }
   };
   const icon =
     revocable && !confirming ? (
       <IconButton
         size="icon-sm"
+        loading={revoking}
         disabled={expired || busy}
         icon={<Trash2 aria-hidden="true" className="h-4 w-4" />}
         aria-label={`Revoke ${subject}`}

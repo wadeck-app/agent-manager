@@ -138,6 +138,27 @@ describe('New session dialog: the daemon', () => {
 });
 
 describe('New session dialog: launching', () => {
+  // User feedback 2026-12-06: every button gives feedback. Launch is busy (aria-busy) while the daemon launches.
+  it('Launch is busy while the request runs', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const dto = ownedDto({ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', cwd: '/work/shop' });
+    stubFetch({
+      'POST /owned/launch': async () => {
+        await gate;
+        return { body: { ok: true, session: dto } };
+      },
+    });
+    const { onLaunched } = open();
+    await userEvent.type(folder(), '/work/shop');
+    await userEvent.click(launchButton());
+    await waitFor(() => expect(screen.getByRole('button', { name: /Launch/ })).toHaveAttribute('aria-busy', 'true'));
+    release();
+    await waitFor(() => expect(onLaunched).toHaveBeenCalledWith(dto));
+  });
+
   it('posts only the chosen fields through the CSRF client, then hands the session over and closes', async () => {
     const dto = ownedDto({ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', cwd: '/work/shop' });
     const { calls } = stubFetch({ 'POST /owned/launch': { body: { ok: true, session: dto } } });

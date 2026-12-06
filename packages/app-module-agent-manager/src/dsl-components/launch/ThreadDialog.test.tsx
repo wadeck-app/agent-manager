@@ -80,6 +80,25 @@ describe('Thread dialog', () => {
     expect(screen.getByRole('button', { name: 'Model and mode: changed' })).toBeInTheDocument();
   });
 
+  // User feedback 2026-12-06: every button gives feedback. Start thread is busy (aria-busy) while the daemon starts it.
+  it('Start thread is busy while the request runs', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    stubFetch({
+      'POST /owned/fork': async () => {
+        await gate;
+        return { body: { ok: true, session: ownedDto({ id: THREAD, forkedFrom: SOURCE, forkedAtMessage: ANCHOR }) } };
+      },
+    });
+    const { onStarted } = open(row({ sessionId: SOURCE, displayName: 'shop' }));
+    await userEvent.click(startButton());
+    await waitFor(() => expect(screen.getByRole('button', { name: /Start thread/ })).toHaveAttribute('aria-busy', 'true'));
+    release();
+    await waitFor(() => expect(onStarted).toHaveBeenCalledTimes(1));
+  });
+
   it('posts the anchor with the name; a discovered source leaves model and mode to Claude Code, and the thread is reported and its quote remembered', async () => {
     const { calls } = stubFetch({ 'POST /owned/fork': { body: { ok: true, session: ownedDto({ id: THREAD, forkedFrom: SOURCE, forkedAtMessage: ANCHOR }) } } });
     const { onStarted, onClose } = open(row({ sessionId: SOURCE, displayName: 'shop' }));

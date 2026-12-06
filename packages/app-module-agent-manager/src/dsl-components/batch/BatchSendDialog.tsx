@@ -1,5 +1,5 @@
 import { Banner, ButtonAction, FieldTextarea, Tooltip } from '@wadeck-app/dsl-ui';
-import { CircleAlert, CircleCheck, CircleHelp, CircleX, Clock, Send } from 'lucide-react';
+import { CircleAlert, CircleCheck, CircleHelp, CircleX, Clock, LoaderCircle, Send } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
@@ -72,13 +72,14 @@ export function BatchSendDialog({ rows, onClose }: BatchSendDialogProps) {
     if (!result.ok) {
       // No answer: the batch may have been sent in part. The same request id makes a second try safe (a recipient that got it is not messaged again).
       setError(`${result.text} Some recipients may already have the message: sending again with the same button is safe, a recipient that got it is not messaged twice.`);
-      setPhase('compose');
+      // With results already on screen (a retry), they stay and the error is written above them.
+      setPhase(results === undefined ? 'compose' : 'done');
       return;
     }
     if (!result.value.ok) {
       const { message, hint } = result.value.error;
       setError(`${message.replace(/\.$/, '')}. ${hint}`);
-      setPhase('compose');
+      setPhase(results === undefined ? 'compose' : 'done');
       return;
     }
     setResults(result.value.results);
@@ -95,15 +96,17 @@ export function BatchSendDialog({ rows, onClose }: BatchSendDialogProps) {
     void send(ids, next);
   };
 
-  if (phase === 'done' && results !== undefined) {
+  if (results !== undefined) {
+    const retrying = phase === 'sending';
     const retryable = retryableIds(results).length;
     const maybe = results.filter((result) => result.state === 'maybe-sent').length;
     return (
-      <AppDialog title="Message sent to the selection" size="wide" onClose={onClose}>
+      <AppDialog title="Message sent to the selection" size="wide" onClose={onClose} dismissible={!retrying}>
         <div className="flex flex-col gap-3" data-batch-results="">
           <p role="status" data-batch-summary="" className="text-sm font-medium text-content">
             {summaryText(results)}
           </p>
+          {error === '' ? null : <Banner variant="danger">{error}</Banner>}
           {maybe > 0 ? <Banner variant="warning">{maybe === 1 ? '1 recipient may' : `${maybe} recipients may`} have the message: the connection ended before the answer. Open their logs to check before sending it again, the module never retries them by itself.</Banner> : null}
           <ul aria-label="Results" className="flex flex-col divide-y divide-border rounded border border-border">
             {results.map((result) => {
@@ -121,10 +124,16 @@ export function BatchSendDialog({ rows, onClose }: BatchSendDialogProps) {
               );
             })}
           </ul>
+          {retrying ? (
+            <p role="status" className="flex items-center gap-2 text-sm text-muted">
+              <LoaderCircle aria-hidden="true" className="h-am-icon-sm w-am-icon-sm animate-spin motion-reduce:animate-none" />
+              Sending again to the refused or failed ones...
+            </p>
+          ) : null}
           <DialogActions>
             <CopyButton text={resultsText(results)} label="Copy the results" />
-            {retryable > 0 ? <ButtonAction variant="secondary" label={`Retry the ${retryable} refused or failed`} onClick={retry} /> : null}
-            <ButtonAction variant="primary" label="Close" onClick={onClose} />
+            {retryable > 0 ? <ButtonAction variant="secondary" loading={retrying} label={`Retry the ${retryable} refused or failed`} onClick={retry} /> : null}
+            <ButtonAction variant="primary" label="Close" disabled={retrying} onClick={onClose} />
           </DialogActions>
         </div>
       </AppDialog>

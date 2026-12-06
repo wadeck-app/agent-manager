@@ -123,7 +123,7 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
           ) : null}
           <DialogActions>
             <CopyButton text={grantResultsText(results)} label="Copy the results" />
-            {retryable.length > 0 ? <ButtonAction variant="secondary" disabled={busy} label={`Retry the ${retryable.length} ${onlyNotAttempted ? 'not attempted' : 'stopped by the PIN'}`} onClick={retry} /> : null}
+            {retryable.length > 0 ? <ButtonAction variant="secondary" loading={busy} disabled={busy} label={`Retry the ${retryable.length} ${onlyNotAttempted ? 'not attempted' : 'stopped by the PIN'}`} onClick={retry} /> : null}
             <ButtonAction variant="primary" label="Close" disabled={busy} onClick={onClose} />
           </DialogActions>
         </div>
@@ -188,7 +188,7 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
           <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={busy} />
           <Tooltip content={block === '' ? 'Asks the PIN once for the whole batch' : block}>
             <span className="inline-flex">
-              <ButtonAction variant="primary" type="submit" icon={<ShieldPlus aria-hidden="true" className="h-4 w-4" />} label="Add bypass" disabled={block !== '' || busy} />
+              <ButtonAction variant="primary" type="submit" icon={<ShieldPlus aria-hidden="true" className="h-4 w-4" />} label="Add bypass" loading={busy} disabled={block !== '' || busy} />
             </span>
           </Tooltip>
         </DialogActions>

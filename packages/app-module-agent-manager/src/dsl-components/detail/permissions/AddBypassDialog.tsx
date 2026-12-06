@@ -87,7 +87,7 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
         ) : null}
         <DialogActions>
           <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={busy} />
-          <ButtonAction variant="primary" type="submit" icon={<ShieldPlus aria-hidden="true" className="h-4 w-4" />} label="Add bypass" disabled={!ready || busy} />
+          <ButtonAction variant="primary" type="submit" icon={<ShieldPlus aria-hidden="true" className="h-4 w-4" />} label="Add bypass" loading={busy} disabled={!ready || busy} />
         </DialogActions>
       </form>
     </AppDialog>

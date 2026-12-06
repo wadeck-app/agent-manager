@@ -30,7 +30,7 @@ export function HcPermissionCard({ session }: { session: AgentRow }) {
   const enabled = wantsHcCard(session);
   const { answer, error, errorCode, refresh } = useHcPermission(session.sessionId, enabled);
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
-  const [inFlight, setInFlight] = useState(false);
+  const [inFlight, setInFlight] = useState<'allow' | 'deny' | undefined>(undefined);
   const [failure, setFailure] = useState('');
   const [feedback, setFeedback] = useState<{ text: string; warn: boolean } | undefined>(undefined);
 
@@ -43,11 +43,11 @@ export function HcPermissionCard({ session }: { session: AgentRow }) {
   }, [feedback]);
 
   const decide = async (prompt: HcPermissionPromptDto, decision: 'allow' | 'deny'): Promise<void> => {
-    setInFlight(true);
+    setInFlight(decision);
     setFailure('');
     setFeedback(undefined);
     const result = await requestJson<HcPermissionDecisionResponse>(`/sessions/${encodeURIComponent(session.sessionId)}/hc-permission`, { method: 'POST', body: { decision, promptId: prompt.promptId } });
-    setInFlight(false);
+    setInFlight(undefined);
     const what = prompt.tool ?? prompt.header;
     if (!result.ok || !result.value.ok) {
       // The server's text says whether anything was typed (it does for each refusal): never claimed here. The dialog is read again, so the card shows what is true now.
