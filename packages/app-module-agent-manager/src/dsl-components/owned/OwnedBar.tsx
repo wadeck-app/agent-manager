@@ -1,6 +1,5 @@
 import { Banner, ButtonAction, CompactSelect, IconButton } from '@wadeck-app/dsl-ui';
-import { CircleStop, Square, Trash2 } from 'lucide-react';
-import { CircleFadingPlay } from '../ui/CircleFadingPlay.js';
+import { CircleFadingPlay, CircleStop, Square, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Scope } from '../ui/Scope.js';
