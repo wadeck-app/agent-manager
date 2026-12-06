@@ -25,7 +25,7 @@ describe('switchViewOf: where the action exists', () => {
 
 describe('switchViewOf: the readiness is the look and the words', () => {
   it('free: neutral, no confirmation, the title says nothing runs', () => {
-    expect(switchViewOf(ownedRow({ adoptReadiness: FREE }))).toMatchObject({ readiness: 'free', tone: 'neutral', needsConfirm: false, reasons: [], title: 'Nothing is running. The conversation is handed over as it is.' });
+    expect(switchViewOf(ownedRow({ adoptReadiness: FREE }))).toMatchObject({ readiness: 'free', tone: 'neutral', needsConfirm: false, reasons: [], title: 'Nothing is running. The conversation is handed over as it is.\nThe folder must be trusted by Claude Code (open claude in it once).' });
   });
 
   it('busy: warning, confirmation, the label counts what is interrupted and the reasons are kept', () => {
@@ -39,6 +39,22 @@ describe('switchViewOf: the readiness is the look and the words', () => {
   it('unknown: warning too (never free), and it says it cannot tell', () => {
     const view = switchViewOf(ownedRow({ host: 'hc', ownedState: 'unobserved', alive: true, adoptReadiness: { state: 'unknown', reasons: ['Cannot tell whether something is running (no transcript yet). Treated as busy.'] } }));
     expect(view).toMatchObject({ readiness: 'unknown', tone: 'warning', needsConfirm: true, label: 'Hand over to Web (cannot tell what runs)' });
+  });
+
+  it('unknown because the session is still settling: the label and the tooltip say to wait a few seconds and try again', () => {
+    const reasons = ['Cannot tell whether something is running (the session went idle 0.4 s ago and is still settling). Treated as busy.'];
+    const view = switchViewOf(ownedRow({ adoptReadiness: { state: 'unknown', reasons } }));
+    expect(view).toMatchObject({ settling: true, label: 'Hand over to Terminal (just finished a turn: wait a few seconds and try again)' });
+    expect(view?.title).toContain('Wait a few seconds and try again.');
+    expect(switchViewOf(ownedRow({ adoptReadiness: { state: 'unknown', reasons: ['Cannot tell whether something is running (no transcript yet). Treated as busy.'] } }))?.settling).toBe(false);
+  });
+
+  it('says what is needed beforehand: a trusted folder for Terminal, a first message when the row has no transcript yet', () => {
+    expect(switchViewOf(ownedRow({ adoptReadiness: FREE }))?.needs).toEqual(['The folder must be trusted by Claude Code (open claude in it once).']);
+    expect(switchViewOf(ownedRow({ host: 'hc', ownedState: 'unobserved', alive: true, adoptReadiness: FREE }))?.needs).toEqual([]);
+    const fresh = switchViewOf(ownedRow({ activityNote: 'No transcript yet', adoptReadiness: FREE }));
+    expect(fresh?.needs[0]).toMatch(/^Needs a first message/);
+    expect(fresh?.title).toContain('Needs a first message');
   });
 
   it('a row with no readiness (an older module) is unknown with a reason, never free', () => {

@@ -113,7 +113,7 @@ export function adoptViewOf(check: AdoptCheckDto, hint: AdoptReadinessDto | unde
     check.state === 'bg'
       ? `It is the background session ${check.bg?.jobId ?? '?'} of the Claude Code supervisor (pid ${check.pid ?? '?'}). Adopting runs claude stop ${check.bg?.jobId ?? '?'} (the supervisor ends the process, the conversation is kept; when something runs, only after your confirmation), then resumes the same session id and conversation as a Web session. The finished job stays in claude agents: remove it there with claude rm ${check.bg?.jobId ?? '?'} so nobody attaches to it by mistake.`
       : check.state === 'hc'
-      ? `It runs in the herdr-core terminal ${check.terminal ?? '?'} (pid ${check.pid ?? '?'}). Adopting ends it there (Ctrl+C twice when it is idle; when something runs, only after your confirmation, hc kill closes the whole terminal), then resumes the same session id and conversation as a Web session.`
+      ? `It runs in the herdr-core terminal ${check.terminal ?? '?'} (pid ${check.pid ?? '?'}). Adopting ends it there (Ctrl+C twice when it is idle; when something runs, only after your confirmation, hc kill closes the whole terminal), then resumes the same session id and conversation as a Web session. Unlike a hand-over from Web to Terminal (the daemon removes the finished terminal itself), the finished terminal stays in herdr-core after an adoption: remove it with hc rm ${check.terminal ?? '<terminal>'} when you no longer need it.`
       : 'Its process has ended. Adopting resumes the same session id and conversation as a Web session.';
   return {
     kind: 'ready',

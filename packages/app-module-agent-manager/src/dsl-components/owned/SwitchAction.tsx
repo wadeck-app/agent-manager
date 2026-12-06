@@ -2,7 +2,7 @@ import { ButtonAction, IconButton, Tooltip } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import { requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
-import { MOVE_DAEMON_DOWN, moveTipRows, switchViewOf } from '../logic/adoptSwitch.js';
+import { MOVE_DAEMON_DOWN, moveTipRows, SETTLING_FIX, switchViewOf } from '../logic/adoptSwitch.js';
 import type { SwitchView } from '../logic/adoptSwitch.js';
 import type { OwnedSessionDto, OwnedSwitchResponse } from '../shared.js';
 import { prose } from '../logic/prose.js';
@@ -31,7 +31,8 @@ export interface SwitchActionProps {
 
 function movedText(dto: OwnedSessionDto, target: SwitchView['target'], notes: readonly string[]): string {
   const where = target === 'hc' ? `as a Terminal session (herdr-core terminal ${dto.hcAddress ?? 'address unknown'})` : 'as a Web session';
-  return [`The session was handed over and now runs ${where}: same session id, same conversation.`, ...notes].join(' ');
+  const terminalHelp = target === 'hc' && dto.hcAddress !== undefined ? [`Look at it with hc read ${dto.hcAddress}; to close it, run hc kill ${dto.hcAddress} then hc rm ${dto.hcAddress}.`] : [];
+  return [`The session was handed over and now runs ${where}: same session id, same conversation.`, ...terminalHelp, ...notes].join(' ');
 }
 
 /**
@@ -109,6 +110,8 @@ export function SwitchAction({ session, disabled, onChange, onNote, onError, com
       onCancel={close}
     >
       {serverText === '' ? <ReasonList reasons={view.reasons} /> : <p>{prose(serverText)}</p>}
+      {view.settling && serverText === '' ? <p>{SETTLING_FIX} Or hand over now: it is treated as busy.</p> : null}
+      {view.needs.map((need) => <p key={need}>{need}</p>)}
       <p>The session keeps its id and its conversation; only what is listed above is lost.</p>
       <p className="text-xs text-muted">agent-manager checks again when you confirm: if the session changed meanwhile, you see the new list instead.</p>
     </ConfirmDialog>

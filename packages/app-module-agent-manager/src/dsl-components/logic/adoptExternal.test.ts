@@ -17,6 +17,8 @@ describe('adoptViewOf', () => {
     const view = adoptViewOf(check({ state: 'hc', pid: 5001, terminal: 't7' }), { state: 'free', reasons: [] });
     expect(view).toMatchObject({ kind: 'ready', canConfirm: true, danger: false, confirmLabel: 'Adopt', reasons: [] });
     expect(view.lines.join(' ')).toMatch(/herdr-core terminal t7 \(pid 5001\)/);
+    // A hand-over removes the finished terminal itself; an adoption leaves it.
+    expect(view.lines.join(' ')).toMatch(/Unlike a hand-over.*removes the finished terminal itself.*stays in herdr-core.*hc rm t7/);
     expect(view.lines.join(' ')).toMatch(/\/work\/shop with the model haiku and the permission mode plan/);
   });
 

@@ -75,6 +75,15 @@ describe('the hand-over button: free', () => {
     expect(post?.body).toEqual({ target: 'hc', force: false });
     expect(post?.headers['X-Agent-Manager-Csrf']).toBe('test-token');
     expect(await screen.findByText(/now runs as a Terminal session \(herdr-core terminal t7\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/hc read t7; to close it, run hc kill t7 then hc rm t7/)).toBeInTheDocument();
+  });
+
+  it('says in its tooltip that the folder must be trusted by Claude Code', async () => {
+    stubFetch({ ...LIST });
+    bar({ adoptReadiness: FREE });
+    await screen.findByLabelText('Permission mode');
+    hoverTip(wrapper());
+    expect(liveTooltip().textContent).toContain('The folder must be trusted by Claude Code (open claude in it once).');
   });
 
   it('shows what stays to know after the move (the notes of the daemon)', async () => {
@@ -143,6 +152,19 @@ describe('the hand-over button: unknown', () => {
     await userEvent.click(button());
     const dialog = screen.getByRole('dialog', { name: 'Hand over to Terminal without knowing what runs?' });
     expect(within(dialog).getByText(UNKNOWN.reasons[0] as string)).toBeInTheDocument();
+  });
+});
+
+describe('the hand-over button: unknown because it is still settling', () => {
+  it('says to wait a few seconds, in the label and in the confirmation', async () => {
+    stubFetch({ ...LIST, [SWITCH]: switched('hc') });
+    bar({ adoptReadiness: { state: 'unknown', reasons: ['Cannot tell whether something is running (the session went idle 0.4 s ago and is still settling). Treated as busy.'] } });
+    await screen.findByLabelText('Permission mode');
+    expect(wrapper()).toHaveTextContent('Hand over to Terminal (just finished a turn: wait a few seconds and try again)');
+    await userEvent.click(button());
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText(/Wait a few seconds and try again\. Or hand over now/)).toBeInTheDocument();
+    expect(within(dialog).getByText('The folder must be trusted by Claude Code (open claude in it once).')).toBeInTheDocument();
   });
 });
 
