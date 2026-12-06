@@ -1,7 +1,7 @@
 import { IconButton } from '@wadeck-app/dsl-ui';
-import { Keyboard, Paperclip, SendHorizontal, Zap } from 'lucide-react';
+import { Keyboard, LoaderCircle, Paperclip, SendHorizontal, Zap } from 'lucide-react';
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react';
-import { Banner, CountBadge, StackedBanner, useMediaQuery } from '../deps.js';
+import { Banner, CountBadge, OWNED_ACTION_SEND_REASON, OWNED_ACTION_TEXT, StackedBanner, useMediaQuery, useOwnedAction } from '../deps.js';
 import { FOCUS_RING } from '../deps.js';
 import { Tooltip } from '../deps.js';
 import { getPending } from '../pending.js';
@@ -34,6 +34,12 @@ export const COMPOSER_TEXTAREA = `max-h-64 ${COMPOSER_ONE_LINE} min-w-0 flex-1 r
 
 /** The typed cue: the same height as a slot, the icon centred. */
 export const COMPOSER_TYPED_CUE = `inline-flex ${COMPOSER_ONE_LINE} shrink-0 items-center text-muted ${FOCUS_RING}`;
+
+// The field is disabled while a resume runs: the placeholder says when it comes back (the banner above says what happens).
+const RESUMING_PLACEHOLDER = 'Resuming: you can type again when it is done';
+
+// The spinner of the banner of an action in flight.
+const ACTION_SPINNER = 'mt-0.5 h-am-icon-sm w-am-icon-sm shrink-0 animate-spin motion-reduce:animate-none';
 
 /** Height of the field in pixels: 8 lines of 20 px plus padding. Beyond it the field scrolls. */
 const MAX_FIELD_PX = 172;
@@ -73,14 +79,20 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
   const { refresh: refreshStatus } = live;
   const lifeKey = `${session.alive}:${session.ownedState ?? ''}`;
   const lastLife = useRef(lifeKey);
+  // The life the last status answer is about: until the new probe answers, the held status describes the OTHER state (after a resume it still says "ended"),
+  // so it is not shown as a block: the composer reads "checking" for that moment instead of a false "this session has ended".
+  const [settledLife, setSettledLife] = useState(lifeKey);
+  const settling = settledLife !== lifeKey;
   useEffect(() => {
     if (lastLife.current !== lifeKey) {
       lastLife.current = lifeKey;
-      void refreshStatus();
+      void refreshStatus().then(() => setSettledLife(lifeKey));
     }
   }, [lifeKey, refreshStatus]);
   const { send, sending } = useSendReply(sessionId);
-  const block = composerBlock({ alive: session.alive, loading: live.loading, status, error: live.error, ownedState: session.ownedState });
+  // An action of the header is in flight (hand-over, resume, stop, interrupt): Send waits, the field and the draft stay as they are.
+  const action = useOwnedAction();
+  const block = composerBlock({ alive: session.alive, loading: live.loading || settling, ...(settling ? {} : { status }), error: live.error, ownedState: session.ownedState, resuming: action === 'resume' });
   const limits = status?.limits;
   const selectedTransport = status?.transports.find((transport) => transport.selected);
   const typed = selectedTransport?.deliveredAs === 'typed';
@@ -152,8 +164,18 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
     void live.refresh();
   };
 
+  // The user pressed Enter while an action of the header ran: the draft stays, and the reason is said under the field until the action ends.
+  const [pausedPress, setPausedPress] = useState(false);
+  useEffect(() => {
+    if (action === undefined) {
+      setPausedPress(false);
+    }
+  }, [action]);
   const requestSend = (): void => {
-    if (block !== undefined || sending || attaching > 0) {
+    if (block === undefined && action !== undefined) {
+      setPausedPress(true);
+    }
+    if (block !== undefined || sending || attaching > 0 || action !== undefined) {
       return;
     }
     const problem = limits === undefined ? 'The limits of the server are not known yet.' : sendProblem(text, images, limits);
@@ -196,10 +218,12 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
   const attachName = images.length > 0 && limits !== undefined ? `Attach images (${images.length} of ${limits.maxImages} attached)` : 'Attach images';
   const attachTip = inactive ? `Attach images: the session cannot receive messages` : limitsText === '' ? 'Attach images' : `Attach images. ${limitsText}`;
   // Armed with Interrupt now, the button says so (orange, lightning icon, its name): nobody sends an interruption by accident.
+  // The reason of the block, when there is one, is already on the screen: the action only explains Send when nothing else does.
+  const waitingReason = action !== undefined && (!inactive || block?.kind === 'resuming') ? OWNED_ACTION_SEND_REASON[action] : undefined;
   const sendLabel = priority === 'now' ? 'Send and interrupt now' : 'Send';
   return (
     <div data-composer className="flex shrink-0 flex-col gap-2 border-t border-border bg-surface px-4 py-3">
-      {block !== undefined ? (
+      {block !== undefined && block.kind !== 'resuming' ? (
         <StackedBanner
           id="composer-block"
           variant={block.kind === 'checking' ? 'info' : 'warning'}
@@ -217,6 +241,16 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
           {note}
         </Banner>
       ))}
+      {action === undefined ? null : (
+        <div data-owned-action-banner="" role="status">
+          <Banner variant="info">
+            <span className="flex items-start gap-2">
+              <LoaderCircle aria-hidden="true" className={ACTION_SPINNER} />
+              <span>{OWNED_ACTION_TEXT[action]}</span>
+            </span>
+          </Banner>
+        </div>
+      )}
       <ImageThumbs images={images} disabled={sending} onRemove={(id) => change(current.current.text, current.current.images.filter((image) => image.id !== id))} />
       <div
         onDragOver={(event) => {
@@ -267,7 +301,7 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
           readOnly={sending}
           disabled={inactive}
           aria-label={`Message to ${session.displayName}`}
-          placeholder={inactive ? 'Sending is not possible, see the message above' : priority === 'now' ? 'Interrupt now is armed: Enter sends and aborts the running tool call' : narrow || shortHint ? 'Message the agent' : 'Message the agent (Enter sends, Shift+Enter adds a line)'}
+          placeholder={block?.kind === 'resuming' ? RESUMING_PLACEHOLDER : inactive ? 'Sending is not possible, see the message above' : priority === 'now' ? 'Interrupt now is armed: Enter sends and aborts the running tool call' : narrow || shortHint ? 'Message the agent' : 'Message the agent (Enter sends, Shift+Enter adds a line)'}
           onChange={(event) => change(event.target.value, current.current.images)}
           onKeyDown={onKeyDown}
           onPaste={onPaste}
@@ -285,14 +319,20 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
           <IconButton
             variant={priority === 'now' ? 'danger' : 'primary'}
             aria-label={sendLabel}
-            tooltip={attaching > 0 ? 'Waiting for the image to be prepared' : `${priority === 'now' ? 'Interrupts the running tool call right away, no further question. Enter or Ctrl+Enter.' : 'Enter or Ctrl+Enter.'}${markerTip === '' ? '' : ` ${markerTip}`}`}
-            disabled={inactive || sending || attaching > 0}
+            tooltip={waitingReason !== undefined ? false : attaching > 0 ? 'Waiting for the image to be prepared' : `${priority === 'now' ? 'Interrupts the running tool call right away, no further question. Enter or Ctrl+Enter.' : 'Enter or Ctrl+Enter.'}${markerTip === '' ? '' : ` ${markerTip}`}`}
+            disabled={inactive || sending || attaching > 0 || action !== undefined}
+            {...(waitingReason === undefined ? {} : { disabledReason: waitingReason })}
             loading={sending}
             onClick={requestSend}
             icon={priority === 'now' ? <Zap aria-hidden="true" className="h-4 w-4" /> : <SendHorizontal aria-hidden="true" className="h-4 w-4" />}
           />
         </div>
       </div>
+      {pausedPress && action !== undefined ? (
+        <p data-send-paused="" role="status" className="text-xs text-muted">
+          {`Sending is paused: ${OWNED_ACTION_SEND_REASON[action]}`}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <PriorityControl priority={priority} onChange={setPriority} disabled={inactive || sending} />
         <div className="flex items-center gap-3 text-xs text-muted">

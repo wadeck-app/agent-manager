@@ -1,14 +1,13 @@
 import { render } from '@testing-library/react';
 import { Clock } from 'lucide-react';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_UI_VARIANTS, SEND_STATUS, type SendStatusVariant } from '../deps.js';
-import { UiVariantsContext } from '../deps.js';
+import { DEFAULT_UI_VARIANTS } from '../deps.js';
 import type { PendingMessage } from '../pending.js';
 import { ChatMessage } from './ChatMessage.js';
 import { CHAT_LAYOUTS, type ChatLayout } from './chatLayouts.js';
-import type { MarkState } from './DeliveryMark.js';
+import type { MarkState } from './deliveryState.js';
 import { describePending, describeRow, type RowModel } from './rowModel.js';
-import { SEND_LINE, SEND_SLOT, type SendStatus } from './SendStatus.js';
+import { PRIORITY_SLOT, PRIORITY_WORD, SEND_LINE, STATE_SLOT, type SendStatus } from './SendStatus.js';
 
 const STATES: MarkState[] = ['sending', 'delivered', 'seen', 'failed', 'unconfirmed'];
 
@@ -16,7 +15,7 @@ function sentModel(status: SendStatus, label = 'You, via web'): RowModel & { rol
   return { key: 'k', role: 'user', icon: Clock, iconClass: '', label, summary: 'hello', timestamp: 1_000, tone: 'normal', expandable: false, body: null, send: status };
 }
 
-function draw(variant: SendStatusVariant, state: MarkState, layout: ChatLayout = CHAT_LAYOUTS.rule, priority: 'next' | 'now' | 'none' = 'next') {
+function draw(state: MarkState, layout: ChatLayout = CHAT_LAYOUTS.rule, priority: 'next' | 'now' | 'none' = 'next') {
   const status: SendStatus = {
     state,
     reason: `reason of ${state}`,
@@ -24,23 +23,19 @@ function draw(variant: SendStatusVariant, state: MarkState, layout: ChatLayout =
     ...(priority === 'none' ? {} : { priority }),
     ...(state === 'failed' || state === 'unconfirmed' ? { actions: <button type="button">Dismiss</button> } : {}),
   };
-  return render(
-    <UiVariantsContext.Provider value={{ ...DEFAULT_UI_VARIANTS, sendStatus: variant }}>
-      <ChatMessage model={sentModel(status)} layout={layout} body={<p>the text of the message</p>} now={5_000} ring="" />
-    </UiVariantsContext.Provider>,
-  );
+  return render(<ChatMessage model={sentModel(status)} layout={layout} body={<p>the text of the message</p>} now={5_000} ring="" />);
 }
 
 /**
- * What the row is made of outside the state indicator: the markup with the content and the state-dependent attributes of the indicator removed (its slot or bar
+ * What the row is made of outside the words of the state: the markup with the content and the state-dependent attributes of the state slot removed (the slot
  * stays, with its position in the tree), without the retry and dismiss buttons and the hidden tooltip copies.
  */
 function skeleton(container: HTMLElement): string {
   const copy = container.cloneNode(true) as HTMLElement;
   copy.querySelectorAll('[role="tooltip"], [data-send-actions]').forEach((element) => element.remove());
-  copy.querySelectorAll('[data-send-slot="delivery"], [data-send-bar]').forEach((slot) => {
+  copy.querySelectorAll('[data-send-slot="delivery"]').forEach((slot) => {
     slot.replaceChildren();
-    for (const name of ['class', 'aria-label', 'data-send-bar', 'data-state']) {
+    for (const name of ['class', 'aria-label']) {
       slot.removeAttribute(name);
     }
     slot.setAttribute('data-indicator', '');
@@ -52,10 +47,10 @@ function skeleton(container: HTMLElement): string {
   return copy.innerHTML;
 }
 
-describe('the delivery state of a sent message: the row never changes with the state (the five looks of the A/B question)', () => {
-  it.each(SEND_STATUS)('look %s: the markup around the indicator is the same in every state, so the row cannot change size', (variant) => {
+describe('the delivery state of a sent message: plain text, the row never changes with the state (D67)', () => {
+  it('the markup around the state word is the same in every state, so the row cannot change size', () => {
     const skeletons = STATES.map((state) => {
-      const { container, unmount } = draw(variant, state);
+      const { container, unmount } = draw(state);
       const html = skeleton(container);
       unmount();
       return html;
@@ -63,110 +58,76 @@ describe('the delivery state of a sent message: the row never changes with the s
     for (const html of skeletons) {
       expect(html).toBe(skeletons[0]);
     }
-    // Something is drawn: the indicator is there (a slot, a bar), not an empty look.
     expect(skeletons[0]).toContain('data-indicator');
   });
 
-  it.each(SEND_STATUS)('look %s: the priority slot is there with or without a priority, in the same box', (variant) => {
-    const withPriority = draw(variant, 'delivered');
-    const slotWith = withPriority.container.querySelector('[data-send-slot="priority"]') as HTMLElement;
-    expect(slotWith.className).toBe(SEND_SLOT);
-    expect(slotWith.querySelector('svg')).not.toBeNull();
-    withPriority.unmount();
-    const without = draw(variant, 'delivered', CHAT_LAYOUTS.rule, 'none');
-    const slotWithout = without.container.querySelector('[data-send-slot="priority"]') as HTMLElement;
-    expect(slotWithout.className).toBe(SEND_SLOT);
-    expect(slotWithout.querySelector('svg')).toBeNull();
+  it.each(['rule', 'bubbles', 'claude-ai', 'terminal'] as const)('layout %s: the markup around the state word is the same in every state', (layout) => {
+    const skeletons = STATES.map((state) => {
+      const { container, unmount } = draw(state, CHAT_LAYOUTS[layout]);
+      const html = skeleton(container);
+      unmount();
+      return html;
+    });
+    for (const html of skeletons) {
+      expect(html).toBe(skeletons[0]);
+    }
   });
 
-  it.each(['slot', 'edge', 'corner'] as const)('look %s: the state icon is in a box of the width of the icon of the log in every state', (variant) => {
+  it('no icon anywhere in the state of a sent message, spinner included', () => {
     for (const state of STATES) {
-      const { container, unmount } = draw(variant, state);
-      const slot = container.querySelector('[data-send-slot="delivery"]') as HTMLElement;
-      expect(slot.className).toContain('w-am-icon-sm');
-      expect(slot.querySelector('svg')).not.toBeNull();
+      const { container, unmount } = draw(state, CHAT_LAYOUTS.rule, 'now');
+      const meta = container.querySelector('[data-send-meta]') as HTMLElement;
+      expect(meta.querySelector('svg, img')).toBeNull();
       unmount();
     }
   });
 
-  it('A header slot: the icon is in the header line, after the age (a box of the size of the icon)', () => {
-    const { container } = draw('slot', 'delivered');
-    const header = container.querySelector('[data-chat-role] > div > div') as HTMLElement;
-    const slot = header.querySelector('[data-send-slot="delivery"]') as HTMLElement;
-    expect(slot).not.toBeNull();
-    expect(slot.className).toBe(SEND_SLOT);
-    expect(header.className).toContain(SEND_LINE);
-  });
-
-  it('B far right: the icon is out of the header line, at the right edge of the first text line, in a box of fixed width and one line high', () => {
-    const { container } = draw('edge', 'seen');
-    const header = container.querySelector('[data-chat-role] > div > div') as HTMLElement;
-    expect(header.querySelector('[data-send-slot="delivery"]')).toBeNull();
-    const body = container.querySelector('[data-send-body="edge"]') as HTMLElement;
-    const slot = body.querySelector('[data-send-slot="delivery"]') as HTMLElement;
-    expect(slot.className).toContain('absolute');
-    expect(slot.className).toContain('right-0');
-    expect(slot.className).toContain('w-am-icon-sm');
-    expect(slot.style.height).toBe('1lh');
-    expect(body.className).toContain('pr-6');
-  });
-
-  it('C colour bar: no icon, an absolute bar whose colour follows the state, the state in its accessible name', () => {
-    const colors: string[] = [];
-    for (const state of STATES) {
-      const { container, unmount } = draw('bar', state);
-      expect(container.querySelector('[data-send-slot="delivery"]')).toBeNull();
-      const bar = container.querySelector('[data-send-bar]') as HTMLElement;
-      expect(bar.getAttribute('data-send-bar')).toBe(state);
-      expect(bar.getAttribute('aria-label')).toContain(`reason of ${state}`);
-      expect((bar.parentElement as HTMLElement).className).toContain('absolute');
-      colors.push(bar.className.match(/bg-[a-z-]+/)?.[0] ?? '');
-      unmount();
-    }
-    expect(colors).toEqual(['bg-muted', 'bg-hue-blue', 'bg-hue-green', 'bg-hue-red', 'bg-warning']);
-  });
-
-  it('D text label: a word in a fixed-width slot (sending, sent, delivered, failed, unconfirmed), the words of the state in its accessible name', () => {
+  it('the state is one word in a box of the same size classes in every state, the words of the state in its accessible name', () => {
     const words: string[] = [];
     for (const state of STATES) {
-      const { container, unmount } = draw('label', state);
+      const { container, unmount } = draw(state);
       const slot = container.querySelector('[data-send-slot="delivery"]') as HTMLElement;
-      expect(slot.className).toContain('w-20');
-      expect(slot.className).toContain('h-am-icon-sm');
+      expect(slot.className).toContain(STATE_SLOT);
       expect(slot.getAttribute('aria-label')).toContain(`reason of ${state}`);
-      expect(slot.querySelector('svg')).toBeNull();
       words.push(slot.textContent ?? '');
       unmount();
     }
     expect(words).toEqual(['sending', 'sent', 'delivered', 'failed', 'unconfirmed']);
   });
 
-  it('E corner overlay: the icon is absolute at the bottom-right corner of the body, which keeps a constant right margin', () => {
-    const { container } = draw('corner', 'delivered');
-    const body = container.querySelector('[data-send-body="corner"]') as HTMLElement;
-    const slot = body.querySelector('[data-send-slot="delivery"]') as HTMLElement;
-    expect(slot.className).toContain('absolute');
-    expect(slot.className).toContain('bottom-0');
-    expect(slot.className).toContain('right-0');
-    expect(body.className).toContain('pr-6');
-  });
-
-  it.each(['rule', 'bubbles', 'claude-ai', 'terminal'] as const)('layout %s: every look keeps the same markup around the indicator in every state', (layout) => {
-    for (const variant of SEND_STATUS) {
-      const skeletons = STATES.map((state) => {
-        const { container, unmount } = draw(variant, state, CHAT_LAYOUTS[layout]);
-        const html = skeleton(container);
-        unmount();
-        return html;
-      });
-      for (const html of skeletons) {
-        expect(html).toBe(skeletons[0]);
-      }
+  it('the priority is a word in a box that is there with or without it: "after step" or "interrupt", no icon', () => {
+    const texts: string[] = [];
+    for (const priority of ['next', 'now', 'none'] as const) {
+      const { container, unmount } = draw('delivered', CHAT_LAYOUTS.rule, priority);
+      const slot = container.querySelector('[data-send-slot="priority"]') as HTMLElement;
+      expect(slot.className).toContain(PRIORITY_SLOT);
+      expect(slot.querySelector('svg')).toBeNull();
+      texts.push(slot.textContent ?? '');
+      unmount();
     }
+    expect(texts).toEqual(['after step', 'interrupt', '']);
+    expect(PRIORITY_WORD).toEqual({ next: 'after step', now: 'interrupt' });
   });
 
-  it('the default look is A (the slot in the header line)', () => {
-    expect(DEFAULT_UI_VARIANTS.sendStatus).toBe('slot');
+  it('a problem is a word plus a colour, not the colour alone, and its retry and dismiss actions are still there', () => {
+    const classes: Record<string, string> = {};
+    for (const state of STATES) {
+      const { container, unmount } = draw(state);
+      const slot = container.querySelector('[data-send-slot="delivery"]') as HTMLElement;
+      classes[state] = slot.className;
+      if (state === 'failed' || state === 'unconfirmed') {
+        expect(slot.textContent).not.toBe('');
+        expect(container.querySelector('[data-send-actions] button')).toHaveTextContent('Dismiss');
+      }
+      unmount();
+    }
+    expect(classes.failed).toContain('text-hue-red');
+    expect(classes.unconfirmed).toContain('text-warning-text');
+    expect(classes.failed).not.toBe(classes.sending);
+  });
+
+  it('the dock question is gone: no sendStatus look in the variants', () => {
+    expect('sendStatus' in DEFAULT_UI_VARIANTS).toBe(false);
   });
 });
 

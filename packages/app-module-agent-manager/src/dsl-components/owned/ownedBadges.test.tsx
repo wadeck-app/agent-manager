@@ -68,6 +68,7 @@ describe('owned state chips', () => {
     expect(ownedStateChip(ownedRow({ ownedState: 'requires_action', pendingPermissions: 1 }))).toMatchObject({ label: 'Waiting for permission', tone: 'attention', quiet: false });
     expect(ownedStateChip(ownedRow({ ownedState: 'interrupted' }))).toMatchObject({ label: 'Interrupted', quiet: false });
     expect(ownedStateChip(ownedRow({ ownedState: 'exited' }))).toMatchObject({ label: 'Exited', quiet: false });
+    expect(ownedStateChip(ownedRow({ ownedState: 'exited' }))?.meaning).toBe('The claude process of this session is not running. The conversation is kept: Resume (header) brings it back when the session can be resumed.');
     expect(ownedStateChip(ownedRow({ ownedState: 'idle' }))).toBeUndefined();
     expect(ownedStateChip(row())).toBeUndefined();
   });

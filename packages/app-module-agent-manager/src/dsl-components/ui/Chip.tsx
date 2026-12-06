@@ -1,7 +1,7 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 
 /** The look of a chip: a status colour, never the only signal (the text, and often an icon, say it too). */
-export type ChipVariant = 'neutral' | 'info' | 'warning' | 'danger' | 'success';
+export type ChipVariant = 'neutral' | 'info' | 'warning' | 'danger' | 'success' | 'purple';
 
 /** The one skin of every chip of the module: 20 px high, 8 px side padding, 12 px text (the density scale), soft fill and a subtle border. */
 export const CHIP_BASE = 'inline-flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 text-xs leading-none';
@@ -13,6 +13,8 @@ const VARIANT: Record<ChipVariant, string> = {
   warning: 'border-warning/30 bg-warning-bg text-warning-text',
   danger: 'border-hue-red/30 bg-hue-red-bg text-hue-red',
   success: 'border-hue-green/30 bg-hue-green-bg text-hue-green',
+  // A hue with no status meaning (the Background host): same tokens as the other hues, so the dark theme follows.
+  purple: 'border-hue-purple/30 bg-hue-purple-bg text-hue-purple',
 };
 
 /** The extra small skin (an inline label in a list row, 16 px high, 11 px text): it may shrink, its text is cut by the caller (a `truncate` span inside). */

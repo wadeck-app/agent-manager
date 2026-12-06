@@ -7,6 +7,7 @@ import { failureText, requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
 import { MOVE_DAEMON_DOWN } from '../logic/adoptSwitch.js';
 import { PERMISSION_MODE_OPTIONS, YOLO_WARNING, isRiskyMode } from '../logic/launchForm.js';
+import { endedBannerText } from '../logic/exitText.js';
 import { lastResultNotice } from '../logic/lastResultNotice.js';
 import { TOOL_LABEL, isBgOwned, isLiveBg, isLiveWeb, isOwned } from '../logic/owned.js';
 import type { OwnedForgetResponse, OwnedInterruptResponse, OwnedPermissionModeResponse, OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
@@ -16,6 +17,7 @@ import { useMediaQuery } from '../ui/hooks.js';
 import { BgAttach } from './BgAttach.js';
 import { BG_NO_INTERRUPT, BG_NO_MODE, BgLimits } from './BgLimits.js';
 import { HostBadge } from './OwnedChips.js';
+import { useReportOwnedAction } from './OwnedAction.js';
 import { OwnedStateChip } from './OwnedStateChip.js';
 import { DAEMON_DOWN_REASON, useDaemonDown } from './DaemonState.js';
 import { SwitchAction } from './SwitchAction.js';
@@ -24,9 +26,12 @@ import type { OwnedChange } from '../workspace/useOwnedRows.js';
 
 const STDERR_TAIL = 'mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words font-mono text-am-mono';
 
-// The longest mode label ("default: ask before each tool") fits whole; on a phone the select shrinks to the row instead of overflowing.
+// The header icon glyphs say what they do by colour: Stop is red, Resume is blue (Interrupt shares the square glyph and stays uncoloured).
+const STOP_GLYPH = 'h-4 w-4 text-danger-text';
+const RESUME_GLYPH = 'h-4 w-4 text-hue-blue';
 // The red marker of a live session in YOLO: border, fill and text all danger tokens.
 const YOLO_MARK = 'shrink-0 rounded border border-danger bg-danger-bg px-1.5 text-xs font-semibold text-danger-text';
+// The longest mode label ("default: ask before each tool") fits whole; on a phone the select shrinks to the row instead of overflowing.
 const MODE_ROW = 'max-w-full [&_select]:max-w-full';
 // The label is a flex row that may shrink below its content (min-w-0), and so is the span of the select: without it the select keeps its full width and leaves the row.
 const MODE_LABEL = 'flex min-w-0 max-w-full items-center gap-1.5 text-sm text-muted [&>span]:min-w-0 [&>span]:shrink';
@@ -60,7 +65,9 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
   const { dto, error: readError, refresh } = useOwnedSession(session.sessionId, session.ownedState, owned && (session.host === 'stream-json' || session.host === 'bg'));
   const [busy, setBusy] = useState(false);
   // Which button started the running request: that one shows the spinner (the others are only off).
-  const [working, setWorking] = useState<'interrupt' | 'resume' | undefined>(undefined);
+  const [working, setWorking] = useState<'interrupt' | 'resume' | 'stop' | undefined>(undefined);
+  // The composer says which action runs and pauses Send until it ends (success or failure).
+  useReportOwnedAction('bar', working);
   const [pending, setPending] = useState<Pending | undefined>(undefined);
   const [dialogError, setDialogError] = useState('');
   const [error, setError] = useState('');
@@ -132,6 +139,7 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
   };
 
   const stop = async (): Promise<void> => {
+    setWorking('stop');
     let stopped: OwnedSessionDto | undefined;
     const done = await run(
       () => requestJson<OwnedSessionResponse>(`/owned/${id}/stop`, { method: 'POST' }),
@@ -222,11 +230,11 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
     <>
       <HostBadge session={session} textOnly />
       {/* The header line already says Working or Needs you: the chip only adds what it does not say. */}
-      <OwnedStateChip session={session} iconOnly compact />
+      <OwnedStateChip session={session} compact ended={{ exit: dto?.exit, resumable }} />
       {liveWeb && session.ownedState === 'running' ? <IconButton aria-label="Interrupt" icon={<Square aria-hidden="true" className="h-4 w-4" />} loading={working === 'interrupt'} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => void interrupt()} /> : null}
-      {live ? <IconButton aria-label="Stop" tooltip="Stop this session" icon={<Square aria-hidden="true" className="h-4 w-4" />} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => setPending('stop')} /> : null}
+      {live ? <IconButton aria-label="Stop" tooltip="Stop this session" icon={<Square aria-hidden="true" className={STOP_GLYPH} />} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => setPending('stop')} /> : null}
       <SwitchAction session={session} disabled={busy} onChange={onChange} onNote={setNote} onError={setError} compact />
-      {ended && resumable ? <IconButton aria-label={leftover === undefined ? (bg ? 'Resume (claude respawn)' : 'Resume') : 'Resume anyway'} tooltip={leftover === undefined ? (bg ? 'Resume this session (claude respawn)' : 'Resume this session') : 'Resume although a claude process may still run'} icon={<CircleFadingPlay aria-hidden="true" className="h-4 w-4" />} loading={working === 'resume'} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => (leftover === undefined ? void resume() : setPending('resume'))} /> : null}
+      {ended && resumable ? <IconButton aria-label={leftover === undefined ? (bg ? 'Resume (claude respawn)' : 'Resume') : 'Resume anyway'} tooltip={leftover === undefined ? (bg ? 'Resume this session (claude respawn)' : 'Resume this session') : 'Resume although a claude process may still run'} icon={<CircleFadingPlay aria-hidden="true" className={RESUME_GLYPH} />} loading={working === 'resume'} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => (leftover === undefined ? void resume() : setPending('resume'))} /> : null}
       {forgettable ? <IconButton aria-label="Forget" icon={<Trash2 aria-hidden="true" className="h-4 w-4" />} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => setPending('forget')} /> : null}
     </>
   );
@@ -254,7 +262,7 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
       ) : null}
       {session.ownedState === 'exited' && dto?.exit !== undefined ? (
         <Banner variant="info">
-          <p>{`The claude process ended (${dto.exit.cause}${dto.exit.code === null ? '' : `, exit code ${dto.exit.code}`}).`}</p>
+          <p>{endedBannerText(dto.exit, resumable)}</p>
           {dto.exit.stderrTail !== '' ? <pre className={STDERR_TAIL}>{dto.exit.stderrTail}</pre> : null}
         </Banner>
       ) : null}

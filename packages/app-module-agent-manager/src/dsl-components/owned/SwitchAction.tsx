@@ -9,6 +9,7 @@ import { prose } from '../logic/prose.js';
 import { ConfirmDialog } from '../ui/ConfirmDialog.js';
 import { useDaemonDown } from './DaemonState.js';
 import { HandOverIcon } from './HandOverIcon.js';
+import { useReportOwnedAction } from './OwnedAction.js';
 import { ReasonList } from './ReasonList.js';
 
 import type { OwnedChange } from '../workspace/useOwnedRows.js';
@@ -48,6 +49,8 @@ export function SwitchAction({ session, disabled, onChange, onNote, onError, com
   const [sending, setSending] = useState(false);
   const [dialogError, setDialogError] = useState('');
   const daemonDown = useDaemonDown();
+  // The composer says a hand-over is running and pauses Send while the daemon moves the session.
+  useReportOwnedAction('switch', sending ? (view?.target === 'hc' ? 'handover-terminal' : 'handover-web') : undefined);
   if (view === undefined) {
     return null;
   }

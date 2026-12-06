@@ -87,7 +87,8 @@ describe('the status chips', () => {
   it('the soft look: a tinted pill with its icon and label', () => {
     const { container } = render(<OwnedStateChip session={ownedRow({ ownedState: 'exited' })} />);
     expect(container.querySelector('svg')).not.toBeNull();
-    expect(screen.getByText('Exited').className).toContain('bg-');
+    // The label is cut inside the chip: the tint is on the chip around it.
+    expect(screen.getByText('Exited').closest('[data-owned-state]')?.className).toContain('bg-');
   });
 });
 

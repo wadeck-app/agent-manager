@@ -33,6 +33,7 @@ import { Toolbar } from './Toolbar.js';
 import { useInFlight } from './useInFlight.js';
 import { AdoptProvider } from '../owned/AdoptProvider.js';
 import { DaemonStateProvider } from '../owned/DaemonState.js';
+import { OwnedActionProvider } from '../owned/OwnedAction.js';
 import { NotListedAdopt } from '../owned/NotListedAdopt.js';
 import { LiveThreadsProvider } from '../owned/LiveThreads.js';
 import { useCustomGroups, type SendGroupRequest } from './useCustomGroups.js';
@@ -416,10 +417,10 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
   let detail: ReactNode;
   if (selected !== undefined) {
     detail = (
-      <>
+      <OwnedActionProvider>
         <DetailHeader session={selected} now={now} busy={busy} onBack={() => setSessionParam('')} onTogglePin={(pinned) => pin(selected, pinned)} onMarkSeen={() => markSeen(selected)} onOwnedChange={applyOwned} onForgotten={() => setSessionParam('')} onForked={launched} onOpenSource={select} onLocateAnchor={locateAnchor} {...(selected.forkedFrom === undefined ? {} : { forkedFrom: { id: selected.forkedFrom, name: rowsById.get(selected.forkedFrom.toLowerCase())?.displayName } })} />
         <AgentDetail session={selected} onThreadStarted={launched} {...(anchorFocus !== undefined && anchorFocus.sessionId === selected.sessionId.toLowerCase() ? { focusMessageId: anchorFocus.messageId } : {})} />
-      </>
+      </OwnedActionProvider>
     );
   } else if (selectedId !== undefined && !loading) {
     detail = (

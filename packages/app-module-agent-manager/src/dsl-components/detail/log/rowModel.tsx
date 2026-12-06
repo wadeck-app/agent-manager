@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { LogEntry, ReplyMessageDto, ThreadAnchor } from '../deps.js';
 import { RowButton, threadAnchorOf } from '../deps.js';
 import { UNCONFIRMED_AFTER_MS, type PendingMessage } from '../pending.js';
-import type { MarkState } from './DeliveryMark.js';
+import type { MarkState } from './deliveryState.js';
 import { PendingActions } from './PendingActions.js';
 import type { SendStatus } from './SendStatus.js';
 import { firstLine, formatBytes, formatDuration } from './format.js';

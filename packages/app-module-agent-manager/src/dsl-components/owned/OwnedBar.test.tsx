@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ownedDto, ownedRow } from '../logic/fixtures.js';
 import type { OwnedSessionDto } from '../shared.js';
+import { chipClass } from '../ui/Chip.js';
 import { BG_NO_INTERRUPT, BG_NO_MODE, OwnedBar, RESUME_TEXT } from './OwnedBar.js';
 import { DaemonStateProvider } from './DaemonState.js';
 import { stubFetch } from './testFetch.js';
@@ -169,6 +170,26 @@ describe('OwnedBar: an interrupted session', () => {
     expect(resume.textContent).toBe('');
     expect(resume.querySelector('svg.lucide-circle-fading-play')).not.toBeNull();
   });
+  // User feedback 2026-12-06: the Stop glyph is red and the Resume glyph blue so the effect reads at a glance; the colour sits on the svg, the button keeps the shared icon-button box.
+  it('inline: the Stop glyph is red (text-danger-text) and Interrupt, sharing the square glyph, keeps no colour', async () => {
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, status: 'live', state: 'running' })) });
+    render(<OwnedBar session={ownedRow({ sessionId: ID, ownedState: 'running' })} onChange={vi.fn()} onForgotten={vi.fn()} inline={{ slot: document.body.appendChild(document.createElement('div')) }} />);
+    const stop = await screen.findByRole('button', { name: 'Stop' });
+    expect(stop.querySelector('svg')).toHaveClass('text-danger-text');
+    const interrupt = await screen.findByRole('button', { name: 'Interrupt' });
+    expect(interrupt.querySelector('svg')?.getAttribute('class')).not.toMatch(/text-danger-text|text-hue-blue/);
+  });
+
+  it.each([
+    ['Resume', {}],
+    ['Resume anyway', { leftoverPid: 4242 }],
+  ] as const)('inline: the "%s" glyph is blue (text-hue-blue)', async (name, extra) => {
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, status: 'interrupted', state: 'interrupted', resumable: true, ...extra })) });
+    render(<OwnedBar session={interrupted()} onChange={vi.fn()} onForgotten={vi.fn()} inline={{ slot: document.body.appendChild(document.createElement('div')) }} />);
+    const resume = await screen.findByRole('button', { name });
+    expect(resume.querySelector('svg')).toHaveClass('text-hue-blue');
+  });
+
   it('with a leftover claude process, Resume becomes Resume anyway behind a confirmation that names the pid, and sends the acknowledgement', async () => {
     const { calls } = stubFetch({
       'GET /owned': listed(ownedDto({ id: ID, status: 'interrupted', state: 'interrupted', resumable: true, leftoverPid: 4242 })),
@@ -206,9 +227,42 @@ describe('OwnedBar: an exited session', () => {
   it('shows how the process ended with its stderr', async () => {
     stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, status: 'exited', state: 'exited', resumable: true, exit: { cause: 'crashed', code: 1, signal: null, by: 'self', stderrTail: 'Error: out of memory', at: 5 } })) });
     bar(ownedRow({ sessionId: ID, ownedState: 'exited', alive: false, state: 'ended' }));
-    expect(await screen.findByText(/The claude process ended \(crashed, exit code 1\)/)).toBeInTheDocument();
+    expect(await screen.findByText('The claude process crashed (exit code 1). Nothing is lost: Resume brings the conversation back.')).toBeInTheDocument();
     expect(screen.getByText('Error: out of memory')).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Resume' })).toBeInTheDocument();
+  });
+
+  it('closed by the daemon shutdown: says the daemon was stopped, not "the process ended"', async () => {
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, status: 'exited', state: 'exited', resumable: true, note: 'the session was closed when the daemon stopped', exit: { cause: 'closed', code: 0, signal: null, by: 'daemon-shutdown', stderrTail: '', at: 5 } })) });
+    bar(ownedRow({ sessionId: ID, ownedState: 'exited', alive: false, state: 'ended' }));
+    expect(await screen.findByText('The agent-manager daemon was stopped, which closed this session. Nothing is lost: Resume brings the conversation back.')).toBeInTheDocument();
+    expect(screen.queryByText(/The claude process ended/)).toBeNull();
+  });
+
+  it('stopped by the user: says you stopped it', async () => {
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, status: 'exited', state: 'exited', resumable: true, exit: { cause: 'closed', code: 0, signal: null, by: 'user', stderrTail: '', at: 5 } })) });
+    bar(ownedRow({ sessionId: ID, ownedState: 'exited', alive: false, state: 'ended' }));
+    expect(await screen.findByText('You stopped this session. Nothing is lost: Resume brings the conversation back.')).toBeInTheDocument();
+  });
+
+  it('the one-line header shows a text badge exit:N for the ended session, not a bare icon', async () => {
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, status: 'exited', state: 'exited', resumable: true, exit: { cause: 'crashed', code: 1, signal: null, by: 'self', stderrTail: '', at: 5 } })) });
+    render(<OwnedBar session={ownedRow({ sessionId: ID, ownedState: 'exited', alive: false, state: 'ended' })} onChange={vi.fn()} onForgotten={vi.fn()} inline={{ slot: document.body.appendChild(document.createElement('div')) }} />);
+    const badge = await waitFor(() => {
+      const found = document.querySelector('[data-owned-state="exited"]');
+      expect(found).toHaveTextContent('exit:1');
+      return found as HTMLElement;
+    });
+    expect(badge.className).toContain(chipClass('warning'));
+    expect(badge.querySelector('.sr-only')).toBeNull();
+  });
+
+  it('not resumable: says it cannot be resumed and keeps the daemon note, no Resume promise', async () => {
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, status: 'exited', state: 'exited', resumable: false, note: 'The transcript of this session is gone.', exit: { cause: 'crashed', code: 2, signal: null, by: 'self', stderrTail: '', at: 5 } })) });
+    bar(ownedRow({ sessionId: ID, ownedState: 'exited', alive: false, state: 'ended' }));
+    expect(await screen.findByText('The claude process crashed (exit code 2). It cannot be resumed from here.')).toBeInTheDocument();
+    expect(screen.getByText('The transcript of this session is gone.')).toBeInTheDocument();
+    expect(screen.queryByText(/Nothing is lost/)).toBeNull();
   });
 });
 
@@ -277,6 +331,13 @@ describe('OwnedBar: a Background session', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Stop the session' }));
     await waitFor(() => expect(onChange).toHaveBeenCalledWith({ kind: 'updated', session: exited }));
     expect(calls.some((call) => call.path === `/owned/${ID}/stop`)).toBe(true);
+  });
+
+  it('inline: the Resume (claude respawn) glyph of a background session is blue (text-hue-blue)', async () => {
+    stubFetch({ 'GET /owned': listed(bgDto({ status: 'exited', state: 'exited', resumable: true })) });
+    render(<OwnedBar session={bgRow({ ownedState: 'exited', alive: false, state: 'ended' })} onChange={vi.fn()} onForgotten={vi.fn()} inline={{ slot: document.body.appendChild(document.createElement('div')) }} />);
+    const resume = await screen.findByRole('button', { name: 'Resume (claude respawn)' });
+    expect(resume.querySelector('svg')).toHaveClass('text-hue-blue');
   });
 
   it('an ended one offers Resume (claude respawn) and Forget, which says it also removes the session from the supervisor', async () => {

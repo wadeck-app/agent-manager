@@ -14,11 +14,11 @@ import { StateChip } from './StateChip.js';
 const SKIN = ['h-5', 'rounded-full', 'border', 'px-2', 'text-xs', 'leading-none', 'inline-flex', 'items-center', 'shrink-0', 'whitespace-nowrap'];
 
 describe('Chip', () => {
-  it('has one base skin and five variants, each a soft fill with a subtle border', () => {
+  it('has one base skin and six variants, each a soft fill with a subtle border', () => {
     for (const token of SKIN) {
       expect(CHIP_BASE.split(' ')).toContain(token);
     }
-    const variants: ChipVariant[] = ['neutral', 'info', 'warning', 'danger', 'success'];
+    const variants: ChipVariant[] = ['neutral', 'info', 'warning', 'danger', 'success', 'purple'];
     for (const variant of variants) {
       render(<Chip variant={variant}>{variant}</Chip>);
       const chip = screen.getByText(variant);

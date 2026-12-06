@@ -1,4 +1,5 @@
-import type { AgentState, OwnedHostKind, OwnedSessionDto, OwnedStateDto, SessionRowDto } from '../shared.js';
+import type { AgentState, OwnedExitDto, OwnedHostKind, OwnedSessionDto, OwnedStateDto, SessionRowDto } from '../shared.js';
+import { endedBannerText } from './exitText.js';
 
 /** The label of a host, the same word everywhere (rows, header, dialog). */
 export const HOST_LABEL: Record<OwnedHostKind, string> = { 'stream-json': 'Web', hc: 'Terminal', bg: 'Background' };
@@ -42,6 +43,28 @@ export function isLiveWeb(session: Pick<SessionRowDto, 'launchedBy' | 'host' | '
   return isWebOwned(session) && (session.ownedState === 'idle' || session.ownedState === 'running' || session.ownedState === 'requires_action');
 }
 
+/** What the daemon record adds to an ended session: how the process ended, and whether Resume can bring it back. */
+export interface EndedInfo {
+  exit?: OwnedExitDto | undefined;
+  resumable: boolean;
+}
+
+/** The short word of an exit: the code (exit:0), else the signal of a crash, else the cause. */
+function exitLabel(exit: OwnedExitDto): string {
+  if (exit.code !== null) {
+    return `exit:${exit.code}`;
+  }
+  return exit.cause === 'crashed' && exit.signal !== null ? exit.signal : exit.cause;
+}
+
+/** The chip of an exited session from its exit record: muted for a clean end or the user's own, warning otherwise. */
+function exitedChip(exit: OwnedExitDto, resumable: boolean): OwnedStateChip {
+  // A deliberate stop (the user's, or the daemon's shutdown) is muted whatever the code: a forced stop exits 1 on Windows, SIGTERM gives 143.
+  const deliberate = exit.by === 'user' || exit.by === 'daemon-shutdown';
+  const clean = deliberate || exit.code === 0 || (exit.code === null && exit.by !== 'self');
+  return { label: exitLabel(exit), tone: clean ? 'muted' : 'warning', meaning: endedBannerText(exit, resumable), quiet: false };
+}
+
 export type ChipTone = 'attention' | 'working' | 'warning' | 'muted';
 
 export interface OwnedStateChip {
@@ -56,7 +79,7 @@ export interface OwnedStateChip {
  * The owned-state chip of a session, undefined when there is nothing to add (a discovered session, an hc terminal the daemon does not observe, a ready
  * session). A session with no registry file yet reads "Starting" until its first message creates it.
  */
-export function ownedStateChip(session: Pick<SessionRowDto, 'launchedBy' | 'ownedState' | 'ownedRawState' | 'registryPending' | 'pendingPermissions'> & { host?: SessionRowDto['host']; tool?: SessionRowDto['tool'] }): OwnedStateChip | undefined {
+export function ownedStateChip(session: Pick<SessionRowDto, 'launchedBy' | 'ownedState' | 'ownedRawState' | 'registryPending' | 'pendingPermissions'> & { host?: SessionRowDto['host']; tool?: SessionRowDto['tool'] }, ended?: EndedInfo): OwnedStateChip | undefined {
   // A terminal of another tool does not wait for a Claude registry file: its link state is said by its own chip and line.
   if (session.launchedBy !== 'agent-manager' || session.ownedState === undefined || (session.tool !== undefined && session.ownedState === 'unobserved')) {
     return undefined;
@@ -74,7 +97,10 @@ export function ownedStateChip(session: Pick<SessionRowDto, 'launchedBy' | 'owne
     case 'interrupted':
       return { label: 'Interrupted', tone: 'warning', meaning: 'The daemon that ran this session ended while it was live. Resume restores the conversation; the turn that was running is not replayed.', quiet: false };
     case 'exited':
-      return { label: 'Exited', tone: 'muted', meaning: 'The claude process of this session ended.', quiet: false };
+      if (ended?.exit !== undefined) {
+        return exitedChip(ended.exit, ended.resumable);
+      }
+      return { label: 'Exited', tone: 'muted', meaning: 'The claude process of this session is not running. The conversation is kept: Resume (header) brings it back when the session can be resumed.', quiet: false };
     case 'idle':
     case 'unobserved':
       return session.registryPending === true ? { label: 'Starting...', tone: 'muted', meaning: 'The session has no registry file yet: Claude Code writes it with the first message.', quiet: false } : undefined;

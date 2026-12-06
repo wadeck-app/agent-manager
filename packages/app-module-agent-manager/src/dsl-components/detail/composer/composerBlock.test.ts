@@ -32,12 +32,28 @@ describe('needsPolling', () => {
   });
 });
 
+describe('composerBlock: while a resume is in flight', () => {
+  it('keeps the block (field stays disabled) but drops the advice text', () => {
+    for (const ownedState of ['interrupted', 'exited']) {
+      const block = composerBlock({ alive: false, loading: false, status: statusFixture(), ownedState, resuming: true });
+      expect(block).toEqual({ kind: 'resuming', text: '' });
+    }
+  });
+  it('changes nothing for a session that is not resumable here or not being resumed', () => {
+    expect(composerBlock({ alive: false, loading: false, status: statusFixture(), resuming: true })?.text).toMatch(/has ended/);
+    expect(composerBlock({ alive: true, loading: false, status: statusFixture({ sessionAlive: false }), resuming: true })?.text).toMatch(/has ended/);
+    expect(composerBlock({ alive: false, loading: false, status: statusFixture(), ownedState: 'exited', resuming: false })?.text).toMatch(/If the header above offers Resume/);
+  });
+});
+
 describe('composerBlock: a session launched from agent-manager that ended', () => {
   it('points to Resume instead of "start it again"', () => {
     for (const ownedState of ['interrupted', 'exited']) {
       const block = composerBlock({ alive: false, loading: false, status: statusFixture(), ownedState });
       expect(block?.kind).toBe('blocked');
-      expect(block?.text).toMatch(new RegExp(`is ${ownedState}.*Use Resume in the header`));
+      // Resumability is not known here: the text never promises a button that may be absent.
+      expect(block?.text).toBe('Nothing can be sent while this session is not running. If the header above offers Resume, use it to bring the conversation back, then send your message again; if it does not, this session cannot be resumed from here.');
+      expect(block?.text).not.toMatch(/\b(exited|interrupted)\b/);
     }
   });
 });

@@ -8,6 +8,7 @@ import type {
   LogOk,
   LogToolCallEntry,
   OwnedAdoptOk,
+  OwnedExitDto,
   OwnedListOk,
   EntryOk,
   OwnedSessionDto,
@@ -60,6 +61,8 @@ interface RowInput {
   status: string;
   minutesAgo: number;
   owned?: boolean;
+  /** False for a session whose process is gone (default true). */
+  alive?: boolean;
   host?: SessionRowDto['host'];
   ownedState?: SessionRowDto['ownedState'];
   readiness?: SessionRowDto['adoptReadiness'];
@@ -79,7 +82,7 @@ function row(input: RowInput): SessionRowDto {
     harnessVariant: 'success',
     version: '2.1.330',
     status: input.status,
-    alive: true,
+    alive: input.alive !== false,
     ...(input.liveness === undefined ? {} : { livenessCheck: input.liveness.check, ...(input.liveness.detail === undefined ? {} : { livenessDetail: input.liveness.detail }) }),
     statusUpdatedAt: Date.now() - input.minutesAgo * MINUTE,
     state: input.state,
@@ -424,7 +427,14 @@ interface SentReply {
   echoed: boolean;
 }
 
-/** A live Web session whose composer works: POST /reply is accepted after a short delay, and the transcript shows the message ECHO_AFTER_MS later (the poll with `after`), as the real one does. Mock: nothing is sent. */
+/** How long a message with the "[slow]" tag waits for its answer (longer than the 2 minutes after which a pending message is drawn as unconfirmed). */
+const SLOW_POST_MS = 10 * 60_000;
+
+/**
+ * A live Web session whose composer works. POST /reply is accepted after a short delay, and the transcript shows the message ECHO_AFTER_MS later (the poll with
+ * `after`), as the real one does. A tag in the text holds a state that is otherwise transient: "[slow]" the POST does not answer (sending), "[fail]" the POST is
+ * refused (failed), "[hold]" accepted and never echoed (sent, then unconfirmed). Mock: nothing is sent.
+ */
 function sendStatusScenario(): { routes: Record<string, ScenarioHandler> } {
   const id = SEND_STATUS_ID;
   const sent: SentReply[] = [];
@@ -453,7 +463,7 @@ function sendStatusScenario(): { routes: Record<string, ScenarioHandler> } {
         if (query.get('after') === null) {
           return { body: logBody(id, [userPrompt(1, `u-${id}-1`, 'Review the migration plan'), assistantText(2, `u-${id}-2`, 'I will list the risks first.')]) };
         }
-        const due = sent.filter((message) => !message.echoed && Date.now() - message.at >= ECHO_AFTER_MS);
+        const due = sent.filter((message) => !message.echoed && !message.text.includes('[hold]') && Date.now() - message.at >= ECHO_AFTER_MS);
         for (const message of due) {
           message.echoed = true;
         }
@@ -480,10 +490,18 @@ function sendStatusScenario(): { routes: Record<string, ScenarioHandler> } {
       [`GET ${BASE}/sessions/:id/reply/status`]: () => ({ body: { ...replyStatus(id, [transport({})]), messages: sent.map(record) } }),
       [`POST ${BASE}/sessions/:id/reply`]: ({ body }: ScenarioRequest) => {
         const request = body as { text?: string; messageId?: string; priority?: string };
-        const message: SentReply = { messageId: request.messageId ?? `m-${sent.length}`, text: request.text ?? '', priority: request.priority ?? 'next', at: Date.now(), echoed: false };
+        const text = request.text ?? '';
+        if (text.includes('[fail]')) {
+          return {
+            status: 502,
+            delayMs: 800,
+            body: { ok: false, error: { code: 'transport-unavailable', message: 'Mock: the session socket refused the message (the "[fail]" tag).', hint: 'Remove the tag from the message and send it again.' } },
+          };
+        }
+        const message: SentReply = { messageId: request.messageId ?? `m-${sent.length}`, text, priority: request.priority ?? 'next', at: Date.now(), echoed: false };
         sent.push(message);
         return {
-          delayMs: 800,
+          delayMs: text.includes('[slow]') ? SLOW_POST_MS : 800,
           body: { ok: true, deliveryState: 'sent', deliveryUi: 'delivered', transportId: 'socket', deliveredAs: 'peer', handle: '', messageId: message.messageId, duplicate: false, auditWarning: '', imagesSaved: 0 },
         };
       },
@@ -491,7 +509,118 @@ function sendStatusScenario(): { routes: Record<string, ScenarioHandler> } {
   };
 }
 
+const ENDED_IDS = {
+  daemon: '00000000-0000-4000-8000-000000000031',
+  user: '00000000-0000-4000-8000-000000000032',
+  crash1: '00000000-0000-4000-8000-000000000033',
+  crashSignal: '00000000-0000-4000-8000-000000000034',
+  killed: '00000000-0000-4000-8000-000000000035',
+  spawn: '00000000-0000-4000-8000-000000000036',
+  interrupted: '00000000-0000-4000-8000-000000000037',
+  notResumable: '00000000-0000-4000-8000-000000000038',
+  unknownCause: '00000000-0000-4000-8000-000000000039',
+  web: '00000000-0000-4000-8000-000000000040',
+  terminal: '00000000-0000-4000-8000-000000000041',
+  background: '00000000-0000-4000-8000-000000000042',
+};
+
+interface EndedCase {
+  id: string;
+  name: string;
+  exit: OwnedExitDto;
+  resumable: boolean;
+  note?: string;
+}
+
+function exitOf(partial: Partial<OwnedExitDto>): OwnedExitDto {
+  return { cause: 'exited', code: 0, signal: null, by: 'self', stderrTail: '', at: Date.now() - 5 * MINUTE, ...partial };
+}
+
+const ENDED_CASES: EndedCase[] = [
+  { id: ENDED_IDS.daemon, name: 'Ended: daemon shutdown', exit: exitOf({ by: 'daemon-shutdown' }), resumable: true },
+  { id: ENDED_IDS.user, name: 'Ended: you stopped it', exit: exitOf({ by: 'user' }), resumable: true },
+  { id: ENDED_IDS.crash1, name: 'Ended: crashed, exit code 1', exit: exitOf({ cause: 'crashed', code: 1, stderrTail: 'Error: out of memory\n    at main (cli.js:1:1)' }), resumable: true },
+  { id: ENDED_IDS.crashSignal, name: 'Ended: crashed on a signal', exit: exitOf({ cause: 'crashed', code: null, signal: 'SIGSEGV' }), resumable: true },
+  { id: ENDED_IDS.killed, name: 'Ended: killed by a signal', exit: exitOf({ cause: 'killed', code: null, signal: 'SIGKILL' }), resumable: true },
+  { id: ENDED_IDS.spawn, name: 'Ended: could not start', exit: exitOf({ cause: 'spawn-failed', code: null, stderrTail: 'spawn claude ENOENT' }), resumable: true },
+  { id: ENDED_IDS.notResumable, name: 'Ended: not resumable', exit: exitOf({}), resumable: false, note: 'Mock note of the daemon: the transcript of this session is gone, so it cannot be resumed.' },
+  { id: ENDED_IDS.unknownCause, name: 'Ended: unknown cause', exit: exitOf({ cause: 'oom-reaped', code: null }), resumable: true },
+];
+
+function endedScenario(): { routes: Record<string, ScenarioHandler> } {
+  const rows: SessionRowDto[] = [];
+  const owned: OwnedSessionDto[] = [];
+  const entries: Record<string, LogEntry[]> = {};
+  const add = (id: string, name: string, dto: Partial<OwnedSessionDto>, ownedState: SessionRowDto['ownedState'], alive: boolean): void => {
+    const hostKind = dto.hostKind ?? 'stream-json';
+    rows.push(row({ id, name, state: alive ? 'idle' : 'ended', status: alive ? 'idle' : String(ownedState), minutesAgo: 5, owned: true, host: hostKind, ownedState, alive }));
+    owned.push({ ...ownedDto(id), name, ...dto });
+    entries[id] = [userPrompt(1, `u-${id}-1`, 'Review the migration plan'), assistantText(2, `u-${id}-2`, 'I will list the risks first.')];
+  };
+  for (const item of ENDED_CASES) {
+    add(item.id, item.name, { status: 'exited', state: 'exited', resumable: item.resumable, exit: item.exit, ...(item.note === undefined ? {} : { note: item.note }) }, 'exited', false);
+  }
+  add(ENDED_IDS.interrupted, 'Ended: interrupted', { status: 'interrupted', state: 'interrupted', resumable: true, interruptedAt: Date.now() - 5 * MINUTE }, 'interrupted', false);
+  add(ENDED_IDS.web, 'Host: Web', { hostKind: 'stream-json', state: 'idle' }, 'idle', true);
+  add(ENDED_IDS.terminal, 'Host: Terminal', { hostKind: 'hc', state: 'idle' }, 'idle', true);
+  add(ENDED_IDS.background, 'Host: Background', { hostKind: 'bg', state: 'idle', bgState: 'working' }, 'idle', true);
+  return { routes: routesOf({ rows, entries, owned }) };
+}
+
+const ACTION_IDS = {
+  handover: '00000000-0000-4000-8000-000000000051',
+  resume: '00000000-0000-4000-8000-000000000052',
+  stop: '00000000-0000-4000-8000-000000000053',
+  interrupt: '00000000-0000-4000-8000-000000000054',
+};
+
+/** How long a held action does not answer: longer than any sitting, so the in-flight state stays until the page is reloaded. */
+const HELD_ACTION_MS = 60 * 60_000;
+
+/**
+ * Four owned sessions, one per action of the header whose request never answers: the page stays in the "action in flight" state (banner above the composer, Send
+ * disabled with its reason). The reply status answers at once, so Send is not blocked by "checking". Mock: nothing is handed over, resumed, stopped or interrupted.
+ */
+function ownedActionsScenario(): { routes: Record<string, ScenarioHandler> } {
+  const rows: SessionRowDto[] = [];
+  const owned: OwnedSessionDto[] = [];
+  const entries: Record<string, LogEntry[]> = {};
+  const add = (id: string, name: string, input: Partial<RowInput>, dto: Partial<OwnedSessionDto>): void => {
+    rows.push(row({ id, name, state: 'idle', status: 'idle', minutesAgo: 1, owned: true, host: 'stream-json', ownedState: 'idle', ...input }));
+    owned.push({ ...ownedDto(id), name, state: 'idle', ...dto });
+    entries[id] = [userPrompt(1, `u-${id}-1`, 'Review the migration plan'), assistantText(2, `u-${id}-2`, 'I will list the risks first.')];
+  };
+  add(ACTION_IDS.handover, 'Action: hand over', { readiness: { state: 'free', reasons: [] } }, {});
+  add(ACTION_IDS.resume, 'Action: resume', { state: 'ended', status: 'exited', ownedState: 'exited', alive: false }, { status: 'exited', state: 'exited', resumable: true, exit: exitOf({ by: 'user' }) });
+  add(ACTION_IDS.stop, 'Action: stop', {}, {});
+  add(ACTION_IDS.interrupt, 'Action: interrupt', { state: 'working', status: 'busy', ownedState: 'running' }, { state: 'running' });
+  const held = (): { delayMs: number; body: { ok: true } } => ({ delayMs: HELD_ACTION_MS, body: { ok: true } });
+  return {
+    routes: {
+      ...routesOf({ rows, entries, owned }),
+      [`POST ${BASE}/owned/:id/switch`]: held,
+      [`POST ${BASE}/owned/:id/resume`]: held,
+      [`POST ${BASE}/owned/:id/stop`]: held,
+      [`POST ${BASE}/owned/:id/interrupt`]: held,
+    },
+  };
+}
+
 export default defineScenarios([
+  {
+    id: 'owned-actions',
+    label: 'Owned session actions held in flight (hand over, resume, stop, interrupt)',
+    hint: 'Each action request never answers, so the state stays until you reload the page. Select the row, click the header button, then see: the banner above the composer, Send disabled (hover it for the reason), the field still typable (your draft is kept), except during a resume (see its row). "Action: hand over": click the hand-over icon (Hand over to Terminal, no dialog): banner "Handing over to Terminal ...". "Action: resume" (ended): click Resume: banner "Resuming the session ...", the field is disabled until the resume is done (placeholder "Resuming: you can type again when it is done"), and the composer no longer says "If the header above offers Resume". With the field typable (the other rows), press Enter: "Sending is paused: ..." appears under it until the action ends. "Action: stop": click Stop, then "Stop the session" in the dialog: banner "Stopping the session ...". "Action: interrupt" (a turn is running): click Interrupt (the square icon): banner "Interrupting the running turn ...". Reload the page to leave the state.',
+    pages: PAGES,
+    create: ownedActionsScenario,
+  },
+  {
+    id: 'ended-sessions',
+    label: 'Ended owned sessions (every cause) and one live row per host',
+    hint: 'Select each row, read the header badge text (hover the badge for its tooltip), the banner under the header and the composer text. "Ended: daemon shutdown": muted badge exit:0, banner "The agent-manager daemon was stopped, which closed this session." "Ended: you stopped it": muted exit:0, "You stopped this session." "Ended: crashed, exit code 1": warning badge exit:1, "The claude process crashed (exit code 1)." with the stderr tail. "Ended: crashed on a signal": warning badge SIGSEGV. "Ended: killed by a signal": warning badge killed, "(signal SIGKILL)", no code. "Ended: could not start": warning badge spawn-failed. "Ended: interrupted": warning badge Interrupted, banner about the daemon ending while live, Resume. "Ended: not resumable": muted exit:0, banner ends with "It cannot be resumed from here." plus the daemon note, no Resume button. "Ended: unknown cause": warning badge oom-reaped, text shows the raw cause. Every ended row: the composer text says nothing can be sent. "Host: Web", "Host: Terminal", "Host: Background": live rows to compare the coloured host badges and their tooltips.',
+    pages: PAGES,
+    create: endedScenario,
+  },
   {
     id: 'daemon-stale',
     label: 'The daemon runs an older version than the installed build',
@@ -834,7 +963,7 @@ export default defineScenarios([
   {
     id: 'send-status',
     label: 'Send a message: delivery state of the YOU row',
-    hint: 'Select "Send status", type a message in the composer and send: the YOU row shows sending, then delivered, then (about 7 s later) the transcript copy of the message. The row must not change size between them (A/B question "Send status").',
+    hint: 'Select "Send status", type a message in the composer and send. The YOU row shows plain words, no icon, and must not change size between states. A message without a tag: "sending", "sent", then about 7 s later its transcript copy with "delivered". Tags in the text hold a state: "[slow]" stays on "sending" (the POST never answers; after 2 minutes it becomes "unconfirmed"), "[fail]" shows "failed" (the POST is refused: the Retry and Dismiss actions appear), "[hold]" stays on "sent" then becomes "unconfirmed" after 2 minutes (never echoed). Priority: the composer control, "after step" (default) or "interrupt" (arm Interrupt now, then send; confirm).',
     pages: PAGES,
     create: () => sendStatusScenario(),
   },
