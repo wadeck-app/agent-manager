@@ -7,7 +7,7 @@ const MODE_NAME = 'Selection mode';
 
 // The room of the Select all button (its wider label, "Select none", fits), kept free at every width while the mode is off, so that turning the mode on moves nothing.
 const SELECT_ALL_SLOT = 'inline-flex min-w-[calc(var(--am-fs-xs)*9.5)]';
-// Narrow screen: Select all is an icon-only button (icon-xs = 22 px on dsl-ui 447 and later, 20 px before) and its slot is reserved at that width, so the one-row header never wraps into two rows when the mode turns on (the wrap pushed the list footer down by 33 px).
+// Narrow screen: Select all is an icon-only button (icon-xs = 22 px, dsl-ui 447 and later) and its slot is reserved at that width, so the one-row header never wraps into two rows when the mode turns on (the wrap pushed the list footer down by 33 px).
 const SELECT_ALL_SLOT_COMPACT = 'inline-flex min-w-[1.375rem]';
 
 /**
