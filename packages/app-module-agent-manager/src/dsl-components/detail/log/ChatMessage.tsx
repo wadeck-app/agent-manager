@@ -1,8 +1,12 @@
 import type { ReactNode } from 'react';
-import { useChatLayout, type ThreadAnchor } from '../deps.js';
+import { useChatLayout, useUiVariant, type ThreadAnchor } from '../deps.js';
 import { ClampedBody } from './ClampedBody.js';
 import { PLAIN_LABEL, type ChatLayout } from './chatLayouts.js';
 import { MessageLead } from './MessageLead.js';
+import { SendBar } from './SendBar.js';
+import { SendBody } from './SendBody.js';
+import { SendMeta } from './SendMeta.js';
+import { SEND_LINE } from './SendStatus.js';
 import { ThreadButton } from './ThreadButton.js';
 import { TimeLabel } from './TimeLabel.js';
 import type { RowModel } from './rowModel.js';
@@ -31,6 +35,7 @@ export interface ChatMessageProps {
 export function ChatMessage({ model, layout, body, now, ring, onThread }: ChatMessageProps) {
   const role = model.role;
   const chatLayout = useChatLayout();
+  const sendLook = useUiVariant('sendStatus');
   const style = layout[role];
   const plain = model.label === PLAIN_LABEL[role];
   const interrupted = model.cue === 'interrupt';
@@ -39,13 +44,18 @@ export function ChatMessage({ model, layout, body, now, ring, onThread }: ChatMe
   const thread = model.anchor !== undefined && onThread !== undefined ? <ThreadButton anchor={model.anchor} onThread={onThread} /> : null;
   const cueText = interrupted ? <span className="text-xs font-medium text-warning-text">interrupted the running step</span> : null;
   const time = <TimeLabel timestamp={model.timestamp} now={now} />;
+  // A message you sent draws its delivery state in the look chosen in the dock (SendStatus.tsx); any other row keeps its trailing marks.
+  const send = model.send;
+  const meta = send === undefined ? model.trailing : <SendMeta status={send} />;
+  // The line of a sent message is as high as one with the thread button, so the button appearing when the transcript copy replaces it moves nothing.
+  const lineClass = send === undefined ? '' : ` ${SEND_LINE}`;
 
   const header = showHeader ? (
-    <div className="flex items-center gap-2">
+    <div className={`flex items-center gap-2${lineClass}`}>
       <span className={nameClass}>{model.label}</span>
       {cueText}
       {style.time === 'header' ? time : null}
-      {model.trailing}
+      {meta}
       {thread}
     </div>
   ) : null;
@@ -53,11 +63,11 @@ export function ChatMessage({ model, layout, body, now, ring, onThread }: ChatMe
   // Without a name on the screen, the sender is read aloud; a label that says more than the plain name ("You (queued)", "You, via web") is shown.
   const named = showHeader || !plain;
   const status =
-    !showHeader && (model.trailing !== undefined || interrupted || !plain) ? (
-      <div className="flex flex-wrap items-center gap-2">
+    !showHeader && (meta !== undefined || interrupted || !plain) ? (
+      <div className={`flex flex-wrap items-center gap-2${lineClass}`}>
         {plain ? null : <span className={`${LOG_META} text-muted`}>{model.label}</span>}
         {cueText}
-        {model.trailing}
+        {meta}
       </div>
     ) : null;
   // Time and thread of a message without a header line.
@@ -72,8 +82,11 @@ export function ChatMessage({ model, layout, body, now, ring, onThread }: ChatMe
   const content = (
     <>
       {named ? null : <span className="sr-only">{model.label}</span>}
+      <SendBar status={send} />
       {header}
-      <ClampedBody lines={style.clampLines}>{body}</ClampedBody>
+      <SendBody status={send}>
+        <ClampedBody lines={style.clampLines}>{body}</ClampedBody>
+      </SendBody>
       {status}
       {toolbar}
     </>
@@ -85,7 +98,7 @@ export function ChatMessage({ model, layout, body, now, ring, onThread }: ChatMe
   const lookProps = role === 'assistant' ? { 'data-depth': 3 } : {};
   return (
     <div data-chat-role={role} className={rowClass}>
-      <div className={cardClass} {...lookProps}>
+      <div className={cardClass} data-send-look={send === undefined ? undefined : sendLook} {...lookProps}>
         {style.lead === 'none' ? (
           content
         ) : (

@@ -1,7 +1,7 @@
-import { FOCUS_RING } from '../ui/focusRing.js';
 import { Globe, LoaderCircle, Rocket, ServerCog, SquareTerminal } from 'lucide-react';
-import { useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { failureText, requestJson } from '../data/http.js';
+import { useFolderCheck, type FolderCheck } from '../data/useFolders.js';
 import {
   HOST_CHOICES,
   MODEL_OPTIONS,
@@ -13,16 +13,22 @@ import {
   saveLaunchPrefs,
   type LaunchPrefs,
 } from '../logic/launchForm.js';
-import type { FolderPick } from '../logic/folderPicker.js';
+import { readLaunchUrl, syncLaunchUrl } from '../logic/launchUrl.js';
 import type { ApiError, OwnedHostKind, OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
-import { Banner, ButtonAction, FieldSelect, FieldText, FieldWrapper } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, FieldSelect, FieldText, FieldWrapper, Tooltip, UrlParamContext } from '@wadeck-app/dsl-ui';
 import { DialogActions } from '../ui/DialogActions.js';
 import { AppDialog } from '../ui/AppDialog.js';
 import { StyledRadio } from '../ui/StyledRadio.js';
+import { TIP_FILL } from '../ui/tipWrap.js';
 import { DaemonNotRunning } from './DaemonNotRunning.js';
 import { FolderPicker } from '../folders/FolderPicker.js';
 
 const HOST_ICON: Record<OwnedHostKind, typeof Globe> = { 'stream-json': Globe, hc: SquareTerminal, bg: ServerCog };
+
+/** The text of a folder check that says no (empty for every other answer). */
+function checkProblem(check: FolderCheck, path: string): string {
+  return check.status === 'missing' ? `This folder does not exist: ${path}` : check.status === 'not-folder' ? `This path is a file, not a folder: ${path}` : '';
+}
 
 export interface NewSessionDialogProps {
   /** `ownedError` of GET /sessions: why the daemon cannot be asked, null when it answered. */
@@ -35,25 +41,45 @@ export interface NewSessionDialogProps {
 
 /**
  * The New session dialog: where (folder), how it is hosted (Web session or Terminal session), the model and the permission mode, an optional name. The host,
- * model and mode are remembered (localStorage `agent-manager.launch.v1`); the folder and name are not. A daemon that is not running is said with its fix and
- * Launch stays disabled; any other problem with the daemon is shown as the server wrote it. A refused launch is written in the dialog with its hint.
+ * model and mode are remembered (localStorage `agent-manager.launch.v1`); the folder and name are not. The whole state also lives in the address (logic/launchUrl.ts:
+ * `new`, `host`, `folder`, `model`, `perm`, `name`): a reload or a pasted link reopens the dialog with the same values, and a value of the address wins over the remembered
+ * one (an unusable value is said at the top of the form). The folder is checked in the background (GET /folders/check): a path that does not exist, or that is a file,
+ * is said under the field and keeps Launch disabled. A daemon that is not running is said with its fix and Launch stays disabled; any other problem with the daemon is
+ * shown as the server wrote it. A refused launch is written in the dialog with its hint.
  */
 export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunched }: NewSessionDialogProps) {
-  // A storage that cannot be read, or a remembered value that is not valid, is said in the banner below (the defaults show meanwhile).
-  const [initial] = useState(readLaunchPrefs);
-  const [prefs, setPrefs] = useState<LaunchPrefs>(initial.prefs);
-  const [cwd, setCwd] = useState('');
-  // What the picker knows of the folder in the field (name, branch): shown only while the field still holds that path.
-  const [picked, setPicked] = useState<FolderPick | undefined>(undefined);
-  const [name, setName] = useState('');
+  const address = useContext(UrlParamContext);
+  if (address === null) {
+    throw new Error('The New session dialog keeps its state in the address and needs UrlParamContext (the page must be inside the RouterProvider of the shell).');
+  }
+  // A storage that cannot be read, or a remembered value that is not valid, is said in the banner below (the defaults show meanwhile). The address wins over what is remembered
+  // (readLaunchUrl); a value of the address that cannot be used is said in `urlNotes`, never replaced in silence.
+  const [initial] = useState(() => {
+    const saved = readLaunchPrefs();
+    return { saved, url: readLaunchUrl((key) => address.get(key), saved.prefs) };
+  });
+  const [prefs, setPrefs] = useState<LaunchPrefs>(initial.url.prefs);
+  const [cwd, setCwd] = useState(initial.url.cwd);
+  const [name, setName] = useState(initial.url.name);
+  const urlNotes = initial.url.problems;
   const [launching, setLaunching] = useState(false);
   const [error, setError] = useState('');
-  const [prefsNote, setPrefsNote] = useState(initial.problem);
+  const [prefsNote, setPrefsNote] = useState(initial.saved.problem);
+
+  // The address follows the dialog. The service of the host is a new object with every address, so it is read through a ref and the effect runs on the state only.
+  const addressRef = useRef(address);
+  addressRef.current = address;
+  useEffect(() => {
+    syncLaunchUrl(addressRef.current, { prefs, cwd, name });
+  }, [prefs, cwd, name]);
 
   const daemonDown = ownedError?.code === 'daemon-not-running';
   const cwdText = cwdProblem(cwd);
   const nameText = nameProblem(name, prefs.hostKind);
-  const blocked = daemonDown || cwd.trim() === '' || cwdText !== '' || nameText !== '' || launching;
+  // Is there a folder at that path? Asked only for a path the form accepts. A check that says no blocks the launch; one that could not run does not (the daemon checks too).
+  const folderCheck = useFolderCheck(cwd.trim() === '' || cwdText !== '' ? undefined : cwd.trim());
+  const folderText = checkProblem(folderCheck, cwd.trim());
+  const blocked = daemonDown || cwd.trim() === '' || cwdText !== '' || folderText !== '' || nameText !== '' || launching;
 
   const change = (next: Partial<LaunchPrefs>): void => {
     const merged = { ...prefs, ...next };
@@ -91,26 +117,27 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
         }}
       >
         {daemonDown ? <DaemonNotRunning /> : ownedError !== null ? <Banner variant="danger">{ownedErrorText !== '' ? ownedErrorText : `${ownedError.message}. ${ownedError.hint}`}</Banner> : null}
+        {urlNotes.map((note) => (
+          <Banner key={note} variant="warning">
+            {note}
+          </Banner>
+        ))}
 
-        <FieldWrapper label="Folder" error={cwdText} description="The absolute path of the project folder: type it, or choose it below. It must exist, and Claude Code asks for its trust the first time.">
+        <FieldWrapper label="Folder" error={cwdText !== '' ? cwdText : folderText} description="The absolute path of the project folder: type it, or choose it below. It must exist, and Claude Code asks for its trust the first time.">
           {(control) => (
           <FolderPicker
             inputId={control.id}
             value={cwd}
             onChange={setCwd}
-            onPick={(pick) => {
-              setPicked(pick);
-              setCwd(pick.path);
-            }}
-            onKnow={setPicked}
-            picked={picked}
+            onPick={(pick) => setCwd(pick.path)}
             disabled={launching}
-            invalid={cwdText !== ''}
+            invalid={cwdText !== '' || folderText !== ''}
             // violations-suppress: shared/no-out-of-repo-path an example of the path the user types, not a path the code reads
             placeholder="C:\Projects\shop"
           />
           )}
         </FieldWrapper>
+        {folderCheck.status === 'failed' ? <Banner variant="warning">The folder could not be checked: {folderCheck.text} Launch is still possible: the daemon checks the folder too.</Banner> : null}
 
         <fieldset className="flex flex-col gap-2" disabled={launching}>
           <legend className="mb-1 text-sm font-medium text-content">How it runs</legend>
@@ -119,27 +146,32 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
               const Icon = HOST_ICON[choice.id];
               const selected = prefs.hostKind === choice.id;
               return (
-                <label
-                  key={choice.id}
-                  className={`flex cursor-pointer items-start gap-2 rounded border px-3 py-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary ${selected ? 'border-primary bg-primary-light' : 'border-border hover:bg-muted-bg'}`}
-                >
-                  <StyledRadio name="host" value={choice.id} checked={selected} onChange={() => change({ hostKind: choice.id })} className="mt-1.5 shrink-0" />
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="flex items-center gap-1.5 text-sm font-medium text-content">
+                // The description is the tooltip (hover or keyboard focus on the radio): no text under the title.
+                <Tooltip key={choice.id} className={TIP_FILL} content={choice.description}>
+                  <label
+                    data-tip-fill=""
+                    className={`flex w-full cursor-pointer items-center gap-2 rounded border px-3 py-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary ${selected ? 'border-primary bg-primary-light' : 'border-border hover:bg-muted-bg'}`}
+                  >
+                    <StyledRadio name="host" value={choice.id} checked={selected} onChange={() => change({ hostKind: choice.id })} className="shrink-0" />
+                    <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-content">
                       <Icon aria-hidden="true" className="h-am-icon-sm w-am-icon-sm shrink-0" />
                       {choice.label}
                     </span>
-                    <span className="text-xs text-muted">{choice.description}</span>
-                  </span>
-                </label>
+                  </label>
+                </Tooltip>
               );
             })}
           </div>
         </fieldset>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid items-start gap-3 sm:grid-cols-2">
           <FieldSelect label="Model" value={prefs.model} onChange={(next) => change({ model: next })} options={[...MODEL_OPTIONS]} disabled={launching} />
-          <FieldSelect label="Permission mode" value={prefs.permissionMode} onChange={(next) => change({ permissionMode: next })} options={[...PERMISSION_MODE_OPTIONS]} disabled={launching} description={prefs.hostKind === 'hc' ? 'Applied when Claude Code starts in the terminal.' : prefs.hostKind === 'bg' ? 'Applied at start; a background session cannot change it remotely.' : 'You can change it later from the session header.'} />
+          {/* The explanation of the mode is the tooltip of the field, not a hint line above the select (it pushed the select down, out of line with Model). */}
+          <Tooltip className={TIP_FILL} content={prefs.hostKind === 'hc' ? 'Applied when Claude Code starts in the terminal.' : prefs.hostKind === 'bg' ? 'Applied at start; a background session cannot change it remotely.' : 'You can change it later from the session header.'}>
+            <span data-tip-fill="" className="block w-full">
+              <FieldSelect label="Permission mode" value={prefs.permissionMode} onChange={(next) => change({ permissionMode: next })} options={[...PERMISSION_MODE_OPTIONS]} disabled={launching} />
+            </span>
+          </Tooltip>
         </div>
 
         <FieldText label="Name (optional)" value={name} onChange={setName} disabled={launching} autoComplete="off" error={nameText} description={'Shown in the list instead of the folder name.'} />

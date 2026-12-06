@@ -23,6 +23,7 @@ import { SubagentAside, type RailTab } from './SubagentAside.js';
 import { useSessionGrants } from '../permissions/useSessionGrants.js';
 import { PANEL_COLLAPSE_BELOW_PX, PANEL_OPEN_MIN_PX, useSubagentPrefs } from './subagentPrefs.js';
 import { flattenSubagents } from './subagentModel.js';
+import { emptyLogText } from './emptyLogText.js';
 import { useLocateCall } from './useLocateCall.js';
 import { useLog } from './useLog.js';
 import type { LogViewerProps } from './logViewerTypes.js';
@@ -321,7 +322,7 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
               </p>
             ) : null}
             {state.loaded && state.entries.length === 0 && shownPending.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted">{state.note !== '' ? state.note : 'The transcript has no entry yet.'}</p>
+              <p className="py-8 text-center text-sm text-muted">{emptyLogText(session, state.note)}</p>
             ) : null}
             {state.loaded && rows.length === 0 && state.entries.length > 0 && filtered.hiddenTotal > 0 && shownPending.length === 0 ? (
               <p className={`py-8 text-center ${LOG_META} text-muted`}>Every loaded entry is hidden by the filters ({filtered.hiddenTotal} hidden).</p>

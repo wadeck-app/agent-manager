@@ -19,7 +19,6 @@ export interface PaletteProps {
   onChange: (text: string) => void;
   onPick: (pick: FolderPick) => void;
   /** What is known of the folder the text now names: a completion keeps its own text (with the separator) and only tells the dialog about the folder. */
-  onKnow: (pick: FolderPick) => void;
   disabled: boolean;
   invalid: boolean;
   placeholder: string;
@@ -45,7 +44,7 @@ const RECENT_SHOWN = 6;
  * separator for the next segment, Enter picks the highlighted one. Without any highlighted folder, Enter launches as in every variant. A word without a
  * separator searches the known projects. A path outside the browsable folders is still accepted as typed: it is checked when the session is launched.
  */
-export function FolderPalette({ inputId, value, onChange, onPick, onKnow, disabled, invalid, placeholder, className }: PaletteProps) {
+export function FolderPalette({ inputId, value, onChange, onPick, disabled, invalid, placeholder, className }: PaletteProps) {
   const roots = useFolderRoots();
   const recent = useFolderRecent();
   const { lists, ensure, reload } = useFolderLists();
@@ -116,7 +115,6 @@ export function FolderPalette({ inputId, value, onChange, onPick, onKnow, disabl
     // The separator of the text typed so far (a path typed with slashes keeps its slashes); a first completion from a word uses the one the path has.
     const separator = option.path.includes('\\') ? '\\' : '/';
     onChange(`${option.path}${separator}`);
-    onKnow(pickOf({ path: option.path, name: option.name, hasGit: option.hasGit, branch: option.branch }));
     setActive(-1);
   };
 
@@ -129,7 +127,6 @@ export function FolderPalette({ inputId, value, onChange, onPick, onKnow, disabl
       const option = options[current >= 0 ? current : 0]!;
       if (typed !== undefined && option.kind === 'sub') {
         onChange(completed(typed, option));
-        onKnow(pickOf({ path: option.path, name: option.name, hasGit: option.hasGit, branch: option.branch }));
         setActive(-1);
       } else {
         complete(option);

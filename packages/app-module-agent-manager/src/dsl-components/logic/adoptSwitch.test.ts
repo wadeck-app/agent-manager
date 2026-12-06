@@ -49,12 +49,12 @@ describe('switchViewOf: the readiness is the look and the words', () => {
     expect(switchViewOf(ownedRow({ adoptReadiness: { state: 'unknown', reasons: ['Cannot tell whether something is running (no transcript yet). Treated as busy.'] } }))?.settling).toBe(false);
   });
 
-  it('says what is needed beforehand: a trusted folder for Terminal, a first message when the row has no transcript yet', () => {
+  it('says what is needed beforehand: a trusted folder for Terminal, and nothing about a first message (a session with no transcript is started fresh)', () => {
     expect(switchViewOf(ownedRow({ adoptReadiness: FREE }))?.needs).toEqual(['The folder must be trusted by Claude Code (open claude in it once).']);
     expect(switchViewOf(ownedRow({ host: 'hc', ownedState: 'unobserved', alive: true, adoptReadiness: FREE }))?.needs).toEqual([]);
     const fresh = switchViewOf(ownedRow({ activityNote: 'No transcript yet', adoptReadiness: FREE }));
-    expect(fresh?.needs[0]).toMatch(/^Needs a first message/);
-    expect(fresh?.title).toContain('Needs a first message');
+    expect(fresh?.needs).toEqual(['The folder must be trusted by Claude Code (open claude in it once).']);
+    expect(fresh?.title).not.toContain('first message');
   });
 
   it('a row with no readiness (an older module) is unknown with a reason, never free', () => {

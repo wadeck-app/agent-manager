@@ -11,6 +11,7 @@ import type { RegistryResult, Session } from '../../session.js';
 import { resolveSessionsDir } from '../../sessionsDir.js';
 import { classifyReadiness } from '../../transcript/readiness.js';
 import type { AdoptReadiness } from '../../transcript/readiness.js';
+import { scanInFlight } from '../../transcript/inFlight.js';
 import { readInFlight, readSubagentActivity } from '../../transcript/readInFlight.js';
 import { resumeModelArg } from '../../transcript/models.js';
 import { readResumeFacts } from '../../transcript/resumeFacts.js';
@@ -205,6 +206,8 @@ export interface AdoptCheck {
   message: string;
   /** Set when the adoption cannot go on whatever the state (no transcript, unknown or missing folder). */
   blocked?: { code: string; reason: string; fix: string };
+  /** True: the session has no transcript (it never received a prompt), so the adoption starts it fresh with `--session-id <same id>` (no resume, no model or mode to restore). */
+  fresh?: boolean;
 }
 
 export interface AdoptResult {
@@ -729,10 +732,11 @@ export class SessionHost {
   async switchHost(id: string, target: HostKind, options: { force?: boolean } = {}): Promise<SwitchResult> {
     const force = options.force === true;
     const steps: string[] = [];
+    const freshRef = { value: false };
     const from = this.#records.get(id)?.hostKind;
-    const details = (extra: Record<string, string | number | boolean | null> = {}): Record<string, string | number | boolean | null> => ({ from: from ?? null, to: target, forced: force, steps: steps.join('; '), ...extra });
+    const details = (extra: Record<string, string | number | boolean | null> = {}): Record<string, string | number | boolean | null> => ({ from: from ?? null, to: target, forced: force, ...(freshRef.value ? { fresh: true } : {}), steps: steps.join('; '), ...extra });
     try {
-      const result = await this.#runSwitch(id, target, force, steps);
+      const result = await this.#runSwitch(id, target, force, steps, freshRef);
       await this.#writeAudit('switch', id, 'ok', details({ readiness: result.readiness.state, reasons: result.readiness.reasons.length }));
       return result;
     } catch (error) {
@@ -741,7 +745,7 @@ export class SessionHost {
     }
   }
 
-  async #runSwitch(id: string, target: HostKind, force: boolean, steps: string[]): Promise<SwitchResult> {
+  async #runSwitch(id: string, target: HostKind, force: boolean, steps: string[], freshRef: { value: boolean }): Promise<SwitchResult> {
     this.#assertRunning();
     const record = this.#record(id);
     const from = record.hostKind;
@@ -764,10 +768,15 @@ export class SessionHost {
       const notes: string[] = [];
       // 1. The source and the transcript.
       const source = await this.#switchSource(record);
-      const located = await this.#locateTranscript(record.cwd, id, this.#projectsDir());
-      if (!located.ok) {
-        // violations-suppress: ts/no-err-message-direct a TranscriptError value ({ message, fix }), not a caught Error
-        throw new LaunchError('switch-no-conversation', `the session ${id} has no transcript (${located.error.message}): there is no conversation for ${target} to resume`, `${located.error.fix} A session that has not received a message yet cannot be moved: send a message first, or launch a new one.`);
+      const locatedResult = await this.#locateTranscript(record.cwd, id, this.#projectsDir());
+      // No transcript = the session never received a prompt (measured, research/adopt-host-switch.md: claude --resume answers "No conversation found" for it,
+      // claude --session-id <same id> starts it fresh). The target starts with --session-id, never --resume; every other precondition stays.
+      const located = locatedResult.ok ? locatedResult : undefined;
+      const fresh = located === undefined;
+      if (fresh) {
+        notes.push('the session had no conversation yet: it was started fresh with the same id (claude --session-id), nothing to resume');
+        steps.push('no transcript: the target starts fresh with --session-id');
+        freshRef.value = true;
       }
       // 2. Readiness, recomputed here.
       let readiness: AdoptReadiness = { state: 'free', reasons: [] };
@@ -832,7 +841,7 @@ export class SessionHost {
       }
       // 6. Start the target.
       const snapshot = { ...record };
-      const started = await this.#startTarget(record, target, steps);
+      const started = await this.#startTarget(record, target, steps, fresh);
       // 7. The same record, now on the target.
       const now = this.#clock();
       const entry: SwitchRecord = { at: now, from, to: target, forced: force };
@@ -864,7 +873,7 @@ export class SessionHost {
         throw new LaunchError('state-file-write-failed', getErrorMessage(error), started.kind === 'hc' ? `the session is now running in the hc terminal ${started.address} (the file will be rewritten by the next change); fix the problem above` : 'the new claude process was ended again; fix the problem above, then retry (nothing runs on the old host any more)');
       }
       steps.push(`recorded the session on ${target}`);
-      await this.#writeAudit('resume', id, 'ok', { hostKind: target, via: 'switch', ...(started.kind === 'hc' ? { hcAddress: started.address } : { pid: started.session.pid }) });
+      await this.#writeAudit('resume', id, 'ok', { hostKind: target, via: 'switch', ...(fresh ? { fresh: true } : {}), ...(started.kind === 'hc' ? { hcAddress: started.address } : { pid: started.session.pid }) });
       this.#emit('session.switched', id, { from, to: target, forced: force, readiness: readiness.state, ...(started.kind === 'hc' ? { hcAddress: started.address } : { pid: started.session.pid }) });
       if (finishedTerminal !== undefined) {
         await this.#removeFinishedTerminal(finishedTerminal, notes);
@@ -909,11 +918,12 @@ export class SessionHost {
     const stopProcess = options.stopProcess;
     const steps: string[] = [];
     let state: string = 'unknown';
-    const details = (extra: Record<string, string | number | boolean | null> = {}): Record<string, string | number | boolean | null> => ({ state, forced: force, steps: steps.join('; '), ...extra });
+    const freshRef = { value: false };
+    const details = (extra: Record<string, string | number | boolean | null> = {}): Record<string, string | number | boolean | null> => ({ state, forced: force, ...(freshRef.value ? { fresh: true } : {}), steps: steps.join('; '), ...extra });
     try {
       const result = await this.#runAdopt(id, force, stopProcess, steps, (value) => {
         state = value;
-      });
+      }, freshRef);
       await this.#writeAudit('adopt', id, 'ok', details({ killed: stopProcess !== undefined && result.from === 'other-terminal', from: result.from, readiness: result.readiness.state, reasons: result.readiness.reasons.length }));
       return result;
     } catch (error) {
@@ -922,7 +932,7 @@ export class SessionHost {
     }
   }
 
-  async #runAdopt(id: string, force: boolean, stopProcess: { confirm: string } | undefined, steps: string[], setState: (state: string) => void): Promise<AdoptResult> {
+  async #runAdopt(id: string, force: boolean, stopProcess: { confirm: string } | undefined, steps: string[], setState: (state: string) => void, freshRef: { value: boolean }): Promise<AdoptResult> {
     this.#assertRunning();
     assertResumeId(id);
     if (this.#switching.has(id) || this.#starting.has(id)) {
@@ -959,9 +969,12 @@ export class SessionHost {
       if (check.blocked !== undefined) {
         throw new LaunchError(check.blocked.code, check.blocked.reason, check.blocked.fix);
       }
+      // located is undefined for a session with no transcript (fresh start): readiness then has nothing in flight to read.
       const located = look.located;
+      const fresh = look.fresh;
+      freshRef.value = fresh;
       const cwd = check.cwd;
-      if (located === undefined || cwd === undefined) {
+      if (cwd === undefined || (located === undefined && !fresh)) {
         throw new LaunchError('adopt-cwd-unknown', `the folder of the session ${id} is unknown`, 'this should not happen after the checks: report it');
       }
       const notes: string[] = [...look.resumeNotes];
@@ -1010,17 +1023,17 @@ export class SessionHost {
         throw new LaunchError('switch-host-stopping', `the daemon is stopping: the session ${id} was ${stopped ? 'stopped and ' : ''}NOT started as a Web session`, `start the daemon again (agent-manager start), then adopt it again (or resume it by hand: cd "${cwd}" and run claude --resume ${id})`);
       }
       // Resume as X1, model and mode explicit.
-      const manual = `cd "${cwd}" and run: claude --resume ${id}${look.model === undefined ? '' : ` --model ${look.model}`}${look.permissionMode === undefined ? '' : ` --permission-mode ${look.permissionMode}`}`;
+      const manual = `cd "${cwd}" and run: claude ${fresh ? '--session-id' : '--resume'} ${id}${look.model === undefined ? '' : ` --model ${look.model}`}${look.permissionMode === undefined ? '' : ` --permission-mode ${look.permissionMode}`}`;
       let session: StreamJsonSession;
       try {
-        session = await this.#startSession({ ...this.#sessionOptions(cwd, look.model, look.permissionMode), resume: id });
+        session = await this.#startSession({ ...this.#sessionOptions(cwd, look.model, look.permissionMode), ...(fresh ? { sessionId: id } : { resume: id }) });
       } catch (error) {
-        await this.#writeAudit('resume', id, `failed: ${truncate(getErrorMessage(error), 300)}`, { hostKind: 'stream-json', via: 'adopt' });
+        await this.#writeAudit('resume', id, `failed: ${truncate(getErrorMessage(error), 300)}`, { hostKind: 'stream-json', via: 'adopt', ...(fresh ? { fresh: true } : {}) });
         const reason = error instanceof LaunchError ? error.reason : getErrorMessage(error);
         throw new LaunchError('adopt-target-failed', `the session ${id} ${stopped ? (check.state === 'bg' ? 'was stopped (claude stop) but ' : 'was stopped in its terminal but ') : ''}could not be resumed as a Web session: ${reason}`, `${stopped ? 'the old process is gone; ' : ''}retry the adoption, or resume it by hand: ${manual}`);
       }
       const live = this.#attach(id, session);
-      steps.push(`started claude --resume as a Web session (pid ${session.pid})`);
+      steps.push(`started claude ${fresh ? '--session-id' : '--resume'} as a Web session (pid ${session.pid})`);
       const now = this.#clock();
       const record: OwnedSessionRecord = {
         id,
@@ -1042,7 +1055,7 @@ export class SessionHost {
         await this.#undoStart(id, session, live);
         throw new LaunchError('state-file-write-failed', getErrorMessage(error), 'the new claude process was ended again; fix the problem above, then adopt again (nothing runs on the old host any more)');
       }
-      await this.#writeAudit('resume', id, 'ok', { hostKind: 'stream-json', via: 'adopt', pid: session.pid });
+      await this.#writeAudit('resume', id, 'ok', { hostKind: 'stream-json', via: 'adopt', ...(fresh ? { fresh: true } : {}), pid: session.pid });
       this.#emit('session.adopted', id, { from: check.state, forced: force, readiness: readiness.state, pid: session.pid, ...(check.terminal === undefined ? {} : { hcAddress: check.terminal }) });
       return { session: this.#view(record), from: check.state, forced: force, readiness, notes };
     } catch (error) {
@@ -1070,11 +1083,11 @@ export class SessionHost {
   }
 
   /** The facts of an adoption: registry entries of the id, the herdr-core terminal of the process, the transcript, what a resume would pass. Read-only. */
-  async #adoptLook(id: string): Promise<{ check: AdoptCheck; entry?: Session; bgJob?: string; info?: HcTerminalInfo; located?: { path: string; projectDir: string }; model?: string; permissionMode?: string; resumeNotes: string[] }> {
+  async #adoptLook(id: string): Promise<{ check: AdoptCheck; entry?: Session; bgJob?: string; info?: HcTerminalInfo; located?: { path: string; projectDir: string }; fresh: boolean; model?: string; permissionMode?: string; resumeNotes: string[] }> {
     assertResumeId(id);
     const known = this.#records.get(id);
     if (known !== undefined) {
-      return { check: { id, state: 'owned', message: `The session is already listed as a ${known.hostKind} session (${known.status}).` }, resumeNotes: [] };
+      return { check: { id, state: 'owned', message: `The session is already listed as a ${known.hostKind} session (${known.status}).` }, fresh: false, resumeNotes: [] };
     }
     const registry = await this.#readRegistry();
     if (!registry.ok) {
@@ -1112,9 +1125,10 @@ export class SessionHost {
     let model: string | undefined;
     let permissionMode: string | undefined;
     let blocked: AdoptCheck['blocked'];
-    if (!located.ok) {
-      // violations-suppress: ts/no-err-message-direct a TranscriptError value ({ message, fix }), not a caught Error
-      blocked = { code: 'adopt-no-conversation', reason: `the session ${id} has no transcript (${located.error.message}): there is no conversation to resume`, fix: `${located.error.fix} A session that has not received a message yet cannot be adopted.` };
+    // No transcript = the session never received a prompt: it is started fresh with --session-id (measured, research/adopt-host-switch.md), not refused.
+    const fresh = !located.ok;
+    if (fresh) {
+      resumeNotes.push('the session had no conversation yet: it was started fresh with the same id (claude --session-id), nothing to resume');
     } else {
       const facts = await readResumeFacts(located.path);
       if (!facts.ok) {
@@ -1142,7 +1156,8 @@ export class SessionHost {
     const check: AdoptCheck = {
       id,
       state,
-      message: messages[state],
+      message: fresh ? `${messages[state]} It has no conversation yet: it will be started fresh with the same id.` : messages[state],
+      ...(fresh ? { fresh: true } : {}),
       ...(pid === undefined ? {} : { pid }),
       ...(info === undefined ? {} : { terminal: info.address }),
       ...(hcReason === undefined ? {} : { hcReason }),
@@ -1153,7 +1168,7 @@ export class SessionHost {
       ...(permissionMode === undefined ? {} : { permissionMode }),
       ...(blocked === undefined ? {} : { blocked }),
     };
-    return { check, ...(state === 'other-terminal' && live[0] !== undefined ? { entry: live[0] } : {}), ...(bg?.jobId === undefined ? {} : { bgJob: bg.jobId }), ...(info === undefined ? {} : { info }), ...(located.ok ? { located: { path: located.path, projectDir: located.projectDir } } : {}), ...(model === undefined ? {} : { model }), ...(permissionMode === undefined ? {} : { permissionMode }), resumeNotes };
+    return { check, ...(state === 'other-terminal' && live[0] !== undefined ? { entry: live[0] } : {}), ...(bg?.jobId === undefined ? {} : { bgJob: bg.jobId }), ...(info === undefined ? {} : { info }), ...(located.ok ? { located: { path: located.path, projectDir: located.projectDir } } : {}), fresh, ...(model === undefined ? {} : { model }), ...(permissionMode === undefined ? {} : { permissionMode }), resumeNotes };
   }
 
   /** The job of the supervisor that runs the session: the entry of `claude agents --json --all` with this session id and a live process. Never guessed from the registry file. */
@@ -1258,7 +1273,8 @@ export class SessionHost {
     return { live: info !== undefined && !info.finished, pids: info?.foregroundPid === undefined ? [] : [info.foregroundPid], ...(info === undefined ? {} : { info }) };
   }
 
-  async #readiness(record: OwnedSessionRecord, source: SwitchSource, located: { path: string; projectDir: string }): Promise<AdoptReadiness> {
+  /** `located` undefined = the session has no transcript yet (never received a prompt): nothing is in flight in a file that does not exist. */
+  async #readiness(record: OwnedSessionRecord, source: SwitchSource, located: { path: string; projectDir: string } | undefined): Promise<AdoptReadiness> {
     const now = this.#clock();
     const registry = await this.#readRegistry();
     const mine = registry.ok ? registry.sessions.filter((session) => session.alive && session.sessionId.toLowerCase() === record.id.toLowerCase()) : [];
@@ -1279,7 +1295,10 @@ export class SessionHost {
       // violations-suppress: ts/no-err-message-direct a TranscriptError value ({ message, fix }), not a caught Error
       turn = { unavailable: registry.ok ? `no live registry entry for this session in ${registry.dir}` : `the Claude Code registry cannot be read (${registry.error.message})` };
     }
-    const [transcript, subagents] = await Promise.all([readInFlight(located.path), readSubagentActivity(located.projectDir, record.id)]);
+    const [transcript, subagents] =
+      located === undefined
+        ? [{ ok: true as const, facts: scanInFlight([], { startsAtFileStart: true }) }, { ok: true as const, infos: [] }]
+        : await Promise.all([readInFlight(located.path), readSubagentActivity(located.projectDir, record.id)]);
     return classifyReadiness({
       now,
       turn,
@@ -1561,9 +1580,11 @@ export class SessionHost {
     }
   }
 
-  async #startTarget(record: OwnedSessionRecord, target: HostKind, steps: string[]): Promise<{ kind: 'hc'; address: string } | { kind: 'stream-json'; session: StreamJsonSession; live: Live }> {
+  async #startTarget(record: OwnedSessionRecord, target: HostKind, steps: string[], fresh: boolean): Promise<{ kind: 'hc'; address: string } | { kind: 'stream-json'; session: StreamJsonSession; live: Live }> {
     const id = record.id;
-    const manual = `cd "${record.cwd}" and run: claude --resume ${id}${record.model === undefined ? '' : ` --model ${record.model}`}${record.permissionMode === undefined ? '' : ` --permission-mode ${record.permissionMode}`}`;
+    // A session with no transcript is started fresh under the same id: --resume would answer "No conversation found with session ID".
+    const idFlag = fresh ? '--session-id' : '--resume';
+    const manual = `cd "${record.cwd}" and run: claude ${idFlag} ${id}${record.model === undefined ? '' : ` --model ${record.model}`}${record.permissionMode === undefined ? '' : ` --permission-mode ${record.permissionMode}`}`;
     const failed = (error: unknown, how: string): LaunchError => {
       const reason = error instanceof LaunchError ? error.reason : getErrorMessage(error);
       const fix = error instanceof LaunchError ? error.fix : 'check the message above';
@@ -1571,30 +1592,30 @@ export class SessionHost {
     };
     if (target === 'hc') {
       const name = `am-${randomBytes(4).toString('hex')}`;
-      const args = ['--resume', id, ...(record.model === undefined ? [] : ['--model', record.model]), ...(record.permissionMode === undefined ? [] : ['--permission-mode', record.permissionMode])];
+      const args = [idFlag, id, ...(record.model === undefined ? [] : ['--model', record.model]), ...(record.permissionMode === undefined ? [] : ['--permission-mode', record.permissionMode])];
       let launched: HcLaunchResult;
       try {
         launched = await this.#hcLauncher.launch({ cwd: record.cwd, name, args });
       } catch (error) {
-        await this.#writeAudit('resume', id, `failed: ${truncate(getErrorMessage(error), 300)}`, { hostKind: 'hc', via: 'switch' });
+        await this.#writeAudit('resume', id, `failed: ${truncate(getErrorMessage(error), 300)}`, { hostKind: 'hc', via: 'switch', ...(fresh ? { fresh: true } : {}) });
         throw failed(error, 'retry the switch (nothing runs on the old host, so nothing more is stopped)');
       }
       if (launched.session.sessionId.toLowerCase() !== id.toLowerCase()) {
         await this.#writeAudit('resume', id, `failed: the terminal registered ${launched.session.sessionId}`, { hostKind: 'hc', via: 'switch', hcAddress: launched.address });
         throw new LaunchError('switch-id-mismatch', `the terminal ${launched.address} registered the session ${launched.session.sessionId}, not ${id}: it is not the conversation that was moved, and it was NOT adopted (the old host is stopped)`, `close that terminal (hc kill ${launched.address}) and check ${manual}`);
       }
-      steps.push(`started claude --resume in the terminal ${launched.address}`);
+      steps.push(`started claude ${idFlag} in the terminal ${launched.address}`);
       return { kind: 'hc', address: launched.address };
     }
     let session: StreamJsonSession;
     try {
-      session = await this.#startSession({ ...this.#sessionOptions(record.cwd, record.model, record.permissionMode), resume: id });
+      session = await this.#startSession({ ...this.#sessionOptions(record.cwd, record.model, record.permissionMode), ...(fresh ? { sessionId: id } : { resume: id }) });
     } catch (error) {
-      await this.#writeAudit('resume', id, `failed: ${truncate(getErrorMessage(error), 300)}`, { hostKind: 'stream-json', via: 'switch' });
+      await this.#writeAudit('resume', id, `failed: ${truncate(getErrorMessage(error), 300)}`, { hostKind: 'stream-json', via: 'switch', ...(fresh ? { fresh: true } : {}) });
       throw failed(error, 'retry the switch (nothing runs on the old host, so nothing more is stopped)');
     }
     const live = this.#attach(id, session);
-    steps.push(`started claude --resume as a Web session (pid ${session.pid})`);
+    steps.push(`started claude ${idFlag} as a Web session (pid ${session.pid})`);
     return { kind: 'stream-json', session, live };
   }
 

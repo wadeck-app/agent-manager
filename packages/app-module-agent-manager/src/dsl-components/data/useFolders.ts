@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FolderListResponse, FolderRecentResponse, FolderRootsResponse, FolderSearchResponse } from '../shared.js';
+import type { FolderCheckResponse, FolderListResponse, FolderRecentResponse, FolderRootsResponse, FolderSearchResponse } from '../shared.js';
 import { failureText, requestJson } from './http.js';
 
 /** A request in flight, answered, or failed with what to do. `code` is the server's machine code of the failure, when it sent one. */
@@ -109,4 +109,41 @@ export function useFolderSearch(query: string | undefined, delayMs = 180): Loada
     };
   }, [query, delayMs]);
   return query === undefined ? undefined : state;
+}
+
+export const loadFolderCheck = async (path: string, signal?: AbortSignal) => unwrap(await requestJson<FolderCheckResponse>(`/folders/check?path=${encodeURIComponent(path)}`, { signal }));
+
+/** What the check of the typed path says. `idle`: nothing to ask (empty, or the path is already refused by the form). `failed`: the question could not be answered (the text says why). */
+export type FolderCheck = { status: 'idle' } | { status: 'checking' } | { status: 'ok' } | { status: 'missing' } | { status: 'not-folder' } | { status: 'failed'; text: string };
+
+/**
+ * Asks the backend, after a pause (`delayMs`), whether `path` exists and is a folder. `path` undefined asks nothing. The answer belongs to the path it was asked for: when
+ * the path changes the state is `checking` at once (an answer for another path is never shown), an older answer never replaces a newer one, and nothing is kept
+ * from one path to the next.
+ */
+export function useFolderCheck(path: string | undefined, delayMs = 350): FolderCheck {
+  const [answered, setAnswered] = useState<{ path: string; check: FolderCheck } | undefined>(undefined);
+  useEffect(() => {
+    if (path === undefined) {
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      void loadFolderCheck(path, controller.signal).then((answer) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        const check: FolderCheck = !answer.ok ? { status: 'failed', text: answer.text } : !answer.value.exists ? { status: 'missing' } : answer.value.isDirectory ? { status: 'ok' } : { status: 'not-folder' };
+        setAnswered({ path, check });
+      });
+    }, delayMs);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [path, delayMs]);
+  if (path === undefined) {
+    return { status: 'idle' };
+  }
+  return answered !== undefined && answered.path === path ? answered.check : { status: 'checking' };
 }

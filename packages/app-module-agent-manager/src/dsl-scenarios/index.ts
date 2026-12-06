@@ -409,6 +409,85 @@ const LIVENESS_UNKNOWN_ID = '00000000-0000-4000-8000-000000000012';
 const ADOPT_BG_ID = '00000000-0000-4000-8000-000000000013';
 const ADOPT_BG_UNLISTED_ID = '00000000-0000-4000-8000-000000000014';
 
+const SEND_STATUS_ID = '00000000-0000-4000-8000-000000000016';
+/** How long after the POST the mock transcript shows the message (the real delay is a few seconds). */
+const ECHO_AFTER_MS = 7000;
+
+interface SentReply {
+  messageId: string;
+  text: string;
+  priority: string;
+  at: number;
+  echoed: boolean;
+}
+
+/** A live Web session whose composer works: POST /reply is accepted after a short delay, and the transcript shows the message ECHO_AFTER_MS later (the poll with `after`), as the real one does. Mock: nothing is sent. */
+function sendStatusScenario(): { routes: Record<string, ScenarioHandler> } {
+  const id = SEND_STATUS_ID;
+  const sent: SentReply[] = [];
+  const rows = [row({ id, name: 'Send status', state: 'idle', status: 'idle', minutesAgo: 1, owned: true, host: 'stream-json', ownedState: 'idle' })];
+  const base = routesOf({
+    rows,
+    entries: { [id]: [userPrompt(1, `u-${id}-1`, 'Review the migration plan'), assistantText(2, `u-${id}-2`, 'I will list the risks first.')] },
+    owned: [{ ...ownedDto(id), name: 'Send status' }],
+  });
+  const record = (message: SentReply): ReplyStatusOk['messages'][number] => ({
+    messageId: message.messageId,
+    sentAt: message.at,
+    text: message.text,
+    imageCount: 0,
+    transportId: 'socket',
+    priority: message.priority,
+    state: message.echoed ? 'confirmed' : 'sent',
+    ui: message.echoed ? 'seen' : 'delivered',
+    reason: message.echoed ? 'The transcript shows the message' : 'Written to the session socket',
+    hint: '',
+  });
+  return {
+    routes: {
+      ...base,
+      [`GET ${BASE}/sessions/:id/log`]: ({ query }: ScenarioRequest) => {
+        if (query.get('after') === null) {
+          return { body: logBody(id, [userPrompt(1, `u-${id}-1`, 'Review the migration plan'), assistantText(2, `u-${id}-2`, 'I will list the risks first.')]) };
+        }
+        const due = sent.filter((message) => !message.echoed && Date.now() - message.at >= ECHO_AFTER_MS);
+        for (const message of due) {
+          message.echoed = true;
+        }
+        const entries: LogEntry[] = due.map((message, index) => {
+          const text = `Another Claude session sent a message:\n\n${message.text}\n\nThis came from another Claude session.`;
+          return {
+            kind: 'user-prompt',
+            key: `p${10 + index}`,
+            offset: (10 + index) * 100,
+            timestamp: message.at + 2000,
+            uuid: `u-${message.messageId}`,
+            source: 'peer',
+            queued: false,
+            isMeta: false,
+            text,
+            textTruncated: false,
+            textBytes: text.length,
+            images: [],
+            webReply: { messageId: message.messageId, text: message.text },
+          };
+        });
+        return { body: { ...logBody(id, entries), cursor: `c-${sent.filter((message) => message.echoed).length}` } };
+      },
+      [`GET ${BASE}/sessions/:id/reply/status`]: () => ({ body: { ...replyStatus(id, [transport({})]), messages: sent.map(record) } }),
+      [`POST ${BASE}/sessions/:id/reply`]: ({ body }: ScenarioRequest) => {
+        const request = body as { text?: string; messageId?: string; priority?: string };
+        const message: SentReply = { messageId: request.messageId ?? `m-${sent.length}`, text: request.text ?? '', priority: request.priority ?? 'next', at: Date.now(), echoed: false };
+        sent.push(message);
+        return {
+          delayMs: 800,
+          body: { ok: true, deliveryState: 'sent', deliveryUi: 'delivered', transportId: 'socket', deliveredAs: 'peer', handle: '', messageId: message.messageId, duplicate: false, auditWarning: '', imagesSaved: 0 },
+        };
+      },
+    },
+  };
+}
+
 export default defineScenarios([
   {
     id: 'shortened-entries',
@@ -716,6 +795,13 @@ export default defineScenarios([
           },
         },
       }),
+  },
+  {
+    id: 'send-status',
+    label: 'Send a message: delivery state of the YOU row',
+    hint: 'Select "Send status", type a message in the composer and send: the YOU row shows sending, then delivered, then (about 7 s later) the transcript copy of the message. The row must not change size between them (A/B question "Send status").',
+    pages: PAGES,
+    create: () => sendStatusScenario(),
   },
   {
     id: 'liveness-unproved',

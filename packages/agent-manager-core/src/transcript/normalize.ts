@@ -22,6 +22,10 @@ export const SKIPPED_LINE_TYPES: ReadonlySet<string> = new Set([
   'api-request',
   'api-request-blob',
   'api-request-shape',
+  // Routing line (type, provider, credential, sessionId): skipped without parsing, so the credential is never read, kept or shown.
+  'api-request-route',
+  // Running cost totals of the session (the cost is computed from the usage entries).
+  'cost-state',
   'file-history-snapshot',
   'file-history-delta',
   'last-prompt',

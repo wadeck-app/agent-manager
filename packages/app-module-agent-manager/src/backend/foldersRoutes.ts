@@ -1,8 +1,8 @@
 import * as fs from 'node:fs/promises';
 import { basename } from 'node:path';
 import { defaultConfigDir } from '@wadeck-app/agent-manager-core';
-import { FolderError } from '@wadeck-app/agent-manager-core/folders';
-import type { FolderRecentDto, FolderRecentOk, FolderRootsOk, FolderSearchOk } from '../commons/api.js';
+import { FolderError, checkAbsolutePath } from '@wadeck-app/agent-manager-core/folders';
+import type { FolderCheckOk, FolderRecentDto, FolderRecentOk, FolderRootsOk, FolderSearchOk } from '../commons/api.js';
 import { CodedRequestError, shaped } from './apiError.js';
 import type { OwnedSource } from './daemon/ownedSource.js';
 import { gitInfo, listFolder, searchFolders, type GitInfo } from './folderBrowse.js';
@@ -41,6 +41,7 @@ function folders(run: (req: RouteRequest) => Promise<ReturnType<typeof ok>>): (r
  * They are not PIN-protected (commons/routeClasses.ts says why).
  *  - GET /folders/roots: where the pickers may start.
  *  - GET /folders/list?path=: the subfolders of a folder inside the roots.
+ *  - GET /folders/check?path=: does the path exist, and is it a folder (a yes or a no for any absolute local path).
  *  - GET /folders/search?q=: fuzzy search over the known projects.
  *  - GET /folders/recent: the folders sessions and launches ran in.
  */
@@ -72,6 +73,28 @@ export function registerFoldersRoutes(kit: RouteKit, owned: OwnedSource): void {
         throw new CodedRequestError(400, 'path-missing', "'path' is missing", 'Give the absolute path of a folder: /folders/list?path=<absolute folder>. GET /folders/roots lists where to start.');
       }
       return ok(await listFolder(path, await scopeOf()));
+    }),
+  );
+
+  // The New session dialog asks, while the user types, whether the path exists and is a folder. It answers a yes or a no for ANY absolute local path (the user
+  // types paths outside the roots; the launch is the PIN-gated step), never a name or a listing. UNC, relative, `..` and control characters are refused first.
+  kit.route(
+    'GET',
+    '/folders/check',
+    folders(async (req) => {
+      const path = checkAbsolutePath(queryValue(req.query, 'path'), "'path'");
+      try {
+        const stats = await fs.stat(path);
+        const body: FolderCheckOk = { ok: true, path, exists: true, isDirectory: stats.isDirectory() };
+        return ok(body);
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code;
+        if (code === 'ENOENT' || code === 'ENOTDIR') {
+          const body: FolderCheckOk = { ok: true, path, exists: false, isDirectory: false };
+          return ok(body);
+        }
+        throw new FolderError('folder-unreadable', `the folder '${path}' cannot be read (${code ?? 'unknown error'})`, 'check the permissions of the folder and of its parents');
+      }
     }),
   );
 

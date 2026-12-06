@@ -71,7 +71,6 @@ interface HostProps {
 /** The dialog's role for the picker: it owns the text of the field and what is picked, inside a form (Enter must not submit from a helper). */
 function Host({ variant, initial = '', onPick, onSubmit }: HostProps) {
   const [value, setValue] = useState(initial);
-  const [picked, setPicked] = useState<FolderPick | undefined>(undefined);
   return (
     <form
       onSubmit={(event) => {
@@ -85,12 +84,9 @@ function Host({ variant, initial = '', onPick, onSubmit }: HostProps) {
         value={value}
         onChange={setValue}
         onPick={(pick) => {
-          setPicked(pick);
           setValue(pick.path);
           onPick?.(pick);
         }}
-        onKnow={setPicked}
-        picked={picked}
         disabled={false}
         invalid={false}
         placeholder="/projects/shop"
@@ -107,7 +103,7 @@ describe('the A/B test of the picker', () => {
   it('shows the smart list when nothing was chosen, and every variant is described for the dock', async () => {
     stubFetch({ ...rootsRoute() });
     render(
-      <FolderPicker inputId="cwd" value="" onChange={() => undefined} onPick={() => undefined} onKnow={() => undefined} picked={undefined} disabled={false} invalid={false} placeholder="" />,
+      <FolderPicker inputId="cwd" value="" onChange={() => undefined} onPick={() => undefined} disabled={false} invalid={false} placeholder="" />,
     );
     expect(document.querySelector('[data-folder-picker]')).toHaveAttribute('data-folder-picker', DEFAULT_FOLDER_PICKER);
     expect(DEFAULT_FOLDER_PICKER).toBe('smart');
@@ -129,8 +125,8 @@ describe('V1 tree', () => {
     expect(onPick).toHaveBeenCalledWith({ path: '/work/alpha', name: 'alpha', hasGit: true, branch: 'main' });
     expect(field().value).toBe('/work/alpha');
     expect(await screen.findByRole('treeitem', { name: /src/ })).toHaveAttribute('aria-level', '3');
-    expect(document.querySelector('[data-picked-folder]')).toHaveTextContent('alpha');
-    expect(document.querySelector('[data-picked-folder]')).toHaveTextContent('main');
+    // The path in the field is the only statement of the choice: no chip with a name and a branch.
+    expect(document.querySelector('[data-picked-folder]')).toBeNull();
   });
 
   it('is driven by the keyboard: arrows walk, Right opens, Left closes then goes to the parent, Enter picks', async () => {
@@ -433,9 +429,8 @@ describe('V5 palette', () => {
     expect(screen.queryByRole('option', { name: /beta/ })).toBeNull();
     await userEvent.keyboard('{Tab}');
     expect(field().value).toBe('/work/alpha/');
-    // A completion keeps the text of the field and only tells the dialog about the folder.
+    // A completion keeps the text of the field and does not pick.
     expect(onPick).not.toHaveBeenCalled();
-    expect(document.querySelector('[data-picked-folder]')).toHaveTextContent('main');
     // The next segment: the subfolders of alpha are listed.
     expect(await screen.findByRole('option', { name: /src/ })).toBeInTheDocument();
     expect(field()).toHaveFocus();
@@ -506,5 +501,25 @@ describe('V5 palette', () => {
     render(<Host variant="palette" />);
     await userEvent.type(field(), '/work/zz');
     expect(await screen.findByText('Nothing matches. The path is used as typed.')).toBeInTheDocument();
+  });
+});
+
+describe('V3 smart list: no section titles (F6)', () => {
+  const recent = (name: string) => ({ name, path: `/code/${name}`, hasGit: false, isRecent: true, isKnownProject: true, isLink: false, lastUsedAt: 5, uses: 1, exists: true });
+
+  it('has no Pinned or Recent heading; pinned rows come first and the pin on the right says (by name and by fill) which is which', async () => {
+    window.localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(['/code/blog']));
+    stubFetch({ 'GET /folders/recent': { body: { ok: true, warnings: [], folders: [recent('shop'), recent('blog')] } } });
+    render(<Host variant="smart" />);
+    await screen.findByRole('button', { name: /^shop/ });
+    expect(screen.queryByText('Pinned')).toBeNull();
+    expect(screen.queryByText('Recent')).toBeNull();
+    const rows = Array.from(document.querySelectorAll('[data-smart-row]')).map((row) => row.textContent);
+    expect(rows[0]).toContain('blog');
+    expect(rows[1]).toContain('shop');
+    const unpin = screen.getByRole('button', { name: 'Unpin blog' });
+    expect(unpin).toHaveAttribute('aria-pressed', 'true');
+    expect(unpin.querySelector('svg')).toHaveClass('fill-current');
+    expect(screen.getByRole('button', { name: 'Pin shop' }).querySelector('svg')).not.toHaveClass('fill-current');
   });
 });

@@ -1,8 +1,30 @@
-import { createContext, useContext } from 'react';
-import { DEFAULT_UI_VARIANTS, type UiVariantValues } from '../logic/uiVariants.js';
+import { useAbExperiments, useAbTest, useRegisterAbTests } from '@wadeck-app/dsl-ui';
+import { createContext, useContext, type ReactNode } from 'react';
+import { DEFAULT_UI_VARIANTS, UI_QUESTIONS, type UiQuestion, type UiVariantValues } from '../logic/uiVariants.js';
 
-/** The look of the page (logic/uiVariants.ts). Exported for the tests, which force a look. */
+/** The current options. Exported for the tests, which force one option without the dock. */
 export const UiVariantsContext = createContext<UiVariantValues>(DEFAULT_UI_VARIANTS);
+
+/** One question of the dock: the options are the keys of the question (a table, so that a variant added to the type is a compile error here). */
+function useQuestion<T extends string>(question: UiQuestion<T>) {
+  return useAbTest<T>({ id: question.id, label: question.label, initial: question.initial, options: question.options as Record<T, { label: string; hint: string }> });
+}
+
+/**
+ * Declares the open design questions in the A/B dock (one bottom-centre switcher, dev server or `--ab-tests` only; the choice of each is kept in localStorage
+ * `ab.<id>`) and gives their current values to the page below. Without this provider (a test, or a component used alone) every question shows its default.
+ */
+export function UiVariants({ children }: { children: ReactNode }) {
+  const sendStatus = useQuestion(UI_QUESTIONS.sendStatus);
+  useRegisterAbTests([sendStatus]);
+  // A choice made in the dock must not act once the dock is off (the choice stays in localStorage, the dock does not read it then).
+  const dockOn = useAbExperiments()?.enabled === true;
+  const values: UiVariantValues = {
+    ...DEFAULT_UI_VARIANTS,
+    sendStatus: dockOn ? sendStatus.value : DEFAULT_UI_VARIANTS.sendStatus,
+  };
+  return <UiVariantsContext.Provider value={values}>{children}</UiVariantsContext.Provider>;
+}
 
 /** The current look of one design choice. */
 export function useUiVariant<K extends keyof UiVariantValues>(key: K): UiVariantValues[K] {

@@ -197,11 +197,11 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
   // The one-line header (inline): the same actions as icon buttons in the header line (rendered into its slot), the permission mode in a thin row under it.
   const iconControls = (
     <>
-      <HostBadge session={session} iconOnly />
+      <HostBadge session={session} textOnly />
       {/* The header line already says Working or Needs you: the chip only adds what it does not say. */}
       <OwnedStateChip session={session} iconOnly compact />
       {liveWeb && session.ownedState === 'running' ? <IconButton aria-label="Interrupt" icon={<Square aria-hidden="true" className="h-4 w-4" />} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => void interrupt()} /> : null}
-      {live ? <IconButton variant="danger-outline" aria-label="Stop" icon={<CircleStop aria-hidden="true" className="h-4 w-4" />} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => setPending('stop')} /> : null}
+      {live ? <IconButton aria-label="Stop" tooltip="Stop this session" icon={<Square aria-hidden="true" className="h-4 w-4" />} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => setPending('stop')} /> : null}
       <SwitchAction session={session} disabled={busy} onChange={onChange} onNote={setNote} onError={setError} compact />
       {ended && resumable ? <IconButton variant="primary" aria-label={leftover === undefined ? (bg ? 'Resume (claude respawn)' : 'Resume') : 'Resume anyway'} icon={<RotateCcw aria-hidden="true" className="h-4 w-4" />} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => (leftover === undefined ? void resume() : setPending('resume'))} /> : null}
       {ended ? <IconButton aria-label="Forget" icon={<Trash2 aria-hidden="true" className="h-4 w-4" />} disabled={busy || daemonDown} {...(daemonDown ? { disabledReason: DAEMON_DOWN_REASON } : {})} onClick={() => setPending('forget')} /> : null}

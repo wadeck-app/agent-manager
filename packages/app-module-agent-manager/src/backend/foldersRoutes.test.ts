@@ -48,10 +48,40 @@ afterEach(() => {
 const list = (path: string) => makeModule().call('GET', `/folders/list?path=${encodeURIComponent(path)}`);
 
 describe('route classes', () => {
-  it('registers exactly the four folder reads, and they are the documented not-sensitive reads', () => {
+  it('registers exactly the five folder reads, and they are the documented not-sensitive reads', () => {
     const folderRoutes = makeModule().registered.filter((route) => route.key.startsWith('GET /folders/'));
     expect(folderRoutes.map((route) => route.key).sort()).toEqual([...NOT_SENSITIVE_READ_ROUTES].sort());
     expect(folderRoutes.every((route) => route.effect === undefined)).toBe(true);
+  });
+});
+
+describe('GET /folders/check', () => {
+  const check = (path: string | undefined) => makeModule().call('GET', path === undefined ? '/folders/check' : `/folders/check?path=${encodeURIComponent(path)}`);
+
+  it('says a folder exists and is a folder, even outside the browsable roots (a yes or a no, never a name)', async () => {
+    const { status, body } = await check(outside);
+    expect(status).toBe(200);
+    expect(body).toEqual({ ok: true, path: outside, exists: true, isDirectory: true });
+  });
+
+  it('says a missing path does not exist (200, exists false), and a file is not a folder', async () => {
+    const missing = join(base, 'nope');
+    expect((await check(missing)).body).toEqual({ ok: true, path: missing, exists: false, isDirectory: false });
+    const file = join(base, 'a-file.txt');
+    writeFileSync(file, 'x');
+    expect((await check(file)).body).toEqual({ ok: true, path: file, exists: true, isDirectory: false });
+  });
+
+  it('refuses a missing, a relative, a UNC and a traversal path with a coded error and a fix', async () => {
+    const missingParam = await check(undefined);
+    expect(missingParam.status).toBe(400);
+    expect(missingParam.body.error.code).toBe('path-missing');
+    const relative = await check('relative/dir');
+    expect(relative.status).toBe(400);
+    expect(relative.body.ok).toBe(false);
+    expect(relative.body.error.hint).not.toBe('');
+    expect((await check('\\\\host\\share\\x')).body.error.code).toBe('path-unc');
+    expect((await check(`${base}/a/../b`)).body.error.code).toBe('path-traversal');
   });
 });
 

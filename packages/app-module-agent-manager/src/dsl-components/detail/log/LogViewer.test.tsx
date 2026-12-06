@@ -200,4 +200,11 @@ describe('LogViewer', () => {
     render(<LogViewer session={session} />);
     expect(await screen.findByText('No transcript yet for this session.')).toBeInTheDocument();
   });
+
+  it('shows a calm "No messages yet" for a just launched Web session, not the retention note', async () => {
+    queue = [() => respond(answer([], { note: 'No transcript yet for this session: it was deleted by the Claude Code retention setting.' }))];
+    render(<LogViewer session={row({ displayName: 'fresh', ownedId: 'o1', ownedState: 'idle', host: 'stream-json' })} />);
+    expect(await screen.findByText('No messages yet. Type a first message below to start.')).toBeInTheDocument();
+    expect(screen.queryByText(/retention/)).toBeNull();
+  });
 });

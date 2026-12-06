@@ -60,7 +60,8 @@ describe('a message sent from the page, in the timeline', () => {
     render(<LogViewer session={session} />);
     await screen.findByText('earlier prompt');
     act(() => addPending({ messageId: 'm-1', sessionId: SID, text: 'salut', imageCount: 0, sentAt: Date.now(), state: 'delivered', priority: 'next' }));
-    expect(screen.queryByText('You, via web')).toBeNull();
+    // The pending bubble already carries the name of its transcript copy (the name changing moved the age and the marks).
+    expect(screen.getAllByText('You, via web')).toHaveLength(1);
     entries = [...entries, queue('q1', 'enqueue', 'Another Claude session sent a message: [web reply via agent-manager #m-1] salut', 'm-1'), queue('q2', 'dequeue'), webEntry('m-1', 'salut')];
     // The log polls every 2 s.
     await act(async () => {

@@ -6,6 +6,7 @@ import { LAUNCH_STORAGE_KEY } from '../logic/launchForm.js';
 import { ownedDto } from '../logic/fixtures.js';
 import { stubFetch } from '../owned/testFetch.js';
 import type { ApiError } from '../shared.js';
+import { UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
 import { DAEMON_START_COMMAND } from './DaemonNotRunning.js';
 import { NewSessionDialog } from './NewSessionDialog.js';
 
@@ -18,11 +19,29 @@ afterEach(() => vi.unstubAllGlobals());
 
 const NOT_RUNNING: ApiError = { code: 'daemon-not-running', message: 'The agent-manager daemon is not running', hint: 'Start it with: agent-manager start --detach' };
 
-function open(props: Partial<Parameters<typeof NewSessionDialog>[0]> = {}) {
+/** An address kept in a map, with the semantics of the host service (set writes the key, `remove` deletes others in the same update). */
+function addressOf(initial: Record<string, string> = {}): UrlParamService & { map: Map<string, string> } {
+  const map = new Map(Object.entries(initial));
+  return {
+    map,
+    get: (key) => map.get(key) ?? null,
+    set: (key, value, opts) => {
+      map.set(key, value);
+      (opts?.remove ?? []).forEach((removed) => map.delete(removed));
+    },
+  };
+}
+
+function open(props: Partial<Parameters<typeof NewSessionDialog>[0]> = {}, address: Record<string, string> = {}) {
   const onClose = vi.fn();
   const onLaunched = vi.fn();
-  const view = render(<NewSessionDialog ownedError={null} ownedErrorText="" onClose={onClose} onLaunched={onLaunched} {...props} />);
-  return { onClose, onLaunched, ...view };
+  const url = addressOf(address);
+  const view = render(
+    <UrlParamContext.Provider value={url}>
+      <NewSessionDialog ownedError={null} ownedErrorText="" onClose={onClose} onLaunched={onLaunched} {...props} />
+    </UrlParamContext.Provider>,
+  );
+  return { onClose, onLaunched, url, ...view };
 }
 
 const launchButton = (): HTMLElement => screen.getByRole('button', { name: 'Launch' });
@@ -75,17 +94,13 @@ describe('New session dialog: the form', () => {
     ).toEqual(['/work/new', '/work/old']);
     await userEvent.click(buttons[0]!);
     expect(folder().value).toBe('/work/new');
-    expect(document.querySelector('[data-picked-folder]')).toHaveTextContent('new');
-    expect(document.querySelector('[data-picked-folder]')).toHaveTextContent('main');
-    // Typing another path forgets what was known of the picked folder.
-    await userEvent.type(folder(), 'x');
+    // The full path in the field is enough: no second chip with a folder icon, a name and a branch.
     expect(document.querySelector('[data-picked-folder]')).toBeNull();
   });
 
   it('describes both hosts honestly and remembers the host, model and mode (not the folder)', async () => {
     const first = open();
-    expect(screen.getByText(/structured log, permission requests answered in this page, no terminal/)).toBeInTheDocument();
-    expect(screen.getByText(/permission requests are answered in that terminal, not here/)).toBeInTheDocument();
+    // The description of a host is its tooltip (see NewSessionDialog.form.test.tsx), never text under the title.
     await userEvent.click(screen.getByRole('radio', { name: /Terminal session/ }));
     await userEvent.selectOptions(screen.getByLabelText('Model'), 'haiku');
     await userEvent.selectOptions(screen.getByLabelText('Permission mode'), 'plan');
@@ -164,7 +179,6 @@ describe('New session dialog: the Background session choice', () => {
     const { onLaunched } = open();
     expect(screen.queryByText(/must already be trusted by Claude Code/)).toBeNull();
     await userEvent.click(screen.getByRole('radio', { name: /Background session/ }));
-    expect(screen.getByText(/Survives the daemon, you can attach in a terminal/)).toBeInTheDocument();
     expect(screen.getByText(/must already be trusted by Claude Code/)).toBeInTheDocument();
     await userEvent.type(folder(), '/work/shop');
     await userEvent.type(screen.getByLabelText('Name (optional)'), '-bad');

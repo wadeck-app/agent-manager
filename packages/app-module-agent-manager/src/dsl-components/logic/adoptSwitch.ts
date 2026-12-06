@@ -21,7 +21,7 @@ export interface SwitchView {
   /** Busy and unknown need the user's confirmation (a dialog with the reasons) before anything is sent with force. */
   needsConfirm: boolean;
   reasons: string[];
-  /** What must hold beforehand (a first message, a trusted folder): one short sentence each, in the tooltip and in the confirmation. */
+  /** What must hold beforehand (a trusted folder): one short sentence each, in the tooltip and in the confirmation. */
   needs: string[];
   /** The only thing unclear is that the session just finished a turn: waiting a few seconds is the fix. */
   settling: boolean;
@@ -68,16 +68,12 @@ function recoveryOf(session: SessionRowDto): SwitchView | undefined {
   };
 }
 
-export const NEEDS_FIRST_MESSAGE = 'Needs a first message: a session with no conversation yet cannot be handed over.';
 export const NEEDS_TRUSTED_FOLDER = 'The folder must be trusted by Claude Code (open claude in it once).';
 export const SETTLING_FIX = 'Wait a few seconds and try again.';
 
-/** What must hold beforehand. The row knows the first one (activityNote says "No transcript yet"); the trust of a folder is only known by the daemon, so it is said for the Terminal target. */
-function needsOf(session: SessionRowDto, target: SwitchTarget): string[] {
+/** What must hold beforehand. The trust of a folder is only known by the daemon, so it is said for the Terminal target. A session with no conversation yet needs nothing more: it is started fresh with the same id. */
+function needsOf(target: SwitchTarget): string[] {
   const needs: string[] = [];
-  if (typeof session.activityNote === 'string' && session.activityNote.startsWith('No transcript yet')) {
-    needs.push(NEEDS_FIRST_MESSAGE);
-  }
   if (target === 'hc') {
     needs.push(NEEDS_TRUSTED_FOLDER);
   }
@@ -94,7 +90,7 @@ export function switchViewOf(session: SessionRowDto): SwitchView | undefined {
     return undefined;
   }
   const readiness = (session as Partial<SessionRowDto>).adoptReadiness ?? { state: 'unknown' as const, reasons: [NO_READINESS] };
-  const needs = needsOf(session, where.target);
+  const needs = needsOf(where.target);
   if (readiness.state === 'free') {
     return { target: where.target, label: where.base, title: ['Nothing is running. The conversation is handed over as it is.', ...needs].join('\n'), readiness: 'free', tone: 'neutral', needsConfirm: false, reasons: [], needs, settling: false };
   }

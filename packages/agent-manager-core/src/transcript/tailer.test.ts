@@ -283,13 +283,13 @@ describe('TranscriptTailer: kinds', () => {
   it('keeps unknown line types visible (keys only) and unknown assistant blocks', async () => {
     const entries = await readAll(
       jsonl([
-        { type: 'cost-state', sessionId: 's', totalCostUSD: 1.5 },
+        { type: 'future-line-type', sessionId: 's', someField: 1.5 },
         assistantLine(1, 'm', 0, { type: 'server_tool_use', id: 's1', name: 'web_search', input: {} }),
       ]),
     );
     const unknown = of(entries, 'unknown');
-    expect(unknown.map(u => u.lineType)).toEqual(['cost-state', 'assistant.block:server_tool_use']);
-    expect(unknown[0]!.keys).toEqual(['type', 'sessionId', 'totalCostUSD']);
+    expect(unknown.map(u => u.lineType)).toEqual(['future-line-type', 'assistant.block:server_tool_use']);
+    expect(unknown[0]!.keys).toEqual(['type', 'sessionId', 'someField']);
   });
 
   it('reads the fork reference of a sub-agent transcript', async () => {
@@ -310,6 +310,8 @@ describe('TranscriptTailer: skipping', () => {
       'api-request': 1,
       'api-request-blob': 2,
       'api-request-shape': 1,
+      'api-request-route': 1,
+      'cost-state': 1,
       'file-history-snapshot': 1,
       'file-history-delta': 1,
       'last-prompt': 1,
@@ -322,7 +324,7 @@ describe('TranscriptTailer: skipping', () => {
       'tools-used': 1,
       attachment: 2,
     });
-    expect(result.state.counts.lines).toBe(17);
+    expect(result.state.counts.lines).toBe(19);
   });
 
   it('still counts an attachment whose key order differs (parsed, then skipped)', async () => {

@@ -162,7 +162,8 @@ async function setup(options: Partial<SessionHostOptions> = {}, maxLive?: number
         throw world.launchError;
       }
       const resumeIndex = request.args.indexOf('--resume');
-      const id = world.launchRegistersId ?? (resumeIndex >= 0 ? (request.args[resumeIndex + 1] ?? '') : randomUUID());
+      const sessionIdIndex = request.args.indexOf('--session-id');
+      const id = world.launchRegistersId ?? (resumeIndex >= 0 ? (request.args[resumeIndex + 1] ?? '') : sessionIdIndex >= 0 ? (request.args[sessionIdIndex + 1] ?? '') : randomUUID());
       const address = `t${world.nextTerminal++}`;
       const pid = world.nextPid++;
       const session = regSession(pid, id, { cwd: request.cwd });
@@ -321,14 +322,54 @@ describe('switch X1 -> hc', () => {
     expect(error.reason).toMatch(/Cannot tell/);
   });
 
-  it('a session with no transcript cannot be resumed on another host: refused first, nothing stopped', async () => {
+  it('a session with no transcript (never received a prompt) moves to hc as a FRESH start with --session-id of the same id: no --resume, model and mode of the record, said in the notes and the audit', async () => {
     const f = await setup();
     const before = await f.launched();
     f.world.located = false;
+    const result = await f.host.switchHost(before.id, 'hc');
+    expect(result).toMatchObject({ from: 'stream-json', to: 'hc', readiness: { state: 'free' } });
+    expect(result.session).toMatchObject({ id: before.id, hostKind: 'hc', status: 'live', model: 'haiku', permissionMode: 'default' });
+    expect(isPidAlive(before.pid ?? 0)).toBe(false);
+    expect(f.world.hcCalls).toEqual([`run --session-id ${before.id} --model haiku --permission-mode default`]);
+    expect(f.world.hcCalls.join(' ')).not.toContain('--resume');
+    expect(result.notes.join(' ')).toContain('the session had no conversation yet: it was started fresh with the same id');
+    expect(f.audit().find((line) => line.action === 'switch')?.details).toMatchObject({ fresh: true });
+    expect(f.audit().filter((line) => line.action === 'resume').at(-1)?.details).toMatchObject({ hostKind: 'hc', via: 'switch', fresh: true });
+    expect((await readOwnedState(ownedStatePath(f.configDir))).map((record) => record.id)).toEqual([before.id]);
+  });
+
+  it('a session with no transcript moves from hc to Web as a FRESH start: claude --session-id, never --resume', async () => {
+    const f = await setup();
+    const { view, address } = await hcSession(f);
+    f.world.located = false;
+    const result = await f.host.switchHost(view.id, 'stream-json');
+    expect(result.session).toMatchObject({ id: view.id, hostKind: 'stream-json', status: 'live', model: 'haiku', permissionMode: 'default' });
+    expect(result.notes.join(' ')).toContain('started fresh with the same id');
+    expect(f.world.hcCalls).toContain(`rm ${address}`);
+    const argv = (await claudeArgvs(f.claudeLog)).at(-1) ?? [];
+    expect(argv).toEqual(expect.arrayContaining(['--session-id', view.id, '--model', 'haiku', '--permission-mode', 'default']));
+    expect(argv).not.toContain('--resume');
+    expect(f.audit().find((line) => line.action === 'switch')?.details).toMatchObject({ fresh: true });
+  });
+
+  it('a session WITH a transcript is unchanged: --resume, no fresh note, no fresh flag in the audit', async () => {
+    const f = await setup();
+    const before = await f.launched();
+    const result = await f.host.switchHost(before.id, 'hc');
+    expect(f.world.hcCalls).toEqual([`run --resume ${before.id} --model haiku --permission-mode default`]);
+    expect(result.notes.join(' ')).not.toContain('fresh');
+    expect(f.audit().find((line) => line.action === 'switch')?.details).not.toHaveProperty('fresh');
+  });
+
+  it('no transcript does not skip the other preconditions: an untrusted folder is still refused before anything is stopped', async () => {
+    const f = await setup();
+    const before = await f.launched();
+    f.world.located = false;
+    f.world.trusted = false;
     const error = await rejection(f.host.switchHost(before.id, 'hc'));
-    expect(error.code).toBe('switch-no-conversation');
-    expect(error.fix).toContain('send a message first');
+    expect(error.code).toBe('switch-untrusted-folder');
     expect(isPidAlive(before.pid ?? 0)).toBe(true);
+    expect(f.world.hcCalls).toEqual([]);
   });
 
   it('refuses a folder Claude Code does not trust BEFORE stopping anything (the trust dialog would block the terminal)', async () => {

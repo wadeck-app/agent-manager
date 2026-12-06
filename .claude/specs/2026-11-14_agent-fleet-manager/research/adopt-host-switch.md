@@ -125,3 +125,13 @@ PIN class: `POST /owned/adopt` is `sensitive` in `commons/routeClasses.ts` (it s
 - Trust: the folder or ANY ancestor with `projects[<path>].hasTrustDialogAccepted: true` is trusted (2026-12-06: the parent trust IS honoured, measured in `folder-trust.md`; the audit step says which ancestor); no trusted ancestor is refused.
 - Prompt box (`hc read --json`, field `text`), Claude Code 2.1.325 resumed idle: the last `>`-mark line right under a horizontal rule is the prompt; empty reads `draft: ""` (probe on a resumed session, no model prompt). A draft would make `ctrl+c ctrl+c` clear the text instead of exiting.
 - Cost of the implementation session: 3 Haiku prompts (two runs failed at setup, before any switch, after one prompt each).
+
+## Session with no conversation: fresh start with the same id (2026-12-06)
+
+User feedback: refusing the hand-over of a session that never received a prompt (`switch-no-conversation`, `adopt-no-conversation`) is an artificial constraint. Measured, Claude Code 2.1.337, hc, no prompt sent (no model call), folder `C:/Workspace_Tooling/_temp/am-nc-probe-24829285` (new, empty, under a trusted ancestor):
+
+- [M] `hc run --json --bg --no-parent --no-notify --name am-ncprobe --cwd <folder> claude --session-id 7c28bb12-08e9-47d3-a538-179c73c04d4e` starts with no trust dialog and an empty prompt (`hc read` after 8 s: banner, empty box, status line shows the id). The registry file `~/.claude/sessions/<pid>.json` has `sessionId` = the given id, `status: idle`, `kind: interactive`. No transcript folder exists under `~/.claude/projects` for it.
+- [M] After `hc kill` + `hc rm` the registry file of that pid is gone (no entry with the id left).
+- [M] `claude --resume 7c28bb12-...` (same id, transcript never written) in a new hc terminal ends at once (exit_code 1) and prints exactly: `No conversation found with session ID: 7c28bb12-08e9-47d3-a538-179c73c04d4e`. So `--resume` cannot be used for such a session and `--session-id <same id>` must be.
+- Rule implemented: no transcript -> the target host starts with `--session-id <id>` (no `--resume`), model and permission mode from the owned record (switch) or the registry (adopt); the result notes say 'the session had no conversation yet: it was started fresh with the same id'.
+- Leftovers: folder `C:/Workspace_Tooling/_temp/am-nc-probe-24829285` (to remove); terminals t2q, t2r were killed and removed with `hc rm`.

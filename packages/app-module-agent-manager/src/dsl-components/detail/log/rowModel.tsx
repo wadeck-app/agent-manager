@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 import type { LogEntry, ReplyMessageDto, ThreadAnchor } from '../deps.js';
 import { RowButton, threadAnchorOf } from '../deps.js';
 import { UNCONFIRMED_AFTER_MS, type PendingMessage } from '../pending.js';
-import { DeliveryMark, type MarkState } from './DeliveryMark.js';
+import type { MarkState } from './DeliveryMark.js';
 import { PendingActions } from './PendingActions.js';
-import { PriorityMark } from './PriorityMark.js';
+import type { SendStatus } from './SendStatus.js';
 import { firstLine, formatBytes, formatDuration } from './format.js';
 import { summariseGroup, type Row, type ToolCall } from './grouping.js';
 import { MetaChips } from './MetaChips.js';
@@ -38,6 +38,8 @@ export interface RowModel {
   timestamp?: number;
   /** Status icon, duration, counts, at the end of the header. */
   trailing?: ReactNode;
+  /** A message you sent: its delivery state, drawn by the look of the A/B question "Send status" (SendStatus.tsx) instead of `trailing`. */
+  send?: SendStatus;
   tone: 'normal' | 'muted' | 'error';
   /** 'interrupt': a message that aborted the running tool call (an orange outline on its bubble). */
   cue?: 'interrupt';
@@ -96,12 +98,7 @@ function webReplyModel(entry: Extract<LogEntry, { kind: 'user-prompt' }>, delive
     ...(priority === 'now' ? { cue: 'interrupt' as const } : {}),
     ...(entry.timestamp === undefined ? {} : { timestamp: entry.timestamp }),
     // The transcript shows it, so the agent has it, whatever an earlier verdict of the audit said.
-    trailing: (
-      <span className="flex items-center gap-1">
-        {priority === undefined ? null : <PriorityMark priority={priority} />}
-        <DeliveryMark state="seen" reason="The transcript shows the message" />
-      </span>
-    ),
+    send: { state: 'seen', reason: 'The transcript shows the message', hint: '', ...(priority === undefined ? {} : { priority }) },
     body: () => (
       <div className="flex flex-col gap-1">
         <p className="whitespace-pre-wrap break-words text-sm leading-am-log">{webReply?.text ?? entry.text}</p>
@@ -418,23 +415,25 @@ export function describePending(message: PendingMessage, now: number): RowModel 
     role: 'user',
     icon: problem ? TriangleAlert : Clock,
     iconClass: problem ? 'text-hue-red' : 'text-muted',
-    label: 'You',
+    label: 'You, via web',
     summary: firstLine(message.text) || `${message.imageCount} image(s)`,
     timestamp: message.sentAt,
     tone: problem ? 'error' : 'muted',
     expandable: false,
     ...(message.priority === 'now' ? { cue: 'interrupt' as const } : {}),
-    trailing: (
-      <span className="flex items-center gap-1">
-        {message.priority === undefined ? null : <PriorityMark priority={message.priority} />}
-        <DeliveryMark state={mark.state} reason={mark.reason} hint={mark.hint} />
-        {mark.state === 'failed' || mark.state === 'unconfirmed' ? <PendingActions message={message} /> : null}
-      </span>
-    ),
+    send: {
+      state: mark.state,
+      reason: mark.reason,
+      hint: mark.hint,
+      ...(message.priority === undefined ? {} : { priority: message.priority }),
+      ...(mark.state === 'failed' || mark.state === 'unconfirmed' ? { actions: <PendingActions message={message} /> } : {}),
+    },
     body: () => (
       <div className="flex flex-col gap-1">
         <p className="whitespace-pre-wrap break-words text-sm leading-am-log">{message.text === '' ? `${message.imageCount} image(s)` : message.text}</p>
         {problem && message.error !== undefined ? <p className={`${LOG_META} text-hue-red`}>{message.error}</p> : null}
+        {/* The transcript copy has a "Raw message" line (the wrapper Claude Code adds): the pending row holds its place, so the copy replacing it adds no line (the row grew by 22 px). */}
+        {message.text === '' ? null : <p data-raw-placeholder="" className={`${LOG_META} text-muted`}>Raw message: shown once the transcript has the message</p>}
       </div>
     ),
   };

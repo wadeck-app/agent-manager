@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_UI_VARIANTS, type UiVariantValues } from '../logic/uiVariants.js';
 import { ownedDto, ownedRow, row } from '../logic/fixtures.js';
@@ -62,6 +62,35 @@ describe('the one-line header (the default)', () => {
     const move = within(top).getByRole('button', { name: 'Hand over to Terminal: nothing is running' });
     expect(move.closest('[data-adopt-button]')).toHaveAttribute('data-readiness', 'free');
     expect(await screen.findByLabelText('Permission mode')).toBeInTheDocument();
+  });
+
+  it('Stop is a plain ghost icon button with the square Stop glyph and the tooltip "Stop this session" (no red ring, no circle)', async () => {
+    const { container } = header(ownedRow({ sessionId: ID, displayName: 'web', state: 'idle' }));
+    const stop = await within(container as HTMLElement).findByRole('button', { name: 'Stop' });
+    expect(stop.querySelector('svg')).toHaveClass('lucide-square');
+    expect(stop.querySelector('.lucide-circle-stop')).toBeNull();
+    expect(stop.className).not.toMatch(/danger|red/);
+    // The same box as its neighbour icon button (Fork).
+    expect(stop.className).toBe(within(container as HTMLElement).getByRole('button', { name: 'Fork' }).className);
+    hoverTip(stop);
+    expect(liveTooltip()).toHaveTextContent('Stop this session');
+  });
+
+  it.each([
+    ['stream-json', 'Web', /Claude Code child process owned by the agent-manager daemon/],
+    ['hc', 'Terminal', /herdr-core terminal/],
+    ['bg', 'Background', /claude --bg session/],
+  ] as const)('the host of an owned %s session is a text chip "%s" (no icon) with how it runs in its tooltip', async (host, label, meaning) => {
+    const { container } = header(ownedRow({ sessionId: ID, displayName: 'host', state: 'idle', host }));
+    const badge = (await waitFor(() => {
+      const found = container.querySelector(`[data-host-badge="${host}"]`);
+      expect(found).not.toBeNull();
+      return found;
+    })) as HTMLElement;
+    expect(badge.textContent).toBe(label);
+    expect(badge.querySelector('svg')).toBeNull();
+    hoverTip(badge);
+    expect(liveTooltip()).toHaveTextContent(meaning);
   });
 
   const BUSY = { state: 'busy' as const, reasons: ['A turn is running'] };

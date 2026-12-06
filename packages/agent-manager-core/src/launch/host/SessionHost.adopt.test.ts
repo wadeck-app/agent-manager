@@ -450,6 +450,31 @@ describe('adopt: the process has ended', () => {
   });
 });
 
+describe('adopt: a session with no transcript (never received a prompt)', () => {
+  it('is started fresh as a Web session with --session-id of the same id: no resume, no model or mode from a transcript, said in the notes and the audit', async () => {
+    const f = await setup();
+    f.external();
+    f.world.located = false;
+    const result = await f.host.adopt(EXT);
+    expect(result.session).toMatchObject({ id: EXT, hostKind: 'stream-json', status: 'live' });
+    expect(f.world.startOptions).toHaveLength(1);
+    expect(f.world.startOptions[0]).toMatchObject({ sessionId: EXT });
+    expect(f.world.startOptions[0]?.resume).toBeUndefined();
+    expect(f.world.startOptions[0]?.model).toBeUndefined();
+    expect(f.world.startOptions[0]?.permissionMode).toBeUndefined();
+    expect(result.notes.join(' ')).toContain('the session had no conversation yet: it was started fresh with the same id');
+    expect(f.audit().find((line) => line.action === 'adopt')?.details).toMatchObject({ fresh: true });
+  });
+
+  it('a session WITH a transcript is unchanged: --resume and no fresh flag', async () => {
+    const f = await setup();
+    const result = await f.host.adopt(EXT);
+    expect(f.world.startOptions[0]).toMatchObject({ resume: EXT });
+    expect(result.notes.join(' ')).not.toContain('fresh');
+    expect(f.audit().find((line) => line.action === 'adopt')?.details).not.toHaveProperty('fresh');
+  });
+});
+
 describe('adopt: what is passed to the resume', () => {
   it('never re-enables bypassPermissions and says so', async () => {
     const f = await setup();
@@ -495,13 +520,13 @@ describe('adopt: what is passed to the resume', () => {
 });
 
 describe('adopt: refusals before anything is touched', () => {
-  it('no transcript: adopt-no-conversation', async () => {
+  it('no transcript and no folder in the registry: adopt-cwd-unknown (nothing to start in), nothing stopped', async () => {
     const f = await setup();
-    f.external();
     f.world.located = false;
+    f.world.registry.length = 0;
     const error = await rejection(f.host.adopt(EXT));
-    expect(error.code).toBe('adopt-no-conversation');
-    expect(f.world.hcCalls.some((call) => call.startsWith('keys'))).toBe(false);
+    expect(error.code).toBe('adopt-cwd-unknown');
+    expect(f.world.startOptions).toEqual([]);
   });
 
   it('a folder that is in neither the registry nor the transcript: adopt-cwd-unknown', async () => {
@@ -576,10 +601,13 @@ describe('adoptCheck (read-only)', () => {
     expect(f.world.hcCalls.some((call) => call.startsWith('keys') || call.startsWith('kill') || call.startsWith('rm'))).toBe(false);
   });
 
-  it('says what blocks an adoption (no transcript) without refusing the read', async () => {
+  it('no transcript is not a blocker any more: the check is not blocked and says the start will be fresh', async () => {
     const f = await setup();
+    f.external();
     f.world.located = false;
-    expect(await f.host.adoptCheck(EXT)).toMatchObject({ state: 'ended', blocked: { code: 'adopt-no-conversation' } });
+    const check = await f.host.adoptCheck(EXT);
+    expect(check).toMatchObject({ state: 'hc' });
+    expect(check.blocked).toBeUndefined();
   });
 });
 

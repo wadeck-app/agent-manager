@@ -6,10 +6,22 @@ import { Chip } from '../ui/Chip.js';
 
 const HOST_ICON: Record<OwnedHostKind, LucideIcon> = { 'stream-json': Globe, hc: SquareTerminal, bg: ServerCog };
 
-/** The host of an owned session: 'Web' or 'Terminal', with its icon. Nothing for a discovered session (its rows stay as quiet as before). */
-export function HostBadge({ session, iconOnly = false }: { session: Pick<SessionRowDto, 'launchedBy' | 'host'>; iconOnly?: boolean }) {
+/**
+ * The host of an owned session: 'Web', 'Terminal' or 'Background', with its icon. Nothing for a discovered session (its rows stay as quiet as before).
+ * `textOnly` (the one-line detail header): the word alone, no icon, in a plain chip; how the session runs is in its tooltip.
+ */
+export function HostBadge({ session, iconOnly = false, textOnly = false }: { session: Pick<SessionRowDto, 'launchedBy' | 'host'>; iconOnly?: boolean; textOnly?: boolean }) {
   if (session.launchedBy !== 'agent-manager' || session.host === null) {
     return null;
+  }
+  if (textOnly) {
+    return (
+      <Tooltip content={HOST_MEANING[session.host]}>
+        <Chip data-host-badge={session.host} variant="neutral">
+          {HOST_LABEL[session.host]}
+        </Chip>
+      </Tooltip>
+    );
   }
   const Icon = HOST_ICON[session.host];
   return (

@@ -1234,6 +1234,16 @@ export interface FolderRecentOk {
 }
 export type FolderRecentResponse = FolderRecentOk | ApiFailure;
 
+/** GET /folders/check?path=: whether an absolute local path exists and is a folder (a yes or a no, never a name). A relative, UNC or `..` path is a coded failure. */
+export interface FolderCheckOk {
+  ok: true;
+  /** The normalized path that was checked. */
+  path: string;
+  exists: boolean;
+  isDirectory: boolean;
+}
+export type FolderCheckResponse = FolderCheckOk | ApiFailure;
+
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // GET and POST /sessions/:sessionId/hc-permission
 // ---------------------------------------------------------------------------------------------------------------------------------------------------

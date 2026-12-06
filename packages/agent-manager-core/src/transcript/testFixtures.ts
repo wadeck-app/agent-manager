@@ -206,6 +206,9 @@ export function skippedLines(): Obj[] {
     { type: 'api-request', sessionId: SESSION_ID, id: uid(), timestamp: ts(0), version: '2.1.999', querySource: 'repl_main_thread', params: { model: 'x' } },
     { type: 'api-request-blob', sessionId: SESSION_ID, hash: 'abc', message: { role: 'user', content: 'neutral blob text' } },
     { type: 'api-request-shape', sessionId: SESSION_ID, shapeHash: 'h', timestamp: ts(0), version: '2.1.999', shape: {} },
+    // The credential value is a fake: the real field is never read, shown or stored.
+    { type: 'api-request-route', provider: 'neutral-provider', credential: 'FAKE-CREDENTIAL-NOT-REAL', sessionId: SESSION_ID },
+    { type: 'cost-state', sessionId: SESSION_ID, totalCostUSD: 0.5, totalAPIDuration: 1, totalAPIDurationWithoutRetries: 1, totalToolDuration: 0, totalLinesAdded: 0, totalLinesRemoved: 0, totalDuration: 2, startTime: 1, modelUsage: {}, hasUnknownModelCost: false },
     { type: 'file-history-snapshot', messageId: uid(), snapshot: { trackedFileBackups: {} }, isSnapshotUpdate: false },
     { type: 'file-history-delta', messageId: uid(), snapshotMessageId: uid(), trackingPath: 'a.txt', backup: null, timestamp: ts(0) },
     { type: 'last-prompt', lastPrompt: 'neutral', leafUuid: uid(), sessionId: SESSION_ID },

@@ -20,11 +20,21 @@ export interface DeliveryMarkProps {
   hint?: string;
 }
 
+/** The words of a delivery state: its name, then why and what to do (the tooltip and the accessible name of every look of it). */
+export function deliveryWords(state: MarkState, reason = '', hint = ''): string {
+  return [LOOK[state].label, [reason, hint].filter((part) => part !== '').join('. ')].filter((part) => part !== '').join(': ');
+}
+
+/** The text colour of a delivery state. */
+export function deliveryTextClass(state: MarkState): string {
+  return LOOK[state].text;
+}
+
 /** The delivery of a sent message as one small icon (single check: delivered, double: seen, warning: a problem, spinner: sending), the words in its tooltip. */
 export function DeliveryMark({ state, reason = '', hint = '' }: DeliveryMarkProps) {
   const look = LOOK[state];
   const Icon = look.icon;
-  const words = [look.label, [reason, hint].filter((part) => part !== '').join('. ')].filter((part) => part !== '').join(': ');
+  const words = deliveryWords(state, reason, hint);
   return (
     <Tooltip content={words} describe={false}>
       <span role="img" aria-label={words} tabIndex={0} className={`inline-flex shrink-0 items-center rounded ${look.text}`}>

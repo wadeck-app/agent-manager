@@ -1,4 +1,4 @@
-import { Pin, PinOff, Search } from 'lucide-react';
+import { Pin, Search } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useFolderRecent, useFolderSearch } from '../data/useFolders.js';
 import { folderName, pickOf, readFavorites, saveFavorites, samePath, toggleFavorite, type FolderPick } from '../logic/folderPicker.js';
@@ -9,9 +9,8 @@ import { BranchBadge } from './BranchBadge.js';
 import { EmptyLine } from './EmptyLine.js';
 import { FailedLine } from './FailedLine.js';
 import { FolderGlyph } from './FolderGlyph.js';
-import { ListCaption } from './ListCaption.js';
 import { LoadingLine } from './LoadingLine.js';
-import { PICKER_PANEL, PICKER_ROW, PICKER_ROW_SELECTED } from './folderParts.js';
+import { FIELD_BOX, PICKER_PANEL, PICKER_ROW, PICKER_ROW_SELECTED } from './folderParts.js';
 import { BareInput, SEARCH_ICON } from '../ui/BareInput.js';
 import { RowButton } from '../ui/RowButton.js';
 import { TIP_FILL } from '../ui/tipWrap.js';
@@ -38,7 +37,7 @@ function parentText(path: string): string {
 }
 
 /**
- * V3, the smart list: the folders you pinned, then the ones you used recently; typing searches the known projects (recent folders and the folders at depth 1 and 2
+ * V3, the smart list: the folders you pinned, then the ones you used recently (no section titles: the filled pin on the right of a row tells it is pinned, the outlined one that it is not); typing searches the known projects (recent folders and the folders at depth 1 and 2
  * of the browsable roots) with a fuzzy match. No browsing: the common case is to start again where you already work. The star pins a folder: pins are kept in this
  * browser (localStorage `agent-manager.launch-favorites.v1`), not on the server. Down from the search box enters the list, Up and Down walk it, Enter picks.
  */
@@ -154,7 +153,7 @@ export function FolderSmartList({ value, onPick, disabled }: SmartListProps) {
             <span className="min-w-0 truncate text-xs text-muted">{item.missing ? 'no longer exists' : dir}</span>
           </RowButton>
         </Tooltip>
-        <IconButton size="icon-sm" variant={isPinned ? 'neutral' : 'ghost'} icon={isPinned ? <PinOff aria-hidden="true" className="h-4 w-4" /> : <Pin aria-hidden="true" className="h-4 w-4" />} aria-label={isPinned ? `Unpin ${item.name}` : `Pin ${item.name}`} aria-pressed={isPinned} disabled={disabled} onClick={() => pin(item.path)} />
+        <IconButton size="icon-sm" variant={isPinned ? 'neutral' : 'ghost'} icon={<Pin aria-hidden="true" className={`h-4 w-4 ${isPinned ? 'fill-current' : ''}`} />} aria-label={isPinned ? `Unpin ${item.name}` : `Pin ${item.name}`} aria-pressed={isPinned} disabled={disabled} onClick={() => pin(item.path)} />
       </li>
     );
   };
@@ -182,7 +181,7 @@ export function FolderSmartList({ value, onPick, disabled }: SmartListProps) {
           placeholder="Search your projects"
           autoComplete="off"
           spellCheck={false}
-          className={`w-full rounded border border-border bg-surface py-1 pl-7 pr-2 text-sm text-content placeholder:text-muted ${FOCUS_RING}`}
+          className={`${FIELD_BOX} pl-7 pr-2 placeholder:text-muted ${FOCUS_RING}`}
         />
       </div>
       {note !== '' ? <Banner variant="warning">{note}</Banner> : null}
@@ -212,7 +211,6 @@ export function FolderSmartList({ value, onPick, disabled }: SmartListProps) {
           <>
             {pinnedItems.length > 0 ? (
               <>
-                <ListCaption>Pinned</ListCaption>
                 <ul aria-label="Pinned folders">{pinnedItems.map((item) => renderItem(item, undefined))}</ul>
               </>
             ) : null}
@@ -220,7 +218,6 @@ export function FolderSmartList({ value, onPick, disabled }: SmartListProps) {
             {recent.state.status === 'failed' ? <FailedLine text={recent.state.text} onRetry={recent.retry} /> : null}
             {recentItems.length > 0 ? (
               <>
-                <ListCaption>Recent</ListCaption>
                 <ul aria-label="Recent folders">{recentItems.map((item) => renderItem(item, undefined))}</ul>
               </>
             ) : null}

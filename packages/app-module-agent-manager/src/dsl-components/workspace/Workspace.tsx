@@ -1,9 +1,10 @@
-import { Banner, ButtonAction, Skeleton, SplitPane, useFillContentArea, useUrlParam } from '@wadeck-app/dsl-ui';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Banner, ButtonAction, Skeleton, SplitPane, UrlParamContext, useFillContentArea, useUrlParam } from '@wadeck-app/dsl-ui';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { requestJson } from '../data/http.js';
 import { AgentDetail } from '../detail/AgentDetail.js';
 import { DetailHeader } from '../detail/DetailHeader.js';
 import { NewSessionDialog } from '../launch/NewSessionDialog.js';
+import { closeLaunchUrl, launchUrlOpen } from '../logic/launchUrl.js';
 import type { ListProps } from '../lists/common.js';
 import { EmptyNote } from '../lists/EmptyNote.js';
 import { CustomList } from '../lists/CustomList.js';
@@ -180,7 +181,15 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
   // The session whose reply box must take the focus once it exists (the detail pane mounts after the selection changes).
   const [focusWanted, setFocusWanted] = useState<string | undefined>(undefined);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [launchOpen, setLaunchOpen] = useState(false);
+  // The New session dialog is open while the address says so (?new=1, with its values: logic/launchUrl.ts): a reload or a pasted link reopens it.
+  const urlService = useContext(UrlParamContext);
+  const [newParam, setNewParam] = useUrlParam('new');
+  const launchOpen = launchUrlOpen(newParam);
+  const closeLaunch = useCallback(() => {
+    if (urlService !== null) {
+      closeLaunchUrl(urlService);
+    }
+  }, [urlService]);
 
   // The message a thread links back to: the source session is opened and its log brings that message into view. `from` is the thread the click came from:
   // the focus lives only while the selection is the source or that thread, so it is cleared on EVERY other selection path (list, back, forget, launch, url).
@@ -461,7 +470,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
         notices={<NoticesButton items={noticeItems} />}
         selectableIds={orderedIds()}
       />
-      {launchOpen ? <NewSessionDialog ownedError={ownedError} ownedErrorText={ownedErrorText} onClose={() => setLaunchOpen(false)} onLaunched={launched} /> : null}
+      {launchOpen ? <NewSessionDialog ownedError={ownedError} ownedErrorText={ownedErrorText} onClose={closeLaunch} onLaunched={launched} /> : null}
       <div className="min-h-0 flex-1">
         <SplitPane
           // The key of the first library-less version: users keep the width they chose.
@@ -472,7 +481,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
               {/* The list (or its loading and empty states) takes the room, the footer keeps its own line under it. */}
               <div className="flex min-h-0 flex-1 flex-col">{listColumn}</div>
               {/* QA5 F5, checked and kept: New group only where the custom groups are drawn. Groups and Inbox list states (Needs you, Done...) computed from the rows and receive no `groups` api (see the List props above), so a group created from there would not show until the user switched mode. */}
-              <ListFooter onNewSession={() => setLaunchOpen(true)} {...(mode === 'tree' || mode === 'custom' ? { onNewGroup: async (name: string) => (await grouped.api.create(name)) !== undefined } : {})} />
+              <ListFooter onNewSession={() => setNewParam('1')} {...(mode === 'tree' || mode === 'custom' ? { onNewGroup: async (name: string) => (await grouped.api.create(name)) !== undefined } : {})} />
             </>
           }
           detail={

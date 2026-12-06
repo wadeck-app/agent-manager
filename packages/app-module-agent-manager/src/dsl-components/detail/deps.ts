@@ -42,5 +42,6 @@ export type { BlockedRanking } from '../logic/blockedRanking.js';
 export type { ChatLayoutVariant } from '../logic/chatLayoutPref.js';
 export { useChatLayout } from '../ui/ChatLayoutContext.js';
 export { ChatLayoutChoices } from '../ui/ChatLayoutChoices.js';
-export { DEFAULT_UI_VARIANTS } from '../logic/uiVariants.js';
+export { DEFAULT_UI_VARIANTS, SEND_STATUS } from '../logic/uiVariants.js';
+export type { SendStatusVariant } from '../logic/uiVariants.js';
 export { UiVariantsContext } from '../ui/UiVariants.js';

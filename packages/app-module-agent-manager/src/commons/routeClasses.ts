@@ -25,6 +25,7 @@
  * | PUT /sessions/:sessionId/reply/transport | not sensitive | preference; the message itself is gated          |
  * | PUT /reply/transport/default            | not sensitive | preference; the message itself is gated          |
  * | GET /folders/roots, /list, /search, /recent | not sensitive (read) | names of folders inside the browsable roots only, see below |
+ * | GET /folders/check | not sensitive (read) | exists / is a folder, for any absolute local path: a yes or a no, no name (T-14 residual) |
  * | POST /guardrails/grants/:id/revoke      | sensitive     | removes a bypass of a session by running the plugin's own CLI (threat-model T-22) |
  * | POST /guardrails/sessions/:sessionId/grants | sensitive   | creates a bypass of a guardrail for a session by running the plugin's own CLI with the user's PIN token on its stdin (threat-model T-23) |
  * | POST /guardrails/batch/grants           | sensitive     | creates the same bypass for up to 20 sessions with ONE PIN token (threat-model T-24) |
@@ -95,7 +96,7 @@ export function isSensitiveRequest(method: string, path: string): boolean {
 }
 
 /** The GET routes that answer with data from the disk beyond the module's own state, and are deliberately without a PIN (see the table above). */
-export const NOT_SENSITIVE_READ_ROUTES: readonly string[] = ['GET /folders/roots', 'GET /folders/list', 'GET /folders/search', 'GET /folders/recent'];
+export const NOT_SENSITIVE_READ_ROUTES: readonly string[] = ['GET /folders/roots', 'GET /folders/list', 'GET /folders/check', 'GET /folders/search', 'GET /folders/recent'];
 
 /**
  * GET /sessions/:sessionId/hc-permission answers the text of the permission dialog a terminal shows (the command or change to approve, up to 20000 characters),

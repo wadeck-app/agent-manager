@@ -13,14 +13,23 @@ afterEach(() => vi.unstubAllGlobals());
 
 const ID = '33333333-3333-4333-8333-333333333333';
 
-function Page({ ownedError = null }: { ownedError?: { code: string; message: string; hint: string } | null }) {
-  const [params, setParams] = useState<Record<string, string>>({});
-  const service: UrlParamService = { get: (key) => params[key] ?? null, set: (key, value) => setParams((current) => ({ ...current, [key]: value })) };
+function Page({ ownedError = null, address = {} }: { ownedError?: { code: string; message: string; hint: string } | null; address?: Record<string, string> }) {
+  const [params, setParams] = useState<Record<string, string>>(address);
+  const service: UrlParamService = {
+    get: (key) => params[key] ?? null,
+    set: (key, value, opts) =>
+      setParams((current) => {
+        const next = { ...current, [key]: value };
+        (opts?.remove ?? []).forEach((removed) => delete next[removed]);
+        return next;
+      }),
+  };
   return (
     <UrlParamContext.Provider value={service}>
       {/* violations-suppress: shared/no-out-of-repo-path a Windows path as the user types it, never read from disk */}
       <Workspace sessions={[row({ folder: 'shop', cwd: 'C:\\Projects\\shop' })]} userStateError="" hiddenDead={0} ownedError={ownedError} ownedErrorText={ownedError === null ? '' : `${ownedError.message}. ${ownedError.hint}`} />
       <div data-testid="session-param">{params['session'] ?? ''}</div>
+      <div data-testid="address">{JSON.stringify(params)}</div>
     </UrlParamContext.Provider>
   );
 }
@@ -57,5 +66,41 @@ describe('the New session entry of the toolbar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'New session' }));
     expect(document.querySelector('[data-daemon-command]')).toHaveTextContent('agent-manager start --detach');
     expect(screen.getByRole('button', { name: 'Launch' })).toBeDisabled();
+  });
+});
+
+describe('the New session dialog lives in the address (F5)', () => {
+  const addressOf = (): Record<string, string> => JSON.parse(screen.getByTestId('address').textContent ?? '{}');
+
+  it('the button writes new=1, the dialog writes its values, Cancel removes them all and keeps the other parameters', async () => {
+    stubFetch({});
+    render(<Page address={{ mode: 'tree' }} />);
+    await userEvent.click(screen.getByRole('button', { name: 'New session' }));
+    expect(screen.getByRole('dialog', { name: 'New session' })).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Model'), 'opus');
+    expect(addressOf()).toEqual({ mode: 'tree', new: '1', host: 'web', model: 'opus', perm: '' });
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New session' })).toBeNull());
+    expect(addressOf()).toEqual({ mode: 'tree', new: '' });
+  });
+
+  it('a reload (the same address, a new page) reopens the dialog with the same values', async () => {
+    stubFetch({});
+    render(<Page address={{ new: '1', host: 'terminal', model: 'haiku', perm: 'plan', folder: '/work/shop', name: 'fix' }} />);
+    expect(screen.getByRole('dialog', { name: 'New session' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Terminal session/ })).toBeChecked();
+    expect(screen.getByLabelText('Model')).toHaveValue('haiku');
+    expect(screen.getByLabelText('Permission mode')).toHaveValue('plan');
+    expect(screen.getByLabelText('Folder')).toHaveValue('/work/shop');
+    expect(screen.getByLabelText('Name (optional)')).toHaveValue('fix');
+  });
+
+  it('launching closes the dialog and removes its parameters from the address', async () => {
+    stubFetch({ 'POST /owned/launch': { body: { ok: true, session: ownedDto({ id: ID, cwd: '/work/shop' }) } } });
+    render(<Page address={{ new: '1', folder: '/work/shop' }} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Launch' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New session' })).toBeNull());
+    expect(addressOf()).toMatchObject({ new: '', session: ID });
+    expect(Object.keys(addressOf()).sort()).toEqual(['new', 'session']);
   });
 });
