@@ -1,7 +1,7 @@
 import { Tooltip } from '@wadeck-app/dsl-ui';
 import { ChevronDown, ChevronRight, Folder, FolderOpen } from 'lucide-react';
-import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { partitionByGroup, stepGroupIds } from '../logic/customGroups.js';
+import { Fragment, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { partitionByGroup } from '../logic/customGroups.js';
 import { HERDR_ROW_BOX, herdrTint } from '../logic/herdrRow.js';
 import { isTypingTarget } from '../logic/nav.js';
 import { agentId } from '../logic/states.js';
@@ -25,6 +25,7 @@ import { MoveToGroupDialog } from './MoveToGroupDialog.js';
 import { OptionShell } from './OptionShell.js';
 import { SubagentRows } from './SubagentRows.js';
 import { useGroupDnd } from './useGroupDnd.js';
+import { moveMemberByKey, reorderHeaderByKey, toggleKey, useRefocus } from './useGroupKeys.js';
 import { useRowLook } from './RowLookContext.js';
 import { useRowMenu } from './useRowMenu.js';
 import { TIP_FIT } from '../ui/tipWrap.js';
@@ -58,7 +59,7 @@ export function TreeList({ sessions: shown, selectedId, onSelect, now, query, se
   // The "..." menu of every row: move to a group, flag, unread, pin, mark seen (what the page gave).
   const rowMenu = useRowMenu({ marks, rowActions, onMove: groups === undefined ? undefined : setMoving });
   // The element to focus once the list was redrawn after a keyboard move (the row or header moved in the DOM and the browser drops its focus).
-  const refocus = useRef<{ attribute: 'data-session-id' | 'data-group-id'; value: string } | undefined>(undefined);
+  const refocus = useRefocus();
   // Groups the user opened or closed on this page; without a choice the server's collapsed flag decides (and, in the attention expansion, what needs you).
   const [groupOverrides, setGroupOverrides] = useState<Record<string, boolean>>({});
   const nodes = useMemo(() => buildTree(sessions), [sessions]);
@@ -81,16 +82,6 @@ export function TreeList({ sessions: shown, selectedId, onSelect, now, query, se
       setGroupOverrides((current) => (current[owner.group.id] === undefined ? { ...current, [owner.group.id]: true } : current));
     }
   }, [selectedId, sections]);
-  useEffect(() => {
-    const target = refocus.current;
-    if (target !== undefined) {
-      const element = document.querySelector<HTMLElement>(`[${target.attribute}="${CSS.escape(target.value)}"]`);
-      if (element !== null) {
-        element.focus();
-        refocus.current = undefined;
-      }
-    }
-  });
   // A search opens every group (a match inside a closed one would be invisible). A group that needs attention stays open in the attention expansion.
   const groupOpen = (section: (typeof sections)[number]): boolean =>
     searching || (groupOverrides[section.group.id] ?? (expansion === 'attention' && (section.rollup === 'needs-you' || section.rollup === 'done' || section.rollup === 'other') ? true : !section.group.collapsed));
@@ -121,27 +112,13 @@ export function TreeList({ sessions: shown, selectedId, onSelect, now, query, se
       return false;
     }
     const step = event.key === 'ArrowUp' ? -1 : 1;
-    const header = (event.target as HTMLElement).closest<HTMLElement>('[data-group-id]');
-    if (header?.dataset['groupId'] !== undefined && event.target === header) {
-      event.preventDefault();
-      const ids = stepGroupIds(groups.groups, header.dataset['groupId'], step);
-      if (ids !== undefined) {
-        refocus.current = { attribute: 'data-group-id', value: header.dataset['groupId'] };
-        groups.reorder(ids);
-      }
+    if (reorderHeaderByKey(event, step, groups, refocus)) {
       return true;
     }
     const section = session?.customGroupId === null || session === undefined ? undefined : sections.find((candidate) => candidate.group.id === session.customGroupId);
     if (id !== undefined && section !== undefined) {
       event.preventDefault();
-      const members = section.sessions.map(agentId);
-      const at = members.indexOf(id);
-      const to = at + step;
-      if (at >= 0 && to >= 0 && to < members.length) {
-        refocus.current = { attribute: 'data-session-id', value: id };
-        // Up: before the previous member. Down: before the one after the next (the end of the group when there is none).
-        groups.move(id, section.group.id, step === -1 ? (members[to] ?? null) : (members[to + 1] ?? null));
-      }
+      moveMemberByKey(groups, refocus, id, section.group.id, section.sessions.map(agentId), step);
       return true;
     }
     return false;
@@ -163,18 +140,7 @@ export function TreeList({ sessions: shown, selectedId, onSelect, now, query, se
 
   const toggle = (node: FolderNode, open: boolean): void => setOverrides((current) => ({ ...current, [node.cwd]: open }));
   const onFolderKey = (event: KeyboardEvent<HTMLDivElement>, node: FolderNode): void => {
-    const open = isOpen(node);
-    if (event.key === 'ArrowRight' && !open) {
-      event.preventDefault();
-      toggle(node, true);
-    } else if (event.key === 'ArrowLeft' && open) {
-      event.preventDefault();
-      toggle(node, false);
-    } else if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      event.stopPropagation();
-      toggle(node, !open);
-    }
+    toggleKey(event, isOpen(node), (open) => toggle(node, open));
   };
 
   // `underFolder`: the row sits under the header of its own folder (the workspace tree), so the folder text on the row would only repeat that header.

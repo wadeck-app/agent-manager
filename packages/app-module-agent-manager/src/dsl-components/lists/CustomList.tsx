@@ -1,7 +1,6 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { Fragment, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import type { AgentRow } from '../data/types.js';
 import { customSections, UNGROUPED_ID, type DropContext } from '../logic/customMode.js';
-import { stepGroupIds } from '../logic/customGroups.js';
 import { HERDR_ROW_BOX, herdrTint, STATE_TINT_UNDERLAY, stateRing, stateTint } from '../logic/herdrRow.js';
 import { isTypingTarget } from '../logic/nav.js';
 import { agentId } from '../logic/states.js';
@@ -21,6 +20,7 @@ import { useRowLook } from './RowLookContext.js';
 import { useRowMenu } from './useRowMenu.js';
 import { SubagentRows } from './SubagentRows.js';
 import { useCustomDnd } from './useCustomDnd.js';
+import { moveMemberByKey, reorderHeaderByKey, useRefocus } from './useGroupKeys.js';
 
 const DROP_HINT = 'absolute inset-x-0 top-0 z-20 border-b border-warning bg-warning-bg px-3 py-1.5 text-xs text-warning-text shadow-md';
 
@@ -49,7 +49,7 @@ export function CustomList({ sessions: shown, selectedId, onSelect, now, query, 
   const [config, setConfig] = useState<{ id: string; anchor: Anchor } | undefined>(undefined);
   // The "..." menu of every row, also opened by a right-click or the context-menu key (see OptionShell): move, flag, unread, pin, mark seen.
   const rowMenu = useRowMenu({ marks, rowActions, onMove: groups === undefined ? undefined : setMoving });
-  const refocus = useRef<{ attribute: 'data-session-id' | 'data-group-id'; value: string } | undefined>(undefined);
+  const refocus = useRefocus();
   // Sections the user opened or closed on this page (the server's collapsed flag decides otherwise; Ungrouped is local).
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
   // Agents whose sub-agents the user opened (closed by default: the Custom list is about the agents).
@@ -72,16 +72,6 @@ export function CustomList({ sessions: shown, selectedId, onSelect, now, query, 
       setOverrides((current) => (current[owner.id] === undefined ? { ...current, [owner.id]: true } : current));
     }
   }, [selectedId, sections]);
-  useEffect(() => {
-    const target = refocus.current;
-    if (target !== undefined) {
-      const element = document.querySelector<HTMLElement>(`[${target.attribute}="${CSS.escape(target.value)}"]`);
-      if (element !== null) {
-        element.focus();
-        refocus.current = undefined;
-      }
-    }
-  });
   // Folded groups and (while searching) empty ones are not in the tab order; the Ungrouped bucket only shows when it holds something or a drag may drop there.
   const visibleSections = sections.filter((section) => (searching ? section.sessions.length > 0 : section.id !== UNGROUPED_ID || section.sessions.length > 0 || dnd.dragging?.kind === 'agent'));
   const visibleIds = visibleSections.flatMap((section) => (isOpen(section.id) ? section.sessions.map(agentId) : []));
@@ -100,14 +90,7 @@ export function CustomList({ sessions: shown, selectedId, onSelect, now, query, 
       }
       if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
         const step = event.key === 'ArrowUp' ? -1 : 1;
-        const header = (event.target as HTMLElement).closest<HTMLElement>('[data-group-id]');
-        if (header?.dataset['groupId'] !== undefined && event.target === header) {
-          event.preventDefault();
-          const ids = stepGroupIds(groups.groups, header.dataset['groupId'], step);
-          if (ids !== undefined) {
-            refocus.current = { attribute: 'data-group-id', value: header.dataset['groupId'] };
-            groups.reorder(ids);
-          }
+        if (reorderHeaderByKey(event, step, groups, refocus)) {
           return;
         }
         const section = session === undefined ? undefined : sections.find((candidate) => candidate.group !== null && candidate.id === session.customGroupId);
@@ -117,13 +100,7 @@ export function CustomList({ sessions: shown, selectedId, onSelect, now, query, 
             dnd.notify(`This group is ordered ${section.sort === 'urgency' ? 'by urgency' : section.sort === 'name' ? 'by name' : 'by latest change'}: set its order to Manual in the group settings to move agents by hand.`);
             return;
           }
-          const members = section.sessions.map(agentId);
-          const at = members.indexOf(id);
-          const to = at + step;
-          if (at >= 0 && to >= 0 && to < members.length) {
-            refocus.current = { attribute: 'data-session-id', value: id };
-            groups.move(id, section.id, step === -1 ? (members[to] ?? null) : (members[to + 1] ?? null));
-          }
+          moveMemberByKey(groups, refocus, id, section.id, section.sessions.map(agentId), step);
           return;
         }
       }

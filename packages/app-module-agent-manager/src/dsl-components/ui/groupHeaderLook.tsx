@@ -1,6 +1,7 @@
 import { Tooltip } from '@wadeck-app/dsl-ui';
 import type { GroupHeaderVariant } from '../logic/uiVariants.js';
 import type { GroupId } from '../logic/states.js';
+import { STATE_LOOK } from './stateLook.js';
 import { TIP_FIT } from './tipWrap.js';
 
 /**
@@ -11,12 +12,12 @@ import { TIP_FIT } from './tipWrap.js';
 /** The border colour of the left edge of a state group (the Groups mode), the colour of its heading. */
 export const GROUP_STATE_EDGE: Record<GroupId, string> = {
   pinned: 'border-muted',
-  'needs-you': 'border-hue-red',
-  done: 'border-hue-blue',
-  working: 'border-hue-yellow',
-  idle: 'border-muted',
-  other: 'border-hue-orange',
-  ended: 'border-muted',
+  'needs-you': STATE_LOOK['needs-you'].edge,
+  done: STATE_LOOK.done.edge,
+  working: STATE_LOOK.working.edge,
+  idle: STATE_LOOK.idle.edge,
+  other: STATE_LOOK.other.edge,
+  ended: STATE_LOOK.ended.edge,
 };
 
 /**

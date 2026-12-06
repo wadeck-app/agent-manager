@@ -37,6 +37,19 @@ export function acceptDrop(event: DragEvent): void {
   }
 }
 
+/** The source side of a drag: draggable, puts the id on the drag and records what is held; the event stops here (the buttons and sub-agent rows inside are not ours to drag). */
+export function dragSource<T>(id: string, held: T, setHeld: (held: T) => void, end: () => void): Pick<HTMLAttributes<HTMLElement>, 'draggable' | 'onDragStart' | 'onDragEnd'> {
+  return {
+    draggable: true,
+    onDragStart: (event: DragEvent<HTMLElement>) => {
+      event.stopPropagation();
+      startDrag(event, id);
+      setHeld(held);
+    },
+    onDragEnd: end,
+  };
+}
+
 function lowerHalf(event: DragEvent): boolean {
   return inLowerHalf(event.clientY, event.currentTarget.getBoundingClientRect());
 }
@@ -83,14 +96,7 @@ export function useGroupDnd(api: GroupsApi | undefined): GroupDnd {
     dragging,
     over,
     row: (sessionId, groupId, members) => ({
-      draggable: true,
-      onDragStart: (event) => {
-        // The sub-agent rows and the buttons inside a row are not ours to drag.
-        event.stopPropagation();
-        startDrag(event, sessionId);
-        setDragging({ kind: 'agent', id: sessionId, from: groupId });
-      },
-      onDragEnd: end,
+      ...dragSource<Drag>(sessionId, { kind: 'agent', id: sessionId, from: groupId }, setDragging, end),
       ...(members === undefined || groupId === null
         ? {}
         : {
@@ -118,13 +124,7 @@ export function useGroupDnd(api: GroupsApi | undefined): GroupDnd {
           }),
     }),
     header: (group) => ({
-      draggable: true,
-      onDragStart: (event) => {
-        event.stopPropagation();
-        startDrag(event, group.id);
-        setDragging({ kind: 'group', id: group.id });
-      },
-      onDragEnd: end,
+      ...dragSource<Drag>(group.id, { kind: 'group', id: group.id }, setDragging, end),
       onDragOver: (event) => {
         if (dragging === undefined) {
           return;

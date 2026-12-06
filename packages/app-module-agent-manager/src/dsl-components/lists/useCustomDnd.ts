@@ -1,7 +1,7 @@
 import { useCallback, useState, type DragEvent, type HTMLAttributes } from 'react';
 import { resolveDrop, type DropContext, type DropOutcome, type DropTarget, type Held } from '../logic/customMode.js';
 import type { GroupsApi } from './common.js';
-import { acceptDrop, startDrag } from './useGroupDnd.js';
+import { acceptDrop, dragSource } from './useGroupDnd.js';
 
 type Handlers = Pick<HTMLAttributes<HTMLElement>, 'draggable' | 'onDragStart' | 'onDragEnd' | 'onDragOver' | 'onDrop' | 'onDragLeave'>;
 
@@ -102,28 +102,13 @@ export function useCustomDnd(api: GroupsApi | undefined, ctx: DropContext): Cust
     hint,
     notify,
     row: (sessionId, groupId) => ({
-      draggable: true,
-      onDragStart: (event) => {
-        // The buttons inside a row are not ours to drag.
-        event.stopPropagation();
-        startDrag(event, sessionId);
-        setDragging({ kind: 'agent', id: sessionId, from: groupId });
-      },
-      onDragEnd: end,
+      ...dragSource<Held>(sessionId, { kind: 'agent', id: sessionId, from: groupId }, setDragging, end),
       ...target({ kind: 'row', id: sessionId, groupId }),
     }),
     header: (groupId) => ({
       ...(groupId === null
         ? {}
-        : {
-            draggable: true,
-            onDragStart: (event: DragEvent<HTMLElement>) => {
-              event.stopPropagation();
-              startDrag(event, groupId);
-              setDragging({ kind: 'group', id: groupId });
-            },
-            onDragEnd: end,
-          }),
+        : dragSource<Held>(groupId, { kind: 'group', id: groupId }, setDragging, end)),
       ...target({ kind: 'header', groupId }),
     }),
     end: (groupId) => target({ kind: 'end', groupId }),

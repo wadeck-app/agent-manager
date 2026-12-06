@@ -13,6 +13,7 @@ import { RollupLight } from './RollupLight.js';
 import { GroupSelectBox } from './GroupSelectBox.js';
 import type { CustomDnd } from './useCustomDnd.js';
 import { RowIconButton } from './RowIconButton.js';
+import { toggleKey } from './useGroupKeys.js';
 
 export interface CustomGroupBlockProps {
   section: CustomSection;
@@ -50,17 +51,10 @@ export function CustomGroupBlock({ section, open, tabbable, dnd, onToggle, onCon
     if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey) {
       return;
     }
-    if (event.key === 'ArrowRight' && !open) {
-      event.preventDefault();
-      onToggle(true);
-    } else if (event.key === 'ArrowLeft' && open) {
-      event.preventDefault();
-      onToggle(false);
-    } else if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      event.stopPropagation();
-      onToggle(!open);
-    } else if (event.key === 'e' && onConfig !== undefined) {
+    if (toggleKey(event, open, onToggle)) {
+      return;
+    }
+    if (event.key === 'e' && onConfig !== undefined) {
       event.preventDefault();
       const box = event.currentTarget.getBoundingClientRect();
       onConfig({ x: box.right - 280, y: box.bottom });
