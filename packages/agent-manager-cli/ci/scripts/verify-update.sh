@@ -91,6 +91,25 @@ fi
 ACTUAL="$(installed_version)"
 assert_equals "installed version after the rollback" "$PREVIOUS" "$ACTUAL"
 
+# shared-cli >= 054: a rollback blocks the version it rolled back from (blocked-versions.json), so the next update must NOT undo it.
+# $PREVIOUS ran the rollback: when it predates that feature the file is not written and the update goes through as before.
+BLOCKED_FILE="$XDG_CONFIG_HOME/agent-manager/blocked-versions.json"
+if [ -f "$BLOCKED_FILE" ]; then
+  step "(e3b) a rollback blocks the version it rolled back from: the next update does NOT undo it"
+  # The exit status is reported, not asserted: shared-updater source sets exit 1 for a forced update that is blocked, the project repo script expects 0; the message and the installed version are what proves the block.
+  BLOCKED_STATUS=0
+  run_cli cli update || BLOCKED_STATUS=$?
+  echo "info: agent-manager cli update (blocked by the rollback) exited with status $BLOCKED_STATUS"
+  assert_contains "agent-manager cli update after the rollback" "blocked by a rollback" "$(last_stdout)$(last_stderr)"
+  ACTUAL="$(installed_version)"
+  assert_equals "installed version after an update that must be blocked" "$PREVIOUS" "$ACTUAL"
+  # What the user does to take that version anyway (the message of the update says it): remove the block. Without it (e4) could not install $VERSION.
+  rm -f "$BLOCKED_FILE"
+  echo "ok: the block ($BLOCKED_FILE) is removed as the message says"
+else
+  echo "SKIPPED (e3b): $BLOCKED_FILE does not exist after the rollback: $PREVIOUS has no rollback block (shared-cli older than 054), so the update after a rollback is not blocked and (e4) runs as before. The check applies from the next release on."
+fi
+
 # The module was registered before: this update must register it again. The pending registration is removed to see it come back.
 rm -f "$APP_CORE_CONFIG_DIR/modules/agent-manager.json"
 
