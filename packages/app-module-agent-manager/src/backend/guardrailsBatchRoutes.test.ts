@@ -165,7 +165,8 @@ describe('POST /guardrails/batch/grants: the happy path', () => {
 
   it('runs at most 2 grants at the same time', async () => {
     const ids = sessions(4242, 4343, 4444, 4545, 4646);
-    const cli = fake('ok', { FAKE_ADMIN_GRANT_DELAY_MS: '120', FAKE_ADMIN_CONCURRENCY_FILE: join(root, 'concurrency.txt') });
+    // The fake makes each grant wait for a second running one, so the peak is exactly 2 whatever the speed of the machine; a third running grant would show as a peak of 3.
+    const cli = fake('ok', { FAKE_ADMIN_GRANT_DELAY_MS: '20', FAKE_ADMIN_CONCURRENCY_FILE: join(root, 'concurrency.txt'), FAKE_ADMIN_CONCURRENCY_TOTAL: '5' });
     const { body } = await postGrants(mod(), grantBody(ids));
     expect(body.counts.granted).toBe(5);
     let running = 0;
@@ -258,12 +259,12 @@ describe('POST /guardrails/batch/grants: partial failure', () => {
 describe('POST /guardrails/batch/grants: the PIN token expires mid-batch', () => {
   it('stops launching new grants, reports the rest as not-attempted with the actionable message, audits them', async () => {
     const ids = sessions(4242, 4343, 4444, 4545, 4646, 4747);
-    const cli = fake('ok', { FAKE_ADMIN_ELEVATE_AFTER: '2', FAKE_ADMIN_COUNTER_FILE: join(root, 'counter.txt') });
+    // The two failing grants wait for each other in the fake (barrier of 4 started): both are in flight when the token expires, whatever the speed of the machine.
+    const cli = fake('ok', { FAKE_ADMIN_ELEVATE_AFTER: '2', FAKE_ADMIN_ELEVATE_BARRIER: '4', FAKE_ADMIN_COUNTER_FILE: join(root, 'counter.txt') });
     const { status, body } = await postGrants(mod(), grantBody(ids));
     expect(status).toBe(200);
     const statuses: string[] = body.results.map((result: { status: string }) => result.status);
     expect(statuses.slice(0, 2)).toEqual(['granted', 'granted']);
-    // Two grants run at the same time: the two that were in flight when the token expired both fail with the code, the rest is never launched.
     expect(statuses.slice(2, 4)).toEqual(['failed', 'failed']);
     expect(body.results[2].code).toBe('pin-expired');
     expect(statuses.slice(4)).toEqual(['not-attempted', 'not-attempted']);
@@ -278,6 +279,23 @@ describe('POST /guardrails/batch/grants: the PIN token expires mid-batch', () =>
     expect(lines).toHaveLength(6);
     expect(lines.filter((line) => String(line['outcome']).startsWith('not-attempted'))).toHaveLength(2);
     expect(auditText()).not.toContain(TOKEN);
+  });
+});
+
+describe('POST /guardrails/batch/grants: the PIN token expires mid-batch, the other legal interleaving', () => {
+  // The route admits two outcomes: the grant after the first failure is already in flight (failed too) or is launched after the failure was recorded (not-attempted). The fake holds the last granted one until a grant failed, which forces the second.
+  it('a grant launched after the expiry is not-attempted, not launched: the outcome the previous test must not depend on', async () => {
+    const ids = sessions(4242, 4343, 4444, 4545, 4646, 4747);
+    const cli = fake('ok', { FAKE_ADMIN_ELEVATE_AFTER: '2', FAKE_ADMIN_COUNTER_FILE: join(root, 'counter.txt'), FAKE_ADMIN_FAILED_FILE: join(root, 'failed.txt'), FAKE_ADMIN_HOLD_UNTIL_FAILED: '1' });
+    writeFileSync(join(root, 'failed.txt'), '');
+    const { body } = await postGrants(mod(), grantBody(ids));
+    expect(body.results.map((result: { status: string }) => result.status)).toEqual(['granted', 'granted', 'failed', 'not-attempted', 'not-attempted', 'not-attempted']);
+    for (const result of body.results.slice(2)) {
+      expect(result.code).toBe('pin-expired');
+    }
+    expect(body.counts).toMatchObject({ granted: 2, failed: 1, 'not-attempted': 3 });
+    expect(grantCalls(cli)).toHaveLength(3);
+    expect(auditLines()).toHaveLength(6);
   });
 });
 

@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { addPending, getPending, removePending, rememberImages, updatePending } from '../pending.js';
+import { clearInFlight, getInFlight, setInFlight } from './draftStore.js';
 import { newMessageId, postReply, type SendInput, type SendOutcome } from './postReply.js';
 
 export type { SendInput, SendOutcome } from './postReply.js';
@@ -15,6 +16,15 @@ function fingerprint(input: SendInput): string {
 export function useSendReply(sessionId: string): { send: (input: SendInput) => Promise<SendOutcome>; sending: boolean } {
   const [sending, setSending] = useState(false);
   const retry = useRef<{ print: string; messageId: string } | undefined>(undefined);
+  // After a reload the id of the send that was in flight comes back from the storage (images do not survive a reload, so only a text-only send matches).
+  const restored = useRef(false);
+  if (!restored.current) {
+    restored.current = true;
+    const kept = getInFlight(sessionId);
+    if (kept !== undefined) {
+      retry.current = { print: fingerprint({ text: kept.text, priority: kept.priority, images: [] }), messageId: kept.messageId };
+    }
+  }
 
   const send = useCallback(
     async (input: SendInput): Promise<SendOutcome> => {
@@ -25,6 +35,7 @@ export function useSendReply(sessionId: string): { send: (input: SendInput) => P
         removePending(sessionId, previous.messageId);
       }
       retry.current = { print, messageId };
+      setInFlight(sessionId, { messageId, text: input.text, priority: input.priority });
       if (getPending(sessionId).some((message) => message.messageId === messageId)) {
         updatePending(sessionId, messageId, { state: 'sending', error: undefined, priority: input.priority });
       } else {
@@ -39,6 +50,7 @@ export function useSendReply(sessionId: string): { send: (input: SendInput) => P
         return outcome;
       }
       retry.current = undefined;
+      clearInFlight(sessionId);
       updatePending(sessionId, messageId, { state: outcome.response.deliveryUi === 'sending' ? 'sending' : outcome.response.deliveryUi });
       return outcome;
     },

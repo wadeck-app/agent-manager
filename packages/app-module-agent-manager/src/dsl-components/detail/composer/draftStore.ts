@@ -50,6 +50,55 @@ export function setDraft(sessionId: string, draft: Draft): void {
   }
 }
 
+/** A send whose answer is not known (in flight, or answered with an error): its id must survive a reload so that sending the same text again is idempotent. */
+export interface InFlight {
+  messageId: string;
+  text: string;
+  priority: 'next' | 'now';
+}
+
+const FLIGHT_KEY = (sessionId: string): string => `agent-manager.inflight.${sessionId.toLowerCase()}`;
+
+/** Never throws: a record that cannot be read is said on the console and ignored (the next send then gets a new id). */
+export function getInFlight(sessionId: string): InFlight | undefined {
+  let raw: string | null = null;
+  try {
+    raw = sessionStorage.getItem(FLIGHT_KEY(sessionId));
+  } catch (error) {
+    warnOnce(error);
+    return undefined;
+  }
+  if (raw === null) {
+    return undefined;
+  }
+  try {
+    const value = JSON.parse(raw) as Partial<InFlight> | null;
+    if (value !== null && typeof value.messageId === 'string' && typeof value.text === 'string' && (value.priority === 'next' || value.priority === 'now')) {
+      return { messageId: value.messageId, text: value.text, priority: value.priority };
+    }
+    throw new Error('unexpected shape');
+  } catch (error) {
+    console.warn(`[agent-manager] the in-flight send record of this session is unreadable, a retry of the last send may be delivered twice: ${String(error)}`);
+    return undefined;
+  }
+}
+
+export function setInFlight(sessionId: string, flight: InFlight): void {
+  try {
+    sessionStorage.setItem(FLIGHT_KEY(sessionId), JSON.stringify(flight));
+  } catch (error) {
+    warnOnce(error);
+  }
+}
+
+export function clearInFlight(sessionId: string): void {
+  try {
+    sessionStorage.removeItem(FLIGHT_KEY(sessionId));
+  } catch (error) {
+    warnOnce(error);
+  }
+}
+
 /** Test helper: forget the in-memory drafts. */
 export function resetDrafts(): void {
   memory.clear();

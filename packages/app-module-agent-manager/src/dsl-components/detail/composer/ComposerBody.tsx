@@ -7,7 +7,7 @@ import { Tooltip } from '../deps.js';
 import { getPending } from '../pending.js';
 import { composerBlock } from './composerBlock.js';
 import { needsPolling } from './deliveryItems.js';
-import { getDraft, setDraft } from './draftStore.js';
+import { clearInFlight, getDraft, getInFlight, setDraft } from './draftStore.js';
 import { ACCEPTED_MIMES } from './imagePipeline.js';
 import { ImageThumbs } from './ImageThumbs.js';
 import { formatBytes, sendProblem } from './limits.js';
@@ -64,7 +64,7 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
   const shortHint = useMediaQuery('(max-width: 899px)');
   const [text, setText] = useState(() => getDraft(sessionId).text);
   const [images, setImages] = useState<AttachedImage[]>(() => getDraft(sessionId).images);
-  const [priority, setPriority] = useState<'next' | 'now'>('next');
+  const [priority, setPriority] = useState<'next' | 'now'>(() => getInFlight(sessionId)?.priority ?? 'next');
   const [problems, setProblems] = useState<string[]>([]);
   const [notes, setNotes] = useState<string[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -113,6 +113,10 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
   // The text and images as they are NOW: an attach that finishes later adds to these, never to the snapshot of the render that started it.
   const current = useRef({ text, images });
   const change = (nextText: string, nextImages: AttachedImage[]): void => {
+    // An edited text is a new message: the id kept for the previous send is forgotten.
+    if (nextText !== current.current.text) {
+      clearInFlight(sessionId);
+    }
     current.current = { text: nextText, images: nextImages };
     setText(nextText);
     setImages(nextImages);

@@ -12,6 +12,9 @@
 // Batch scenarios (tests of POST /guardrails/batch/*):
 //   FAKE_ADMIN_UNIQUE_IDS=1: every grant gets its own id (c0ffee00 + its rank), so a revoke can name it.
 //   FAKE_ADMIN_COUNTER_FILE + FAKE_ADMIN_ELEVATE_AFTER=n: the n first grants work, the next ones fail with elevation-required (the PIN token expired mid-batch).
+//   FAKE_ADMIN_ELEVATE_BARRIER=n: the failing grants wait until n grants have started (n marks in the counter file), so that they are in flight together.
+//   FAKE_ADMIN_FAILED_FILE + FAKE_ADMIN_HOLD_UNTIL_FAILED=1: the last granted one (rank n) waits until a failing grant wrote there, so the next grant starts after the expiry.
+//   FAKE_ADMIN_CONCURRENCY_TOTAL=n: with the concurrency file, a grant waits until 2 are running or n have started.
 //   FAKE_ADMIN_SPAM_SESSIONS=<id>,<id>: a grant for these sessions fails with the spam lock.
 //   FAKE_ADMIN_GRANT_DELAY_MS=<ms> + FAKE_ADMIN_CONCURRENCY_FILE: a grant takes that long and writes "+" at its start and "-" at its end in the file (the test reads the peak).
 //   FAKE_ADMIN_RULES_BY_CWD: a JSON file {"<basename of the cwd>": [categories]} for "rules"; a folder it does not list gets the default list.
@@ -95,6 +98,17 @@ function rulesOf() {
   return file ? JSON.parse(fs.readFileSync(file, 'utf8')) : DEFAULT_RULES;
 }
 
+// Blocks (synchronously, 5 ms steps, 20 s at most) until the condition holds. A timeout is an error on stderr and exit 3, never a silent pass.
+function waitFor(condition, what) {
+  for (let i = 0; i < 4000; i += 1) {
+    if (condition()) {
+      return;
+    }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+  }
+  process.stderr.write('fakeAdmin: timeout waiting for ' + what + '\n');
+  process.exit(3);
+}
 
 function grant() {
   const token = stdinText.trim();
@@ -122,9 +136,24 @@ function grant() {
     return error(`Verification failed: the token ${token} was rejected.`);
   }
   if (process.env.FAKE_ADMIN_ELEVATE_AFTER !== undefined && process.env.FAKE_ADMIN_COUNTER_FILE) {
-    fs.appendFileSync(process.env.FAKE_ADMIN_COUNTER_FILE, 'x');
-    if (fs.statSync(process.env.FAKE_ADMIN_COUNTER_FILE).size > Number(process.env.FAKE_ADMIN_ELEVATE_AFTER)) {
+    const counterFile = process.env.FAKE_ADMIN_COUNTER_FILE;
+    const limit = Number(process.env.FAKE_ADMIN_ELEVATE_AFTER);
+    // my rank is taken under the lock: an append then a size read could see the mark of a later process, and fail a grant that should succeed
+    const rank = withLock(() => {
+      fs.appendFileSync(counterFile, 'x');
+      return fs.statSync(counterFile).size;
+    });
+    if (rank > limit) {
+      // Barrier: the failing grants wait until this many grants have STARTED, so that they are in flight together whatever the speed of the machine.
+      waitFor(() => fs.statSync(counterFile).size >= Number(process.env.FAKE_ADMIN_ELEVATE_BARRIER || 0), 'FAKE_ADMIN_ELEVATE_BARRIER');
+      if (process.env.FAKE_ADMIN_FAILED_FILE) {
+        fs.appendFileSync(process.env.FAKE_ADMIN_FAILED_FILE, 'F');
+      }
       return error('Verification failed: elevation-required. The PIN access token is older than 10 minutes or the PIN is locked.');
+    }
+    // Hold: the last granted one stays in flight until a grant has failed, so that the next grant is launched AFTER the token expired.
+    if (rank === limit && process.env.FAKE_ADMIN_HOLD_UNTIL_FAILED) {
+      waitFor(() => fs.existsSync(process.env.FAKE_ADMIN_FAILED_FILE) && fs.statSync(process.env.FAKE_ADMIN_FAILED_FILE).size > 0, 'FAKE_ADMIN_FAILED_FILE');
     }
   }
   if ((process.env.FAKE_ADMIN_SPAM_SESSIONS || '').split(',').includes(session)) {
@@ -139,6 +168,16 @@ function grant() {
   const concurrency = process.env.FAKE_ADMIN_CONCURRENCY_FILE;
   if (concurrency) {
     fs.appendFileSync(concurrency, '+');
+    const total = Number(process.env.FAKE_ADMIN_CONCURRENCY_TOTAL || 0);
+    if (total > 0) {
+      // Wait until two are running (or all have started): the peak of 2 is then reached whatever the speed of the machine, and a third running one would show in the file.
+      waitFor(() => {
+        const marks = fs.readFileSync(concurrency, 'utf8');
+        const plus = marks.split('+').length - 1;
+        const minus = marks.split('-').length - 1;
+        return plus - minus >= 2 || plus >= total;
+      }, 'a second running grant');
+    }
   }
   const run = () => {
     if (concurrency) {

@@ -457,3 +457,102 @@ describe('Composer placeholder on a phone', () => {
     expect(narrow).toHaveAttribute('placeholder', 'Message the agent');
   });
 });
+
+describe('Composer reload while a send is in flight (#218)', () => {
+  // A POST that never answers (the page is reloaded before): the bodies are kept, the fetch for the status stays normal.
+  function holdPosts(): ReplyRequest[] {
+    const held: ReplyRequest[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') {
+          held.push(JSON.parse(String(init.body)) as ReplyRequest);
+          return new Promise<Response>(() => undefined);
+        }
+        return Promise.resolve(json(status));
+      }),
+    );
+    return held;
+  }
+  // A reload: the components and the in-memory stores are gone, sessionStorage stays.
+  function reload(): void {
+    cleanup();
+    resetDrafts();
+    resetPending();
+  }
+
+  it('reuses the message id of the in-flight send after a reload when the same text is sent again', async () => {
+    const user = userEvent.setup();
+    const held = holdPosts();
+    const box = await ready();
+    await user.type(box, 'once only{Enter}');
+    await waitFor(() => expect(held).toHaveLength(1));
+    reload();
+    const again = await ready();
+    expect(again).toHaveValue('once only');
+    await user.type(again, '{Enter}');
+    await waitFor(() => expect(held).toHaveLength(2));
+    expect(held[1]?.messageId).toBe(held[0]?.messageId);
+  });
+
+  it('restores the priority of the in-flight send, so the same request is repeated', async () => {
+    const user = userEvent.setup();
+    const held = holdPosts();
+    const box = await ready();
+    await user.click(screen.getByRole('button', { name: /Interrupt now/ }));
+    await user.type(box, 'halt{Enter}');
+    await waitFor(() => expect(held).toHaveLength(1));
+    reload();
+    const again = await ready();
+    await user.type(again, '{Enter}');
+    await waitFor(() => expect(held).toHaveLength(2));
+    expect(held[1]).toMatchObject({ messageId: held[0]?.messageId, priority: 'now' });
+  });
+
+  it('gives a new id to a text edited after the reload', async () => {
+    const user = userEvent.setup();
+    const held = holdPosts();
+    const box = await ready();
+    await user.type(box, 'first{Enter}');
+    await waitFor(() => expect(held).toHaveLength(1));
+    reload();
+    const again = await ready();
+    await user.type(again, ' edited{Enter}');
+    await waitFor(() => expect(held).toHaveLength(2));
+    expect(held[1]?.text).toBe('first edited');
+    expect(held[1]?.messageId).not.toBe(held[0]?.messageId);
+  });
+
+  it('persists nothing for the send once the POST is accepted', async () => {
+    const user = userEvent.setup();
+    const box = await ready();
+    await user.type(box, 'done{Enter}');
+    await waitFor(() => expect(box).toHaveValue(''));
+    const keys = Object.keys(sessionStorage).filter((key) => key.startsWith('agent-manager.'));
+    expect(keys).toEqual([]);
+  });
+
+  it('keeps the id after an answer that is an error, and a reload still retries with it', async () => {
+    const user = userEvent.setup();
+    onPost = () => ({ ok: false, error: { code: 'transport-unavailable', message: 'down', hint: 'retry' } });
+    const box = await ready();
+    await user.type(box, 'again{Enter}');
+    await screen.findByText(/not sent/);
+    reload();
+    const fresh = await ready();
+    onPost = okReply;
+    await user.type(fresh, '{Enter}');
+    await waitFor(() => expect(posts).toHaveLength(2));
+    expect(posts[1]?.messageId).toBe(posts[0]?.messageId);
+  });
+
+  it('still loads a draft stored in the old format (the bare text), and warns about a corrupt in-flight record without crashing', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    sessionStorage.setItem(`agent-manager.draft.${session.sessionId}`, 'old text');
+    sessionStorage.setItem(`agent-manager.inflight.${session.sessionId}`, '{not json');
+    const box = await ready();
+    expect(box).toHaveValue('old text');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('in-flight'));
+    warn.mockRestore();
+  });
+});
