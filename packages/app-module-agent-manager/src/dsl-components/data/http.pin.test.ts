@@ -101,6 +101,29 @@ describe('sensitive routes go through the app-core shell fetcher (PIN)', () => {
     expect(plainCalls).toEqual([]);
   });
 
+  it.each([
+    ['an Error whose message is the text of an object', () => failure('[object Object]', 502)],
+    ['a thrown plain object with no message', () => ({ code: 'x', error: { code: 'y' } })],
+    ['a thrown object with a nested error', () => ({ error: { code: 'y' } })],
+  ])('%s never reaches the user as "[object Object]"', async (_name, thrown) => {
+    shell(() => {
+      throw thrown();
+    });
+    const result = await requestJson('/sessions/a/reply', { method: 'POST', body: { text: 'hi' } });
+    expect(result.ok).toBe(false);
+    const text = result.ok === false ? result.text : '';
+    expect(text).not.toContain('[object Object]');
+    expect(text.length).toBeGreaterThan(20);
+  });
+
+  it('a thrown plain object with a message and a hint is read as "message. hint"', async () => {
+    shell(() => {
+      throw { message: 'The socket refused it.', hint: 'Send it again.' };
+    });
+    const result = await requestJson('/sessions/a/reply', { method: 'POST', body: { text: 'hi' } });
+    expect(result).toEqual({ ok: false, text: 'The socket refused it. Send it again.' });
+  });
+
   it('403 pin-not-set says to run app-core-cli pin set, and is not repeated', async () => {
     shell(() => {
       throw failure('Run "app-core-cli pin set" to choose the PIN that unlocks sensitive actions.', 403);

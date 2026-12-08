@@ -50,7 +50,7 @@ describe('a message sent from the page, in the timeline', () => {
     await screen.findByText('earlier prompt');
     act(() => addPending({ messageId: 'm-2', sessionId: SID, text: 'stop', imageCount: 0, sentAt: Date.now(), state: 'delivered', priority: 'now' }));
     expect(screen.getByRole('img', { name: 'Interrupt now' })).toBeInTheDocument();
-    expect(screen.getByText('interrupted the running step')).toBeInTheDocument();
+    expect(screen.queryByText('interrupted the running step')).toBeNull();
     expect(screen.getByText('stop').closest('div[class*="border-warning"]')).not.toBeNull();
   });
 
@@ -85,7 +85,7 @@ describe('a message sent from the page, in the timeline', () => {
     await screen.findByText('You, via web');
     expect(screen.queryByText('interrupted the running step')).toBeNull();
     act(() => syncDelivery(SID, [dto({ messageId: 'm-9', text: 'stop that', priority: 'now', ui: 'seen' })], Date.now()));
-    expect(await screen.findByText('interrupted the running step')).toBeInTheDocument();
+    expect(await screen.findByRole('img', { name: 'Interrupt now' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Interrupt now' })).toBeInTheDocument();
   });
 

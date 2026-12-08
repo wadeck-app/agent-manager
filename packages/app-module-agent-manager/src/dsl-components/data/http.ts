@@ -74,13 +74,29 @@ export function resetCsrfToken(): void {
   tokenPromise = undefined;
 }
 
+/** What the fetcher threw as text: the message of an Error, the message (and hint) of a plain object; '' when nothing readable is there (never "[object Object]"). */
+function thrownText(error: unknown): string {
+  if (error instanceof Error) {
+    const text = getErrorMessage(error);
+    return text.includes('[object Object]') ? '' : text;
+  }
+  if (isRecord(error) && typeof error['message'] === 'string' && !error['message'].includes('[object Object]')) {
+    const hint = typeof error['hint'] === 'string' ? error['hint'] : undefined;
+    return hint === undefined || error['message'].includes(hint) ? error['message'] : `${error['message'].replace(/\.$/, '')}. ${hint}`;
+  }
+  return typeof error === 'string' && !error.includes('[object Object]') ? error : '';
+}
+
 /**
  * What the user reads when a PIN-protected call fails through the shell fetcher (it throws an Error with the server's message and a status).
  * Cancelled dialog, shell too old and PIN not set get their own instruction; anything else is the server's message.
  */
 export function shellFailureText(error: unknown): string {
-  const message = getErrorMessage(error);
-  const status = error instanceof Error ? Reflect.get(error, 'status') : undefined;
+  const message = thrownText(error);
+  const status = isRecord(error) || error instanceof Error ? Reflect.get(error, 'status') : undefined;
+  if (message === '') {
+    return `The server refused the request${typeof status === 'number' ? ` (HTTP ${status})` : ''} but its error could not be read (it was not a text). Check the app-core output for the reason, then retry.`;
+  }
   if (message.includes('Sensitive action cancelled')) {
     return 'Sensitive action cancelled: PIN not entered. Do the action again and enter the PIN to send it.';
   }
@@ -90,7 +106,7 @@ export function shellFailureText(error: unknown): string {
   if (status === 403 && message.includes('pin set')) {
     return "This action is protected by a PIN and no PIN is set. Run 'app-core-cli pin set' in a terminal (once), then retry and enter the PIN when asked.";
   }
-  return typeof status === 'number' ? message : networkText(error);
+  return typeof status === 'number' || !(error instanceof Error) ? message : networkText(error);
 }
 
 function errorCode(body: unknown): string | undefined {

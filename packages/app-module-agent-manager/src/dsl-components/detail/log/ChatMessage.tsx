@@ -37,9 +37,9 @@ export function ChatMessage({ model, layout, body, now, ring, onThread }: ChatMe
   const plain = model.label === PLAIN_LABEL[role];
   const interrupted = model.cue === 'interrupt';
   const showHeader = style.header !== 'none';
-  const nameClass = model.tone === 'error' ? 'text-xs font-medium text-hue-red' : style.name;
+  // An error keeps the look of the name of its layout (case, weight), only the colour changes: the header must not differ from state to state.
+  const nameClass = model.tone === 'error' ? style.name.replace('text-muted', 'text-hue-red') : style.name;
   const thread = model.anchor !== undefined && onThread !== undefined ? <ThreadButton anchor={model.anchor} onThread={onThread} /> : null;
-  const cueText = interrupted ? <span className="text-xs font-medium text-warning-text">interrupted the running step</span> : null;
   const time = <TimeLabel timestamp={model.timestamp} now={now} />;
   // A message you sent draws its delivery state as plain words (SendMeta.tsx); any other row keeps its trailing marks.
   const send = model.send;
@@ -50,7 +50,6 @@ export function ChatMessage({ model, layout, body, now, ring, onThread }: ChatMe
   const header = showHeader ? (
     <div className={`flex items-center gap-2${lineClass}`}>
       <span className={nameClass}>{model.label}</span>
-      {cueText}
       {style.time === 'header' ? time : null}
       {meta}
       {thread}
@@ -63,7 +62,6 @@ export function ChatMessage({ model, layout, body, now, ring, onThread }: ChatMe
     !showHeader && (meta !== undefined || interrupted || !plain) ? (
       <div className={`flex flex-wrap items-center gap-2${lineClass}`}>
         {plain ? null : <span className={`${LOG_META} text-muted`}>{model.label}</span>}
-        {cueText}
         {meta}
       </div>
     ) : null;

@@ -1,13 +1,12 @@
-import { RotateCw, X } from 'lucide-react';
+import { ButtonAction } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import { retryPending } from '../composer/retryPending.js';
-import { IconButton } from '@wadeck-app/dsl-ui';
+import { Tooltip } from '../deps.js';
 import { canRetry, dismissPending, type PendingMessage } from '../pending.js';
-
 
 /**
  * What can be done with a message that failed or was never confirmed: send it again as a NEW message (same text, priority and images) or dismiss it (it is then
- * forgotten for good, also after a reload). Retry is offered only when everything needed to send it as it was is still known.
+ * forgotten for good, also after a reload). Retry is offered only when everything needed to send it as it was is still known. Plain words (D67), no icon.
  */
 export function PendingActions({ message }: { message: PendingMessage }) {
   const [busy, setBusy] = useState(false);
@@ -23,11 +22,15 @@ export function PendingActions({ message }: { message: PendingMessage }) {
     }
   };
   return (
-    <span className="flex items-center gap-0.5">
+    <span className="inline-flex items-center gap-2 whitespace-nowrap text-xs">
       {retry ? (
-<IconButton size="icon-sm" aria-label="Send again as a new message" tooltip="Send it again as a new message (same text, priority and images)" disabled={busy} onClick={() => void send()} icon={<RotateCw aria-hidden="true" className="h-3.5 w-3.5" />} />
+        <Tooltip content="Send it again as a new message (same text, priority and images)">
+          <ButtonAction variant="link" size="xs" label="Retry" disabled={busy} onClick={() => void send()} />
+        </Tooltip>
       ) : null}
-<IconButton size="icon-sm" aria-label="Dismiss this message" tooltip="Dismiss this message: it is forgotten here, nothing is sent" onClick={() => dismissPending(message.sessionId, message.messageId)} icon={<X aria-hidden="true" className="h-3.5 w-3.5" />} />
+      <Tooltip content="Dismiss this message: it is forgotten here, nothing is sent">
+        <ButtonAction variant="link" size="xs" label="Dismiss" onClick={() => dismissPending(message.sessionId, message.messageId)} />
+      </Tooltip>
       {problem !== '' ? <span role="alert" className="sr-only">{problem}</span> : null}
     </span>
   );

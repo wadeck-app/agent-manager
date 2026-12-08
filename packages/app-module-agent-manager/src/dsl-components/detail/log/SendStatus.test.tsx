@@ -7,7 +7,7 @@ import { ChatMessage } from './ChatMessage.js';
 import { CHAT_LAYOUTS, type ChatLayout } from './chatLayouts.js';
 import type { MarkState } from './deliveryState.js';
 import { describePending, describeRow, type RowModel } from './rowModel.js';
-import { PRIORITY_SLOT, PRIORITY_WORD, SEND_LINE, STATE_SLOT, type SendStatus } from './SendStatus.js';
+import { LABEL_WORD, PRIORITY_SLOT, PRIORITY_WORD, SEND_LINE, STATE_SLOT, type SendStatus } from './SendStatus.js';
 
 const STATES: MarkState[] = ['sending', 'delivered', 'seen', 'failed', 'unconfirmed'];
 
@@ -165,5 +165,59 @@ describe('the pending row and its transcript copy (measured in the browser: 50.8
   it('the header line of a sent message is as high as one that holds the thread button (the button appearing moved the text down by 8 px)', () => {
     const { container } = render(<ChatMessage model={sentModel({ state: 'delivered', reason: '', hint: '' })} layout={CHAT_LAYOUTS.rule} body={<p>text</p>} now={0} ring="" />);
     expect((container.querySelector('[data-chat-role] > div > div') as HTMLElement).className).toContain(SEND_LINE);
+  });
+});
+
+describe('the header of a sent message is the same in every state (browser check of the send-status scenario)', () => {
+  const failedMessage: PendingMessage = { messageId: 'm-f', sessionId: 's', text: 'it fails', imageCount: 0, sentAt: 1_000, state: 'failed', error: 'refused', priority: 'next' };
+  const okMessage: PendingMessage = { ...failedMessage, messageId: 'm-o', state: 'delivered', error: undefined };
+
+  function drawPending(message: PendingMessage) {
+    return render(<ChatMessage model={describePending(message, 3_000) as RowModel & { role: 'user' }} layout={CHAT_LAYOUTS.rule} body={<p>text</p>} now={5_000} ring="" />);
+  }
+
+  it('the sender name has the same look for a failed message as for the others (it was "You, via web" in normal case next to "YOU, VIA WEB")', () => {
+    const classes = [failedMessage, okMessage].map((message) => {
+      const { container, unmount } = drawPending(message);
+      const name = container.querySelector('[data-chat-role] > div > div > span') as HTMLElement;
+      const className = name.className;
+      unmount();
+      return className;
+    });
+    expect(classes[0]).toContain('uppercase');
+    expect(classes[0]?.replace('text-hue-red', 'text-muted')).toBe(classes[1]);
+  });
+
+  it('Retry and Dismiss are plain words, no icon, at the size of the state word', () => {
+    const { container } = drawPending(failedMessage);
+    const actions = container.querySelector('[data-send-actions]') as HTMLElement;
+    expect(actions.querySelector('svg, img')).toBeNull();
+    const buttons = Array.from(actions.querySelectorAll('button'));
+    expect(buttons.map((button) => button.textContent)).toEqual(['Retry', 'Dismiss']);
+    for (const button of buttons) {
+      expect(button.className).toContain('text-xs');
+      expect(button.className).not.toMatch(/\bh-(6|7|8|9)\b|\bw-(6|7|8|9)\b/);
+    }
+  });
+
+  it('an interrupting message names its priority once: the word of the slot, not also "interrupted the running step"', () => {
+    const { container } = drawPending({ ...okMessage, priority: 'now' });
+    const header = container.querySelector('[data-chat-role] > div > div') as HTMLElement;
+    // The hidden tooltip copies explain the word; only what is drawn counts.
+    const drawn = header.cloneNode(true) as HTMLElement;
+    drawn.querySelectorAll('[role="tooltip"]').forEach((element) => element.remove());
+    expect(drawn.textContent ?? '').not.toContain('interrupted the running step');
+    expect(drawn.textContent?.match(/interrupt/gi)).toHaveLength(1);
+  });
+
+  it('the state and priority boxes are as wide as their longest word and never cut it', () => {
+    const widthCh = (classes: string): number => Number(/\bw-\[(\d+)ch\]/.exec(classes)?.[1]);
+    const longest = (words: readonly string[]): number => Math.max(...words.map((word) => word.length));
+    expect(widthCh(STATE_SLOT)).toBeGreaterThanOrEqual(longest(Object.values(LABEL_WORD)));
+    expect(widthCh(PRIORITY_SLOT)).toBeGreaterThanOrEqual(longest(Object.values(PRIORITY_WORD)));
+    for (const slot of [STATE_SLOT, PRIORITY_SLOT]) {
+      expect(slot).not.toContain('truncate');
+      expect(slot).toContain('whitespace-nowrap');
+    }
   });
 });

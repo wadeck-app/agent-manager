@@ -18,10 +18,10 @@ export interface SendStatus {
 
 /** The room of the thread button: the header line of a sent message is as high as one that has it, so the button appearing moves nothing. */
 export const SEND_LINE = 'min-h-[1.625rem]';
-/** The box of the state word, the same whatever the state (a longer reason is in the tooltip, not in the line). */
-export const STATE_SLOT = 'inline-block w-20 shrink-0 truncate text-xs leading-none';
+/** The box of the state word, the same whatever the state, as wide as the longest word ("unconfirmed", 11 characters) in the unit of its own font: nothing is cut. A longer reason is in the tooltip. */
+export const STATE_SLOT = 'inline-block w-[12ch] shrink-0 whitespace-nowrap text-xs leading-none';
 /** The box of the priority word, there with or without a priority. */
-export const PRIORITY_SLOT = 'inline-block w-16 shrink-0 truncate text-xs leading-none';
+export const PRIORITY_SLOT = 'inline-block w-[11ch] shrink-0 whitespace-nowrap text-xs leading-none';
 
 /** The word a state is shown as: what the person would say. */
 export const LABEL_WORD: Record<MarkState, string> = { sending: 'sending', delivered: 'sent', seen: 'delivered', failed: 'failed', unconfirmed: 'unconfirmed' };

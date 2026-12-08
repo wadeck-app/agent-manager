@@ -45,7 +45,7 @@ describe('a failed or unconfirmed message can be dismissed or sent again', () =>
     render(<LogViewer session={session} />);
     await screen.findByText('earlier prompt');
     act(() => syncDelivery(SID, [dto({ messageId: 'bad', text: 'unreached' })], Date.now()));
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss this message' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(screen.queryByText('unreached')).toBeNull();
     // A reload: the in-memory store is gone, the dismissal is remembered by id (sessionStorage), the audit record still lists the failure.
     const stored = window.sessionStorage.getItem('agent-manager.dismissedPending');
@@ -61,7 +61,7 @@ describe('a failed or unconfirmed message can be dismissed or sent again', () =>
     render(<LogViewer session={session} />);
     await screen.findByText('earlier prompt');
     act(() => addPending({ messageId: 'm-2', sessionId: SID, text: 'ok', imageCount: 0, sentAt: Date.now(), state: 'delivered', priority: 'next' }));
-    expect(screen.queryByRole('button', { name: 'Dismiss this message' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
   });
 
   it('retry sends the same text and priority (confirmNow for now) as a NEW message id and dismisses the old one', async () => {
@@ -69,7 +69,7 @@ describe('a failed or unconfirmed message can be dismissed or sent again', () =>
     render(<LogViewer session={session} />);
     await screen.findByText('earlier prompt');
     act(() => addPending({ messageId: 'old-1', sessionId: SID, text: 'stop it', imageCount: 0, sentAt: Date.now(), state: 'failed', priority: 'now', error: 'refused' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Send again as a new message' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]?.body).toMatchObject({ text: 'stop it', priority: 'now', confirmNow: true });
     expect(posts[0]?.body.messageId).not.toBe('old-1');
@@ -82,8 +82,8 @@ describe('a failed or unconfirmed message can be dismissed or sent again', () =>
     render(<LogViewer session={session} />);
     await screen.findByText('earlier prompt');
     act(() => addPending({ messageId: 'img-1', sessionId: SID, text: 'look', imageCount: 2, sentAt: Date.now(), state: 'failed', priority: 'next', error: 'refused' }));
-    expect(screen.queryByRole('button', { name: 'Send again as a new message' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Dismiss this message' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toBeInTheDocument();
   });
 
   it('retry with images still in memory sends them', async () => {
@@ -92,7 +92,7 @@ describe('a failed or unconfirmed message can be dismissed or sent again', () =>
     await screen.findByText('earlier prompt');
     rememberImages('img-2', [{ id: 'i1', name: 'a.png', mime: 'image/png', dataBase64: 'AAAA' } as never]);
     act(() => addPending({ messageId: 'img-2', sessionId: SID, text: 'look', imageCount: 1, sentAt: Date.now(), state: 'failed', priority: 'next', error: 'refused' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Send again as a new message' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]?.body.images).toEqual([{ name: 'a.png', mime: 'image/png', dataBase64: 'AAAA' }]);
   });

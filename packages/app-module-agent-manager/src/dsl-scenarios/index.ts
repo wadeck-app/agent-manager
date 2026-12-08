@@ -495,7 +495,12 @@ function sendStatusScenario(): { routes: Record<string, ScenarioHandler> } {
           return {
             status: 502,
             delayMs: 800,
-            body: { ok: false, error: { code: 'transport-unavailable', message: 'Mock: the session socket refused the message (the "[fail]" tag).', hint: 'Remove the tag from the message and send it again.' } },
+            // The top-level message is what the real route kit adds ("message. hint"): the shell fetcher throws only that, never the nested error.
+            body: {
+              ok: false,
+              message: 'Mock: the session socket refused the message (the "[fail]" tag). Remove the tag from the message and send it again.',
+              error: { code: 'transport-unavailable', message: 'Mock: the session socket refused the message (the "[fail]" tag).', hint: 'Remove the tag from the message and send it again.' },
+            },
           };
         }
         const message: SentReply = { messageId: request.messageId ?? `m-${sent.length}`, text, priority: request.priority ?? 'next', at: Date.now(), echoed: false };

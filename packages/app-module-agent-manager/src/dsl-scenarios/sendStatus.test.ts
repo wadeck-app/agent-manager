@@ -49,6 +49,14 @@ describe('the "send-status" scenario holds every state of a sent message on dema
     expect(answer.body).toMatchObject({ ok: false, error: { code: expect.any(String), message: expect.any(String), hint: expect.any(String) } });
   });
 
+  it('"[fail]": the body also has the top-level "message. hint" the real route kit adds, because the shell fetcher throws only that (without it the page read "[object Object]")', async () => {
+    const answer = await send(routes(), 'please [fail]');
+    const body = answer.body as { message?: unknown; error: { message: string; hint: string } };
+    expect(typeof body.message).toBe('string');
+    expect(body.message).toContain(body.error.hint);
+    expect(body.message).toContain('session socket refused');
+  });
+
   it('"[hold]": accepted, never echoed by the transcript (the row stays on "sent", then "unconfirmed" after 2 minutes)', async () => {
     vi.useFakeTimers({ now: 1_000_000 });
     const table = routes();
