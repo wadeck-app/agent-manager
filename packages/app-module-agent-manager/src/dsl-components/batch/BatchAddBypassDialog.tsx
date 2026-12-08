@@ -1,4 +1,4 @@
-import { Banner, ButtonAction, FieldSelect, FieldText, TabButton, Tooltip } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, FieldSelect, FieldText, ChipButton, Tooltip } from '@wadeck-app/dsl-ui';
 import { CircleAlert, CircleCheck, CircleX, Clock, LoaderCircle, ShieldPlus } from 'lucide-react';
 import { useId, useState } from 'react';
 import { requestJson } from '../data/http.js';
@@ -11,6 +11,7 @@ import { AppDialog } from '../ui/AppDialog.js';
 import { grantBlockText, grantConfirmLine, grantResultsText, grantSummaryText, retryableGrantIds, sessionsOf } from './batchBypass.js';
 import { ReadProblems } from './ReadProblems.js';
 import { SessionNames } from './SessionNames.js';
+import { TOGGLE_CHIP } from '../ui/toggleChip.js';
 import { useBatchRules } from './useBatchReads.js';
 
 const STATUS_LOOK: Record<BatchGrantStatus, { icon: typeof CircleCheck; tone: string; words: string }> = {
@@ -166,10 +167,10 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
           <div role="group" aria-labelledby={durationLabel} className="flex flex-wrap items-center gap-1.5">
           {MODE_CHOICES.map((choice) => (
             <Tooltip key={choice.value} content={choice.meaning}>
-              {/* The chosen duration is a filled button: the base tab underline alone is too faint to tell which one is on. */}
-              <TabButton size="sm" type="button" variant={mode === choice.value ? 'primary' : 'ghost'} active={mode === choice.value} aria-pressed={mode === choice.value} disabled={busy} onClick={() => change(setMode)(choice.value)}>
+              {/* The chosen duration is a filled button (the others keep an outline), readable at a glance. */}
+              <ChipButton shape="square" emphasis="strong" className={TOGGLE_CHIP} active={mode === choice.value} aria-pressed={mode === choice.value} disabled={busy} onClick={() => change(setMode)(choice.value)}>
                 {choice.label}
-              </TabButton>
+              </ChipButton>
             </Tooltip>
           ))}
           </div>

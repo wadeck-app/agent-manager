@@ -1,7 +1,8 @@
-import { ButtonAction, FieldSelect, FieldText, TabButton } from '@wadeck-app/dsl-ui';
+import { ButtonAction, FieldSelect, FieldText, ChipButton } from '@wadeck-app/dsl-ui';
 import { LoaderCircle, ShieldPlus } from 'lucide-react';
 import { useState } from 'react';
 import { addableCategories, Banner, categoryOptions, confirmLine, DialogActions, failureText, MODE_CHOICES, AppDialog, rationaleProblem, requestJson, Tooltip, type AgentRow, type GrantAddedDto, type GrantModeDto } from '../deps.js';
+import { TOGGLE_CHIP } from '../deps.js';
 import type { RulesState } from './useSessionRules.js';
 
 export interface AddBypassDialogProps {
@@ -69,10 +70,10 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
         <div role="group" aria-label="Duration" className="flex flex-wrap items-center gap-1.5">
           {MODE_CHOICES.map((choice) => (
             <Tooltip key={choice.value} content={choice.meaning}>
-              {/* The chosen duration is a filled button: the base tab underline alone is too faint to tell which one is on. */}
-              <TabButton size="sm" type="button" variant={mode === choice.value ? 'primary' : 'ghost'} active={mode === choice.value} aria-pressed={mode === choice.value} disabled={busy} onClick={() => setMode(choice.value)}>
+              {/* The chosen duration is a filled button (the others keep an outline), readable at a glance. */}
+              <ChipButton shape="square" emphasis="strong" className={TOGGLE_CHIP} active={mode === choice.value} aria-pressed={mode === choice.value} disabled={busy} onClick={() => setMode(choice.value)}>
                 {choice.label}
-              </TabButton>
+              </ChipButton>
             </Tooltip>
           ))}
         </div>

@@ -37,9 +37,25 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
+const FILL = 'bg-[var(--color-primary-solid)]';
+
 const filter = (name: string): HTMLElement => document.querySelector(`[data-filter="${name}"]`) as HTMLElement;
 
 describe('log filters', () => {
+  it('the toggles are real buttons: an outline when hidden, the primary fill when shown, same size, no tab underline', async () => {
+    render(<LogViewer session={session} />);
+    expect(await screen.findByText('run the tests')).toBeInTheDocument();
+    expect(filter('hooks').tagName).toBe('BUTTON');
+    expect(filter('hooks')).toHaveClass('border-border');
+    expect(filter('hooks')).not.toHaveClass(FILL);
+    expect(filter('tools')).toHaveClass(FILL);
+    expect(filter('tools').className).not.toBe(filter('hooks').className);
+    for (const el of [filter('hooks'), filter('tools')]) {
+      expect(el).toHaveClass('rounded', 'text-xs');
+      expect(el).not.toHaveClass('border-b-2');
+    }
+  });
+
   it('starts with hooks hidden, tools and agent messages shown, counts on the toggles, and a marker for what is hidden', async () => {
     render(<LogViewer session={session} />);
     expect(await screen.findByText('run the tests')).toBeInTheDocument();
@@ -161,12 +177,12 @@ describe('log filter bar: one row that scrolls', () => {
 });
 
 describe('the toggles of the filter bar read as on or off by their fill (Q32)', () => {
-  it('a shown family is the filled neutral button, a hidden one is the plain ghost button', async () => {
+  it('a shown family is the primary filled button, a hidden one is the outlined one', async () => {
     render(<LogViewer session={session} />);
     expect(await screen.findByText('run the tests')).toBeInTheDocument();
     // Hooks start hidden, tools and agent messages shown.
-    // The class token itself: the ghost button only has hover:bg-muted-bg.
-    expect(filter('tools').classList.contains('bg-muted-bg')).toBe(true);
-    expect(filter('hooks').classList.contains('bg-muted-bg')).toBe(false);
+    // The class token itself: the chip only has the fill when active.
+    expect(filter('tools').classList.contains(FILL)).toBe(true);
+    expect(filter('hooks').classList.contains(FILL)).toBe(false);
   });
 });

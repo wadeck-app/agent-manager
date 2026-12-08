@@ -108,6 +108,23 @@ describe('BatchAddBypassDialog', () => {
     expect(label).toHaveTextContent('Duration');
   });
 
+  it('the duration choices are single-selection buttons: outline at rest, the chosen one filled', async () => {
+    stubFetch({ ...CSRF, ...rulesRoutes() });
+    render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
+    const dialog = await screen.findByRole('dialog');
+    const group = within(dialog).getByRole('group', { name: 'Duration' });
+    const buttons = within(group).getAllByRole('button');
+    expect(buttons.filter((button) => button.getAttribute('aria-pressed') === 'true')).toHaveLength(1);
+    const chosen = buttons.find((button) => button.getAttribute('aria-pressed') === 'true') as HTMLElement;
+    const other = buttons.find((button) => button.getAttribute('aria-pressed') === 'false') as HTMLElement;
+    expect(chosen).toHaveClass('bg-[var(--color-primary-solid)]');
+    expect(other).toHaveClass('border-border');
+    expect(other).not.toHaveClass('bg-[var(--color-primary-solid)]');
+    fireEvent.click(other);
+    expect(other).toHaveAttribute('aria-pressed', 'true');
+    expect(chosen).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it('opens on the first field of the form, not on the Close button (QA3 R15)', async () => {
     stubFetch({ ...CSRF, ...rulesRoutes() });
     render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);

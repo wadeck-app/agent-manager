@@ -2,11 +2,12 @@ import { History, Lock, LockOpen, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { DenialRow } from './DenialRow.js';
 import { BareInput } from '../ui/BareInput.js';
-import { Banner, CompactSelect, IconButton, TabButton } from '@wadeck-app/dsl-ui';
+import { Banner, CompactSelect, ChipButton, IconButton } from '@wadeck-app/dsl-ui';
 import { Empty } from './Empty.js';
 import { FIELD, MONO, TH } from './parts.js';
 import { Section } from './Section.js';
 import { PAGE_ROWS, ShowMoreToggle } from './ShowMoreToggle.js';
+import { TOGGLE_CHIP } from '../ui/toggleChip.js';
 import { ScrollTable } from '../ui/ScrollTable.js';
 import { useDenials, type DenialFilter } from './useGuardrails.js';
 
@@ -38,16 +39,18 @@ export function DenialsSection() {
       count={value?.denials.length}
       actions={
         <>
-<TabButton
-            size="sm"
-            variant={wantCommands && loaded.commandsError === '' ? 'danger-outline' : 'ghost'}
+<ChipButton
+            shape="square"
+            // The red palette once the commands are shown (they are unmasked): the only warning-like state.
+            color={wantCommands && loaded.commandsError === '' ? 'red' : undefined}
+            className={TOGGLE_CHIP}
             active={wantCommands && loaded.commandsError === ''}
             aria-pressed={wantCommands && loaded.commandsError === ''}
             onClick={() => setWantCommands((previous) => !previous)}
           >
             {wantCommands && loaded.commandsError === '' ? <LockOpen aria-hidden="true" className="h-3.5 w-3.5" /> : <Lock aria-hidden="true" className="h-3.5 w-3.5" />}
             Show commands (PIN)
-          </TabButton>
+          </ChipButton>
           <IconButton icon={<RefreshCw aria-hidden="true" className="h-4 w-4" />} aria-label="Refresh the timeline" onClick={loaded.reload} disabled={loaded.loading} disabledReason={loaded.loading ? 'loading' : undefined} />
         </>
       }

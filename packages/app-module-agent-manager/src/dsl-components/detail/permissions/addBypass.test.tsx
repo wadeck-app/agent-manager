@@ -80,6 +80,14 @@ describe('Add bypass: the dialog', () => {
     const modes = within(dialog).getByRole('group', { name: 'Duration' });
     expect(within(modes).getAllByRole('button').map((button) => button.textContent)).toEqual(['once', '10 min', '30 min', '4 h']);
     expect(within(modes).getByRole('button', { name: 'once' })).toHaveAttribute('aria-pressed', 'true');
+    // Single choice: the others are off, all have an outline at rest, only the chosen one is filled.
+    expect(within(modes).getByRole('button', { name: '10 min' })).toHaveAttribute('aria-pressed', 'false');
+    expect(within(modes).getByRole('button', { name: '10 min' })).toHaveClass('border-border');
+    expect(within(modes).getByRole('button', { name: 'once' })).toHaveClass('bg-[var(--color-primary-solid)]');
+    expect(within(modes).getByRole('button', { name: '10 min' })).not.toHaveClass('bg-[var(--color-primary-solid)]');
+    fireEvent.click(within(modes).getByRole('button', { name: '4 h' }));
+    expect(within(modes).getByRole('button', { name: '4 h' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(modes).getByRole('button', { name: 'once' })).toHaveAttribute('aria-pressed', 'false');
     expect(within(dialog).getByText(/stored as plain text/)).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeDisabled();
   });

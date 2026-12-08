@@ -242,6 +242,15 @@ describe('GuardrailsPage', () => {
     expect(screen.getByRole('button', { name: /Show commands \(PIN\)/ })).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it('Show commands is a real button with an outline at rest, not a tab', async () => {
+    stub();
+    render(<GuardrailsPage overview={OVERVIEW} />);
+    await screen.findByRole('table', { name: 'Recent denials' });
+    const button = screen.getByRole('button', { name: /Show commands \(PIN\)/ });
+    expect(button).toHaveClass('border-border', 'rounded');
+    expect(button).not.toHaveClass('border-b-2');
+  });
+
   it('a filter change while the PIN dialog is open: the old answer is never shown and the PIN route is not called twice at once', async () => {
     const releases: (() => void)[] = [];
     const seen: string[] = [];

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { SRC_DIR } from '../build/paths.js';
 
 /** The components of the dsl-ui that render a button: a `title` on them would be a second, browser made tooltip (the label of an IconButton is already its tooltip). */
-const BUTTONS = new Set(['IconButton', 'ButtonAction', 'TabButton', 'ChipButton', 'RefreshButton', 'DeleteButton']);
+const BUTTONS = new Set(['IconButton', 'ButtonAction', 'ChipButton', 'RefreshButton', 'DeleteButton']);
 /** The one file that passes an empty title on purpose, to switch the dsl-ui IconButton tooltip off around its own (owned/SwitchAction.tsx says why). */
 const ALLOWED = path.join('owned', 'SwitchAction.tsx');
 
