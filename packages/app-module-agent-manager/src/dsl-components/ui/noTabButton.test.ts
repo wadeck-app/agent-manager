@@ -27,3 +27,14 @@ describe('TabButton leaves dsl-ui', () => {
     expect(found, 'TabButton leaves dsl-ui: use ChipButton (or the dsl-ui SegmentedControl when it exists)').toEqual([]);
   });
 });
+
+describe('toggles come from dsl-ui', () => {
+  it('no source of the module makes a toggle out of a ChipButton (use ToggleButton, or SegmentedControl for one choice among several)', () => {
+    const files = sources(SRC_DIR);
+    const found = files.flatMap((file) => {
+      const lines = fs.readFileSync(file, 'utf8').split('\n');
+      return lines.flatMap((line, index) => (/\bTOGGLE_CHIP\b|\bPRIORITY_CHIP\b|<ChipButton\b[^>]*aria-pressed/.test(line) ? [`${path.relative(SRC_DIR, file)}:${index + 1}`] : []));
+    });
+    expect(found, 'use the dsl-ui ToggleButton or SegmentedControl').toEqual([]);
+  });
+});

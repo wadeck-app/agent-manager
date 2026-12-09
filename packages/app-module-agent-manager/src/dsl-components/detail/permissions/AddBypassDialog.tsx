@@ -1,8 +1,7 @@
-import { ButtonAction, FieldSelect, FieldText, ChipButton } from '@wadeck-app/dsl-ui';
+import { ButtonAction, FieldSelect, FieldText, SegmentedControl } from '@wadeck-app/dsl-ui';
 import { LoaderCircle, ShieldPlus } from 'lucide-react';
 import { useState } from 'react';
 import { addableCategories, Banner, categoryOptions, confirmLine, DialogActions, failureText, MODE_CHOICES, AppDialog, rationaleProblem, requestJson, Tooltip, type AgentRow, type GrantAddedDto, type GrantModeDto } from '../deps.js';
-import { TOGGLE_CHIP } from '../deps.js';
 import type { RulesState } from './useSessionRules.js';
 
 export interface AddBypassDialogProps {
@@ -67,16 +66,9 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
         {rules.kind === 'error' ? <Banner variant="danger">{`The categories could not be read from the plugin: ${rules.text}`}</Banner> : null}
         {rules.kind === 'ok' && categories.length === 0 ? <Banner variant="warning">The plugin lists no category that a bypass can lift for this folder.</Banner> : null}
         <FieldSelect label="Category" value={category} onChange={setChosen} options={categoryOptions(categories)} disabled={busy || categories.length === 0} />
-        <div role="group" aria-label="Duration" className="flex flex-wrap items-center gap-1.5">
-          {MODE_CHOICES.map((choice) => (
-            <Tooltip key={choice.value} content={choice.meaning}>
-              {/* The chosen duration is a filled button (the others keep an outline), readable at a glance. */}
-              <ChipButton shape="square" emphasis="strong" className={TOGGLE_CHIP} active={mode === choice.value} aria-pressed={mode === choice.value} disabled={busy} onClick={() => setMode(choice.value)}>
-                {choice.label}
-              </ChipButton>
-            </Tooltip>
-          ))}
-        </div>
+        <Tooltip content={MODE_CHOICES.find((choice) => choice.value === mode)?.meaning}>
+          <SegmentedControl ariaLabel="Duration" size="sm" options={MODE_CHOICES.map((choice) => ({ value: choice.value, label: choice.label }))} value={mode} onChange={(value) => setMode(value as GrantModeDto)} disabled={busy} />
+        </Tooltip>
         <FieldText label="Reason" value={reason} onChange={setReason} disabled={busy} autoComplete="off" required error={problem} description="It is stored as plain text and shown in the plugin journal." />
         {category === '' ? null : <p className="text-sm font-medium text-content">{confirmLine(category, mode, sessionName, folder)}</p>}
         {error === '' ? null : <Banner variant="danger">{error}</Banner>}

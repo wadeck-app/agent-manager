@@ -77,17 +77,16 @@ describe('Add bypass: the dialog', () => {
     const labels = within(select).getAllByRole('option').map((option) => option.textContent);
     expect(labels).toContain('git-push: asks (config)');
     expect(labels.join('|')).not.toContain('ssh-config');
-    const modes = within(dialog).getByRole('group', { name: 'Duration' });
-    expect(within(modes).getAllByRole('button').map((button) => button.textContent)).toEqual(['once', '10 min', '30 min', '4 h']);
-    expect(within(modes).getByRole('button', { name: 'once' })).toHaveAttribute('aria-pressed', 'true');
-    // Single choice: the others are off, all have an outline at rest, only the chosen one is filled.
-    expect(within(modes).getByRole('button', { name: '10 min' })).toHaveAttribute('aria-pressed', 'false');
-    expect(within(modes).getByRole('button', { name: '10 min' })).toHaveClass('border-border');
-    expect(within(modes).getByRole('button', { name: 'once' })).toHaveClass('bg-[var(--color-primary-solid)]');
-    expect(within(modes).getByRole('button', { name: '10 min' })).not.toHaveClass('bg-[var(--color-primary-solid)]');
-    fireEvent.click(within(modes).getByRole('button', { name: '4 h' }));
-    expect(within(modes).getByRole('button', { name: '4 h' })).toHaveAttribute('aria-pressed', 'true');
-    expect(within(modes).getByRole('button', { name: 'once' })).toHaveAttribute('aria-pressed', 'false');
+    const modes = within(dialog).getByRole('radiogroup', { name: 'Duration' });
+    expect(within(modes).getAllByRole('radio').map((button) => button.textContent)).toEqual(['once', '10 min', '30 min', '4 h']);
+    expect(within(modes).getByRole('radio', { name: 'once' })).toBeChecked();
+    // Single choice: only the chosen one is checked and filled.
+    expect(within(modes).getByRole('radio', { name: '10 min' })).not.toBeChecked();
+    expect(within(modes).getByRole('radio', { name: 'once' })).toHaveClass('bg-[var(--color-primary-solid)]');
+    expect(within(modes).getByRole('radio', { name: '10 min' })).not.toHaveClass('bg-[var(--color-primary-solid)]');
+    fireEvent.click(within(modes).getByRole('radio', { name: '4 h' }));
+    expect(within(modes).getByRole('radio', { name: '4 h' })).toBeChecked();
+    expect(within(modes).getByRole('radio', { name: 'once' })).not.toBeChecked();
     expect(within(dialog).getByText(/stored as plain text/)).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeDisabled();
   });
@@ -97,7 +96,7 @@ describe('Add bypass: the dialog', () => {
     render(<PermissionsPanel session={session} feed={feed(okCli())} />);
     const dialog = await openDialog();
     await within(dialog).findByText('Allow rm once in shop-owner (/w/shop)');
-    fireEvent.click(within(dialog).getByRole('button', { name: '30 min' }));
+    fireEvent.click(within(dialog).getByRole('radio', { name: '30 min' }));
     expect(within(dialog).getByText('Allow rm for 30 min in shop-owner (/w/shop)')).toBeInTheDocument();
     fireEvent.change(within(dialog).getByLabelText(/Category/), { target: { value: 'git-push' } });
     expect(within(dialog).getByText('Allow git-push for 30 min in shop-owner (/w/shop)')).toBeInTheDocument();
@@ -122,7 +121,7 @@ describe('Add bypass: the dialog', () => {
     render(<PermissionsPanel session={session} feed={feed(okCli(), { reload })} />);
     const dialog = await openDialog();
     await within(dialog).findByText(/Allow rm once/);
-    fireEvent.click(within(dialog).getByRole('button', { name: '10 min' }));
+    fireEvent.click(within(dialog).getByRole('radio', { name: '10 min' }));
     fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: 'clean the build folder' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add a bypass' })).toBeNull());

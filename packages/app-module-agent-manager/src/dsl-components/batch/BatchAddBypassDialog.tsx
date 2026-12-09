@@ -1,6 +1,6 @@
-import { Banner, ButtonAction, FieldSelect, FieldText, ChipButton, Tooltip } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, FieldSelect, FieldText, SegmentedControl, Tooltip } from '@wadeck-app/dsl-ui';
 import { CircleAlert, CircleCheck, CircleX, Clock, LoaderCircle, ShieldPlus } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
 import { CopyButton } from '../detail/log/CopyButton.js';
@@ -11,7 +11,6 @@ import { AppDialog } from '../ui/AppDialog.js';
 import { grantBlockText, grantConfirmLine, grantResultsText, grantSummaryText, retryableGrantIds, sessionsOf } from './batchBypass.js';
 import { ReadProblems } from './ReadProblems.js';
 import { SessionNames } from './SessionNames.js';
-import { TOGGLE_CHIP } from '../ui/toggleChip.js';
 import { useBatchRules } from './useBatchReads.js';
 
 const STATUS_LOOK: Record<BatchGrantStatus, { icon: typeof CircleCheck; tone: string; words: string }> = {
@@ -39,7 +38,6 @@ export interface BatchAddBypassDialogProps {
  */
 export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProps) {
   const rules = useBatchRules(rows);
-  const durationLabel = useId();
   const [chosen, setChosen] = useState<string | undefined>(undefined);
   const [mode, setMode] = useState<GrantModeDto>('once');
   const [reason, setReason] = useState('');
@@ -161,19 +159,12 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
         />
         <FieldSelect label="Category" value={category} onChange={change(setChosen)} options={categoryOptions(rules.categories)} disabled={busy || rules.categories.length === 0} description="Only categories that can be bypassed in every selected folder are listed." />
         <div className="flex flex-col gap-1">
-          <span id={durationLabel} className="text-sm font-medium text-content">
+          <span className="text-sm font-medium text-content">
             Duration
           </span>
-          <div role="group" aria-labelledby={durationLabel} className="flex flex-wrap items-center gap-1.5">
-          {MODE_CHOICES.map((choice) => (
-            <Tooltip key={choice.value} content={choice.meaning}>
-              {/* The chosen duration is a filled button (the others keep an outline), readable at a glance. */}
-              <ChipButton shape="square" emphasis="strong" className={TOGGLE_CHIP} active={mode === choice.value} aria-pressed={mode === choice.value} disabled={busy} onClick={() => change(setMode)(choice.value)}>
-                {choice.label}
-              </ChipButton>
-            </Tooltip>
-          ))}
-          </div>
+          <Tooltip content={MODE_CHOICES.find((choice) => choice.value === mode)?.meaning}>
+            <SegmentedControl ariaLabel="Duration" size="sm" options={MODE_CHOICES.map((choice) => ({ value: choice.value, label: choice.label }))} value={mode} onChange={(value) => change(setMode)(value as GrantModeDto)} disabled={busy} />
+          </Tooltip>
         </div>
         <FieldText label="Reason" value={reason} onChange={change(setReason)} disabled={busy} autoComplete="off" required error={problem} description="It is stored as plain text and shown in the plugin journal of every session." />
         {category === '' ? null : <p className="text-sm font-medium text-content">{grantConfirmLine(category, mode, rows.length)}</p>}

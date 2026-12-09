@@ -8,6 +8,7 @@ import { resetPending } from '../pending.js';
 import { resetPublishedStatus } from '../status/useSessionStatus.js';
 import { answer, assistantText, toolCall, userPrompt } from './entryFixtures.js';
 import { resetFilterSummaries } from './filterSummary.js';
+import { filterToggle } from './filterTestKit.js';
 import { FILTER_PREFS_KEY } from './logFilters.js';
 import { LogViewer } from './LogViewer.js';
 
@@ -113,7 +114,7 @@ describe('the Thinking and Queue lines toggles', () => {
     window.localStorage.setItem(FILTER_PREFS_KEY, JSON.stringify({ bar: true, hooks: true, thinking: false }));
     page();
     await screen.findByText('run the tests');
-    expect(document.querySelector('[data-filter="thinking"]')).toHaveAttribute('aria-pressed', 'false');
+    expect(filterToggle('thinking')).toHaveAttribute('aria-pressed', 'false');
     expect(document.querySelector('[data-hidden-marker]')).toHaveTextContent('1 hidden');
   });
 });

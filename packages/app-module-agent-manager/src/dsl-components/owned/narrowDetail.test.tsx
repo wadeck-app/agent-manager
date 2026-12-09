@@ -24,12 +24,11 @@ describe('the detail at 390 px', () => {
     expect(label.className).toContain('[&>span]:shrink');
   });
 
-  it('the "when the agent reads it" choices wrap instead of leaving the composer, without a divider on a phone', () => {
+  it('the "when the agent reads it" choices are one joined bar inside a wrapper capped at the composer width, with no divider', () => {
     render(<PriorityControl priority="next" onChange={vi.fn()} disabled={false} />);
-    const group = screen.getByRole('group', { name: 'When the agent reads the message' });
-    expect(group).toHaveClass('flex-wrap', 'max-w-full');
-    const divider = group.querySelector('[aria-hidden="true"].w-px') as HTMLElement;
-    expect(divider).toHaveClass('hidden', 'sm:block');
+    const group = screen.getByRole('radiogroup', { name: 'When the agent reads the message' });
+    expect(group.closest('.max-w-full')).not.toBeNull();
+    expect(group.querySelector('[aria-hidden="true"].w-px')).toBeNull();
   });
 
   it('the badge of the shield stays inside the rail (it was 1.5 px past the edge of a 390 px viewport)', () => {

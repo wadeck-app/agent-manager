@@ -103,26 +103,27 @@ describe('BatchAddBypassDialog', () => {
     stubFetch({ ...CSRF, ...rulesRoutes() });
     render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
     const dialog = await screen.findByRole('dialog');
-    const group = within(dialog).getByRole('group', { name: 'Duration' });
-    const label = dialog.querySelector(`[id="${group.getAttribute('aria-labelledby')}"]`);
-    expect(label).toHaveTextContent('Duration');
+    const group = within(dialog).getByRole('radiogroup', { name: 'Duration' });
+    const label = within(dialog).getByText('Duration');
+    expect(group).toBeInTheDocument();
+    expect(label).toBeVisible();
   });
 
-  it('the duration choices are single-selection buttons: outline at rest, the chosen one filled', async () => {
+  it('the duration choices are single-selection radios: outline at rest, the chosen one filled', async () => {
     stubFetch({ ...CSRF, ...rulesRoutes() });
     render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
     const dialog = await screen.findByRole('dialog');
-    const group = within(dialog).getByRole('group', { name: 'Duration' });
-    const buttons = within(group).getAllByRole('button');
-    expect(buttons.filter((button) => button.getAttribute('aria-pressed') === 'true')).toHaveLength(1);
-    const chosen = buttons.find((button) => button.getAttribute('aria-pressed') === 'true') as HTMLElement;
-    const other = buttons.find((button) => button.getAttribute('aria-pressed') === 'false') as HTMLElement;
+    const group = within(dialog).getByRole('radiogroup', { name: 'Duration' });
+    const buttons = within(group).getAllByRole('radio');
+    expect(buttons.filter((button) => button.getAttribute('aria-checked') === 'true')).toHaveLength(1);
+    const chosen = buttons.find((button) => button.getAttribute('aria-checked') === 'true') as HTMLElement;
+    const other = buttons.find((button) => button.getAttribute('aria-checked') === 'false') as HTMLElement;
     expect(chosen).toHaveClass('bg-[var(--color-primary-solid)]');
     expect(other).toHaveClass('border-border');
     expect(other).not.toHaveClass('bg-[var(--color-primary-solid)]');
     fireEvent.click(other);
-    expect(other).toHaveAttribute('aria-pressed', 'true');
-    expect(chosen).toHaveAttribute('aria-pressed', 'false');
+    expect(other).toBeChecked();
+    expect(chosen).not.toBeChecked();
   });
 
   it('opens on the first field of the form, not on the Close button (QA3 R15)', async () => {
@@ -139,7 +140,7 @@ describe('BatchAddBypassDialog', () => {
     render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
     const dialog = await screen.findByRole('dialog');
     await within(dialog).findByText('Allow rm once in 3 sessions');
-    fireEvent.click(within(dialog).getByRole('button', { name: '30 min' }));
+    fireEvent.click(within(dialog).getByRole('radio', { name: '30 min' }));
     expect(within(dialog).getByText('Allow rm for 30 min in 3 sessions')).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeDisabled();
     fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: 'because' } });

@@ -1,77 +1,45 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { PriorityControl } from './PriorityControl.js';
+import { focusByKeyboard, liveTooltip } from '../status/liveTooltip.js';
+import { INTERRUPT_WARNING, PriorityControl } from './PriorityControl.js';
 
-const after = () => screen.getByRole('button', { name: /After current step/ });
-const now = () => screen.getByRole('button', { name: /Interrupt now/ });
+const after = () => screen.getByRole('radio', { name: /After current step/ });
+const now = () => screen.getByRole('radio', { name: /Interrupt now/ });
 
-const FILL = 'bg-[var(--color-primary-solid)]';
-
-// A button affordance at rest: a visible outline (not a transparent one) or a fill.
-const hasAffordance = (el: HTMLElement) => el.classList.contains('border-border') || el.classList.contains(FILL);
-
-describe('PriorityControl as a toggle group of chip buttons', () => {
-  it('both options are real buttons with aria-pressed, in one group', () => {
+describe('PriorityControl as a dsl-ui SegmentedControl', () => {
+  it('both options are radios in one named radio group, the chosen one is checked', () => {
     render(<PriorityControl priority="next" onChange={vi.fn()} disabled={false} />);
-    expect(screen.getByRole('group', { name: 'When the agent reads the message' })).toBeInTheDocument();
-    expect(after().tagName).toBe('BUTTON');
-    expect(after()).toHaveAttribute('aria-pressed', 'true');
-    expect(now()).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('radiogroup', { name: 'When the agent reads the message' })).toBeInTheDocument();
+    expect(after()).toBeChecked();
+    expect(now()).not.toBeChecked();
   });
 
-  it('BOTH options carry a border or a fill at rest, not only the selected one', () => {
-    render(<PriorityControl priority="next" onChange={vi.fn()} disabled={false} />);
-    expect(hasAffordance(after())).toBe(true);
-    expect(hasAffordance(now())).toBe(true);
-    expect(now()).not.toHaveClass('border-transparent');
-  });
-
-  it('the selected option is filled with the primary colour and differs from the other', () => {
-    render(<PriorityControl priority="next" onChange={vi.fn()} disabled={false} />);
-    expect(after().className).not.toBe(now().className);
-    expect(after()).toHaveClass(FILL);
-    expect(now()).not.toHaveClass(FILL);
-  });
-
-  it('armed, Interrupt now keeps its danger (red) look and the first option falls back to the resting look', () => {
+  it('armed, Interrupt now is the checked one and the first option is not', () => {
     render(<PriorityControl priority="now" onChange={vi.fn()} disabled={false} />);
-    expect(now()).toHaveAttribute('aria-pressed', 'true');
-    // The red palette of the chip (its border is a literal shade of the palette, not a theme token).
-    expect(now().className).toMatch(/border-red-\d+/);
-    expect(now()).toHaveClass('text-hue-red', 'bg-hue-red-bg');
-    expect(after()).toHaveAttribute('aria-pressed', 'false');
-    expect(after()).not.toHaveClass(FILL);
-    expect(hasAffordance(after())).toBe(true);
+    expect(now()).toBeChecked();
+    expect(after()).not.toBeChecked();
   });
 
-  it('hover and focus-visible states exist on both', () => {
-    render(<PriorityControl priority="next" onChange={vi.fn()} disabled={false} />);
-    for (const el of [after(), now()]) {
-      expect(el.className).toMatch(/hover:/);
-      expect(el.className).toMatch(/focus-visible:ring-/);
-    }
+  it('a click asks for the clicked choice', async () => {
+    const onChange = vi.fn();
+    render(<PriorityControl priority="next" onChange={onChange} disabled={false} />);
+    await userEvent.click(now());
+    expect(onChange).toHaveBeenLastCalledWith('now');
+    await userEvent.click(after());
+    expect(onChange).toHaveBeenLastCalledWith('next');
   });
 
-  it('a locked control disables both options and keeps the faded look', () => {
+  it('a locked control disables both options', () => {
     render(<PriorityControl priority="next" onChange={vi.fn()} disabled />);
-    for (const el of [after(), now()]) {
-      expect(el).toBeDisabled();
-      expect(el).toHaveClass('disabled:opacity-50', 'disabled:cursor-not-allowed');
-    }
+    expect(after()).toBeDisabled();
+    expect(now()).toBeDisabled();
   });
 
-  it('square buttons of the former 26 px height on both, no tab underline', () => {
+  // The dsl-ui SegmentedControl does not forward aria-describedby: the warning is a tooltip (hover and keyboard focus), not an accessible description of the radios.
+  it('the warning of the interruption opens as a tooltip on keyboard focus of an option', () => {
     render(<PriorityControl priority="next" onChange={vi.fn()} disabled={false} />);
-    for (const el of [after(), now()]) {
-      expect(el).toHaveClass('rounded', '!py-1', 'text-xs');
-      expect(el).not.toHaveClass('rounded-full');
-      expect(el).not.toHaveClass('border-b-2');
-    }
-  });
-
-  it('keeps both tooltips as the accessible description', () => {
-    render(<PriorityControl priority="next" onChange={vi.fn()} disabled={false} />);
-    expect(after()).toHaveAccessibleDescription(/after its current tool call finishes/);
-    expect(now()).toHaveAccessibleDescription(/aborts the tool call/);
+    focusByKeyboard(now());
+    expect(liveTooltip()).toHaveTextContent(INTERRUPT_WARNING);
   });
 });

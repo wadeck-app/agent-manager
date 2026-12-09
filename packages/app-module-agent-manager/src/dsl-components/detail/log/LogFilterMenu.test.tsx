@@ -8,7 +8,8 @@ import { resetPending } from '../pending.js';
 import { resetPublishedStatus } from '../status/useSessionStatus.js';
 import { answer, assistantText, toolCall, userPrompt } from './entryFixtures.js';
 import { resetFilterSummaries } from './filterSummary.js';
-import { FILTER_PREFS_KEY, FILTER_WRITE_PROBLEM } from './logFilters.js';
+import { filterBar, filterToggle } from './filterTestKit.js';
+import { FILTER_PREFS_KEY, FILTER_WRITE_PROBLEM, type LogCategory } from './logFilters.js';
 import { LogViewer } from './LogViewer.js';
 
 const session = row({ displayName: 'shop-owner', guardrailBlocks: { total: 273, categories: [{ category: 'rm', count: 84 }], timeout: false, recent: { total: 3, categories: [{ category: 'rm', count: 2 }, { category: 'kill', count: 1 }] } } });
@@ -71,7 +72,7 @@ describe('the filter bar is hidden by default', () => {
   it('no bar above the log, the log is filtered with the defaults (hooks hidden), and the button of the header says how many entries are hidden', async () => {
     page();
     expect(await screen.findByText('run the tests')).toBeInTheDocument();
-    expect(document.querySelector('[data-filter]')).toBeNull();
+    expect(filterBar()).toBeNull();
     expect(screen.queryByText('Hook')).toBeNull();
     expect(filterButton()).toHaveAccessibleName('Log filters, 2 entries hidden');
     expect(document.querySelector('[data-filter-badge]')).toHaveTextContent('2');
@@ -135,7 +136,7 @@ describe('the filter popup of the header', () => {
     const popup = await openPopup();
     expect(within(popup).getByRole('switch', { name: 'Show the filter bar' })).not.toBeChecked();
     await userEvent.click(within(popup).getByRole('switch', { name: 'Show the filter bar' }));
-    const filter = (name: string): HTMLElement => document.querySelector(`[data-filter="${name}"]`) as HTMLElement;
+    const filter = (name: string): HTMLElement => filterToggle(name as LogCategory);
     expect(filter('hooks')).toHaveAttribute('aria-pressed', 'false');
     expect(JSON.parse(window.localStorage.getItem(FILTER_PREFS_KEY) ?? '{}')).toEqual({ bar: true });
     // The bar and the popup are two views of one state.
@@ -144,10 +145,10 @@ describe('the filter popup of the header', () => {
     unmount();
     page();
     await screen.findByText('run the tests');
-    expect(document.querySelector('[data-filter="hooks"]')).toHaveAttribute('aria-pressed', 'true');
+    expect(filterToggle('hooks')).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(filterButton());
     await userEvent.click(within(screen.getByRole('dialog', { name: 'Log filters' })).getByRole('switch', { name: 'Show the filter bar' }));
-    expect(document.querySelector('[data-filter]')).toBeNull();
+    expect(filterBar()).toBeNull();
     expect(JSON.parse(window.localStorage.getItem(FILTER_PREFS_KEY) ?? '{}')).toEqual({ bar: false, hooks: true });
   });
 
@@ -156,7 +157,7 @@ describe('the filter popup of the header', () => {
     page();
     await screen.findByText('run the tests');
     await userEvent.click(within(await openPopup()).getByRole('button', { name: 'Reset filters' }));
-    expect(document.querySelector('[data-filter="hooks"]')).toHaveAttribute('aria-pressed', 'false');
+    expect(filterToggle('hooks')).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('Escape closes it and the focus goes back to the button; a second click on the button closes it too', async () => {
@@ -200,7 +201,7 @@ describe('the filter popup of the header', () => {
     page();
     await screen.findByText('run the tests');
     expect(screen.getByText(/could not be read/)).toBeInTheDocument();
-    expect(document.querySelector('[data-filter]')).toBeNull();
+    expect(filterBar()).toBeNull();
   });
 
   it('a `bar` that is not a boolean is an unreadable choice, not a silent default', async () => {

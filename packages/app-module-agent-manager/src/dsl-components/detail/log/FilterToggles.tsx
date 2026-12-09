@@ -1,5 +1,4 @@
-import { ChipButton, Tooltip } from '@wadeck-app/dsl-ui';
-import { TOGGLE_CHIP } from '../deps.js';
+import { ToggleButton, Tooltip } from '@wadeck-app/dsl-ui';
 import { hiddenSentence, NAME } from './filterNames.js';
 import { LOG_CATEGORIES, type Filtered, type LogFiltersFeed } from './logFilters.js';
 import { LOG_META } from './sizes.js';
@@ -15,18 +14,7 @@ export function FilterToggles({ feed, filtered }: { feed: LogFiltersFeed; filter
         const count = filtered.counts[category];
         return (
           <Tooltip key={category} content={`${on ? 'Hide' : 'Show'} ${NAME[category].plural}: ${count} in the loaded entries`}>
-            <ChipButton
-              shape="square"
-              // Filled with the primary colour when shown, an outlined button when hidden: a 1 px border alone is too faint to read a switch by (QA finding Q32).
-              emphasis="strong"
-              className={TOGGLE_CHIP}
-              active={on}
-              aria-pressed={on}
-              data-filter={category}
-              onClick={() => feed.change({ [category]: !on })}
-            >
-              {NAME[category].label} <span className="tabular-nums text-muted">{count}</span>
-            </ChipButton>
+            <ToggleButton size="sm" label={`${NAME[category].label} ${count}`} checked={on} onChange={(checked) => feed.change({ [category]: checked })} />
           </Tooltip>
         );
       })}

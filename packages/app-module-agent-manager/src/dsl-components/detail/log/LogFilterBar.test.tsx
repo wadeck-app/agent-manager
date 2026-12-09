@@ -5,7 +5,8 @@ import type { LogEntry, LogResponse } from '../deps.js';
 import { row } from '../deps.js';
 import { resetPending } from '../pending.js';
 import { answer, assistantText, toolCall, userPrompt } from './entryFixtures.js';
-import { FILTER_PREFS_KEY } from './logFilters.js';
+import { FILTER_PREFS_KEY, type LogCategory } from './logFilters.js';
+import { filterToggle } from './filterTestKit.js';
 import { LogViewer } from './LogViewer.js';
 
 const session = row({ displayName: 'shop-owner' });
@@ -39,7 +40,7 @@ afterEach(() => {
 
 const FILL = 'bg-[var(--color-primary-solid)]';
 
-const filter = (name: string): HTMLElement => document.querySelector(`[data-filter="${name}"]`) as HTMLElement;
+const filter = (name: string): HTMLElement => filterToggle(name as LogCategory);
 
 describe('log filters', () => {
   it('the toggles are real buttons: an outline when hidden, the primary fill when shown, same size, no tab underline', async () => {

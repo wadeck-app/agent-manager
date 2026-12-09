@@ -298,7 +298,7 @@ describe('Composer interrupt now', () => {
   it('sends directly with confirmNow, with no confirmation step', async () => {
     const user = userEvent.setup();
     const box = await ready();
-    await user.click(screen.getByRole('button', { name: /Interrupt now/ }));
+    await user.click(screen.getByRole('radio', { name: /Interrupt now/ }));
     await user.type(box, 'stop{Enter}');
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toMatchObject({ text: 'stop', priority: 'now', confirmNow: true });
@@ -309,8 +309,8 @@ describe('Composer interrupt now', () => {
   it('shows what is armed: the chip, the orange send button with its own name, and the placeholder', async () => {
     const user = userEvent.setup();
     const box = await ready();
-    await user.click(screen.getByRole('button', { name: /Interrupt now/ }));
-    expect(screen.getByRole('button', { name: /Interrupt now/ })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('radio', { name: /Interrupt now/ }));
+    expect(screen.getByRole('radio', { name: /Interrupt now/ })).toBeChecked();
     const send = screen.getByRole('button', { name: 'Send and interrupt now' });
     expect(send.className).toMatch(/bg-danger/);
     expect(box).toHaveAttribute('placeholder', expect.stringContaining('Interrupt now is armed'));
@@ -319,10 +319,10 @@ describe('Composer interrupt now', () => {
   it('goes back to After current step after a send, and the next message is a normal one', async () => {
     const user = userEvent.setup();
     const box = await ready();
-    await user.click(screen.getByRole('button', { name: /Interrupt now/ }));
+    await user.click(screen.getByRole('radio', { name: /Interrupt now/ }));
     await user.type(box, 'stop{Enter}');
     await waitFor(() => expect(posts).toHaveLength(1));
-    await waitFor(() => expect(screen.getByRole('button', { name: /After current step/ })).toHaveAttribute('aria-pressed', 'true'));
+    await waitFor(() => expect(screen.getByRole('radio', { name: /After current step/ })).toBeChecked());
     expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument();
     await user.type(box, 'again{Enter}');
     await waitFor(() => expect(posts).toHaveLength(2));
@@ -334,11 +334,11 @@ describe('Composer interrupt now', () => {
     const user = userEvent.setup();
     onPost = () => ({ ok: false, error: { code: 'transport-unavailable', message: 'The pipe refused the connection', hint: 'Restart the session' } });
     const box = await ready();
-    await user.click(screen.getByRole('button', { name: /Interrupt now/ }));
+    await user.click(screen.getByRole('radio', { name: /Interrupt now/ }));
     await user.type(box, 'stop{Enter}');
     await screen.findByText(/Interrupt now was reset to After current step; arm it again to retry/);
     expect(posts[0]).toMatchObject({ priority: 'now', confirmNow: true });
-    expect(screen.getByRole('button', { name: /After current step/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('radio', { name: /After current step/ })).toBeChecked();
     expect(box).toHaveValue('stop');
     onPost = okReply;
     await user.type(box, '{Enter}');
@@ -353,24 +353,23 @@ describe('Composer interrupt now', () => {
     const second = row({ sessionId: '00000000-0000-4000-8000-0000000000a2', displayName: 'second-owner' });
     const view = render(<Composer session={first} />);
     await waitFor(() => expect(screen.getByRole('textbox')).toBeEnabled());
-    expect(screen.getByRole('button', { name: /After current step/ })).toHaveAttribute('aria-pressed', 'true');
-    await user.click(screen.getByRole('button', { name: /Interrupt now/ }));
-    expect(screen.getByRole('button', { name: /Interrupt now/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('radio', { name: /After current step/ })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: /Interrupt now/ }));
+    expect(screen.getByRole('radio', { name: /Interrupt now/ })).toBeChecked();
     view.rerender(<Composer session={second} />);
     await waitFor(() => expect(screen.getByRole('textbox')).toBeEnabled());
-    expect(screen.getByRole('button', { name: /After current step/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: /Interrupt now/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('radio', { name: /After current step/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /Interrupt now/ })).not.toBeChecked();
   });
 
-  it('puts the warning in the tooltip of the chip, on keyboard focus too, and says the mode is for one message', async () => {
+  it('puts the warning in the tooltip of the group, on keyboard focus too, and says the mode is for one message', async () => {
     await ready();
-    const chip = screen.getByRole('button', { name: /Interrupt now/ });
+    const chip = screen.getByRole('radio', { name: /Interrupt now/ });
     focusByKeyboard(chip);
     const tip = liveTooltip();
     expect(tip).toHaveTextContent(/aborts the tool call the agent is running right now/);
     expect(tip).toHaveTextContent(/work in that call is lost/);
     expect(tip).toHaveTextContent(/one message only/);
-    expect(descriptionOf(chip)).toMatch(/one message only/);
   });
 });
 
@@ -499,7 +498,7 @@ describe('Composer reload while a send is in flight (#218)', () => {
     const user = userEvent.setup();
     const held = holdPosts();
     const box = await ready();
-    await user.click(screen.getByRole('button', { name: /Interrupt now/ }));
+    await user.click(screen.getByRole('radio', { name: /Interrupt now/ }));
     await user.type(box, 'halt{Enter}');
     await waitFor(() => expect(held).toHaveLength(1));
     reload();

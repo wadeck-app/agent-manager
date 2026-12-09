@@ -24,7 +24,6 @@ export { AppDialog } from '../ui/AppDialog.js';
 export { FOCUS_RING } from '../ui/focusRing.js';
 export { RowButton } from '../ui/RowButton.js';
 export { useMediaQuery, useMinWidth, useNow, WIDE_SCREEN_PX } from '../ui/hooks.js';
-export { TOGGLE_CHIP } from '../ui/toggleChip.js';
 export { AUTO_ML_FROM_PX } from '../ui/density.js';
 export { Tooltip } from '@wadeck-app/dsl-ui';
 export { Scope } from '../ui/Scope.js';
