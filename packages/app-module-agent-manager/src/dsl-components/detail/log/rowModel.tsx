@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import type { LogEntry, ReplyMessageDto, ThreadAnchor } from '../deps.js';
 import { RowButton, threadAnchorOf } from '../deps.js';
 import { UNCONFIRMED_AFTER_MS, type PendingMessage } from '../pending.js';
+import { peerText } from './reconcile.js';
 import type { MarkState } from './deliveryState.js';
 import { PendingActions } from './PendingActions.js';
 import type { SendStatus } from './SendStatus.js';
@@ -72,17 +73,7 @@ function priorityOf(value: string | undefined): 'next' | 'now' | undefined {
   return value === 'now' || value === 'next' ? value : undefined;
 }
 
-/** The raw text of a message, one click away (the wrapper Claude Code adds around a message of another session is there). */
-function rawText(text: string): ReactNode {
-  return (
-    <details className={LOG_META}>
-      <summary className="cursor-pointer text-muted">Raw message</summary>
-      <pre className="mt-1 whitespace-pre-wrap break-words font-mono text-am-mono text-muted">{text}</pre>
-    </details>
-  );
-}
-
-/** A reply sent from agent-manager, as the transcript has it: the person's bubble, with the words they wrote; the wrapper of the peer message is the raw text. */
+/** A reply sent from agent-manager, as the transcript has it: the person's bubble, with the words they wrote (the wrapper Claude Code adds around a peer message is not shown). */
 function webReplyModel(entry: Extract<LogEntry, { kind: 'user-prompt' }>, delivery: ReplyMessageDto | undefined): RowModel {
   const webReply = entry.webReply;
   const priority = priorityOf(delivery?.priority);
@@ -102,7 +93,6 @@ function webReplyModel(entry: Extract<LogEntry, { kind: 'user-prompt' }>, delive
     body: () => (
       <div className="flex flex-col gap-1">
         <p className="whitespace-pre-wrap break-words text-sm leading-am-log">{webReply?.text ?? entry.text}</p>
-        {rawText(entry.text)}
       </div>
     ),
   };
@@ -116,7 +106,7 @@ function promptModel(entry: Extract<LogEntry, { kind: 'user-prompt' }>, delivery
   const images = entry.images.length > 0 ? <p className={`${LOG_META} text-muted`}>{entry.images.length} image(s) attached, not shown.</p> : null;
   const body = (): ReactNode => (
     <div className="flex flex-col gap-1">
-      <ShortenedText entry={entry} render={(text) => <p className="whitespace-pre-wrap break-words text-sm leading-am-log">{text}</p>} />
+      <ShortenedText entry={entry} render={(text) => <p className="whitespace-pre-wrap break-words text-sm leading-am-log">{entry.source === 'peer' ? peerText(text) : text}</p>} />
       {images}
     </div>
   );
@@ -148,9 +138,11 @@ function promptModel(entry: Extract<LogEntry, { kind: 'user-prompt' }>, delivery
   }
   const label = entry.source === 'peer' ? `Message from ${entry.peer?.name ?? entry.peer?.from ?? 'another session'}` : entry.source === 'task-notification' ? 'Background task finished' : 'Added by the harness';
   const icon = entry.source === 'peer' ? Users : entry.source === 'task-notification' ? Bell : Cpu;
-  const summary = firstLine(entry.text);
+  // A message of another session is its own words: the wrapper Claude Code adds around it is not shown.
+  const shown = entry.source === 'peer' ? peerText(entry.text) : entry.text;
+  const summary = firstLine(shown);
   // The text opens only when it says more than the summary line (more lines, a cut line, images, a shortened text).
-  const more = exceeds(entry.text, summary) || entry.images.length > 0 || entry.textTruncated;
+  const more = exceeds(shown, summary) || entry.images.length > 0 || entry.textTruncated;
   return { ...base, tone: 'muted', role: 'meta', icon, iconClass: 'text-muted', label, summary, expandable: more, body: more ? body : null };
 }
 
@@ -441,8 +433,6 @@ export function describePending(message: PendingMessage, now: number): RowModel 
       <div className="flex flex-col gap-1">
         <p className="whitespace-pre-wrap break-words text-sm leading-am-log">{message.text === '' ? `${message.imageCount} image(s)` : message.text}</p>
         {problem && message.error !== undefined ? <p className={`${LOG_META} text-hue-red`}>{message.error}</p> : null}
-        {/* The transcript copy has a "Raw message" line (the wrapper Claude Code adds): the pending row holds its place, so the copy replacing it adds no line (the row grew by 22 px). */}
-        {message.text === '' ? null : <p data-raw-placeholder="" className={`${LOG_META} text-muted`}>Raw message: shown once the transcript has the message</p>}
       </div>
     ),
   };

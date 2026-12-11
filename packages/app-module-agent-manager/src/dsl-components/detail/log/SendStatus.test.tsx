@@ -151,9 +151,10 @@ describe('the pending row and its transcript copy (measured in the browser: 50.8
     expect(model.send).toMatchObject({ state: 'delivered', priority: 'next' });
   });
 
-  it('the pending row has the "Raw message" line of its transcript copy (the copy adding it grew the row by 22 px)', () => {
+  it('neither the pending row nor its transcript copy shows the wrapper Claude Code adds: the words the person wrote are the whole message', () => {
     const pendingBody = render(<>{describePending(pending, 3_000).body?.({ isOpen: () => false, toggle: () => undefined })}</>);
-    expect(pendingBody.container.querySelector('[data-raw-placeholder]')).toHaveTextContent('Raw message');
+    expect(pendingBody.container.querySelector('[data-raw-placeholder]')).toBeNull();
+    expect(pendingBody.container).not.toHaveTextContent('Raw message');
     pendingBody.unmount();
     const copy = describeRow({
       type: 'entry',
@@ -161,7 +162,8 @@ describe('the pending row and its transcript copy (measured in the browser: 50.8
       entry: { kind: 'user-prompt', key: 'p1', offset: 0, timestamp: 2_000, uuid: 'u', source: 'peer', queued: false, isMeta: false, text: 'x', textTruncated: false, textBytes: 1, images: [], webReply: { messageId: 'm-1', text: 'encore un test' } },
     });
     const copyBody = render(<>{copy.body?.({ isOpen: () => false, toggle: () => undefined })}</>);
-    expect(copyBody.container.querySelector('details > summary')).toHaveTextContent('Raw message');
+    expect(copyBody.container.querySelector('details')).toBeNull();
+    expect(copyBody.container).not.toHaveTextContent('Raw message');
   });
 
   it('the header line of a sent message is as high as one that holds the thread button (the button appearing moved the text down by 8 px)', () => {

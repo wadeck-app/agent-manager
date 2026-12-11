@@ -20,7 +20,7 @@ function normalized(text: string): string {
 const IMAGE_LINE = /^The user attached an image: .+\. Read it\.$/;
 
 /** The text of a peer entry without the wrapper line, the closing paragraph Claude Code adds and the image lines agent-manager adds (see parseWebReply in the core package). */
-function peerText(text: string): string {
+export function peerText(text: string): string {
   const lines = normalized(
     text
       .replace(/^\s*Another Claude session sent a message:[ \t]*\r?\n\s*/, '')

@@ -77,9 +77,9 @@ describe('a message sent from the page, in the timeline', () => {
     expect(screen.queryByText(/Queue/)).toBeNull();
     expect(screen.queryByText(/Message from/)).toBeNull();
     expect(screen.getByRole('img', { name: /^Seen by the agent/ })).toBeInTheDocument();
-    // The raw text of the peer message is one click away.
-    fireEvent.click(screen.getByText('Raw message'));
-    expect(screen.getByText(/Another Claude session sent a message:/)).toBeInTheDocument();
+    // The wrapper Claude Code puts around the message is not shown at all: the person's words are the message.
+    expect(screen.queryByText('Raw message')).toBeNull();
+    expect(screen.queryByText(/Another Claude session sent a message:/)).toBeNull();
   });
 
   it('an echoed bubble takes its priority from the audit record: an interrupting one is marked, even after a reload', async () => {
