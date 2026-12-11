@@ -29,15 +29,15 @@ function Listener({ onTab }: { onTab: (tab: string) => void }) {
 }
 
 describe('the blocked chip of the detail header', () => {
+  it('has the warning tone of the mark of the list rows (one tone for the same fact), not the neutral grey', () => {
+    render(<BlockedChip sessionId={ID} blocks={BLOCKS} />);
+    expect(screen.getByRole('button', { name: /blocked in the last 30 min/ })).toHaveAttribute('data-tone', 'warning');
+  });
+
   it('says how many blocks of the last 30 min, in one neutral button', () => {
     render(<BlockedChip sessionId={ID} blocks={BLOCKS} />);
     const chip = screen.getByRole('button', { name: '14 blocked in the last 30 min. Open the Permissions tab' });
     expect(chip).toHaveTextContent('14 blocked');
-  });
-
-  it('has the warning tone of the mark of the list rows (one tone for the same fact), not the neutral grey', () => {
-    render(<BlockedChip sessionId={ID} blocks={BLOCKS} />);
-    expect(screen.getByRole('button', { name: /blocked in the last 30 min/ }).className).toContain('bg-warning-bg');
   });
 
   it.each([['no counters at all', undefined], ['blocks in total but none in the last 30 min', { ...BLOCKS, recent: { total: 0, categories: [] } }]])('%s: no chip', (_name, blocks) => {

@@ -30,7 +30,7 @@ function feedOf(grants: GrantDto[] | undefined, extra: Partial<SessionGrantsFeed
 describe('the Permissions panel', () => {
   it('lists the bypasses of this session and of the other sessions of its project, with category, mode, time left, uses and reason', () => {
     render(<PermissionsPanel session={session} feed={feedOf([grant('g1', SID), grant('g2', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', { sessionName: 'billing-owner', category: 'interpreter-exec', mode: 'once', maxUses: 1, used: 0, rationale: 'run the migration' })])} />);
-    const mine = screen.getByRole('region', { name: 'This session' });
+    const mine = screen.getByRole('region', { name: /^This session/ });
     expect(within(mine).getByText('rm')).toBeInTheDocument();
     expect(mine.querySelector('[data-grant-left]')).toHaveTextContent('10 min left');
     // No use limit: no use text on the row.
@@ -38,7 +38,7 @@ describe('the Permissions panel', () => {
     // The table keeps the reason in the tooltip of the category.
     hoverTip(mine.querySelector('[data-grant-reason]') as HTMLElement);
     expect(liveTooltip()).toHaveTextContent('clean the build folder');
-    const project = screen.getByRole('region', { name: 'Other sessions of this project' });
+    const project = screen.getByRole('region', { name: /^Other sessions of this project/ });
     expect(within(project).getAllByText('billing-owner')[0]).toBeInTheDocument();
     expect(project.querySelector('[data-grant-uses]')).toHaveTextContent('0 of 1 use');
   });

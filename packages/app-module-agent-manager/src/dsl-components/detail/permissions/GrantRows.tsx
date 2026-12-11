@@ -1,3 +1,4 @@
+import { VerticalStack } from '@wadeck-app/dsl-ui';
 import type { CliGrantDto } from '../deps.js';
 import type { GrantRowData } from './grantModel.js';
 import { TableRow } from './TableRow.js';
@@ -8,10 +9,10 @@ const NOT_REVOCABLE = async (): Promise<boolean> => false;
 /** The rows of one section: one table line per bypass. */
 export function GrantRows({ grants, now, busy, onRevoke = NOT_REVOCABLE }: { grants: readonly GrantRowData[]; now: number; busy: boolean; onRevoke?: (grant: CliGrantDto) => Promise<boolean> }) {
   return (
-    <ul data-grant-rows="">
+    <VerticalStack as="ul" gap="gap-0" data-grant-rows="">
       {grants.map((grant) => (
         <TableRow key={`${grant.sessionId}|${grant.id}`} grant={grant} now={now} busy={busy} onRevoke={onRevoke} />
       ))}
-    </ul>
+    </VerticalStack>
   );
 }

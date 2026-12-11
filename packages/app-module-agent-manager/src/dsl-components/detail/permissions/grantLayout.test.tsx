@@ -8,7 +8,6 @@ import { stubFetch } from '../../owned/testFetch.js';
 import { permissionsOf, row } from '../deps.js';
 import type { CliGrantDto, SessionGrantsDto } from '../deps.js';
 import { PermissionsPanel } from './PermissionsPanel.js';
-import { SECTION, SECTION_BODY } from './sectionSpacing.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -43,14 +42,12 @@ function commonAncestor(a: Element, b: Element): Element {
 describe('the bypass row (the table is the only rendering)', () => {
   it('shows the facts and offers the revoke: the trash icon sits on the line of the title, with its accessible name', () => {
     renderWith([grant('a1b2c3d4', 'rm', { usesLeft: 1, mode: 'once' })]);
-    const item = screen.getByRole('region', { name: 'This session' }).querySelector('[data-cli-grant="a1b2c3d4"]') as HTMLElement;
+    const item = screen.getByRole('region', { name: /^This session/ }).querySelector('[data-cli-grant="a1b2c3d4"]') as HTMLElement;
     expect(item.closest('[data-grant-rows]')).not.toBeNull();
     const revoke = within(item).getByRole('button', { name: 'Revoke the rm bypass' });
     const title = within(item).getAllByText('rm')[0] as HTMLElement;
     // The line of the title is a wrapper inside the row, not the row: the icon is not on a line of its own under the text.
     expect(commonAncestor(title, revoke)).not.toBe(item);
-    // The table: three fixed columns (category, time left, trash) so that the times line up.
-    expect(item.querySelector('.grid')?.className).toContain('grid-cols-[minmax(0,1fr)_6.5rem_1.75rem]');
     expect(item.querySelector('[data-grant-left]')).toHaveTextContent('10 min left');
     expect(item).not.toHaveTextContent('no use limit');
     expect(item).not.toHaveTextContent('full id');
@@ -80,30 +77,18 @@ describe('the bypass row (the table is the only rendering)', () => {
   });
 });
 
-describe('the spacing of the blocks of the Permissions tab', () => {
-  const SECTIONS = ['This session', 'Other sessions of this project', 'Blocked', 'Request a bypass'];
-
-  it('every block has the same vertical padding (the one section token) and the module divider under it', () => {
+describe('the blocks of the Permissions tab', () => {
+  it('lists the five blocks as named regions, in this order', () => {
     renderWith([grant('a1b2c3d4', 'rm')]);
-    for (const name of SECTIONS) {
-      const block = screen.getByRole('region', { name });
-      expect(block.className, name).toContain(SECTION);
-      // Nothing else adds a vertical padding to the block (a second value would break the rhythm).
-      expect(block.className.replace(SECTION, ''), name).not.toMatch(/p[ty]-/);
-    }
+    const names = screen.getAllByRole('region').map((block) => block.getAttribute('aria-label') ?? block.querySelector('h3')?.getAttribute('aria-label') ?? block.querySelector('h3')?.textContent);
+    expect(names).toEqual(['This session, 1', 'Other sessions of this project, 0', 'Blocked', 'Request a bypass', 'Rules']);
   });
 
-  it('the blocks do not add a second gap of their own: the headings and the first line take the body margin only', () => {
+  it('the grant sections are headings of level 3 that carry their count, and the rows sit under the heading of their section', () => {
     renderWith([grant('a1b2c3d4', 'rm')]);
-    for (const name of ['This session', 'Other sessions of this project']) {
-      const heading = within(screen.getByRole('region', { name })).getByRole('heading', { level: 4 });
-      expect(heading.className, name).not.toMatch(/p[tb]-/);
-    }
-    const mine = screen.getByRole('region', { name: 'This session' });
-    expect((mine.querySelector('[data-grant-rows]') as HTMLElement).parentElement?.className).toContain(SECTION_BODY);
-    // The space after the table of grants, before the next block, is the padding of the block itself (and the divider).
-    const others = screen.getByRole('region', { name: 'Other sessions of this project' });
-    expect(mine.nextElementSibling).toBe(others);
-    expect(mine.className).toContain('border-b border-border');
+    const mine = screen.getByRole('region', { name: /^This session/ });
+    expect(within(mine).getByRole('heading', { level: 3, name: 'This session, 1' })).toBeInTheDocument();
+    expect(within(mine).getByRole('list')).toHaveAttribute('data-grant-rows');
+    expect(within(screen.getByRole('region', { name: /^Other sessions of this project/ })).getByRole('heading', { level: 3, name: 'Other sessions of this project, 0' })).toBeInTheDocument();
   });
 });

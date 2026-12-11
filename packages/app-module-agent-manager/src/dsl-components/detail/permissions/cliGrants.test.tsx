@@ -31,7 +31,7 @@ const REVOKE = 'POST /guardrails/grants/a1b2c3d4/revoke';
 describe('the bypasses of the session from the admin CLI', () => {
   it('lists category, time left, the use limit (only when there is one) and the reason; the full id is in the tooltip, no "read from files" label', () => {
     render(<PermissionsPanel session={session} feed={feed({ kind: 'ok', data: data([cliGrant('a1b2c3d4'), cliGrant('b2c3d4e5', { category: 'interpreter-exec', mode: 'ttl', usesLeft: null, reason: '' })]) })} />);
-    const mine = screen.getByRole('region', { name: 'This session' });
+    const mine = screen.getByRole('region', { name: /^This session/ });
     const first = mine.querySelector('[data-cli-grant="a1b2c3d4"]') as HTMLElement;
     expect(within(first).getByText('rm')).toBeInTheDocument();
     expect(first.querySelector('[data-grant-uses]')).toHaveTextContent('1 use left');

@@ -1,15 +1,12 @@
-import { ShieldAlert } from 'lucide-react';
+import { ChipButton } from '@wadeck-app/dsl-ui';
 import type { GuardrailBlocksDto } from '../shared.js';
 import { recentChipLabel, recentChipRows, recentChipTooltip } from '../logic/guardrails.js';
-import { chipClass } from '../ui/Chip.js';
-import { FOCUS_RING, Tooltip } from './deps.js';
+import { Tooltip } from './deps.js';
 import { requestRailTab } from './railRequest.js';
-import { RowButton } from '../ui/RowButton.js';
 
 /**
  * ONE small counter in the header of the open agent: "3 blocked" by a guardrail in the LAST 30 MINUTES, with the categories in its tooltip. Nothing when there is
  * no recent block (the full history is on the Guardrails page and in the Permissions tab). A click opens the Permissions tab of the panel beside the log.
- * The standard neutral chip of the module (the same skin as the state and the program chips of the line), as a button.
  */
 export function BlockedChip({ sessionId, blocks }: { sessionId: string; blocks: GuardrailBlocksDto | undefined }) {
   const label = recentChipLabel(blocks);
@@ -18,10 +15,9 @@ export function BlockedChip({ sessionId, blocks }: { sessionId: string; blocks: 
   }
   return (
     <Tooltip side="bottom" rows={recentChipRows(blocks)} content={recentChipTooltip(blocks)} maxWidth="sm">
-      <RowButton type="button" data-blocked-chip="" aria-label={`${label} in the last 30 min. Open the Permissions tab`} onClick={() => requestRailTab(sessionId, 'permissions')} className={`${chipClass('warning')} cursor-pointer hover:brightness-95 ${FOCUS_RING}`}>
-        <ShieldAlert aria-hidden="true" className="h-am-icon-sm w-am-icon-sm" />
+      <ChipButton data-blocked-chip="" tone="warning" icon="shield-alert" aria-label={`${label} in the last 30 min. Open the Permissions tab`} onClick={() => requestRailTab(sessionId, 'permissions')}>
         {label}
-      </RowButton>
+      </ChipButton>
     </Tooltip>
   );
 }

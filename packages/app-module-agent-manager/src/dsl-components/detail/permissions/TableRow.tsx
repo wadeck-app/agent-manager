@@ -11,7 +11,7 @@ export function TableRow(props: GrantRowProps) {
   const left = leftOf(grant, props.now);
   const hasExtra = grant.usesText !== '' || grant.sessionLabel !== '';
   return (
-    <GrantShell grant={grant} confirmBox={confirmBox} className="border-t border-border px-3 py-0.5 first:border-t-0">
+    <GrantShell grant={grant} confirmBox={confirmBox}>
       <div className="grid min-h-7 grid-cols-[minmax(0,1fr)_6.5rem_1.75rem] items-center gap-x-2">
         <Tooltip rows={detailRows(grant)} maxWidth="sm" className="flex min-w-0">
           <span tabIndex={0} data-grant-reason="" className={`${GRANT_TITLE} ${left.expired ? 'text-muted' : ''}`}>

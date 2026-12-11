@@ -114,7 +114,8 @@ describe('the status chips of the one-line header', () => {
     show({});
     const info = document.querySelector('[data-header-line]') as HTMLElement;
     expect(within(info).queryByLabelText(/^Model/)).toBeNull();
-    expect(within(info).queryByRole('img')).toBeNull();
+    // The context meter is the only chip that was a bare image; the program chip of the row is an image role too now (Badge with an accessible name).
+    expect(within(info).queryByLabelText(/^Context/)).toBeNull();
     expect(within(info).queryByLabelText(/^Tokens/)).toBeNull();
     expect(within(info).queryByLabelText(/^Running for/)).toBeNull();
     expect(within(info).queryByLabelText(/^Role/)).toBeNull();

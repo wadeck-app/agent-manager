@@ -1,5 +1,4 @@
-import { CheckCheck, GitFork, Pin, PinOff } from 'lucide-react';
-import { IconButton } from '@wadeck-app/dsl-ui';
+import { HorizontalStack, IconButton } from '@wadeck-app/dsl-ui';
 
 export interface HeaderActionsProps {
   /** An action of the header is running: the buttons wait. */
@@ -22,12 +21,11 @@ export function HeaderActions(props: HeaderActionsProps) {
   const { busy, onFork, forkBlocked, forkMeaning, pinned, onTogglePin, canMarkSeen, onMarkSeen } = props;
   const forkOff = busy || forkBlocked !== undefined;
   const seenOff = busy || !canMarkSeen;
-  const PinIcon = pinned ? PinOff : Pin;
   return (
-    <div className="flex shrink-0 items-center gap-1">
-      <IconButton icon={<GitFork aria-hidden="true" className="h-4 w-4" />} aria-label="Fork" disabled={forkOff} disabledReason={forkOff ? (forkBlocked ?? forkMeaning) : undefined} onClick={onFork} />
-      <IconButton icon={<PinIcon aria-hidden="true" className="h-4 w-4" />} aria-label={pinned ? 'Unpin' : 'Pin'} disabled={busy} onClick={onTogglePin} />
-      <IconButton icon={<CheckCheck aria-hidden="true" className="h-4 w-4" />} aria-label="Mark as seen" disabled={seenOff} disabledReason={seenOff ? 'only a Done session has something to mark' : undefined} onClick={onMarkSeen} />
-    </div>
+    <HorizontalStack gap="gap-1" align="items-center">
+      <IconButton icon="git-fork" aria-label="Fork" disabled={forkOff} disabledReason={forkOff ? (forkBlocked ?? forkMeaning) : undefined} onClick={onFork} />
+      <IconButton icon={pinned ? 'pin-off' : 'pin'} aria-label={pinned ? 'Unpin' : 'Pin'} disabled={busy} onClick={onTogglePin} />
+      <IconButton icon="check-check" aria-label="Mark as seen" disabled={seenOff} disabledReason={seenOff ? 'only a Done session has something to mark' : undefined} onClick={onMarkSeen} />
+    </HorizontalStack>
   );
 }
