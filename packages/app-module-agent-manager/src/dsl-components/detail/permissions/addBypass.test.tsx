@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { overview } from '../../logic/permissionsFixtures.js';
 // violations-suppress: ts/no-deep-relative test fixtures of the owned folder
 import { stubFetch } from '../../owned/testFetch.js';
-import { permissionsOf, row } from '../deps.js';
+import { DEFAULT_RATIONALE, permissionsOf, row } from '../deps.js';
 import type { CliGrantDto, RuleCategoryDto, SessionGrantsDto, SessionRulesDto } from '../deps.js';
 import { PermissionsPanel } from './PermissionsPanel.js';
 import type { CliGrantsState, SessionGrantsFeed } from './useSessionGrants.js';
@@ -68,7 +68,7 @@ describe('Add bypass: the control', () => {
 });
 
 describe('Add bypass: the dialog', () => {
-  it('lists only the bypassable categories with their current decision, the four modes with once selected, and asks for a reason', async () => {
+  it('lists only the bypassable categories with their current decision, the four modes with once selected, and offers an optional reason', async () => {
     stubFetch({ ...CSRF, [RULES]: { body: rules() } });
     render(<PermissionsPanel session={session} feed={feed(okCli())} />);
     const dialog = await openDialog();
@@ -88,7 +88,7 @@ describe('Add bypass: the dialog', () => {
     expect(within(modes).getByRole('radio', { name: '4 h' })).toBeChecked();
     expect(within(modes).getByRole('radio', { name: 'once' })).not.toBeChecked();
     expect(within(dialog).getByText(/stored as plain text/)).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
   });
 
   it('the confirm line names the category, the duration, the session and the folder, and follows the choices', async () => {
@@ -113,6 +113,18 @@ describe('Add bypass: the dialog', () => {
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeDisabled();
     fireEvent.change(reason, { target: { value: 'clean the build folder' } });
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
+  });
+
+  // User, 2026-12-11: the justification is not required. Without one the journal says where the bypass came from.
+  it('Add bypass is enabled with no reason and sends the default one', async () => {
+    const { calls } = stubFetch({ ...CSRF, [RULES]: { body: rules() }, [ADD]: { body: added } });
+    render(<PermissionsPanel session={session} feed={feed(okCli())} />);
+    const dialog = await openDialog();
+    await within(dialog).findByText(/Allow rm once/);
+    expect(within(dialog).getByLabelText(/Reason/)).not.toBeRequired();
+    expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
+    await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ category: 'rm', mode: 'once', rationale: DEFAULT_RATIONALE }));
   });
 
   it('submits category, mode and reason only (through the PIN fetcher), then closes, says what was added and reloads the list', async () => {

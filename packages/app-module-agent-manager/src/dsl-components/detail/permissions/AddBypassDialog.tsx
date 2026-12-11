@@ -1,7 +1,7 @@
 import { ButtonAction, FieldSelect, FieldText, SegmentedControl } from '@wadeck-app/dsl-ui';
 import { LoaderCircle, ShieldPlus } from 'lucide-react';
 import { useId, useState } from 'react';
-import { addableCategories, Banner, categoryOptions, confirmLine, failureText, MODE_CHOICES, AppDialog, rationaleProblem, requestJson, Tooltip, type AgentRow, type GrantAddedDto, type GrantModeDto } from '../deps.js';
+import { addableCategories, Banner, categoryOptions, confirmLine, failureText, MODE_CHOICES, AppDialog, rationaleOf, rationaleProblem, requestJson, Tooltip, type AgentRow, type GrantAddedDto, type GrantModeDto } from '../deps.js';
 import type { RulesState } from './useSessionRules.js';
 
 export interface AddBypassDialogProps {
@@ -40,7 +40,7 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
     }
     setBusy(true);
     setError('');
-    const result = await requestJson<GrantAddedDto | { ok: false; error: { message: string; hint: string } }>(`/guardrails/sessions/${encodeURIComponent(session.sessionId)}/grants`, { method: 'POST', body: { category, mode, rationale: reason.trim() } });
+    const result = await requestJson<GrantAddedDto | { ok: false; error: { message: string; hint: string } }>(`/guardrails/sessions/${encodeURIComponent(session.sessionId)}/grants`, { method: 'POST', body: { category, mode, rationale: rationaleOf(reason) } });
     setBusy(false);
     if (!result.ok) {
       setError(result.text);
@@ -82,7 +82,7 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
         <Tooltip content={MODE_CHOICES.find((choice) => choice.value === mode)?.meaning}>
           <SegmentedControl ariaLabel="Duration" size="sm" options={MODE_CHOICES.map((choice) => ({ value: choice.value, label: choice.label }))} value={mode} onChange={(value) => setMode(value as GrantModeDto)} disabled={busy} />
         </Tooltip>
-        <FieldText label="Reason" value={reason} onChange={setReason} disabled={busy} autoComplete="off" required error={problem} description="It is stored as plain text and shown in the plugin journal." />
+        <FieldText label="Reason" value={reason} onChange={setReason} disabled={busy} autoComplete="off" error={problem} description="Optional. It is stored as plain text and shown in the plugin journal." />
         {category === '' ? null : <p className="text-sm font-medium text-content">{confirmLine(category, mode, sessionName, folder)}</p>}
         {error === '' ? null : <Banner variant="danger">{error}</Banner>}
         {busy ? (

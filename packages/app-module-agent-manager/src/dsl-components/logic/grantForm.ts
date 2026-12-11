@@ -45,10 +45,18 @@ export function categoryOptions(rules: readonly RuleCategoryDto[]): { value: str
   return rules.map((rule) => ({ value: rule.name, label: `${rule.name}: ${decisionWords(rule.decision)} (${sourceWords(rule.source)})` }));
 }
 
-/** The same checks as the server (backend/guardrailsAddRoutes.ts): '' when the text is fine, else the sentence to show. */
+/** What the plugin journal keeps when the person gives no reason: the server insists on a non-empty one, so the page says where the bypass came from. */
+export const DEFAULT_RATIONALE = 'Added from the agent-manager web page';
+
+/** The rationale to send: the typed one, else the default. */
+export function rationaleOf(text: string): string {
+  return text.trim() === '' ? DEFAULT_RATIONALE : text.trim();
+}
+
+/** The checks of the server (backend/guardrailsAddRoutes.ts) on a typed reason, which is optional: '' when the text is fine or empty, else the sentence to show. */
 export function rationaleProblem(text: string): string {
   if (text.trim() === '') {
-    return 'Say why this bypass is needed (one line): the plugin journal keeps it.';
+    return '';
   }
   const length = [...text].length;
   if (length > MAX_RATIONALE_CHARS) {

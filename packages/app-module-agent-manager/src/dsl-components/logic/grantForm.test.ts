@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RuleCategoryDto } from '../shared.js';
-import { addableCategories, categoryOptions, confirmLine, decisionWords, MODE_CHOICES, modeWords, rationaleProblem, sourceWords } from './grantForm.js';
+import { addableCategories, categoryOptions, confirmLine, decisionWords, MODE_CHOICES, modeWords, rationaleOf, rationaleProblem, sourceWords, DEFAULT_RATIONALE } from './grantForm.js';
 
 const rule = (name: string, over: Partial<RuleCategoryDto> = {}): RuleCategoryDto => ({ name, decision: 'deny', source: 'default', bypassable: true, hardcoded: false, ...over });
 
@@ -29,9 +29,11 @@ describe('the Add bypass form', () => {
     expect(sourceWords('hardcoded')).toBe('hardcoded');
   });
 
-  it('a rationale is required, one line of plain text, at most 300 characters; the problem is said in words, empty when fine', () => {
-    expect(rationaleProblem('')).toMatch(/Say why/);
-    expect(rationaleProblem('   ')).toMatch(/Say why/);
+  it('a rationale is optional, one line of plain text, at most 300 characters; the problem is said in words, empty when fine', () => {
+    expect(rationaleProblem('')).toBe('');
+    expect(rationaleProblem('   ')).toBe('');
+    expect(rationaleOf('   ')).toBe(DEFAULT_RATIONALE);
+    expect(rationaleOf(' because ')).toBe('because');
     expect(rationaleProblem('clean the build folder')).toBe('');
     expect(rationaleProblem('x'.repeat(300))).toBe('');
     expect(rationaleProblem('x'.repeat(301))).toBe('The reason has 301 characters, the limit is 300.');

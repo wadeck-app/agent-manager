@@ -53,7 +53,8 @@ describe('BatchAddBypassDialog', () => {
     await waitFor(() => expect(within(select).getAllByRole('option').map((option) => option.textContent)).toEqual(['rm: denied (default)']));
     expect(calls.filter((call) => call.path.endsWith('/rules')).map((call) => call.path).sort()).toEqual([`/guardrails/sessions/${shopA.sessionId}/rules`, `/guardrails/sessions/${api.sessionId}/rules`].sort());
     expect(within(dialog).getByText(/can be bypassed in every selected folder/)).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeDisabled();
+    // The reason is optional: a category to lift is all the button needs.
+    expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
   });
 
   it('collapses the names above 5 sessions, lists them below', async () => {
@@ -135,16 +136,15 @@ describe('BatchAddBypassDialog', () => {
     expect(document.activeElement).not.toBe(within(dialog).getByRole('button', { name: 'Close dialog' }));
   });
 
-  it('the confirm line follows the choices; the button needs a reason', async () => {
+  it('the confirm line follows the choices; the button needs no reason', async () => {
     stubFetch({ ...CSRF, ...rulesRoutes() });
     render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
     const dialog = await screen.findByRole('dialog');
     await within(dialog).findByText('Allow rm once in 3 sessions');
     fireEvent.click(within(dialog).getByRole('radio', { name: '30 min' }));
     expect(within(dialog).getByText('Allow rm for 30 min in 3 sessions')).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeDisabled();
-    fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: 'because' } });
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
+    expect(within(dialog).getByLabelText(/Reason/)).not.toBeRequired();
   });
 
   // User feedback 2026-12-06: every button gives feedback. Add bypass is busy (aria-busy) while the PIN and the plugin answer.

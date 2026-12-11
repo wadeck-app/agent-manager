@@ -3,7 +3,7 @@ import { CircleAlert, CircleCheck, CircleX, Clock, LoaderCircle, ShieldPlus } fr
 import { useId, useState } from 'react';
 import { requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
-import { categoryOptions, MODE_CHOICES, rationaleProblem } from '../logic/grantForm.js';
+import { categoryOptions, MODE_CHOICES, rationaleOf, rationaleProblem } from '../logic/grantForm.js';
 import type { BatchGrantResult, BatchGrantStatus, BatchGrantsOk, GrantModeDto } from '../shared.js';
 import { AppDialog } from '../ui/AppDialog.js';
 import { grantBlockText, grantConfirmLine, grantResultsText, grantSummaryText, retryableGrantIds, sessionsOf } from './batchBypass.js';
@@ -59,7 +59,7 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
   const send = async (ids: readonly string[], id: string): Promise<void> => {
     setBusy(true);
     setError('');
-    const result = await requestJson<BatchGrantsOk>('/guardrails/batch/grants', { method: 'POST', body: { requestId: id, category, mode, rationale: reason.trim(), sessions: ids } });
+    const result = await requestJson<BatchGrantsOk>('/guardrails/batch/grants', { method: 'POST', body: { requestId: id, category, mode, rationale: rationaleOf(reason), sessions: ids } });
     setBusy(false);
     if (!result.ok) {
       // No answer: the batch may have been done in part. The same requestId makes the next click safe (the server answers the earlier results, nothing is granted twice).
@@ -188,7 +188,7 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
             <SegmentedControl ariaLabel="Duration" size="sm" options={MODE_CHOICES.map((choice) => ({ value: choice.value, label: choice.label }))} value={mode} onChange={(value) => change(setMode)(value as GrantModeDto)} disabled={busy} />
           </Tooltip>
         </div>
-        <FieldText label="Reason" value={reason} onChange={change(setReason)} disabled={busy} autoComplete="off" required error={problem} description="It is stored as plain text and shown in the plugin journal of every session." />
+        <FieldText label="Reason" value={reason} onChange={change(setReason)} disabled={busy} autoComplete="off" error={problem} description="Optional. It is stored as plain text and shown in the plugin journal of every session." />
         {category === '' ? null : <p className="text-sm font-medium text-content">{grantConfirmLine(category, mode, rows.length)}</p>}
         {structural === '' || rules.loading ? null : <p className="text-xs text-warning-text">{structural}</p>}
         {error === '' ? null : <Banner variant="danger">{error}</Banner>}
