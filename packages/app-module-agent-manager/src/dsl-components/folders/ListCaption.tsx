@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import { Text } from '@wadeck-app/dsl-ui';
 
 /** Small text above a list: where it comes from. */
-export function ListCaption({ children }: { children: ReactNode }) {
-  return <p className="px-2 pb-0.5 pt-1.5 text-xs font-medium text-muted">{children}</p>;
+export function ListCaption({ children }: { children: string }) {
+  return <Text text={children} tone="muted" size="xs" weight="medium" />;
 }

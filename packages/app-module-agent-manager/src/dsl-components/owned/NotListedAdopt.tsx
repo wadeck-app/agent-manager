@@ -14,11 +14,13 @@ export function NotListedAdopt({ sessionId }: { sessionId: string }) {
   if (adopt === undefined) {
     return null;
   }
-  return (
-    <Tooltip content={daemonDown ? DAEMON_DOWN_REASON : TIP}>
-      <span data-adopt-not-listed="" className="inline-flex">
-        <ButtonAction variant="primary" label="Adopt into Web" disabled={daemonDown} onClick={() => adopt.open({ sessionId, name: sessionId })} />
-      </span>
+  const open = () => adopt.open({ sessionId, name: sessionId });
+  // A button that is off carries its own reason as a tooltip; an enabled one gets the explanation of what Adopt does.
+  return daemonDown ? (
+    <ButtonAction variant="primary" label="Adopt into Web" disabled disabledReason={DAEMON_DOWN_REASON} onClick={open} />
+  ) : (
+    <Tooltip content={TIP}>
+      <ButtonAction variant="primary" label="Adopt into Web" onClick={open} />
     </Tooltip>
   );
 }

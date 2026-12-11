@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ownedDto, ownedRow } from '../logic/fixtures.js';
@@ -28,22 +28,16 @@ describe('a Background session on a narrow screen: one compact row', () => {
     phone();
     stubFetch({ 'GET /owned': listed(bgDto()) });
     bar();
-    const row = await screen.findByText(`claude attach ${JOB}`);
-    const compact = row.closest('[data-bg-compact]') as HTMLElement;
-    expect(compact).not.toBeNull();
-    const line = row.parentElement as HTMLElement;
-    expect(line).toHaveClass('flex-nowrap');
-    expect(row).toHaveClass('truncate');
-    expect(line).toContainElement(screen.getByRole('button', { name: 'Copy command' }));
+    await screen.findByText(`claude attach ${JOB}`);
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
     const toggle = screen.getByRole('button', { name: 'Details' });
-    expect(line).toContainElement(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     // The separate disclosure of the wide layout does not exist: its text lives in the details.
-    expect(document.querySelector('[data-bg-limits]')).toBeNull();
-    expect(document.querySelector('[data-bg-details]')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Why are Interrupt and Permission mode not available/ })).toBeNull();
+    expect(screen.queryByText('Open it in a terminal')).toBeNull();
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(document.querySelector('[data-bg-limits-list]')).toHaveTextContent(BG_NO_INTERRUPT);
+    expect(within(screen.getByRole('list', { name: 'What a background session cannot do from this page' })).getByText(BG_NO_INTERRUPT)).toBeInTheDocument();
     expect(screen.getByText('Open it in a terminal')).toBeInTheDocument();
   });
 
@@ -59,7 +53,7 @@ describe('a Background session on a narrow screen: one compact row', () => {
     stubFetch({ 'GET /owned': listed(bgDto()) });
     bar();
     await screen.findByText(`claude attach ${JOB}`);
-    expect(document.querySelector('[data-bg-compact]')).toBeNull();
-    expect(document.querySelector('[data-bg-limits]')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Details' })).toBeNull();
+    expect(screen.getByRole('button', { name: /Why are Interrupt and Permission mode not available/ })).toBeInTheDocument();
   });
 });

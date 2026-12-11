@@ -210,7 +210,7 @@ describe('V1 tree', () => {
   it('reads the roots (loading), then says nothing can be browsed yet with the command to run when there is no root', async () => {
     stubFetch({ ...rootsRoute([], 'No folder can be browsed yet: run agent-manager launch-roots add <path>.') });
     render(<Host variant="tree" />);
-    expect(screen.getByRole('status')).toHaveTextContent('Reading the folders you can browse');
+    expect(screen.getByRole('status', { name: /Reading the folders you can browse/ })).toBeInTheDocument();
     expect(await screen.findByText(/Nothing to browse yet\. Type the path in the Folder field, or add a folder with: agent-manager launch-roots add <path>/)).toBeInTheDocument();
     expect(screen.getByText(/No folder can be browsed yet/)).toBeInTheDocument();
   });
@@ -417,7 +417,7 @@ describe('V4 explorer', () => {
   it('says loading, an empty folder with what was left out, a cut listing, a failure with Retry, and no root', async () => {
     stubFetch({ ...rootsRoute(), ...listRoutes({ '/work': { entries: [], skipped: 2 } }) });
     const first = render(<Host variant="explorer" />);
-    expect(screen.getByRole('status')).toHaveTextContent('Reading');
+    expect(screen.getByRole('status', { name: /Reading/ })).toBeInTheDocument();
     expect(await screen.findByText(/No subfolder in work\. 2 hidden or linked folders are not listed\./)).toBeInTheDocument();
     first.unmount();
 
@@ -520,7 +520,7 @@ describe('V5 palette', () => {
     stubFetch({ ...rootsRoute(), 'GET /folders/list': () => new Promise<FakeAnswer>(() => undefined) });
     const first = render(<Host variant="palette" />);
     await userEvent.type(field(), '/work/');
-    expect(await screen.findByRole('status', { name: '' })).toBeInTheDocument();
+    expect(await screen.findByRole('status', { name: 'Reading the folder...' })).toBeInTheDocument();
     expect(screen.getByText('Reading the folder...')).toBeInTheDocument();
     first.unmount();
 

@@ -328,11 +328,13 @@ describe('OwnedBar: a Background session', () => {
     bar(bgRow());
     expect(document.querySelector('[data-host-badge="bg"]')).toHaveTextContent('Background');
     expect(await screen.findByText(`claude attach ${JOB}`)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /Copy command/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Copy' }));
     expect(writeText).toHaveBeenCalledWith(`claude attach ${JOB}`);
     expect(await screen.findByText('Copied')).toBeInTheDocument();
     // Interrupt and the permission mode are rendered, disabled, with the reason in words.
     expect(screen.getByRole('button', { name: 'Interrupt' })).toBeDisabled();
+    // The explanation is a disclosure: open it, the disabled mode select and the reason are inside.
+    await userEvent.click(screen.getByRole('button', { name: /Why are Interrupt and Permission mode not available/ }));
     expect(screen.getByLabelText('Permission mode')).toBeDisabled();
     expect(screen.getAllByText(BG_NO_INTERRUPT).length).toBeGreaterThan(0);
     expect(screen.getByText(BG_NO_MODE)).toBeInTheDocument();
@@ -343,8 +345,10 @@ describe('OwnedBar: a Background session', () => {
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
     stubFetch({ 'GET /owned': listed(bgDto()) });
     bar(bgRow());
-    await userEvent.click(await screen.findByRole('button', { name: /Copy command/ }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be copied.*clipboard is not available.*claude attach abcd1234/);
+    await userEvent.click(await screen.findByRole('button', { name: 'Copy' }));
+    // The command stays on screen, selectable, next to the reason.
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Copy failed.*clipboard is only available.*copy it by hand/);
+    expect(screen.getByText('claude attach abcd1234')).toBeInTheDocument();
   });
 
   it('a waiting session shows the panel that names what it waits on and where to answer, with no Allow or Deny', async () => {

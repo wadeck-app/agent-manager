@@ -227,7 +227,7 @@ describe('sub-agents under a session of the tree', () => {
     const fetchMock = vi.fn().mockResolvedValue(answer({ ok: true, subagents: tree, subagentsNote: '' }));
     vi.stubGlobal('fetch', fetchMock);
     render(<SubagentRows sessionId="s-1" />);
-    expect(screen.getByRole('status')).toHaveTextContent('Loading the sub-agents');
+    expect(screen.getByRole('status', { name: 'Loading the sub-agents' })).toBeInTheDocument();
     expect(await screen.findByText('Find the config')).toBeInTheDocument();
     expect(screen.getByText('inner')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Finished' })).toBeInTheDocument();

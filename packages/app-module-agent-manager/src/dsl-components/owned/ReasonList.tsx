@@ -1,4 +1,4 @@
-import { ButtonAction } from '@wadeck-app/dsl-ui';
+import { ButtonAction, HorizontalStack, Section, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import { groupReasons, visibleReasonGroups } from '../logic/adoptSwitch.js';
 import { prose } from '../logic/prose.js';
@@ -16,23 +16,23 @@ export function ReasonList({ reasons }: { reasons: readonly string[] }) {
   const groups = visibleReasonGroups(groupReasons(reasons), all ? Number.POSITIVE_INFINITY : VISIBLE_REASONS);
   const hidden = Math.max(0, reasons.length - VISIBLE_REASONS);
   return (
-    <div data-reason-list="" className="flex flex-col gap-3">
+    <VerticalStack gap="gap-3">
       {groups.map(({ group, shown }) => (
-        <section key={group.kind} aria-label={group.title} className="flex flex-col gap-0.5">
-          <h3 className="text-sm font-semibold text-content">{`${group.title} (${group.reasons.length})`}</h3>
-          <p className="text-xs text-muted">{group.consequence}</p>
-          <ul className="mt-1 list-disc pl-5">
+        <Section key={group.kind} level={3} title={group.title} count={group.reasons.length} hint={group.consequence}>
+          <VerticalStack as="ul" gap="gap-0.5">
             {shown.map((reason) => (
-              <li key={reason}>{prose(reason)}</li>
+              <VerticalStack as="li" key={reason}>
+                {prose(reason)}
+              </VerticalStack>
             ))}
-          </ul>
-        </section>
+          </VerticalStack>
+        </Section>
       ))}
       {hidden > 0 ? (
-        <div className="self-start">
+        <HorizontalStack>
           <ButtonAction variant="link" underline="always" size="md" ariaExpanded={all} onClick={() => setAll(!all)} label={all ? 'Show fewer details' : `Show ${hidden} more`} />
-        </div>
+        </HorizontalStack>
       ) : null}
-    </div>
+    </VerticalStack>
   );
 }
