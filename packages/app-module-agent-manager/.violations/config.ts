@@ -1,10 +1,5 @@
-// Read by `app-core-cli check` only (it looks for .violations/config.ts in the module folder, and honours only $severity).
-// The three layers of an app (dsl-renderer): reported as warnings, not blocking, until the module is brought in line (todo 226).
-// Remove the three lines when the findings reach zero.
+// The module rules of dsl-renderer (no-styling-in-business, fork-contract, no-duplicate-of-dsl-ui, fork-budget, ...) cannot be lowered here:
+// app-core-cli check and package ignore a setting for them and fail naming this file. Nothing to configure.
 export default {
-  rules: {
-    '@wadeck-app/dsl-renderer/violations/no-styling-in-business': { $severity: 'warning' },
-    '@wadeck-app/dsl-renderer/violations/fork-contract': { $severity: 'warning' },
-    '@wadeck-app/dsl-renderer/violations/no-duplicate-of-dsl-ui': { $severity: 'warning' },
-  },
+  rules: {},
 };
