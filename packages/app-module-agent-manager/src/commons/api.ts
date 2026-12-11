@@ -570,6 +570,37 @@ export interface EntryOk {
 export type EntryResponse = EntryOk | ApiFailure;
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
+// GET /sessions/:sessionId/background-tasks
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+//
+// The background tasks (Bash with run_in_background, Monitor) the agent started and whose completion notice is NOT in the transcript. No pid or state exists
+// anywhere: "not seen finished" is all that can be said, never "running". Failures: ApiFailure ('unknown-session' 404, 'transcript-not-found' 404,
+// 'transcript-unreadable' 200). An unreadable transcript is an error, never an empty list.
+
+/** One background task not seen finished. */
+export interface BackgroundTaskDto {
+  /** The tool_use id of the call that started it. */
+  id: string;
+  /** The tool: 'Bash' or 'Monitor'. */
+  name: string;
+  /** One line of what it runs (the command or the description). */
+  summary: string;
+  /** Epoch ms of the call, when the transcript line has a timestamp. */
+  startedAt?: number;
+}
+
+export interface BackgroundTasksOk {
+  ok: true;
+  tasks: BackgroundTaskDto[];
+  /** True when the whole transcript was read: a task older than what was read cannot hide. */
+  reachedStart: boolean;
+  /** Says why older tasks could not be checked (when reachedStart is false), else ''. */
+  note: string;
+}
+
+export type BackgroundTasksResponse = BackgroundTasksOk | ApiFailure;
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
 // POST /sessions/:sessionId/reply
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 //

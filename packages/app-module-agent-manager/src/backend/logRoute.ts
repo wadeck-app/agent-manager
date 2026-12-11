@@ -30,6 +30,7 @@ import {
 import { subagentUsageOf, type SubagentUsageAnswer } from './subagentUsage.js';
 import type { LogActivity, LogEntry, LogLimits, LogOk, LogTruncation, SessionStatusDto, SubagentDto } from '../commons/api.js';
 import { CodedRequestError, fail, shaped } from './apiError.js';
+import { registerBackgroundRoute } from './backgroundRoute.js';
 import { registerEntryRoute } from './entryRoute.js';
 import { registerLocateRoute } from './locateCall.js';
 import { sessionCostOf } from './sessionCost.js';
@@ -414,6 +415,7 @@ function capBody(entries: Entry[], from: 'newest' | 'oldest'): { kept: Entry[]; 
 export function registerLogRoute(kit: RouteKit, owned: OwnedSource): void {
   registerLocateRoute(kit, owned);
   registerEntryRoute(kit, owned);
+  registerBackgroundRoute(kit, owned);
   kit.route(
     'GET',
     '/sessions/:sessionId/log',

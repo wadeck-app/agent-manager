@@ -1,8 +1,9 @@
 import { IconButton } from '@wadeck-app/dsl-ui';
-import { Bot, PanelRightClose, PanelRightOpen, ShieldAlert, ShieldCheck, TriangleAlert, X } from 'lucide-react';
-import { AUTO_ML_FROM_PX, recentChipLabel, recentChipRows, recentChipTooltip, Tooltip, useMediaQuery, useMinWidth, useNow, type AgentRow } from '../deps.js';
+import { Bot, Hourglass, PanelRightClose, PanelRightOpen, ShieldAlert, ShieldCheck, TriangleAlert, X } from 'lucide-react';
+import { AUTO_ML_FROM_PX, type BackgroundTasksState, recentChipLabel, recentChipRows, recentChipTooltip, Tooltip, useMediaQuery, useMinWidth, useNow, type AgentRow } from '../deps.js';
 import { PermissionsPanel } from '../permissions/PermissionsPanel.js';
 import type { SessionGrantsFeed } from '../permissions/useSessionGrants.js';
+import { BackgroundTasks, backgroundLabel } from './BackgroundTasks.js';
 import { CountChips } from './CountChips.js';
 import { RailCountButton } from './RailCountButton.js';
 import { RailTabButton } from './RailTabButton.js';
@@ -27,6 +28,8 @@ export interface SubagentAsideProps extends SubagentsViewProps {
   onTab: (tab: RailTab) => void;
   collapsed: boolean;
   onCollapsed: (collapsed: boolean) => void;
+  /** The background tasks not seen finished (absent: the panel does not read them). */
+  background?: BackgroundTasksState;
   /** Set when the saved settings of the panel could not be read or saved: shown, with a way to dismiss it. */
   problem: string;
   onDismissProblem: () => void;
@@ -59,7 +62,7 @@ function phaseWords(phase: LocatePhase): string {
  * counts of the sub-agents that are active, failed or of unknown status, the state of the selected one and the Permissions button with its badge, so the panel is
  * never invisible, and a button that opens it. The choice is remembered by the caller.
  */
-export function SubagentAside({ collapsed, onCollapsed, problem, onDismissProblem, session, grants, tab, onTab, ...view }: SubagentAsideProps) {
+export function SubagentAside({ collapsed, onCollapsed, problem, onDismissProblem, session, grants, tab, onTab, background, ...view }: SubagentAsideProps) {
   // The chips say what needs the eye now: a failed or idle one older than the kept age is folded in the Summary and no longer counted here (the total stays).
   const now = useNow(15_000);
   const counts = countNeedingEye(view.items, now, view.keep);
@@ -71,10 +74,15 @@ export function SubagentAside({ collapsed, onCollapsed, problem, onDismissProble
   const permissionsLabel = bypasses === undefined ? 'Permissions' : `Permissions: ${bypasses} active bypass${bypasses === 1 ? '' : 'es'}`;
   // The region is named after the tab it shows.
   const ariaLabel = tab === 'permissions' ? 'Permissions' : 'Sub-agents';
+  const backgroundCount = background?.status === 'ready' ? background.tasks.length : 0;
   const blocks = session.guardrailBlocks;
   const blockedLabel = recentChipLabel(blocks);
   const openPermissions = (): void => {
     onTab('permissions');
+    onCollapsed(false);
+  };
+  const openSubagents = (): void => {
+    onTab('subagents');
     onCollapsed(false);
   };
   if (collapsed) {
@@ -94,6 +102,16 @@ export function SubagentAside({ collapsed, onCollapsed, problem, onDismissProble
           </span>
         </Tooltip>
         <CountChips counts={counts} vertical />
+        {backgroundCount > 0 ? (
+          <RailCountButton
+            label={`${backgroundLabel(backgroundCount)}. Open the sub-agents panel`}
+            count={backgroundCount}
+            icon={<Hourglass className="h-am-icon-sm w-am-icon-sm" />}
+            tip={backgroundLabel(backgroundCount)}
+            onClick={openSubagents}
+            dataAttr="data-rail-background"
+          />
+        ) : null}
         {SelectedIcon !== undefined && look !== undefined ? (
           <Tooltip content={selectedName} side="left" describe={false}>
             <span role="img" aria-label={selectedName} className={`inline-flex rounded-full border-2 border-primary p-0.5 ${look.text}`}>
@@ -155,10 +173,11 @@ export function SubagentAside({ collapsed, onCollapsed, problem, onDismissProble
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {tab === 'permissions' ? (
           <PermissionsPanel session={session} feed={grants} />
-        ) : view.items.length === 0 ? (
-          <p className="px-3 py-3 text-xs text-muted">{view.note === '' ? 'This session has no sub-agents.' : view.note}</p>
         ) : (
-          <SubagentsView {...view} />
+          <>
+            {view.items.length === 0 ? <p className="px-3 py-3 text-xs text-muted">{view.note === '' ? 'This session has no sub-agents.' : view.note}</p> : <SubagentsView {...view} />}
+            {background === undefined ? null : <BackgroundTasks state={background} />}
+          </>
         )}
       </div>
     </aside>

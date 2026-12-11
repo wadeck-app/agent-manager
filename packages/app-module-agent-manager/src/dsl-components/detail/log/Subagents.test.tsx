@@ -28,6 +28,10 @@ function serve(routes: Routes): void {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: { signal?: AbortSignal }) => {
+      // The background tasks of the rail are read apart (BackgroundTasks.test.tsx): none here.
+      if (url.includes('/background-tasks')) {
+        return json({ ok: true, tasks: [], reachedStart: true, note: '' });
+      }
       urls.push(url);
       if (url.includes('/log/locate')) {
         const id = new URL(url, 'http://x').searchParams.get('toolUseId') ?? '';

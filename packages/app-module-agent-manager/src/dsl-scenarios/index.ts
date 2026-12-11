@@ -3,6 +3,7 @@ import type { ScenarioHandler } from '@wadeck-app/app-core-sdk/scenarios';
 import type { ScenarioRequest } from '@wadeck-app/app-core-sdk/scenarios';
 import type {
   AdoptCheckDto,
+  BackgroundTasksResponse,
   HcPermissionOk,
   LogEntry,
   LogOk,
@@ -327,6 +328,8 @@ interface ScenarioData {
   /** The "daemon runs X, installed Y" sentence of GET /sessions (D62); absent: the daemon is the installed build. */
   daemonStaleText?: string;
   replyStatuses?: Record<string, ReplyStatusOk>;
+  /** The answer of GET /sessions/:id/background-tasks by session id (absent: no task, the whole transcript read). */
+  background?: Record<string, BackgroundTasksResponse>;
   hcPermissions?: Record<string, HcPermissionOk | { ok: false; error: { code: string; message: string; hint: string } }>;
 }
 
@@ -368,6 +371,7 @@ function routesOf(data: ScenarioData): Record<string, ScenarioHandler> {
       const id = params['id'] ?? '';
       return { body: data.hcPermissions?.[id] ?? { ok: false, error: { code: 'no-terminal', message: 'This session was not started in a herdr-core terminal', hint: 'Start it with hc.' } } };
     },
+    [`GET ${BASE}/sessions/:id/background-tasks`]: ({ params }: ScenarioRequest) => ({ body: data.background?.[params['id'] ?? ''] ?? { ok: true, tasks: [], reachedStart: true, note: '' } }),
     [`GET ${BASE}/owned`]: () => ({ body: ownedList(data.owned ?? []) }),
     [`GET ${BASE}/owned/:id/permissions`]: () => ({ body: { ok: true, permissions: [] } }),
     [`POST ${BASE}/sessions/:id/seen`]: none,
@@ -677,6 +681,44 @@ function collapsedRailScenario(): { routes: Record<string, ScenarioHandler> } {
   };
 }
 
+const BACKGROUND_IDS = {
+  tasks: '00000000-0000-4000-8000-000000000061',
+  older: '00000000-0000-4000-8000-000000000062',
+  failed: '00000000-0000-4000-8000-000000000063',
+};
+
+// Background tasks not seen finished (#236): the right rail lists them under the sub-agents; each state of the section has its own row.
+function backgroundScenario(): { routes: Record<string, ScenarioHandler> } {
+  const startedAt = Date.now() - 95 * MINUTE;
+  const older = 'Older tasks could not be checked: the transcript is too large to read back to its start, so a task started before the part read is not listed.';
+  const background: Record<string, BackgroundTasksResponse> = {
+    [BACKGROUND_IDS.tasks]: {
+      ok: true,
+      reachedStart: true,
+      note: '',
+      tasks: [
+        { id: 'toolu_bg_1', name: 'Bash', summary: 'npm run dev -- --port 5173', startedAt },
+        { id: 'toolu_bg_2', name: 'Monitor', summary: 'tail -f logs/server.log | grep -i error --line-buffered (a summary long enough to be cut by the width of the panel)', startedAt: startedAt + 20 * MINUTE },
+        { id: 'toolu_bg_3', name: 'Bash', summary: 'queue wait ci abc1234 --cli-foreground' },
+      ],
+    },
+    [BACKGROUND_IDS.older]: { ok: true, reachedStart: false, note: older, tasks: [{ id: 'toolu_bg_4', name: 'Bash', summary: 'npm run watch', startedAt }] },
+    [BACKGROUND_IDS.failed]: { ok: false, error: { code: 'transcript-unreadable', message: 'The transcript cannot be read: permission denied', hint: 'Check the file and its permissions, then reload; report it when it persists.' } },
+  };
+  const names: [string, string][] = [
+    [BACKGROUND_IDS.tasks, 'Background tasks'],
+    [BACKGROUND_IDS.older, 'Background: older not checked'],
+    [BACKGROUND_IDS.failed, 'Background: unreadable'],
+  ];
+  return {
+    routes: routesOf({
+      rows: names.map(([id, name]) => row({ id, name, state: 'idle', status: 'idle', minutesAgo: 2 })),
+      entries: Object.fromEntries(names.map(([id]) => [id, [userPrompt(1, `u-${id}-1`, 'Start the dev server and watch the logs'), assistantText(2, `u-${id}-2`, 'The dev server and the log monitor are started.')]])),
+      background,
+    }),
+  };
+}
+
 export default defineScenarios([
   {
     id: 'collapsed-rail',
@@ -684,6 +726,13 @@ export default defineScenarios([
     hint: 'Select "Collapsed rail". The right rail of the detail is slim when the window is narrower than 1500 px (or after you click its collapse button; that choice is saved in the browser, so click "Show the sub-agents panel" to undo it). Read it top to bottom: robot with 265 (hover: "265 sub-agents"), the warning shield with 3 (hover: "Blocked 3 times in the last 30 min" with the categories; click: opens the Permissions tab), the shield with 2 (hover: "Permissions: 2 active bypasses"; click: opens the Permissions tab). All three are an icon with a plain number below it.',
     pages: PAGES,
     create: collapsedRailScenario,
+  },
+  {
+    id: 'background-tasks',
+    label: 'Background tasks not seen finished (Bash in background, Monitor)',
+    hint: 'Select "Background tasks", open the right rail (Sub-agents tab): the section "Background tasks (3)" under "This session has no sub-agents." lists Bash, Monitor and a Bash with no start time; hover a row for "Not seen finished: no completion notice was found in the transcript; the task may still run or its notice was not written". The wording never says running. Collapse the rail (or narrow the window under 1500 px): the hourglass with 3 below it (hover: "3 background tasks not seen finished"; click: opens the panel). "Background: older not checked": the section shows the warning note that older tasks could not be checked. "Background: unreadable": the rail shows the alert "Background tasks could not be read: ..." with the hint, never an empty list.',
+    pages: PAGES,
+    create: backgroundScenario,
   },
   {
     id: 'owned-actions',

@@ -31,6 +31,10 @@ beforeEach(() => {
       if (url.includes('/guardrails/sessions/')) {
         return new Response(JSON.stringify({ ok: false, code: 'not-installed', sessionId: 'x', cwd: '', cwdNote: '', grants: [], errorText: 'w-guardrails is not installed (looked in x). Install it.' }), { status: 200 });
       }
+      // The background tasks of the rail are read apart (tested in BackgroundTasks.test.tsx): they must not take an answer queued for the log.
+      if (url.includes('/background-tasks')) {
+        return new Response(JSON.stringify({ ok: true, tasks: [], reachedStart: true, note: '' }), { status: 200 });
+      }
       urls.push(url);
       const next = queue.length > 1 ? queue.shift() : queue[0];
       if (next === undefined) {

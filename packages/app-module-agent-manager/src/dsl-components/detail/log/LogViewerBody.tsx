@@ -1,5 +1,5 @@
 import { ButtonAction, IconButton } from '@wadeck-app/dsl-ui';
-import { PendingButton } from '../deps.js';
+import { PendingButton, useBackgroundTasks } from '../deps.js';
 import { ArrowDown, ChevronUp, LoaderCircle, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Banner, ThreadDialog, useChatLayout } from '../deps.js';
@@ -98,6 +98,8 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
   // A call that failed makes the sub-agent it started count as failed, whatever the meta of the sub-agent says.
   const failedCalls = useMemo(() => new Set(state.entries.flatMap((entry) => (entry.kind === 'tool-call' && entry.status === 'error' ? [entry.id] : []))), [state.entries]);
   const items = useMemo(() => flattenSubagents(state.subagents, failedCalls), [state.subagents, failedCalls]);
+  // Read again when the log poll moves its cursor (new entries): a task started or ended meanwhile shows up.
+  const background = useBackgroundTasks(session.sessionId, state.cursor);
   const locate = useLocateCall({ sessionId: session.sessionId, entries: state.entries, items, loadOlderUntil });
   useEffect(() => {
     if (locate.selectedId !== undefined) {
@@ -371,6 +373,7 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
       {showAside ? (
         <SubagentAside
           {...subagentProps}
+          background={background}
           session={session}
           grants={grants}
           tab={chosenTab ?? (items.length > 0 ? 'subagents' : 'permissions')}
