@@ -117,6 +117,8 @@ export type ThinkingEntry = EntryBase & {
   textTruncated: boolean;
   textBytes: number;
   durationMs?: number;
+  /** Set by the module (not read from the transcript) on an empty block, by the A/B test `empty-thinking`: how many consecutive empty blocks this one stands for, and how it is drawn. */
+  emptyStyle?: { count: number; totalMs: number; tip: boolean };
 };
 
 export type ToolCallStatus = 'running' | 'ok' | 'error' | 'unknown';
@@ -288,6 +290,8 @@ export type QueueOperationEntry = EntryBase & {
   contentTruncated?: boolean;
   /** Set by the module (not read from the transcript) on an enqueue that is a reply sent from agent-manager: the message id. Known by the exact text and the time, not by a marker. */
   webReplyId?: string;
+  /** Set by the module (not read from the transcript) on the enqueue of a message of the person or of another session once its closing line is paired: what became of it. */
+  queueState?: 'waiting' | 'absorbed' | 'started';
 };
 
 /**

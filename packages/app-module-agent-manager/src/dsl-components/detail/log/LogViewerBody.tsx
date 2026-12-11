@@ -1,4 +1,4 @@
-import { ButtonAction, IconButton } from '@wadeck-app/dsl-ui';
+import { ButtonAction, IconButton, useAbTest, useRegisterAbTests } from '@wadeck-app/dsl-ui';
 import { PendingButton, useBackgroundTasks } from '../deps.js';
 import { ArrowDown, ChevronUp, LoaderCircle, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -10,6 +10,8 @@ import { settlePending, useDelivery, usePending } from '../pending.js';
 import { RowFrame } from './frames.js';
 import { buildRows, mergeSystemRows, toggleOpen, type Row } from './grouping.js';
 import { drawable, reconcilePending } from './reconcile.js';
+import { markQueue } from './queueRows.js';
+import { DEFAULT_EMPTY_THINKING_VARIANT, EMPTY_THINKING_VARIANTS, shapeEmptyThinking, type EmptyThinkingVariant } from './emptyThinking.js';
 import { hideWebQueueLines } from './webQueue.js';
 import { applyFilters, useLogFilters } from './logFilters.js';
 import { LogFilterBar } from './LogFilterBar.js';
@@ -110,9 +112,16 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
   // The filters (hooks, tools, agent messages) apply to the entries before they become rows. The call that started the selected sub-agent stays whatever they say:
   // a click on the panel must always have a row to show. The queue lines of a message sent from here are redundant with its bubble: not drawn.
   const filters = useLogFilters();
+  const emptyThinking = useAbTest<EmptyThinkingVariant>({
+    id: 'empty-thinking',
+    label: 'Empty thinking',
+    initial: DEFAULT_EMPTY_THINKING_VARIANT,
+    options: Object.fromEntries(EMPTY_THINKING_VARIANTS.map((entry) => [entry.id, { label: entry.label, hint: entry.hint }])) as Record<EmptyThinkingVariant, { label: string; hint: string }>,
+  });
+  useRegisterAbTests([emptyThinking]);
   const filtered = useMemo(
-    () => applyFilters(hideWebQueueLines(state.entries), filters.prefs, (entry) => agent !== undefined && entry.kind === 'tool-call' && (entry.id === agent.toolUseId || entry.subagentId === agent.agentId)),
-    [state.entries, filters.prefs, agent],
+    () => applyFilters(shapeEmptyThinking(markQueue(hideWebQueueLines(state.entries)), emptyThinking.value), filters.prefs, (entry) => agent !== undefined && entry.kind === 'tool-call' && (entry.id === agent.toolUseId || entry.subagentId === agent.agentId)),
+    [state.entries, filters.prefs, agent, emptyThinking.value],
   );
   const rows = useMemo(() => mergeSystemRows(buildRows(filtered.entries, filters.grouped)), [filtered.entries, filters.grouped]);
   const chatLayout = CHAT_LAYOUTS[useChatLayout()];

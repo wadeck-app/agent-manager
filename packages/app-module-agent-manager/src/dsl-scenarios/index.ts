@@ -719,7 +719,36 @@ function backgroundScenario(): { routes: Record<string, ScenarioHandler> } {
   };
 }
 
+const QUEUED_ID = '00000000-0000-4000-8000-000000000071';
+
+function queueLine(index: number, operation: string, extra: Record<string, unknown> = {}): LogEntry {
+  return { key: `q${index}`, offset: index * 100, timestamp: Date.now() - (20 - index) * MINUTE, kind: 'queue-operation', operation, ...extra } as unknown as LogEntry;
+}
+
+// The person's messages typed while the agent was busy: one row each, its state held (waiting, read mid-turn, started), and a task notification that keeps its plain row.
+function queuedMessagesScenario(): { routes: Record<string, ScenarioHandler> } {
+  const text = (preview: string): Record<string, unknown> => ({ contentKind: 'text', contentPreview: preview });
+  const entries: LogEntry[] = [
+    userPrompt(1, 'u-queued-1', 'Refactor the log viewer'),
+    queueLine(2, 'enqueue', text('also keep the tests green')),
+    queueLine(3, 'remove', { ...text('also keep the tests green'), reason: 'absorbed_mid_turn' }),
+    queueLine(4, 'enqueue', text('then update the docs')),
+    queueLine(5, 'dequeue'),
+    queueLine(6, 'enqueue', { contentKind: 'task-notification', contentPreview: '<task-notification>Background command finished</task-notification>' }),
+    queueLine(7, 'enqueue', text('and rename the helper')),
+    assistantText(8, 'u-queued-8', 'Working on the refactor.'),
+  ];
+  return { routes: routesOf({ rows: [row({ id: QUEUED_ID, name: 'Queued messages', state: 'working', status: 'busy', minutesAgo: 0 })], entries: { [QUEUED_ID]: entries } }) };
+}
+
 export default defineScenarios([
+  {
+    id: 'queued-messages',
+    label: 'Messages typed while the agent is busy (waiting, read mid-turn, started)',
+    hint: 'Select "Queued messages": the log shows three "You, queued" rows, each with a trailing word: "also keep the tests green" says "read mid-turn", "then update the docs" says "started", "and rename the helper" says "waiting" (orange hourglass, normal tone; the other two are muted). No separate remove or dequeue line is drawn. The task notification keeps its plain "Queue enqueue (task-notification)" row.',
+    pages: PAGES,
+    create: queuedMessagesScenario,
+  },
   {
     id: 'collapsed-rail',
     label: 'Collapsed right rail: 265 sub-agents, 3 recent blocks, 2 active bypasses',

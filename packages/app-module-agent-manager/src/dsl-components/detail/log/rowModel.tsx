@@ -1,5 +1,5 @@
 import { Markdown } from '@wadeck-app/dsl-ui';
-import { ArrowLeftRight, Bell, Bot, Brain, ChevronDown, ChevronRight, CircleHelp, Clock, Cpu, GitFork, Layers, ListOrdered, Terminal, TriangleAlert, User, Users, Webhook, Wrench, type LucideIcon } from 'lucide-react';
+import { ArrowLeftRight, Bell, Bot, Brain, ChevronDown, ChevronRight, CircleHelp, Clock, Cpu, GitFork, Hourglass, Layers, ListOrdered, Terminal, TriangleAlert, User, Users, Webhook, Wrench, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { LogEntry, ReplyMessageDto, ThreadAnchor } from '../deps.js';
 import { RowButton, threadAnchorOf } from '../deps.js';
@@ -192,25 +192,29 @@ function describeEntryBase(entry: LogEntry, deliveryOf?: DeliveryLookup): RowMod
           </div>
         ),
       };
-    case 'thinking':
+    case 'thinking': {
+      const style = entry.emptyStyle;
+      const ms = style === undefined ? entry.durationMs : style.totalMs;
       return {
         key: entry.key,
         role: 'meta',
         icon: Brain,
         iconClass: 'text-muted',
         label: 'Thinking',
-        // No text: the summary says why there is nothing to open. Text that is all in the summary line: nothing more to open either.
-        summary: entry.text === '' ? 'The transcript keeps no text for this thinking block.' : firstLine(entry.text),
+        // No text: the summary says why there is nothing to open (a variant of the A/B test empty-thinking says it differently, or not at all).
+        summary: style !== undefined ? (style.count > 1 ? `x${style.count}` : '') : entry.text === '' ? 'The transcript keeps no text for this thinking block.' : firstLine(entry.text),
+        ...(style?.tip === true ? { tooltip: 'The transcript keeps no text for this thinking block.' } : {}),
         tone: 'muted',
         expandable: entry.text !== '' && (exceeds(entry.text, firstLine(entry.text)) || entry.textTruncated),
         ...at,
-        ...(entry.durationMs === undefined ? {} : { trailing: <span className={`${LOG_META} text-muted`}>{formatDuration(entry.durationMs)}</span> }),
+        ...(ms === undefined || ms === 0 ? {} : { trailing: <span className={`${LOG_META} text-muted`}>{formatDuration(ms)}</span> }),
         body: () => (
           <div className="flex flex-col gap-1">
             <ShortenedText entry={entry} render={(text) => <p className="whitespace-pre-wrap break-words text-sm leading-am-log italic text-muted">{text}</p>} />
           </div>
         ),
       };
+    }
     case 'tool-call':
       return callModel(entry);
     case 'system-notice':
@@ -218,6 +222,24 @@ function describeEntryBase(entry: LogEntry, deliveryOf?: DeliveryLookup): RowMod
     case 'hook':
       return hookModel(entry);
     case 'queue-operation': {
+      // The person's message (or another session's) typed while the agent was busy: the row says whose it is and what became of it. Other lines stay raw.
+      if (entry.queueState !== undefined) {
+        const mine = entry.contentKind === 'text';
+        const result = entry.queueState === 'waiting' ? 'waiting' : entry.queueState === 'absorbed' ? 'read mid-turn' : 'started';
+        return {
+          key: entry.key,
+          role: 'meta',
+          icon: entry.queueState === 'waiting' ? Hourglass : ListOrdered,
+          iconClass: entry.queueState === 'waiting' ? 'text-hue-orange' : 'text-muted',
+          label: mine ? 'You, queued' : 'Another session, queued',
+          summary: firstLine(entry.contentPreview ?? '', 160),
+          tone: entry.queueState === 'waiting' ? 'normal' : 'muted',
+          expandable: false,
+          body: null,
+          trailing: <span className={`${LOG_META} text-muted`}>{result}</span>,
+          ...at,
+        };
+      }
       const what = [entry.operation, entry.reason, entry.contentKind === undefined ? undefined : `(${entry.contentKind})`].filter(Boolean).join(' ');
       return { key: entry.key, role: 'meta', icon: ListOrdered, iconClass: 'text-muted', label: 'Queue', summary: `${what}${entry.contentPreview ? `: ${firstLine(entry.contentPreview, 100)}` : ''}`, tone: 'muted', expandable: false, body: null, ...at };
     }
