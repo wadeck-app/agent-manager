@@ -6,7 +6,7 @@ import { row } from '../deps.js';
 import type { ReplyRequest } from '../deps.js';
 import { getPending, resetPending } from '../pending.js';
 import { Composer } from './Composer.js';
-import { COMPOSER_ONE_LINE } from './ComposerBody.js';
+import { COMPOSER_ONE_LINE } from './composerLook.js';
 import { resetDrafts } from './draftStore.js';
 import { statusFixture } from './fixtures.js';
 

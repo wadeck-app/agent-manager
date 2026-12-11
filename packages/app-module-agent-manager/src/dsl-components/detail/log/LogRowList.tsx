@@ -1,0 +1,70 @@
+import type { ReplyMessageDto } from '../deps.js';
+import type { PendingMessage } from '../pending.js';
+import { RowFrame } from './frames.js';
+import type { Row } from './grouping.js';
+import { describePending, type OpenContext, type RowModel } from './rowModel.js';
+
+interface LogRowListProps {
+  rows: readonly Row[];
+  /** One model per row, in the order of `rows`. */
+  models: readonly RowModel[];
+  pending: readonly PendingMessage[];
+  open: ReadonlySet<string>;
+  onToggle: (key: string) => void;
+  context: OpenContext;
+  now: number;
+  delivery: ReadonlyMap<string, ReplyMessageDto>;
+  /** The rows to highlight (the call that started the selected sub-agent, the anchor message). */
+  hot: ReadonlySet<string>;
+  focusRowKey: string | undefined;
+  focusPulse: number;
+  locatePulse: number;
+  gap: string;
+  /** Absent: the rows have no Thread action. */
+  onThread: ((anchor: { uuid: string; text: string }) => void) | undefined;
+}
+
+/** What makes a row redraw: the entries it shows, whether they are open, and the delivery state of a web reply. */
+function signatureOf(row: Row, open: ReadonlySet<string>, delivery: ReadonlyMap<string, ReplyMessageDto>): unknown {
+  if (row.type === 'group') {
+    return [...row.calls, ...row.calls.map((call) => open.has(call.key))];
+  }
+  if (row.type === 'system') {
+    return [...row.entries, ...row.entries.map((entry) => open.has(entry.key))];
+  }
+  return row.entry.kind === 'user-prompt' && row.entry.webReply !== undefined ? [row.entry, delivery.get(row.entry.webReply.messageId)] : row.entry;
+}
+
+/** The rows of the log, then the messages sent from here that are still waiting for their echo. */
+export function LogRowList({ rows, models, pending, open, onToggle, context, now, delivery, hot, focusRowKey, focusPulse, locatePulse, gap, onThread }: LogRowListProps) {
+  return (
+    <div className={`mx-auto flex w-full max-w-am-log flex-col ${gap}`}>
+      {rows.map((row, index) => (
+        // A new key at each "shown" event restarts the pulse animation on the same row.
+        <div
+          key={hot.has(row.key) ? `${row.key}:${locatePulse}:${focusPulse}` : row.key}
+          data-row-key={row.key}
+          data-hot={hot.has(row.key) ? 'true' : undefined}
+          data-focus-hot={row.key === focusRowKey && focusPulse > 0 ? 'true' : undefined}
+          className={hot.has(row.key) ? 'animate-am-pulse rounded-lg motion-reduce:animate-none' : undefined}
+        >
+          <RowFrame
+            model={models[index]!}
+            sig={signatureOf(row, open, delivery)}
+            open={open.has(row.key)}
+            onToggle={onToggle}
+            context={context}
+            now={now}
+            highlighted={hot.has(row.key)}
+            {...(onThread === undefined ? {} : { onThread })}
+          />
+        </div>
+      ))}
+      {pending.map((message) => (
+        <div key={`pending:${message.messageId}`} data-pending="true">
+          <RowFrame model={describePending(message, now)} sig={[message, Math.floor(now / 30_000)]} open={true} onToggle={onToggle} context={context} now={now} highlighted={false} />
+        </div>
+      ))}
+    </div>
+  );
+}

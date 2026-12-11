@@ -1,39 +1,21 @@
-import { Pin, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useFolderRecent, useFolderSearch } from '../data/useFolders.js';
-import { folderName, pickOf, readFavorites, saveFavorites, samePath, toggleFavorite, type FolderPick } from '../logic/folderPicker.js';
-import { Banner, IconButton, Tooltip } from '@wadeck-app/dsl-ui';
+import { readFavorites, saveFavorites, samePath, toggleFavorite, type FolderPick } from '../logic/folderPicker.js';
+import { Banner } from '@wadeck-app/dsl-ui';
 import { FOCUS_RING } from '../ui/focusRing.js';
-import { Highlight } from '../lists/Highlight.js';
-import { BranchBadge } from './BranchBadge.js';
 import { EmptyLine } from './EmptyLine.js';
 import { FailedLine } from './FailedLine.js';
-import { FolderGlyph } from './FolderGlyph.js';
 import { LoadingLine } from './LoadingLine.js';
-import { FIELD_BOX, PICKER_PANEL, PICKER_ROW, PICKER_ROW_SELECTED } from './folderParts.js';
+import { FIELD_BOX, PICKER_PANEL } from './folderParts.js';
 import { BareInput, SEARCH_ICON } from '../ui/BareInput.js';
-import { RowButton } from '../ui/RowButton.js';
-import { TIP_FILL } from '../ui/tipWrap.js';
+import { SmartRow } from './SmartRow.js';
+import { buildKnown, itemOf as knownItem, type SmartItem } from './smartListModel.js';
 
 export interface SmartListProps {
   value: string;
   onPick: (pick: FolderPick) => void;
   disabled: boolean;
-}
-
-interface Item {
-  path: string;
-  name: string;
-  branch?: string;
-  hasGit: boolean;
-  /** Recent folders whose folder is gone are listed but cannot be picked. */
-  missing: boolean;
-}
-
-/** The folder a path sits in, for the muted text beside the name. */
-function parentText(path: string): string {
-  const cut = Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/'));
-  return cut <= 0 ? '' : path.slice(0, cut);
 }
 
 /**
@@ -63,24 +45,9 @@ export function FolderSmartList({ value, onPick, disabled }: SmartListProps) {
   });
 
   // What is known about a folder, from whichever answer mentions it first: a pin has only a path.
-  const known = useMemo(() => {
-    const map = new Map<string, Item>();
-    const add = (item: Item): void => {
-      const key = item.path.toLowerCase();
-      if (!map.has(key)) {
-        map.set(key, item);
-      }
-    };
-    if (recent.state.status === 'ready') {
-      recent.state.value.folders.forEach((folder) => add({ path: folder.path, name: folder.name, hasGit: folder.hasGit, missing: !folder.exists, ...(folder.branch === undefined ? {} : { branch: folder.branch }) }));
-    }
-    if (search?.status === 'ready') {
-      search.value.results.forEach((result) => add({ path: result.path, name: result.name, hasGit: result.hasGit, missing: false, ...(result.branch === undefined ? {} : { branch: result.branch }) }));
-    }
-    return map;
-  }, [recent.state, search]);
+  const known = useMemo(() => buildKnown(recent.state.status === 'ready' ? recent.state.value.folders : [], search), [recent.state, search]);
 
-  const itemOf = (path: string): Item => known.get(path.toLowerCase()) ?? { path, name: folderName(path), hasGit: false, missing: false };
+  const itemOf = (path: string): SmartItem => knownItem(known, path);
 
   const pin = (path: string): void => {
     const next = toggleFavorite(pinned, path);
@@ -130,33 +97,9 @@ export function FolderSmartList({ value, onPick, disabled }: SmartListProps) {
     }
   };
 
-  const renderItem = (item: Item, terms: readonly string[] | undefined) => {
-    const selected = samePath(value, item.path);
-    const isPinned = pinned.some((path) => samePath(path, item.path));
-    const dir = parentText(item.path);
-    return (
-      <li key={item.path} className="flex items-center gap-0.5 pr-1">
-        <Tooltip className={TIP_FILL} content={item.missing ? `${item.path} no longer exists` : item.path}>
-          <RowButton
-            data-tip-fill=""
-            type="button"
-            data-smart-row=""
-            disabled={disabled || item.missing}
-            onClick={() => onPick(pickOf({ path: item.path, name: item.name, hasGit: item.hasGit, branch: item.branch }))}
-            className={`${PICKER_ROW} min-w-0 flex-1 disabled:cursor-not-allowed disabled:opacity-60 ${selected ? PICKER_ROW_SELECTED : ''}`}
-          >
-            <FolderGlyph entry={{ hasGit: item.hasGit, isLink: false }} />
-            <span className="shrink-0 font-medium">
-              <Highlight text={item.name} terms={terms} />
-            </span>
-            <BranchBadge branch={item.branch} />
-            <span className="min-w-0 truncate text-xs text-muted">{item.missing ? 'no longer exists' : dir}</span>
-          </RowButton>
-        </Tooltip>
-        <IconButton size="icon-sm" variant={isPinned ? 'neutral' : 'ghost'} icon={<Pin aria-hidden="true" className={`h-4 w-4 ${isPinned ? 'fill-current' : ''}`} />} aria-label={isPinned ? `Unpin ${item.name}` : `Pin ${item.name}`} aria-pressed={isPinned} disabled={disabled} onClick={() => pin(item.path)} />
-      </li>
-    );
-  };
+  const renderItem = (item: SmartItem, terms: readonly string[] | undefined) => (
+    <SmartRow key={item.path} item={item} terms={terms} selected={samePath(value, item.path)} isPinned={pinned.some((path) => samePath(path, item.path))} disabled={disabled} onPick={onPick} onPin={pin} />
+  );
 
   const searching = search !== undefined;
   const pinnedItems = pinned.map(itemOf);

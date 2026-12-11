@@ -1,5 +1,5 @@
 {
-  "dsl-renderer/no-styling-in-business": 2396,
+  "dsl-renderer/no-styling-in-business": 2373,
   "dsl-renderer/fork-contract": 0,
   "dsl-renderer/no-duplicate-of-dsl-ui": 0,
   "dsl-renderer/fork-budget": 0,
@@ -7,5 +7,5 @@
   "dsl-renderer/fork-draws-something": 0,
   "dsl-renderer/no-handwritten-css": 1,
   "dsl-renderer/no-look-pinning-tests": 309,
-  "dsl-renderer/component-size": 9
+  "dsl-renderer/component-size": 0
 }

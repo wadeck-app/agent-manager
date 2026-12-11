@@ -1,19 +1,16 @@
-import { Tooltip } from '@wadeck-app/dsl-ui';
-import { ChevronDown, ChevronRight, Folder, FolderOpen } from 'lucide-react';
-import { Fragment, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { Fragment, useMemo, useState, type KeyboardEvent } from 'react';
 import { partitionByGroup } from '../logic/customGroups.js';
 import { HERDR_ROW_BOX, herdrTint } from '../logic/herdrRow.js';
 import { isTypingTarget } from '../logic/nav.js';
 import { agentId } from '../logic/states.js';
 import { buildTree, flatByUrgency, quietFolders, type FolderNode } from '../logic/tree.js';
 import type { AgentRow } from '../data/types.js';
-import { FOCUS_RING } from '../ui/focusRing.js';
-import { GroupHeaderName, groupHeaderBox, groupHeaderCount } from '../ui/groupHeaderLook.js';
-import { GROUP_LOOK } from '../ui/groupLook.js';
 import { useUiVariant } from '../ui/UiVariants.js';
 import { tabbableId, useListKeys } from '../ui/hooks.js';
 import type { ListProps } from './common.js';
 import { EmptyNote } from './EmptyNote.js';
+import { FolderNodeRow } from './FolderNodeRow.js';
+import { useTreeOpenState } from './useTreeOpenState.js';
 import { RollupLight } from './RollupLight.js';
 import { HerdrRowBody } from './HerdrRowBody.js';
 import { CustomGroupSection } from './CustomGroupSection.js';
@@ -29,11 +26,6 @@ import { moveMemberByKey, reorderHeaderByKey, toggleKey, useRefocus } from './us
 import { useRowLook } from './RowLookContext.js';
 import { useRowMenu } from './useRowMenu.js';
 import { TIP_FIT } from '../ui/tipWrap.js';
-
-/** The agents that want you: the ones whose sub-agents open by themselves in the `attention` expansion. */
-function wantsYou(session: AgentRow): boolean {
-  return session.state === 'needs-you' || session.state === 'done';
-}
 
 /**
  * The agents as a tree. Option `grouping`: `workspace` puts the working directories (folders) as parents, each showing the worst state of its agents; `none`
@@ -60,44 +52,15 @@ export function TreeList({ sessions: shown, selectedId, onSelect, now, query, se
   const rowMenu = useRowMenu({ marks, rowActions, onMove: groups === undefined ? undefined : setMoving });
   // The element to focus once the list was redrawn after a keyboard move (the row or header moved in the DOM and the browser drops its focus).
   const refocus = useRefocus();
-  // Groups the user opened or closed on this page; without a choice the server's collapsed flag decides (and, in the attention expansion, what needs you).
-  const [groupOverrides, setGroupOverrides] = useState<Record<string, boolean>>({});
   const nodes = useMemo(() => buildTree(sessions), [sessions]);
   const flat = useMemo(() => flatByUrgency(sessions), [sessions]);
   const quiet = useMemo(() => new Set(quietFolders(nodes)), [nodes]);
-  const [overrides, setOverrides] = useState<Record<string, boolean>>({});
-  // While searching every folder is open, whatever was closed by hand: a match inside a closed folder would be invisible (and skipped by the keyboard).
-  const isOpen = (node: FolderNode): boolean => searching || (overrides[node.cwd] ?? (expansion === 'all' ? true : !quiet.has(node.cwd)));
-
-  // The folder of the selected agent is opened (a selection by URL or by search must be visible), once per selection.
-  useEffect(() => {
-    const owner = nodes.find((node) => node.sessions.some((session) => agentId(session) === selectedId));
-    if (owner !== undefined) {
-      setOverrides((current) => (current[owner.cwd] === undefined ? { ...current, [owner.cwd]: true } : current));
-    }
-  }, [selectedId, nodes]);
-  useEffect(() => {
-    const owner = sections.find((section) => section.sessions.some((session) => agentId(session) === selectedId));
-    if (owner !== undefined) {
-      setGroupOverrides((current) => (current[owner.group.id] === undefined ? { ...current, [owner.group.id]: true } : current));
-    }
-  }, [selectedId, sections]);
-  // A search opens every group (a match inside a closed one would be invisible). A group that needs attention stays open in the attention expansion.
-  const groupOpen = (section: (typeof sections)[number]): boolean =>
-    searching || (groupOverrides[section.group.id] ?? (expansion === 'attention' && (section.rollup === 'needs-you' || section.rollup === 'done' || section.rollup === 'other') ? true : !section.group.collapsed));
-  const toggleGroup = (id: string, open: boolean): void => {
-    setGroupOverrides((current) => ({ ...current, [id]: open }));
-    groups?.update(id, { collapsed: !open });
-  };
+  const { isOpen, toggleFolder, groupOpen, toggleGroup, agentsOpen, toggleAgents } = useTreeOpenState({ nodes, sections, quiet, selectedId, searching, expansion, groups });
 
   // Not memoised on purpose: it reads isOpen, which closes over the overrides and the options.
   const visibleIds = [...sections.flatMap((section) => (groupOpen(section) ? section.sessions.map(agentId) : [])), ...(grouping === 'none' ? flat.map(agentId) : nodes.flatMap((node) => (isOpen(node) ? node.sessions.map(agentId) : [])))];
   const tabbable = tabbableId(visibleIds, selectedId);
   const listKeys = useListKeys({ onSelect });
-  // Agents whose sub-agents the user opened or closed by hand; without a choice the expansion option decides.
-  const [openAgents, setOpenAgents] = useState<Record<string, boolean>>({});
-  const agentsOpen = (session: AgentRow): boolean => openAgents[agentId(session)] ?? (expansion === 'attention' && wantsYou(session));
-  const toggleAgents = (sessionId: string, open: boolean): void => setOpenAgents((current) => ({ ...current, [sessionId]: open }));
   // M opens the Move dialog of the focused agent; Alt+Up and Alt+Down move the focused agent inside its group, or the focused group among the groups.
   const keyboardGroupMove = (event: KeyboardEvent<HTMLElement>, id: string | undefined, session: AgentRow | undefined): boolean => {
     if (groups === undefined) {
@@ -136,11 +99,6 @@ export function TreeList({ sessions: shown, selectedId, onSelect, now, query, se
       return;
     }
     listKeys(event);
-  };
-
-  const toggle = (node: FolderNode, open: boolean): void => setOverrides((current) => ({ ...current, [node.cwd]: open }));
-  const onFolderKey = (event: KeyboardEvent<HTMLDivElement>, node: FolderNode): void => {
-    toggleKey(event, isOpen(node), (open) => toggle(node, open));
   };
 
   // `underFolder`: the row sits under the header of its own folder (the workspace tree), so the folder text on the row would only repeat that header.
@@ -203,44 +161,19 @@ export function TreeList({ sessions: shown, selectedId, onSelect, now, query, se
   const automatic =
     grouping === 'none'
       ? flat.map((session) => agentRow(session, 1))
-      : nodes.map((node) => {
-          const open = isOpen(node);
-          const Chevron = open ? ChevronDown : ChevronRight;
-          const FolderIcon = open ? FolderOpen : Folder;
-          return (
-            <div key={node.cwd} role="none">
-              <div
-                role="treeitem"
-                aria-level={1}
-                aria-expanded={open}
-                aria-selected={false}
-                data-nav-item=""
-                tabIndex={visibleIds.length === 0 && sections.length === 0 && node === nodes[0] ? 0 : -1}
-                onClick={() => toggle(node, !open)}
-                onKeyDown={(event) => onFolderKey(event, node)}
-                className={`group flex cursor-pointer items-center gap-1.5 hover:bg-muted-bg ${groupHeaderBox(headerStyle, GROUP_LOOK.none.edge)} ${FOCUS_RING} focus-visible:ring-inset`}
-              >
-                {/* Selection mode only: the first item of the header, at the x of the boxes of the rows. */}
-                <GroupSelectBox ids={node.sessions.map(agentId)} name={node.folder} />
-                <Chevron aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-muted" />
-                <FolderIcon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-muted" />
-                <GroupHeaderName variant={headerStyle} text={node.folder} textClass={GROUP_LOOK.none.text} title={node.cwd} />
-                <span className={groupHeaderCount(headerStyle)}>{node.sessions.length}</span>
-                {node.disambiguation !== '' ? (
-                  <Tooltip className={TIP_FIT} content={node.disambiguation} describe={false}>
-                    <span data-tip-fit="" className="truncate text-xs text-muted">
-                      {node.disambiguation}
-                    </span>
-                  </Tooltip>
-                ) : null}
-                <span className="ml-auto flex shrink-0 items-center gap-1">
-                  <RollupLight state={node.rollup} subject="folder" />
-                </span>
-              </div>
-              {open ? <div role="group">{node.sessions.map((session) => agentRow(session, 2, undefined, true))}</div> : null}
-            </div>
-          );
-        });
+      : nodes.map((node) => (
+          <FolderNodeRow
+            key={node.cwd}
+            node={node}
+            open={isOpen(node)}
+            tabbable={visibleIds.length === 0 && sections.length === 0 && node === nodes[0]}
+            headerStyle={headerStyle}
+            onToggle={(open) => toggleFolder(node, open)}
+            onKey={(event) => toggleKey(event, isOpen(node), (open) => toggleFolder(node, open))}
+          >
+            {node.sessions.map((session) => agentRow(session, 2, undefined, true))}
+          </FolderNodeRow>
+        ));
   const movingSession = moving === undefined ? undefined : shown.find((session) => agentId(session) === moving);
   const editingGroup = editing === undefined ? undefined : groups?.groups.find((group) => group.id === editing);
   const dialogs = (

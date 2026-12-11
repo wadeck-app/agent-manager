@@ -1,0 +1,45 @@
+import type { ReactNode } from 'react';
+import { SelectionKeys } from '../batch/SelectionKeys.js';
+import { RowLookProvider } from '../lists/RowLookContext.js';
+import { SelectionProvider } from '../lists/selection.js';
+import type { ChatLayoutVariant } from '../logic/chatLayoutPref.js';
+import type { RowLook } from '../logic/rowLook.js';
+import { AdoptProvider } from '../owned/AdoptProvider.js';
+import { DaemonStateProvider } from '../owned/DaemonState.js';
+import { LiveThreadsProvider } from '../owned/LiveThreads.js';
+import type { OwnedSessionDto } from '../shared.js';
+import { ChatLayoutProvider } from '../ui/ChatLayoutContext.js';
+
+interface WorkspaceProvidersProps {
+  /** Every session the page has: a selected id that is not in it any more is dropped. */
+  existingIds: ReadonlySet<string>;
+  daemonDown: boolean;
+  onAdopted: (session: OwnedSessionDto) => void;
+  /** The live threads of a source session (the dialog of a thread shows the cap before the daemon refuses). */
+  liveThreads: (sessionId: string) => number;
+  rowLook: RowLook;
+  onRowLook: (look: RowLook) => void;
+  chatLayout: ChatLayoutVariant;
+  onChatLayout: (layout: ChatLayoutVariant) => void;
+  children: ReactNode;
+}
+
+/** The contexts the page shares with its list, its detail and its dialogs: selection, daemon state, adoption, threads, row look and chat layout. */
+export function WorkspaceProviders({ existingIds, daemonDown, onAdopted, liveThreads, rowLook, onRowLook, chatLayout, onChatLayout, children }: WorkspaceProvidersProps) {
+  return (
+    <SelectionProvider existing={existingIds}>
+      <SelectionKeys />
+      <DaemonStateProvider down={daemonDown}>
+        <AdoptProvider onAdopted={onAdopted}>
+          <LiveThreadsProvider count={liveThreads}>
+            <RowLookProvider look={rowLook} setLook={onRowLook}>
+              <ChatLayoutProvider layout={chatLayout} setLayout={onChatLayout}>
+                {children}
+              </ChatLayoutProvider>
+            </RowLookProvider>
+          </LiveThreadsProvider>
+        </AdoptProvider>
+      </DaemonStateProvider>
+    </SelectionProvider>
+  );
+}
