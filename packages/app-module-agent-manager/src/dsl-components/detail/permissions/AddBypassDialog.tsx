@@ -1,7 +1,6 @@
-import { ButtonAction, FieldSelect, FieldText, SegmentedControl } from '@wadeck-app/dsl-ui';
-import { LoaderCircle, ShieldPlus } from 'lucide-react';
-import { useId, useState } from 'react';
-import { addableCategories, Banner, categoryOptions, confirmLine, failureText, MODE_CHOICES, AppDialog, rationaleOf, rationaleProblem, requestJson, Tooltip, type AgentRow, type GrantAddedDto, type GrantModeDto } from '../deps.js';
+import { ButtonAction, FieldText, SegmentedControl, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
+import { useId, useMemo, useState } from 'react';
+import { addableCategories, AppDialog, Banner, CategoryField, confirmLine, failureText, MODE_CHOICES, rationaleOf, rationaleProblem, requestJson, type AgentRow, type GrantAddedDto, type GrantModeDto } from '../deps.js';
 import type { RulesState } from './useSessionRules.js';
 
 export interface AddBypassDialogProps {
@@ -15,23 +14,25 @@ export interface AddBypassDialogProps {
 }
 
 /**
- * Add a bypass for this session (threat-model T-23): the category (only the ones a bypass can lift, each with what the guardrail does now), the duration, a reason
- * for the plugin journal, and the sentence that is confirmed. The route is PIN-gated: the shell asks for the PIN when the button is pressed. A refusal keeps the
- * dialog open with the server's words and the choices as they were, so a retry is one click.
+ * Add a bypass for this session (threat-model T-23): the category (only the ones a bypass can lift, each with what the guardrail does now, alphabetical in an
+ * autocompleted list), the duration, a reason for the plugin journal, and the sentence that is confirmed. The route is PIN-gated: the shell asks for the PIN when
+ * the button is pressed. A refusal keeps the dialog open with the server's words and the choices as they were, so a retry is one click.
  */
 export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: AddBypassDialogProps) {
   const formId = useId();
-  const categories = rules.kind === 'ok' ? addableCategories(rules.data.categories) : [];
-  // The category that blocked this session the most is the likely one; else the first the plugin lists.
+  const categories = useMemo(() => (rules.kind === 'ok' ? addableCategories(rules.data.categories) : []), [rules]);
+  // The category that blocked this session the most is the likely one; with a single category on offer it is the choice; else the user picks (nothing is lifted by default).
   const blocked = session.guardrailBlocks?.categories.find((item) => categories.some((rule) => rule.name === item.category))?.category;
   const [chosen, setChosen] = useState<string | undefined>(undefined);
   const [mode, setMode] = useState<GrantModeDto>('once');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const category = chosen ?? blocked ?? categories[0]?.name ?? '';
+  const category = chosen ?? blocked ?? (categories.length === 1 ? (categories[0]?.name ?? '') : '');
   const problem = reason === '' ? '' : rationaleProblem(reason);
-  const ready = rules.kind === 'ok' && category !== '' && rationaleProblem(reason) === '';
+  const ready = rules.kind === 'ok' && category !== '' && problem === '';
+  // A problem with the reason is already said under its field.
+  const notReady = category === '' && categories.length > 0 ? 'Choose the category to bypass.' : undefined;
   const sessionName = session.displayName;
 
   const submit = async (): Promise<void> => {
@@ -58,39 +59,34 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
       title="Add a bypass"
       onClose={onClose}
       dismissible={!busy}
+      dirty={reason !== ''}
       size="narrow"
       actions={
         <>
           <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={busy} />
-          <ButtonAction variant="primary" type="submit" form={formId} icon={<ShieldPlus aria-hidden="true" className="h-4 w-4" />} label="Add bypass" loading={busy} disabled={!ready || busy} />
+          <ButtonAction variant="primary" type="submit" form={formId} icon="shield-plus" label="Add bypass" loading={busy} disabled={!ready || busy} disabledReason={notReady} />
         </>
       }
     >
       <form
         id={formId}
-        className="flex flex-col gap-3"
         onSubmit={(event) => {
           event.preventDefault();
           void submit();
         }}
       >
-        <p className="text-sm text-content">Lift one guardrail for this session only. You are asked for your PIN when you confirm.</p>
-        {rules.kind === 'loading' ? <p role="status" className="text-sm text-muted">Reading the categories from the plugin...</p> : null}
-        {rules.kind === 'error' ? <Banner variant="danger">{`The categories could not be read from the plugin: ${rules.text}`}</Banner> : null}
-        {rules.kind === 'ok' && categories.length === 0 ? <Banner variant="warning">The plugin lists no category that a bypass can lift for this folder.</Banner> : null}
-        <FieldSelect label="Category" value={category} onChange={setChosen} options={categoryOptions(categories)} disabled={busy || categories.length === 0} />
-        <Tooltip content={MODE_CHOICES.find((choice) => choice.value === mode)?.meaning}>
-          <SegmentedControl ariaLabel="Duration" size="sm" options={MODE_CHOICES.map((choice) => ({ value: choice.value, label: choice.label }))} value={mode} onChange={(value) => setMode(value as GrantModeDto)} disabled={busy} />
-        </Tooltip>
-        <FieldText label="Reason" value={reason} onChange={setReason} disabled={busy} autoComplete="off" error={problem} description="Optional. It is stored as plain text and shown in the plugin journal." />
-        {category === '' ? null : <p className="text-sm font-medium text-content">{confirmLine(category, mode, sessionName, folder)}</p>}
-        {error === '' ? null : <Banner variant="danger">{error}</Banner>}
-        {busy ? (
-          <p role="status" className="flex items-center gap-2 text-sm text-muted">
-            <LoaderCircle aria-hidden="true" className="h-am-icon-sm w-am-icon-sm animate-spin motion-reduce:animate-none" />
-            Waiting for the PIN and the plugin...
-          </p>
-        ) : null}
+        <VerticalStack gap="gap-3">
+          <Text text="Lift one guardrail for this session only. You are asked for your PIN when you confirm." />
+          {rules.kind === 'loading' ? <Spinner size="sm" label="Reading the categories from the plugin..." /> : null}
+          {rules.kind === 'error' ? <Banner variant="danger">{`The categories could not be read from the plugin: ${rules.text}`}</Banner> : null}
+          {rules.kind === 'ok' && categories.length === 0 ? <Banner variant="warning">The plugin lists no category that a bypass can lift for this folder.</Banner> : null}
+          <CategoryField categories={categories} value={category} onChange={setChosen} disabled={busy || categories.length === 0} />
+          <SegmentedControl ariaLabel="Duration" size="sm" options={MODE_CHOICES.map((choice) => ({ value: choice.value, label: choice.label, tooltip: choice.meaning }))} value={mode} onChange={(value) => setMode(value as GrantModeDto)} disabled={busy} />
+          <FieldText label="Reason" value={reason} onChange={setReason} disabled={busy} autoComplete="off" error={problem} description="Optional. It is stored as plain text and shown in the plugin journal." />
+          {category === '' ? null : <Text text={confirmLine(category, mode, sessionName, folder)} weight="medium" />}
+          {error === '' ? null : <Banner variant="danger">{error}</Banner>}
+          {busy ? <Spinner size="sm" label="Waiting for the PIN and the plugin..." /> : null}
+        </VerticalStack>
       </form>
     </AppDialog>
   );

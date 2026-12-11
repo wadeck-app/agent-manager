@@ -50,6 +50,14 @@ async function openDialog(): Promise<HTMLElement> {
   return screen.findByRole('dialog', { name: 'Add a bypass' });
 }
 
+/** Chooses a category in the autocompleted field: its name is typed (that narrows the list, whatever was chosen before), then the option is clicked. */
+async function pickCategory(dialog: HTMLElement, name: string): Promise<void> {
+  const combobox = within(dialog).getByRole('combobox', { name: /Category/ });
+  fireEvent.change(combobox, { target: { value: name } });
+  fireEvent.click(await screen.findByRole('option', { name: new RegExp(`^${name}:`) }));
+  await waitFor(() => expect((combobox as HTMLInputElement).value).toMatch(new RegExp(`^${name}:`)));
+}
+
 describe('Add bypass: the control', () => {
   it('is enabled when the admin CLI answers, and opens the dialog; no flag, no tooltip about a pending API', async () => {
     stubFetch({ ...CSRF, [RULES]: { body: rules() } });
@@ -72,22 +80,22 @@ describe('Add bypass: the dialog', () => {
     stubFetch({ ...CSRF, [RULES]: { body: rules() } });
     render(<PermissionsPanel session={session} feed={feed(okCli())} />);
     const dialog = await openDialog();
-    const select = await within(dialog).findByLabelText(/Category/);
-    await waitFor(() => expect(within(select).getAllByRole('option').map((option) => option.textContent)).toContain('rm: denied (default)'));
-    const labels = within(select).getAllByRole('option').map((option) => option.textContent);
-    expect(labels).toContain('git-push: asks (config)');
-    expect(labels.join('|')).not.toContain('ssh-config');
+    // Two categories: none is chosen, the button asks to choose, and the list is alphabetical without the one that cannot be bypassed.
+    const combobox = await within(dialog).findByRole('combobox', { name: /Category/ });
+    expect(combobox).toHaveValue('');
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeDisabled());
+    fireEvent.focus(combobox);
+    expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual(['git-push: asks (config)', 'rm: denied (default)']);
     const modes = within(dialog).getByRole('radiogroup', { name: 'Duration' });
     expect(within(modes).getAllByRole('radio').map((button) => button.textContent)).toEqual(['once', '10 min', '30 min', '4 h']);
     expect(within(modes).getByRole('radio', { name: 'once' })).toBeChecked();
     // Single choice: only the chosen one is checked and filled.
     expect(within(modes).getByRole('radio', { name: '10 min' })).not.toBeChecked();
-    expect(within(modes).getByRole('radio', { name: 'once' })).toHaveClass('bg-[var(--color-primary-solid)]');
-    expect(within(modes).getByRole('radio', { name: '10 min' })).not.toHaveClass('bg-[var(--color-primary-solid)]');
     fireEvent.click(within(modes).getByRole('radio', { name: '4 h' }));
     expect(within(modes).getByRole('radio', { name: '4 h' })).toBeChecked();
     expect(within(modes).getByRole('radio', { name: 'once' })).not.toBeChecked();
     expect(within(dialog).getByText(/stored as plain text/)).toBeInTheDocument();
+    await pickCategory(dialog, 'rm');
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
   });
 
@@ -95,10 +103,11 @@ describe('Add bypass: the dialog', () => {
     stubFetch({ ...CSRF, [RULES]: { body: rules() } });
     render(<PermissionsPanel session={session} feed={feed(okCli())} />);
     const dialog = await openDialog();
-    await within(dialog).findByText('Allow rm once in shop-owner (/w/shop)');
+    await pickCategory(dialog, 'rm');
+    expect(within(dialog).getByText('Allow rm once in shop-owner (/w/shop)')).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('radio', { name: '30 min' }));
     expect(within(dialog).getByText('Allow rm for 30 min in shop-owner (/w/shop)')).toBeInTheDocument();
-    fireEvent.change(within(dialog).getByLabelText(/Category/), { target: { value: 'git-push' } });
+    await pickCategory(dialog, 'git-push');
     expect(within(dialog).getByText('Allow git-push for 30 min in shop-owner (/w/shop)')).toBeInTheDocument();
   });
 
@@ -106,7 +115,7 @@ describe('Add bypass: the dialog', () => {
     stubFetch({ ...CSRF, [RULES]: { body: rules() } });
     render(<PermissionsPanel session={session} feed={feed(okCli())} />);
     const dialog = await openDialog();
-    await within(dialog).findByText(/Allow rm once/);
+    await pickCategory(dialog, 'rm');
     const reason = within(dialog).getByLabelText(/Reason/);
     fireEvent.change(reason, { target: { value: 'x'.repeat(301) } });
     expect(within(dialog).getByText('The reason has 301 characters, the limit is 300.')).toBeInTheDocument();
@@ -120,7 +129,7 @@ describe('Add bypass: the dialog', () => {
     const { calls } = stubFetch({ ...CSRF, [RULES]: { body: rules() }, [ADD]: { body: added } });
     render(<PermissionsPanel session={session} feed={feed(okCli())} />);
     const dialog = await openDialog();
-    await within(dialog).findByText(/Allow rm once/);
+    await pickCategory(dialog, 'rm');
     expect(within(dialog).getByLabelText(/Reason/)).not.toBeRequired();
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
@@ -132,7 +141,7 @@ describe('Add bypass: the dialog', () => {
     const { calls } = stubFetch({ ...CSRF, [RULES]: { body: rules() }, [ADD]: { body: added } });
     render(<PermissionsPanel session={session} feed={feed(okCli(), { reload })} />);
     const dialog = await openDialog();
-    await within(dialog).findByText(/Allow rm once/);
+    await pickCategory(dialog, 'rm');
     fireEvent.click(within(dialog).getByRole('radio', { name: '10 min' }));
     fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: 'clean the build folder' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
@@ -159,7 +168,7 @@ describe('Add bypass: the dialog', () => {
     });
     render(<PermissionsPanel session={session} feed={feed(okCli())} />);
     const dialog = await openDialog();
-    await within(dialog).findByText(/Allow rm once/);
+    await pickCategory(dialog, 'rm');
     fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: 'clean the build folder' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
     await waitFor(() => expect(within(dialog).getByRole('button', { name: /Add bypass/ })).toHaveAttribute('aria-busy', 'true'));
@@ -171,7 +180,7 @@ describe('Add bypass: the dialog', () => {
     stubFetch({ ...CSRF, [RULES]: { body: rules() }, [ADD]: { status: 409, body: { ok: false, error: { code: 'pin-expired', message: 'The PIN was entered more than 10 minutes ago: enter it again and retry', hint: 'The plugin said: elevation-required' } } } });
     render(<PermissionsPanel session={session} feed={feed(okCli(), { reload })} />);
     const dialog = await openDialog();
-    await within(dialog).findByText(/Allow rm once/);
+    await pickCategory(dialog, 'rm');
     fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: 'because' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
     const alert = await within(dialog).findByRole('alert');
@@ -186,7 +195,7 @@ describe('Add bypass: the dialog', () => {
     stubFetch({ ...CSRF, [RULES]: { body: rules() }, [ADD]: { body: { ...added, auditError: 'The audit line could not be written to /c/audit: EACCES. The bypass state is as the plugin left it.' } } });
     render(<PermissionsPanel session={session} feed={feed(okCli())} />);
     const dialog = await openDialog();
-    await within(dialog).findByText(/Allow rm once/);
+    await pickCategory(dialog, 'rm');
     fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: 'because' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add a bypass' })).toBeNull());

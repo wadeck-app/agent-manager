@@ -49,8 +49,11 @@ describe('BatchAddBypassDialog', () => {
     for (const name of ['shop-owner', 'shop-helper', 'api-owner']) {
       expect(within(dialog).getByText(name)).toBeInTheDocument();
     }
-    const select = await within(dialog).findByLabelText(/Category/);
-    await waitFor(() => expect(within(select).getAllByRole('option').map((option) => option.textContent)).toEqual(['rm: denied (default)']));
+    const combobox = await within(dialog).findByRole('combobox', { name: /Category/ });
+    // One category on offer is the choice: the field shows it, and focusing it lists it.
+    await waitFor(() => expect(combobox).toHaveValue('rm: denied (default)'));
+    fireEvent.focus(combobox);
+    expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual(['rm: denied (default)']);
     expect(calls.filter((call) => call.path.endsWith('/rules')).map((call) => call.path).sort()).toEqual([`/guardrails/sessions/${shopA.sessionId}/rules`, `/guardrails/sessions/${api.sessionId}/rules`].sort());
     expect(within(dialog).getByText(/can be bypassed in every selected folder/)).toBeInTheDocument();
     // The reason is optional: a category to lift is all the button needs.
@@ -111,7 +114,7 @@ describe('BatchAddBypassDialog', () => {
     expect(label).toBeVisible();
   });
 
-  it('the duration choices are single-selection radios: outline at rest, the chosen one filled', async () => {
+  it('the duration choices are single-selection radios: one checked, a click moves the choice', async () => {
     stubFetch({ ...CSRF, ...rulesRoutes() });
     render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
     const dialog = await screen.findByRole('dialog');
@@ -120,9 +123,7 @@ describe('BatchAddBypassDialog', () => {
     expect(buttons.filter((button) => button.getAttribute('aria-checked') === 'true')).toHaveLength(1);
     const chosen = buttons.find((button) => button.getAttribute('aria-checked') === 'true') as HTMLElement;
     const other = buttons.find((button) => button.getAttribute('aria-checked') === 'false') as HTMLElement;
-    expect(chosen).toHaveClass('bg-[var(--color-primary-solid)]');
-    expect(other).toHaveClass('border-border');
-    expect(other).not.toHaveClass('bg-[var(--color-primary-solid)]');
+    expect(other).not.toBeChecked();
     fireEvent.click(other);
     expect(other).toBeChecked();
     expect(chosen).not.toBeChecked();
@@ -186,10 +187,47 @@ describe('BatchAddBypassDialog', () => {
     const body = post(calls, '/guardrails/batch/grants')?.body as { requestId: string; category: string; mode: string; rationale: string; sessions: string[] };
     expect(body).toMatchObject({ category: 'rm', mode: 'once', rationale: 'clean the build folders', sessions: [shopA.sessionId, shopB.sessionId, api.sessionId] });
     expect(body.requestId).toMatch(/^[A-Za-z0-9_-]{1,64}$/);
+    // One line per session that went wrong, failures first, each with its status once and its reason; the granted one is not repeated there.
     const list = screen.getByRole('list', { name: 'Results' });
-    expect(within(list).getAllByRole('listitem').map((item) => item.getAttribute('data-result-status'))).toEqual(['granted', 'refused', 'not-attempted']);
-    expect(within(list).getByText(/cannot be bypassed: it is hardcoded/)).toBeInTheDocument();
-    expect(within(list).getByText(/Enter the PIN again and retry/)).toBeInTheDocument();
+    const lines = within(list).getAllByRole('listitem');
+    expect(lines.map((item) => item.getAttribute('data-result-status'))).toEqual(['refused', 'not-attempted']);
+    expect(lines.map((item) => item.textContent)).toEqual(["shop-helper: Refused: 'rm' cannot be bypassed: it is hardcoded in the plugin", 'api-owner: Not attempted: the PIN access token expired. Enter the PIN again and retry the remaining sessions.']);
+    expect(within(list).queryByText(/Granted/)).toBeNull();
+    // The granted sessions are behind a collapsed list.
+    expect(screen.queryByRole('list', { name: 'Granted sessions' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Granted sessions \(1\)/ }));
+    expect(within(screen.getByRole('list', { name: 'Granted sessions' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['shop-owner']);
+  });
+
+  it('when everything is granted: one summary line and no row per session until the details are opened', async () => {
+    const answer: BatchGrantResult[] = [granted(shopA, 'c0ffee01'), granted(shopB, 'c0ffee02'), granted(api, 'c0ffee03')];
+    stubFetch({ ...CSRF, ...rulesRoutes(), [ADD]: { body: { ok: true, requestId: 'r', category: 'rm', mode: 'once', replayed: false, results: answer, counts: { granted: 3, refused: 0, failed: 0, 'not-attempted': 0 } } } });
+    render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
+    const dialog = await screen.findByRole('dialog');
+    await fillAndSubmit(dialog);
+    expect(await screen.findByText('3 granted')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Results' })).toBeNull();
+    expect(screen.queryByText('shop-helper')).toBeNull();
+    expect(screen.queryByText('Granted rm (once)')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Granted sessions \(3\)/ }));
+    expect(within(screen.getByRole('list', { name: 'Granted sessions' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['shop-owner', 'shop-helper', 'api-owner']);
+  });
+
+  it('several categories: none is chosen by default, the list is alphabetical and typing filters it, the button says to choose', async () => {
+    stubFetch({ ...CSRF, [RULES(shopA.sessionId)]: { body: rulesOf(shopA.sessionId, '/w/shop', [rule('rm'), rule('Kill'), rule('git-push'), rule('ssh-config', { bypassable: false, hardcoded: true })]) } });
+    render(<BatchAddBypassDialog rows={[shopA, shopB]} onClose={vi.fn()} />);
+    const dialog = await screen.findByRole('dialog');
+    const combobox = await within(dialog).findByRole('combobox', { name: /Category/ });
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeDisabled());
+    expect(combobox).toHaveValue('');
+    expect(within(dialog).queryByText(/^Allow /)).toBeNull();
+    fireEvent.focus(combobox);
+    expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual(['git-push: denied (default)', 'Kill: denied (default)', 'rm: denied (default)']);
+    fireEvent.change(combobox, { target: { value: 'ki' } });
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Kill: denied (default)']);
+    fireEvent.click(screen.getByRole('option', { name: 'Kill: denied (default)' }));
+    expect(await within(dialog).findByText('Allow Kill once in 2 sessions')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
   });
 
   it('Retry the rest sends only the not-attempted sessions with a NEW requestId, once per click, and merges the answer; nothing retries by itself', async () => {

@@ -50,3 +50,4 @@ export { DEFAULT_UI_VARIANTS } from '../logic/uiVariants.js';
 export { UiVariantsContext } from '../ui/UiVariants.js';
 export { OwnedActionProvider, OWNED_ACTION_TEXT, OWNED_ACTION_SEND_REASON, useOwnedAction, useReportOwnedAction } from '../owned/OwnedAction.js';
 export type { OwnedAction } from '../owned/OwnedAction.js';
+export { CategoryField } from '../ui/CategoryField.js';

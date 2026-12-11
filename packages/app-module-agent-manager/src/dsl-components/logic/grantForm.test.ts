@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RuleCategoryDto } from '../shared.js';
-import { addableCategories, categoryOptions, confirmLine, decisionWords, MODE_CHOICES, modeWords, rationaleOf, rationaleProblem, sourceWords, DEFAULT_RATIONALE } from './grantForm.js';
+import { addableCategories, categoryOptions, sortCategories, confirmLine, decisionWords, MODE_CHOICES, modeWords, rationaleOf, rationaleProblem, sourceWords, DEFAULT_RATIONALE } from './grantForm.js';
 
 const rule = (name: string, over: Partial<RuleCategoryDto> = {}): RuleCategoryDto => ({ name, decision: 'deny', source: 'default', bypassable: true, hardcoded: false, ...over });
 
@@ -16,6 +16,14 @@ describe('the Add bypass form', () => {
   it('lists only the bypassable categories, in the order of the plugin', () => {
     const rules = [rule('rm'), rule('ssh-config', { bypassable: false, hardcoded: true, source: 'hardcoded' }), rule('git-push', { decision: 'ask', source: 'config' })];
     expect(addableCategories(rules).map((item) => item.name)).toEqual(['rm', 'git-push']);
+  });
+
+  it('sorts the categories alphabetically, ignoring case, numbers by value, without touching the input', () => {
+    const input = [rule('rm'), rule('Git-push'), rule('kill'), rule('a10'), rule('a9'), rule('git-add')];
+    const before = input.map((item) => item.name);
+    expect(sortCategories(input).map((item) => item.name)).toEqual(['a9', 'a10', 'git-add', 'Git-push', 'kill', 'rm']);
+    expect(input.map((item) => item.name)).toEqual(before);
+    expect(sortCategories([])).toEqual([]);
   });
 
   it('the select options carry the current decision and the source, in words', () => {

@@ -40,6 +40,11 @@ export function addableCategories(rules: readonly RuleCategoryDto[]): RuleCatego
   return rules.filter((rule) => rule.bypassable);
 }
 
+/** The categories in alphabetical order (case ignored, numbers by value), the list both Add bypass dialogs offer; the input is not touched. */
+export function sortCategories<T extends { name: string }>(rules: readonly T[]): T[] {
+  return [...rules].sort((left, right) => left.name.localeCompare(right.name, 'en', { sensitivity: 'base', numeric: true }) || (left.name < right.name ? -1 : left.name > right.name ? 1 : 0));
+}
+
 /** The options of the category select: the name and what the guardrail does now. */
 export function categoryOptions(rules: readonly RuleCategoryDto[]): { value: string; label: string }[] {
   return rules.map((rule) => ({ value: rule.name, label: `${rule.name}: ${decisionWords(rule.decision)} (${sourceWords(rule.source)})` }));

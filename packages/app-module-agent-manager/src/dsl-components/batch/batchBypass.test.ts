@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BatchGrantResult, CliGrantDto, RuleCategoryDto } from '../shared.js';
-import { commonCategories, grantBlockText, grantConfirmLine, grantSummaryText, groupGrants, retryableGrantIds, revokeConfirmLine, revokeSummaryText, type GrantEntry } from './batchBypass.js';
+import { commonCategories, grantProblemText, splitGrantResults, grantBlockText, grantConfirmLine, grantSummaryText, groupGrants, retryableGrantIds, revokeConfirmLine, revokeSummaryText, type GrantEntry } from './batchBypass.js';
 
 const rule = (name: string, over: Partial<RuleCategoryDto> = {}): RuleCategoryDto => ({ name, decision: 'deny', source: 'default', bypassable: true, hardcoded: false, ...over });
 const result = (sessionId: string, status: BatchGrantResult['status'], code = ''): BatchGrantResult => ({ sessionId, name: sessionId, status, code, text: '' });
@@ -30,6 +30,7 @@ describe('the grant sentences', () => {
     expect(grantBlockText({ count: 21, category: 'rm', reasonProblem: '', loading: false })).toMatch(/at most 20.*untick 1/);
     expect(grantBlockText({ count: 2, category: 'rm', reasonProblem: '', loading: true })).toMatch(/Reading the categories/);
     expect(grantBlockText({ count: 2, category: '', reasonProblem: '', loading: false })).toMatch(/category/);
+    expect(grantBlockText({ count: 2, category: '', reasonProblem: '', loading: false, choices: 3 })).toBe('Choose the category to bypass.');
     expect(grantBlockText({ count: 2, category: 'rm', reasonProblem: 'Say why', loading: false })).toBe('Say why');
     expect(grantBlockText({ count: 2, category: 'rm', reasonProblem: '', loading: false })).toBe('');
   });
@@ -56,5 +57,21 @@ describe('the revoke list', () => {
   });
   it('summarizes the revoke results', () => {
     expect(revokeSummaryText([{ sessionId: 'a', name: 'a', grantId: 'x', category: 'rm', status: 'revoked', code: '', text: '' }, { sessionId: 'b', name: 'b', grantId: 'y', category: '', status: 'failed', code: 'plugin-error', text: '' }])).toBe('1 revoked, 1 failed');
+  });
+});
+
+describe('the grant results view model', () => {
+  const full = (sessionId: string, status: BatchGrantResult['status'], text: string): BatchGrantResult => ({ sessionId, name: sessionId, status, code: '', text });
+
+  it('puts what went wrong first (failed, refused, not attempted), keeps the granted ones apart in their order', () => {
+    const split = splitGrantResults([result('a', 'granted'), result('b', 'not-attempted'), result('c', 'refused'), result('d', 'granted'), result('e', 'failed')]);
+    expect(split.problems.map((item) => item.sessionId)).toEqual(['e', 'c', 'b']);
+    expect(split.granted.map((item) => item.sessionId)).toEqual(['a', 'd']);
+  });
+
+  it('a problem says its status once, then the reason', () => {
+    expect(grantProblemText(full('a', 'refused', "'rm' cannot be bypassed"))).toBe("Refused: 'rm' cannot be bypassed");
+    expect(grantProblemText(full('a', 'not-attempted', 'Not attempted: the PIN expired.'))).toBe('Not attempted: the PIN expired.');
+    expect(grantProblemText(full('a', 'failed', ''))).toBe('Failed');
   });
 });

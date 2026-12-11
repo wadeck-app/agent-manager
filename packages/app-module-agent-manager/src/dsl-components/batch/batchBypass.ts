@@ -32,10 +32,12 @@ export interface GrantBlockInput {
   reasonProblem: string;
   /** The rules are still being read. */
   loading: boolean;
+  /** How many categories can be chosen (default 0): with some and none chosen, the sentence asks to choose instead of saying none exists. */
+  choices?: number;
 }
 
 /** Why the Add bypass button is off, in words; empty when the batch can be sent. */
-export function grantBlockText({ count, category, reasonProblem, loading }: GrantBlockInput): string {
+export function grantBlockText({ count, category, reasonProblem, loading, choices = 0 }: GrantBlockInput): string {
   if (count === 0) {
     return 'Select at least one session.';
   }
@@ -44,6 +46,9 @@ export function grantBlockText({ count, category, reasonProblem, loading }: Gran
   }
   if (loading) {
     return 'Reading the categories from the plugin...';
+  }
+  if (category === '' && choices > 0) {
+    return 'Choose the category to bypass.';
   }
   if (category === '') {
     return 'No category can be bypassed in every selected folder: select fewer sessions, or sessions of folders with the same rules.';
@@ -67,6 +72,29 @@ const TOKEN_CODES = ['pin-expired', 'pin-not-set'];
 /** The sessions a second batch may retry: the not-attempted ones, and those that failed because the PIN token expired. Never a refusal. */
 export function retryableGrantIds(results: readonly BatchGrantResult[]): string[] {
   return results.filter((result) => result.status === 'not-attempted' || (result.status === 'failed' && TOKEN_CODES.includes(result.code))).map((result) => result.sessionId);
+}
+
+const PROBLEM_ORDER: BatchGrantStatus[] = ['failed', 'refused', 'not-attempted'];
+const PROBLEM_WORDS: Record<Exclude<BatchGrantStatus, 'granted'>, string> = { failed: 'Failed', refused: 'Refused', 'not-attempted': 'Not attempted' };
+
+/** What went wrong (failed, refused, not attempted: in that order, each group in the order of the list) apart from the sessions that were granted. */
+export function splitGrantResults(results: readonly BatchGrantResult[]): { problems: BatchGrantResult[]; granted: BatchGrantResult[] } {
+  return {
+    problems: PROBLEM_ORDER.flatMap((status) => results.filter((result) => result.status === status)),
+    granted: results.filter((result) => result.status === 'granted'),
+  };
+}
+
+/** One status and its reason, said once: "Refused: 'rm' cannot be bypassed"; the server's text that already starts with the status is kept as it is. */
+export function grantProblemText(result: BatchGrantResult): string {
+  if (result.status === 'granted') {
+    return result.text;
+  }
+  const words = PROBLEM_WORDS[result.status];
+  if (result.text === '') {
+    return words;
+  }
+  return result.text.toLowerCase().startsWith(words.toLowerCase()) ? result.text : `${words}: ${result.text}`;
 }
 
 /** The results as plain text, one line per session (the Copy button). */

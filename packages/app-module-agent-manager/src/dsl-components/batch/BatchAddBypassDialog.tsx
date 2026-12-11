@@ -1,22 +1,16 @@
-import { Banner, ButtonAction, CopyButton, FieldSelect, FieldText, SegmentedControl, Tooltip } from '@wadeck-app/dsl-ui';
-import { CircleAlert, CircleCheck, CircleX, Clock, LoaderCircle, ShieldPlus } from 'lucide-react';
+import { Banner, ButtonAction, CopyButton, FieldText, SegmentedControl, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useId, useState } from 'react';
 import { requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
-import { categoryOptions, MODE_CHOICES, rationaleOf, rationaleProblem } from '../logic/grantForm.js';
-import type { BatchGrantResult, BatchGrantStatus, BatchGrantsOk, GrantModeDto } from '../shared.js';
+import { MODE_CHOICES, rationaleOf, rationaleProblem } from '../logic/grantForm.js';
+import type { BatchGrantResult, BatchGrantsOk, GrantModeDto } from '../shared.js';
 import { AppDialog } from '../ui/AppDialog.js';
-import { grantBlockText, grantConfirmLine, grantResultsText, grantSummaryText, retryableGrantIds, sessionsOf } from './batchBypass.js';
+import { CategoryField } from '../ui/CategoryField.js';
+import { BatchGrantResults } from './BatchGrantResults.js';
+import { grantBlockText, grantConfirmLine, grantResultsText, retryableGrantIds, sessionsOf } from './batchBypass.js';
 import { ReadProblems } from './ReadProblems.js';
 import { SessionNames } from './SessionNames.js';
 import { useBatchRules } from './useBatchReads.js';
-
-const STATUS_LOOK: Record<BatchGrantStatus, { icon: typeof CircleCheck; tone: string; words: string }> = {
-  granted: { icon: CircleCheck, tone: 'text-success-text', words: 'Granted' },
-  refused: { icon: CircleX, tone: 'text-danger-text', words: 'Refused, nothing granted' },
-  failed: { icon: CircleAlert, tone: 'text-danger-text', words: 'Failed' },
-  'not-attempted': { icon: Clock, tone: 'text-warning-text', words: 'Not attempted' },
-};
 
 /** A new id for one request (a click on the same button again after a failure reuses it: the server then never grants twice). */
 function newRequestId(): string {
@@ -45,9 +39,10 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
   const [error, setError] = useState('');
   const [results, setResults] = useState<BatchGrantResult[] | undefined>(undefined);
 
-  const category = chosen !== undefined && rules.categories.some((rule) => rule.name === chosen) ? chosen : (rules.categories[0]?.name ?? '');
+  // One category on offer is the choice; with several, none is chosen until the user picks one (a guardrail is never lifted by default).
+  const category = chosen !== undefined && rules.categories.some((rule) => rule.name === chosen) ? chosen : rules.categories.length === 1 ? (rules.categories[0]?.name ?? '') : '';
   const problem = reason === '' ? '' : rationaleProblem(reason);
-  const structural = grantBlockText({ count: rows.length, category, reasonProblem: '', loading: rules.loading });
+  const structural = grantBlockText({ count: rows.length, category, reasonProblem: '', loading: rules.loading, choices: rules.categories.length });
   const block = structural !== '' ? structural : rationaleProblem(reason);
 
   // A new choice is a new request: the same id would make the server answer the previous results.
@@ -104,34 +99,7 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
           </>
         }
       >
-        <div className="flex flex-col gap-3" data-batch-results="">
-          <p role="status" data-batch-summary="" className="text-sm font-medium text-content">
-            {grantSummaryText(results)}
-          </p>
-          {error === '' ? null : <Banner variant="danger">{error}</Banner>}
-          <ul aria-label="Results" className="flex flex-col divide-y divide-border rounded border border-border">
-            {results.map((result) => {
-              const look = STATUS_LOOK[result.status];
-              const Icon = look.icon;
-              return (
-                <li key={result.sessionId} data-result-status={result.status} className="flex items-start gap-2 px-3 py-2 text-sm">
-                  <Icon aria-hidden="true" className={`mt-0.5 h-am-icon-sm w-am-icon-sm shrink-0 ${look.tone}`} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium text-content">{result.name}</p>
-                    <p className={`text-xs ${look.tone}`}>{look.words}</p>
-                    {result.text === '' ? null : <p className="break-words text-xs text-muted">{result.text}</p>}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-          {busy ? (
-            <p role="status" className="flex items-center gap-2 text-sm text-muted">
-              <LoaderCircle aria-hidden="true" className="h-am-icon-sm w-am-icon-sm animate-spin motion-reduce:animate-none" />
-              Waiting for the PIN and the plugin...
-            </p>
-          ) : null}
-        </div>
+        <BatchGrantResults results={results} error={error} busy={busy} />
       </AppDialog>
     );
   }
@@ -142,20 +110,16 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
       size="wide"
       onClose={onClose}
       dismissible={!busy}
+      dirty={reason !== ''}
       actions={
         <>
           <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={busy} />
-          <Tooltip content={block === '' ? 'Asks the PIN once for the whole batch' : block}>
-            <span className="inline-flex">
-              <ButtonAction variant="primary" type="submit" form={formId} icon={<ShieldPlus aria-hidden="true" className="h-4 w-4" />} label="Add bypass" loading={busy} disabled={block !== '' || busy} />
-            </span>
-          </Tooltip>
+          <ButtonAction variant="primary" type="submit" form={formId} icon="shield-plus" label="Add bypass" loading={busy} disabled={block !== '' || busy} disabledReason={block === '' ? undefined : block} />
         </>
       }
     >
       <form
         id={formId}
-        className="flex flex-col gap-3"
         onSubmit={(event) => {
           event.preventDefault();
           if (block === '' && !busy) {
@@ -166,38 +130,27 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
           }
         }}
       >
-        <p className="text-sm text-content">Lift one guardrail for these sessions only. You are asked for your PIN once, when you confirm.</p>
-        <SessionNames names={names} />
-        {rules.loading ? (
-          <p role="status" className="text-sm text-muted">
-            Reading the categories from the plugin...
-          </p>
-        ) : null}
-        <ReadProblems
-          variant="warning"
-          intro={`The categories could not be read for ${sessionsOf(rules.problems.reduce((total, item) => total + item.names.length, 0))}.`}
-          outro="They are not part of the list below; the server refuses them one by one if they stay in the batch."
-          problems={rules.problems}
-        />
-        <FieldSelect label="Category" value={category} onChange={change(setChosen)} options={categoryOptions(rules.categories)} disabled={busy || rules.categories.length === 0} description="Only categories that can be bypassed in every selected folder are listed." />
-        <div className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-content">
-            Duration
-          </span>
-          <Tooltip content={MODE_CHOICES.find((choice) => choice.value === mode)?.meaning}>
-            <SegmentedControl ariaLabel="Duration" size="sm" options={MODE_CHOICES.map((choice) => ({ value: choice.value, label: choice.label }))} value={mode} onChange={(value) => change(setMode)(value as GrantModeDto)} disabled={busy} />
-          </Tooltip>
-        </div>
-        <FieldText label="Reason" value={reason} onChange={change(setReason)} disabled={busy} autoComplete="off" error={problem} description="Optional. It is stored as plain text and shown in the plugin journal of every session." />
-        {category === '' ? null : <p className="text-sm font-medium text-content">{grantConfirmLine(category, mode, rows.length)}</p>}
-        {structural === '' || rules.loading ? null : <p className="text-xs text-warning-text">{structural}</p>}
-        {error === '' ? null : <Banner variant="danger">{error}</Banner>}
-        {busy ? (
-          <p role="status" className="flex items-center gap-2 text-sm text-muted">
-            <LoaderCircle aria-hidden="true" className="h-am-icon-sm w-am-icon-sm animate-spin motion-reduce:animate-none" />
-            Waiting for the PIN and the plugin...
-          </p>
-        ) : null}
+        <VerticalStack gap="gap-3">
+          <Text text="Lift one guardrail for these sessions only. You are asked for your PIN once, when you confirm." />
+          <SessionNames names={names} />
+          {rules.loading ? <Spinner size="sm" label="Reading the categories from the plugin..." /> : null}
+          <ReadProblems
+            variant="warning"
+            intro={`The categories could not be read for ${sessionsOf(rules.problems.reduce((total, item) => total + item.names.length, 0))}.`}
+            outro="They are not part of the list below; the server refuses them one by one if they stay in the batch."
+            problems={rules.problems}
+          />
+          <CategoryField categories={rules.categories} value={category} onChange={change(setChosen)} disabled={busy || rules.categories.length === 0} description="Only categories that can be bypassed in every selected folder are listed." />
+          <VerticalStack gap="gap-1">
+            <Text text="Duration" weight="medium" />
+            <SegmentedControl ariaLabel="Duration" size="sm" options={MODE_CHOICES.map((choice) => ({ value: choice.value, label: choice.label, tooltip: choice.meaning }))} value={mode} onChange={(value) => change(setMode)(value as GrantModeDto)} disabled={busy} />
+          </VerticalStack>
+          <FieldText label="Reason" value={reason} onChange={change(setReason)} disabled={busy} autoComplete="off" error={problem} description="Optional. It is stored as plain text and shown in the plugin journal of every session." />
+          {category === '' ? null : <Text text={grantConfirmLine(category, mode, rows.length)} weight="medium" />}
+          {structural === '' || rules.loading ? null : <Text text={structural} tone="warning" size="xs" />}
+          {error === '' ? null : <Banner variant="danger">{error}</Banner>}
+          {busy ? <Spinner size="sm" label="Waiting for the PIN and the plugin..." /> : null}
+        </VerticalStack>
       </form>
     </AppDialog>
   );
