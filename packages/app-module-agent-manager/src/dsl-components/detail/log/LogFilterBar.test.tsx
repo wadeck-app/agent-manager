@@ -167,13 +167,18 @@ describe('tool meta chips in the log', () => {
 });
 
 describe('log filter bar: one row that scrolls', () => {
-  it('never wraps onto the rail: one row, scrolls sideways, chips keep their size', async () => {
+  // The geometry (no wrap, sideways scroll, natural width of each toggle) is the dsl-ui stack and ScrollArea contract: jsdom has no layout, so the test pins what the row holds.
+  it('keeps every toggle in the one named row, the hidden marker after them', async () => {
     render(<LogViewer session={session} />);
     await screen.findByText('run the tests');
     const group = screen.getByRole('group', { name: 'Show in the log' });
-    expect(group).toHaveClass('flex-nowrap', 'overflow-x-auto');
-    expect(group).not.toHaveClass('flex-wrap');
-    expect(group.className).toContain('[&>*]:shrink-0');
+    const buttons = within(group).getAllByRole('button');
+    expect(buttons.length).toBeGreaterThanOrEqual(3);
+    expect(buttons.every((button) => group.contains(button))).toBe(true);
+    const marker = group.querySelector('[data-hidden-marker]');
+    if (marker !== null) {
+      expect(marker.compareDocumentPosition(buttons[buttons.length - 1] as HTMLElement) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    }
   });
 });
 

@@ -1,4 +1,4 @@
-import { ButtonAction } from '@wadeck-app/dsl-ui';
+import { ButtonAction, HorizontalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import { retryPending } from '../composer/retryPending.js';
 import { Tooltip } from '../deps.js';
@@ -22,7 +22,7 @@ export function PendingActions({ message }: { message: PendingMessage }) {
     }
   };
   return (
-    <span className="inline-flex items-center gap-2 whitespace-nowrap text-xs">
+    <HorizontalStack as="span" gap="gap-2">
       {retry ? (
         <Tooltip content="Send it again as a new message (same text, priority and images)">
           <ButtonAction variant="link" size="xs" label="Retry" disabled={busy} onClick={() => void send()} />
@@ -32,6 +32,6 @@ export function PendingActions({ message }: { message: PendingMessage }) {
         <ButtonAction variant="link" size="xs" label="Dismiss" onClick={() => dismissPending(message.sessionId, message.messageId)} />
       </Tooltip>
       {problem !== '' ? <span role="alert" className="sr-only">{problem}</span> : null}
-    </span>
+    </HorizontalStack>
   );
 }

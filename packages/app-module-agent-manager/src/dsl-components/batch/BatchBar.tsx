@@ -1,5 +1,4 @@
-import { ButtonAction } from '@wadeck-app/dsl-ui';
-import { Eye, FolderInput, MessageSquarePlus, Pin, PinOff, ShieldMinus, ShieldPlus } from 'lucide-react';
+import { ButtonAction, HorizontalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import type { AgentRow } from '../data/types.js';
 import type { GroupsApi } from '../lists/common.js';
@@ -32,22 +31,21 @@ export function BatchBar({ rows, groups, onPin, onSeen }: BatchBarProps) {
   }
   const allPinned = rows.length > 0 && rows.every((row) => row.pinned);
   const unseen = rows.filter((row) => row.state === 'done');
-  const icon = 'h-4 w-4';
   return (
     <>
       <BatchPopup count={selection.count} onClear={selection.clear}>
-        <ButtonAction variant="primary" size="sm" icon={<MessageSquarePlus aria-hidden="true" className="h-3.5 w-3.5" />} label="Send a message..." onClick={() => setDialog('send')} />
-        <span role="group" aria-label="More actions" className="flex items-center gap-0.5">
-          <BatchAct label="Mark as seen" icon={<Eye aria-hidden="true" className={icon} />} {...(unseen.length > 0 ? { onClick: () => onSeen(unseen) } : { off: 'None of the selected sessions has finished without being seen: there is nothing to mark.' })} />
+        <ButtonAction variant="primary" size="sm" icon="message-square-plus" label="Send a message..." onClick={() => setDialog('send')} />
+        <HorizontalStack role="group" ariaLabel="More actions" gap="gap-0.5">
+          <BatchAct label="Mark as seen" icon="eye" {...(unseen.length > 0 ? { onClick: () => onSeen(unseen) } : { off: 'None of the selected sessions has finished without being seen: there is nothing to mark.' })} />
           <BatchAct
             label={allPinned ? 'Unpin' : 'Pin'}
-            icon={allPinned ? <PinOff aria-hidden="true" className={icon} /> : <Pin aria-hidden="true" className={icon} />}
+            icon={allPinned ? 'pin-off' : 'pin'}
             onClick={() => onPin(allPinned ? rows : rows.filter((row) => !row.pinned), !allPinned)}
           />
-          <BatchAct label="Move to group" icon={<FolderInput aria-hidden="true" className={icon} />} {...(groups === undefined ? { off: 'The groups are not available on this page: reload it.' } : { onClick: () => setDialog('move') })} />
-          <BatchAct label="Add bypass" icon={<ShieldPlus aria-hidden="true" className={icon} />} onClick={() => setDialog('add-bypass')} />
-          <BatchAct label="Remove bypass" icon={<ShieldMinus aria-hidden="true" className={icon} />} onClick={() => setDialog('remove-bypass')} />
-        </span>
+          <BatchAct label="Move to group" icon="folder-input" {...(groups === undefined ? { off: 'The groups are not available on this page: reload it.' } : { onClick: () => setDialog('move') })} />
+          <BatchAct label="Add bypass" icon="shield-plus" onClick={() => setDialog('add-bypass')} />
+          <BatchAct label="Remove bypass" icon="shield-minus" onClick={() => setDialog('remove-bypass')} />
+        </HorizontalStack>
       </BatchPopup>
       {dialog === 'send' ? <BatchSendDialog rows={rows} onClose={() => setDialog(undefined)} /> : null}
       {dialog === 'add-bypass' ? <BatchAddBypassDialog rows={rows} onClose={() => setDialog(undefined)} /> : null}

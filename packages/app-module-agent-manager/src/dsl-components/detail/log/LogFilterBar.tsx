@@ -1,4 +1,4 @@
-import { ButtonAction } from '@wadeck-app/dsl-ui';
+import { ButtonAction, VerticalStack } from '@wadeck-app/dsl-ui';
 import { Banner } from '../deps.js';
 import { FilterToggles } from './FilterToggles.js';
 import type { Filtered, LogFiltersFeed } from './logFilters.js';
@@ -10,15 +10,15 @@ import type { Filtered, LogFiltersFeed } from './logFilters.js';
  */
 export function LogFilterBar({ feed, filtered }: { feed: LogFiltersFeed; filtered: Filtered }) {
   return (
-    <div className="flex flex-col">
+    <VerticalStack gap="gap-0" align="items-stretch">
       {feed.showBar ? <FilterToggles feed={feed} filtered={filtered} /> : null}
       {feed.problem !== '' ? (
-        <div className="px-3 pt-2">
+        <VerticalStack align="items-stretch" paddingX="md" paddingY="sm">
           <Banner variant="warning" action={<ButtonAction variant="secondary" size="sm" label="Dismiss" onClick={feed.dismissProblem} />}>
             {feed.problem}
           </Banner>
-        </div>
+        </VerticalStack>
       ) : null}
-    </div>
+    </VerticalStack>
   );
 }

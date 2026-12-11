@@ -1,4 +1,4 @@
-import { CompactSelect } from '@wadeck-app/dsl-ui';
+import { CompactSelect, HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import { useNow } from '../deps.js';
 import { SubagentModeSwitch } from './SubagentModeSwitch.js';
@@ -34,22 +34,22 @@ export function SubagentsView({ items, mode, onMode, order, onOrder, keep, onKee
   const props = { items: filtered, all: items, now, selectedId, locate: phase, onSelect };
   const countOf = (value: StatusFilter): number => (value === 'all' ? counts.total : counts[value]);
   return (
-    <div className="flex flex-col gap-2 py-2">
-      {note !== '' ? <p className="px-3 text-xs text-warning-text">{note}</p> : null}
-      <div className="px-3">
+    <VerticalStack gap="gap-2" align="items-stretch" paddingY="sm">
+      <VerticalStack gap="gap-2" align="items-start" paddingX="md">
+        {note !== '' ? <Text text={note} tone="warning" size="xs" block /> : null}
         <SubagentModeSwitch mode={mode} onMode={onMode} />
-      </div>
-      {/* A select, not four chips: the chips wrapped on two rows in the narrow rail, the select is one row at every width. */}
-      <div className="px-3">
+        {/* A select, not four chips: the chips wrapped on two rows in the narrow rail, the select is one row at every width. */}
         <CompactSelect ariaLabel="Show sub-agents" size="sm" value={filter} onChange={(value) => setFilter(value as StatusFilter)} options={STATUS_FILTERS.map((value) => ({ value, label: `${FILTER_LABEL[value]} ${countOf(value)}` }))} />
-      </div>
+      </VerticalStack>
       {mode === 'summary' ? (
-        <div className="flex items-center justify-between gap-2 px-3">
-          <span className="text-xs text-muted">Keep failed and idle</span>
-          <CompactSelect ariaLabel="Keep failed and idle sub-agents in view for" size="sm" value={keep} onChange={(value) => onKeep(value as KeepAge)} options={KEEP_AGES.map((age) => ({ value: age, label: KEEP_LABEL[age] }))} />
-        </div>
+        <VerticalStack align="items-stretch" paddingX="md">
+          <HorizontalStack gap="gap-2" justify="justify-between">
+            <Text text="Keep failed and idle" tone="muted" size="xs" />
+            <CompactSelect ariaLabel="Keep failed and idle sub-agents in view for" size="sm" value={keep} onChange={(value) => onKeep(value as KeepAge)} options={KEEP_AGES.map((age) => ({ value: age, label: KEEP_LABEL[age] }))} />
+          </HorizontalStack>
+        </VerticalStack>
       ) : null}
       {mode === 'summary' ? <SubagentSummary {...props} filtered={filter !== 'all'} keep={keep} /> : <SubagentTimeline {...props} order={order} onOrder={onOrder} />}
-    </div>
+    </VerticalStack>
   );
 }

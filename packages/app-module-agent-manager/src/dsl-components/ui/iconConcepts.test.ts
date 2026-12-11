@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 // One icon per concept (user, 2026-12-11): a bypass is a shield with a check, adding one a shield with a plus, removing one a shield with a minus, a blocked
-// category a shield with an alert, the Guardrails page a plain shield. The crossed shield (ShieldOff) and a bare Plus on Add bypass drew the same ideas differently.
+// category a shield with an alert (a component or, since the icon names of dsl-ui 512, the name `shield-plus` / `shield-minus`), the Guardrails page a plain shield. The crossed shield (ShieldOff) and a bare Plus on Add bypass drew the same ideas differently.
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 function sources(dir: string): string[] {
@@ -29,7 +29,7 @@ describe('one icon per concept', () => {
     const adders = files.filter((file) => /label="Add bypass"|label=\{?`?Add bypass|label="Add bypass to/.test(file.text) || /<BatchAct label="Add bypass"/.test(file.text));
     expect(adders.length).toBeGreaterThanOrEqual(3);
     for (const file of adders) {
-      expect(file.text, file.path).toMatch(/<ShieldPlus\b/);
+      expect(file.text, file.path).toMatch(/<ShieldPlus\b|icon="shield-plus"/);
     }
   });
 
@@ -37,7 +37,7 @@ describe('one icon per concept', () => {
     const removers = files.filter((file) => /<BatchAct label="Remove bypass"/.test(file.text) || /ButtonAction[^\n]*label=\{[^}]*[Rr]emove/.test(file.text));
     expect(removers.length).toBeGreaterThanOrEqual(2);
     for (const file of removers) {
-      expect(file.text, file.path).toMatch(/<ShieldMinus\b/);
+      expect(file.text, file.path).toMatch(/<ShieldMinus\b|icon="shield-minus"/);
     }
   });
 

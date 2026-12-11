@@ -367,14 +367,14 @@ describe('the view of the panel and the order', () => {
     serve({ tail: answer([assistantText('a', 'text')], { subagents: timed }) });
     const first = show();
     const panel = await screen.findByRole('complementary', { name: 'Sub-agents' });
-    expect(within(panel).getByRole('button', { name: 'Summary' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(panel).getByRole('radio', { name: 'Summary' })).toBeChecked();
     expect(within(panel).queryByRole('button', { name: /Sort order/ })).toBeNull();
-    fireEvent.click(within(panel).getByRole('button', { name: 'Timeline' }));
+    fireEvent.click(within(panel).getByRole('radio', { name: 'Timeline' }));
     expect(within(panel).getByRole('button', { name: /Sort order/ })).toBeInTheDocument();
     first.unmount();
     show();
     const again = await screen.findByRole('complementary', { name: 'Sub-agents' });
-    expect(within(again).getByRole('button', { name: 'Timeline' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(again).getByRole('radio', { name: 'Timeline' })).toBeChecked();
   });
 
   it('there is no By type content, no strip and no badge', async () => {
@@ -467,7 +467,7 @@ describe('the panel: rail, selection, one ordering rule, notes', () => {
     fireEvent.click(within(panel).getByRole('button', { name: /2 finished/ }));
     const names = (): (string | undefined)[] => within(panel).getAllByRole('button', { name: /ended (first|last)/ }).map((button) => /ended (first|last)/.exec(button.textContent ?? '')?.[0]);
     expect(names()).toEqual(['ended last', 'ended first']);
-    fireEvent.click(within(panel).getByRole('button', { name: 'Timeline' }));
+    fireEvent.click(within(panel).getByRole('radio', { name: 'Timeline' }));
     expect(names()).toEqual(['ended last', 'ended first']);
     fireEvent.click(within(panel).getByRole('button', { name: /Sort order/ }));
     expect(names()).toEqual(['ended first', 'ended last']);
@@ -493,7 +493,7 @@ describe('the panel: rail, selection, one ordering rule, notes', () => {
     show();
     const panel = await screen.findByRole('complementary', { name: 'Sub-agents' });
     expect(within(panel).getByRole('alert')).toHaveTextContent('Your sub-agent panel settings could not be read: the defaults are used.');
-    expect(within(panel).getByRole('button', { name: 'Summary' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(panel).getByRole('radio', { name: 'Summary' })).toBeChecked();
     fireEvent.click(within(panel).getByRole('button', { name: 'Dismiss the note about the panel settings' }));
     expect(within(panel).queryByRole('alert')).toBeNull();
     expect(warn).toHaveBeenCalledTimes(1);
@@ -509,9 +509,9 @@ describe('the panel: rail, selection, one ordering rule, notes', () => {
     const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('quota');
     });
-    fireEvent.click(within(panel).getByRole('button', { name: 'Timeline' }));
+    fireEvent.click(within(panel).getByRole('radio', { name: 'Timeline' }));
     expect(within(panel).getByRole('alert')).toHaveTextContent('could not be saved');
-    expect(within(panel).getByRole('button', { name: 'Timeline' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(panel).getByRole('radio', { name: 'Timeline' })).toBeChecked();
     set.mockRestore();
     warn.mockRestore();
   });
