@@ -33,6 +33,7 @@ import { SESSION_ID_PATTERN } from './userState.js';
 import { CodedRequestError, fail, shaped } from './apiError.js';
 import { mapLimit } from './mapLimit.js';
 import type { DaemonApi } from './daemon/daemonApi.js';
+import type { DaemonStarterOptions } from './daemonStart.js';
 import { ownedDeliveryStatus } from './daemon/ownedDelivery.js';
 import { sessionFromOwned } from './daemon/ownedJoin.js';
 import type { OwnedSource } from './daemon/ownedSource.js';
@@ -58,6 +59,8 @@ export interface ModuleOptions {
   guardrails?: GuardrailsOptions;
   /** The approval of permission dialogs through herdr-core (`hc keys`). Default: the real hc, the audit in the config folder. Tests give one backed by a fake. */
   hcApproval?: HcApproval;
+  /** POST /daemon/start: the spawn, the config folder and the waits. Default: the real spawn of `node <cli bundle> start`. Tests give a fake spawn. */
+  daemonStart?: Omit<DaemonStarterOptions, 'daemon'>;
 }
 
 /** Images of one reply. */

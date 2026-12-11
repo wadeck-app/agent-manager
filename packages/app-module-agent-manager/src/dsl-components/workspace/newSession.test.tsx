@@ -60,11 +60,12 @@ describe('the New session entry of the toolbar', () => {
     expect(rowElement).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('with the daemon not running the dialog shows the command and Launch stays disabled', async () => {
+  it('with the daemon not running the dialog shows the Start the daemon button and Launch stays disabled', async () => {
     stubFetch({});
     render(<Page ownedError={{ code: 'daemon-not-running', message: 'The agent-manager daemon is not running', hint: 'Run agent-manager start --detach' }} />);
     await userEvent.click(screen.getByRole('button', { name: 'New session' }));
-    expect(document.querySelector('[data-daemon-command]')).toHaveTextContent('agent-manager start --detach');
+    expect(screen.getByRole('button', { name: 'Start the daemon' })).toBeInTheDocument();
+    expect(document.querySelector('[data-daemon-command]')).toBeNull();
     expect(screen.getByRole('button', { name: 'Launch' })).toBeDisabled();
   });
 });

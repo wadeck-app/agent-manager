@@ -54,9 +54,9 @@ describe('the hand-over button: the daemon is not running', () => {
     );
     expect(button()).toBeDisabled();
     hoverTip(wrapper());
-    expect(liveTooltip().textContent).toMatch(/daemon is not running.*agent-manager start --detach/s);
+    expect(liveTooltip().textContent).toMatch(/daemon is not running.*Start the daemon/s);
     // A muted line says the same under the button, and the readiness (which does not need the daemon) stays in words.
-    expect(document.querySelector('[data-move-unavailable]')).toHaveTextContent('Daemon not running: agent-manager start --detach');
+    expect(document.querySelector('[data-move-unavailable]')).toHaveTextContent('The daemon is not running.');
   });
 });
 

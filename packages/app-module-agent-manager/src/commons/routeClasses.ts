@@ -19,6 +19,7 @@
  * | POST /sessions/:sessionId/reply         | sensitive     | sends a message to an agent                      |
  * | POST /sessions/batch/reply              | sensitive     | sends ONE message to up to 20 agents: one PIN prompt for the batch, the same power as the single reply times N (threat-model T-21) |
  * | POST /sessions/:sessionId/hc-permission | sensitive     | types the answer of a permission dialog          |
+ * | POST /daemon/start                      | not sensitive | spawns `node <cli bundle> start` (no input, singleton the user owns, one in flight; T-35) |
  * | POST /sessions/:sessionId/pin           | not sensitive | module-local preference                          |
  * | POST /sessions/:sessionId/seen          | not sensitive | module-local marker                              |
  * | POST /groups, /groups/order, /groups/:id, /groups/:id/delete, POST /sessions/:sessionId/group, POST /sessions/:sessionId/marks | not sensitive | custom groups, flag and unread marks: module-local organization of the view |
@@ -76,6 +77,8 @@ export const NOT_SENSITIVE_ROUTES: readonly string[] = [
   'POST /groups/order',
   'POST /groups/:id',
   'POST /groups/:id/delete',
+  // Starts the daemon (a process spawn) with a fixed command line from <config dir>/cli-bundle.json: no input, a singleton the user already owns, one start in flight (threat-model T-35). The CSRF guard still applies.
+  'POST /daemon/start',
   'POST /sessions/:sessionId/group',
   'POST /sessions/:sessionId/pin',
   'POST /sessions/:sessionId/seen',

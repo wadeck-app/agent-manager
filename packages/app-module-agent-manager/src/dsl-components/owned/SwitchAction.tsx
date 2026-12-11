@@ -7,6 +7,7 @@ import type { SwitchView } from '../logic/adoptSwitch.js';
 import type { OwnedSessionDto, OwnedSwitchResponse } from '../shared.js';
 import { prose } from '../logic/prose.js';
 import { DIALOG_PARA } from '../ui/dialogText.js';
+import { StartDaemon } from '../launch/StartDaemon.js';
 import { useDaemonDown } from './DaemonState.js';
 import { HandOverIcon } from './HandOverIcon.js';
 import { useReportOwnedAction } from './OwnedAction.js';
@@ -14,7 +15,7 @@ import { ReasonList } from './ReasonList.js';
 
 import type { OwnedChange } from '../workspace/useOwnedRows.js';
 
-const DAEMON_DOWN_TITLE = 'The agent-manager daemon is not running, so the session cannot be handed over. Start it in a terminal: agent-manager start --detach';
+const DAEMON_DOWN_TITLE = 'The agent-manager daemon is not running, so the session cannot be handed over. Use the "Start the daemon" button of the New session dialog.';
 
 export interface SwitchActionProps {
   session: AgentRow;
@@ -163,9 +164,10 @@ export function SwitchAction({ session, disabled, onChange, onNote, onError, com
         </span>
       </Tooltip>
       {daemonDown ? (
-        <p data-move-unavailable="" className="basis-full text-xs text-muted">
+        <div data-move-unavailable="" className="flex basis-full flex-wrap items-center gap-2 text-xs text-muted">
           {MOVE_DAEMON_DOWN}
-        </p>
+          <StartDaemon size="sm" />
+        </div>
       ) : null}
       {dialog}
     </>

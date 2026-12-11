@@ -116,16 +116,14 @@ describe('New session dialog: the form', () => {
 });
 
 describe('New session dialog: the daemon', () => {
-  it('daemon not running: shows the fix command with a copy button and keeps Launch disabled', async () => {
-    const writeText = vi.fn(() => Promise.resolve());
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+  it('daemon not running: shows the Start the daemon button (no terminal instruction) and keeps Launch disabled', async () => {
     open({ ownedError: NOT_RUNNING, ownedErrorText: `${NOT_RUNNING.message}. ${NOT_RUNNING.hint}` });
-    expect(document.querySelector('[data-daemon-command]')).toHaveTextContent(DAEMON_START_COMMAND);
+    expect(screen.getByRole('button', { name: 'Start the daemon' })).toBeInTheDocument();
+    expect(screen.queryByText(/Start it in a terminal/i)).toBeNull();
+    expect(document.querySelector('[data-daemon-command]')).toBeNull();
     expect(DAEMON_START_COMMAND).toBe('agent-manager start --detach');
     await userEvent.type(folder(), '/work/shop');
     expect(launchButton()).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Copy the command' }));
-    expect(writeText).toHaveBeenCalledWith('agent-manager start --detach');
   });
 
   it('any other daemon problem is shown as the server wrote it, with its hint, and the launch is left to answer', async () => {

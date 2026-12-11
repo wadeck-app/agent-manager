@@ -19,6 +19,7 @@ import { BG_NO_INTERRUPT, BG_NO_MODE, BgLimits } from './BgLimits.js';
 import { HostBadge } from './OwnedChips.js';
 import { useReportOwnedAction } from './OwnedAction.js';
 import { OwnedStateChip } from './OwnedStateChip.js';
+import { StartDaemon } from '../launch/StartDaemon.js';
 import { DAEMON_DOWN_REASON, useDaemonDown } from './DaemonState.js';
 import { SwitchAction } from './SwitchAction.js';
 import { useOwnedSession } from './useOwnedSession.js';
@@ -330,9 +331,10 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
       )}
 
       {daemonDown && (ended || liveBg) ? (
-        <p data-daemon-down="" className="text-xs text-muted">
+        <div data-daemon-down="" className="flex flex-wrap items-center gap-2 text-xs text-muted">
           {MOVE_DAEMON_DOWN}
-        </p>
+          <StartDaemon size="sm" />
+        </div>
       ) : null}
 
       {liveBg && !bgCompact ? <BgLimits permissionMode={dto?.permissionMode} /> : null}

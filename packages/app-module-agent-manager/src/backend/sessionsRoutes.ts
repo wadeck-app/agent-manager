@@ -19,6 +19,8 @@ import { daemonStaleText } from './daemon/daemonStale.js';
 import { installedVersionOfRunningModule } from './installedVersion.js';
 import { createOwnedSource, errorTextOf, type OwnedSource } from './daemon/ownedSource.js';
 import { registerOwnedRoutes } from './ownedRoutes.js';
+import { createDaemonStarter } from './daemonStart.js';
+import { registerDaemonStartRoute } from './daemonStartRoute.js';
 import { registerHcPermissionRoutes } from './hcPermissionRoutes.js';
 import { registerFoldersRoutes } from './foldersRoutes.js';
 import { daemonNote } from './sessionLookup.js';
@@ -301,6 +303,7 @@ export function registerSessionsRoutes(kit: RouteKit, options: ModuleOptions = {
   registerLogRoute(kit, source);
   registerReplyRoutes(kit, options, source);
   registerOwnedRoutes(kit, source);
+  registerDaemonStartRoute(kit, createDaemonStarter({ daemon: source.daemon, ...options.daemonStart }));
   registerHcPermissionRoutes(kit, options, source);
   registerFoldersRoutes(kit, source);
   registerGuardrailsRoutes(kit, options.guardrails ?? {}, source);

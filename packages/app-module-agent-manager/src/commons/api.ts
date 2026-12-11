@@ -1417,3 +1417,16 @@ export interface HcPermissionDecisionOk {
  * 'terminal-gone' (409), 'dialog-too-long' (409), 'audit-unwritable' (502), 'hc-missing' / 'hc-cannot-start' / 'hc-timeout' / 'hc-query-failed' / 'hc-keys-failed' / 'hc-bad-answer' (502).
  */
 export type HcPermissionDecisionResponse = HcPermissionDecisionOk | ApiFailure;
+
+/**
+ * POST /daemon/start (D78): the daemon was started (`started`, with the pid and the log file its output goes to) or was already running (`alreadyRunning`).
+ * A failure is an ApiFailure: `cli-bundle-unknown` / `cli-bundle-invalid` (409: run `agent-manager cli register`), `daemon-start-failed` / `daemon-start-timeout` (502: the hint names the log file and the manual command).
+ */
+export interface DaemonStartOk {
+  ok: true;
+  started: boolean;
+  alreadyRunning: boolean;
+  pid?: number;
+  logFile?: string;
+}
+export type DaemonStartResponse = DaemonStartOk | ApiFailure;

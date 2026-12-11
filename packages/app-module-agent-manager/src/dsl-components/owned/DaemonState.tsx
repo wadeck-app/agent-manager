@@ -16,4 +16,4 @@ export function useDaemonDown(): boolean {
 }
 
 /** Why an action that needs the daemon is off while it is down, with the fix (the tooltip of the disabled button). */
-export const DAEMON_DOWN_REASON = 'The agent-manager daemon is not running, so this cannot work. Start it in a terminal: agent-manager start --detach';
+export const DAEMON_DOWN_REASON = 'The agent-manager daemon is not running, so this cannot work. Start it with the "Start the daemon" button of the New session dialog.';

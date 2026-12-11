@@ -1,5 +1,6 @@
 import { describeRegistration, registerModule, unregisterModule } from '@wadeck-app/app-core-sdk/register';
 import type { RegistrationOutcome, UnregistrationOutcome } from '@wadeck-app/app-core-sdk/register';
+import { recordCliBundle } from './cliBundleRecord.js';
 import { defaultConfigDir } from './configDir.js';
 import { getErrorMessage } from './errors.js';
 import { isPackagedInstall, pruneStagedModules, removeStagedModules, stageAppModule } from './appModuleStaging.js';
@@ -73,6 +74,13 @@ export async function attemptStagedRegistration(
   manifestPath: string,
   configDir: string = defaultConfigDir(process.env)
 ): Promise<AppCoreAttempt> {
+  // Recorded whenever the module is registered (app-core absent included: the module loads later), source checkout too: it is how the module finds the bundle (D78).
+  const recordProblem = await recordCliBundle(configDir);
+  const attempt = await registerStaged(manifestPath, configDir);
+  return recordProblem === '' ? attempt : { ...attempt, ok: false, message: `${attempt.message} WARNING: ${recordProblem}` };
+}
+
+async function registerStaged(manifestPath: string, configDir: string): Promise<AppCoreAttempt> {
   if (!isPackagedInstall(manifestPath)) {
     return attemptRegistration(manifestPath);
   }

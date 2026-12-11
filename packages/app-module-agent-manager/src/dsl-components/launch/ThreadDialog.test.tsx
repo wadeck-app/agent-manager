@@ -26,7 +26,7 @@ function open(session: Parameters<typeof ThreadDialog>[0]['session']) {
 const startButton = (): HTMLElement => screen.getByRole('button', { name: 'Start thread' });
 
 describe('Thread dialog: the daemon is not running', () => {
-  it('disables Start thread, says why with the fix command, and never posts', () => {
+  it('disables Start thread, says why with the Start the daemon button, and never posts', () => {
     const { calls } = stubFetch({});
     render(
       <DaemonStateProvider down>
@@ -35,7 +35,7 @@ describe('Thread dialog: the daemon is not running', () => {
     );
     expect(startButton()).toBeDisabled();
     expect(screen.getByText(/daemon is not running, so you cannot start a thread/)).toBeInTheDocument();
-    expect(screen.getByText('agent-manager start --detach')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start the daemon' })).toBeInTheDocument();
     expect(calls.some((call) => call.path === '/owned/fork')).toBe(false);
   });
 });

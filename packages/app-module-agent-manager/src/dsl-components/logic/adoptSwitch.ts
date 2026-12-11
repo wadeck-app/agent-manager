@@ -152,7 +152,7 @@ export function visibleReasonGroups(groups: readonly ReasonGroup[], limit: numbe
   return out;
 }
 
-export const MOVE_DAEMON_DOWN = 'Daemon not running: agent-manager start --detach';
+export const MOVE_DAEMON_DOWN = 'The daemon is not running.';
 
 /** One short row per kind of thing a hand-over would interrupt (the title of the kind and how many), for a tooltip: the whole reasons are in the confirmation dialog, not in a hover card. */
 export function moveTipRows(reasons: readonly string[]): { label: string; value: string }[] {

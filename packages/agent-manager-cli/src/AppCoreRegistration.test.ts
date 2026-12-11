@@ -2,7 +2,9 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ownBundlePath } from './ownBundle.js';
 import { removeTempDir } from './testHelpers.js';
+import { currentVersion } from './version.js';
 
 const sdk = vi.hoisted(() => ({
   registerModule: vi.fn(),
@@ -234,6 +236,29 @@ describe('attemptStagedRegistration', () => {
     expect(result.message).toContain(path.dirname(source));
     expect(result.message).toContain(path.join(configDir, 'app-module', '1.0.0'));
     expect(sdk.registerModule).not.toHaveBeenCalled();
+  });
+
+  it('writes <config dir>/cli-bundle.json (node, bundle, version) so the module can start the daemon (D78)', async () => {
+    sdk.registerModule.mockResolvedValue({ status: 'registered' });
+    await attemptStagedRegistration(installModule('1.0.0'), configDir);
+    const record = JSON.parse(fs.readFileSync(path.join(configDir, 'cli-bundle.json'), 'utf8')) as { node: string; bundle: string; version: string };
+    expect(record).toEqual({ node: process.execPath, bundle: ownBundlePath(), version: currentVersion() });
+  });
+
+  it('writes it even when app-core is absent (deferred): the module loads later and needs it', async () => {
+    sdk.registerModule.mockResolvedValue({ status: 'deferred' });
+    await attemptStagedRegistration(installModule('1.0.0'), configDir);
+    expect(fs.existsSync(path.join(configDir, 'cli-bundle.json'))).toBe(true);
+  });
+
+  it('is not ok, with the file and the fix, when it cannot be written (never silent), but the registration still ran', async () => {
+    sdk.registerModule.mockResolvedValue({ status: 'registered' });
+    const source = installModule('1.0.0');
+    fs.mkdirSync(path.join(configDir, 'cli-bundle.json'), { recursive: true });
+    const result = await attemptStagedRegistration(source, configDir);
+    expect(sdk.registerModule).toHaveBeenCalled();
+    expect(result.ok).toBe(false);
+    expect(result.message).toMatch(/WARNING: .*cli-bundle\.json could not be written.*Start the daemon.*agent-manager cli register/);
   });
 
   it('registers a source checkout manifest (dist-module) as it is: a rebuild must be seen without a new version', async () => {

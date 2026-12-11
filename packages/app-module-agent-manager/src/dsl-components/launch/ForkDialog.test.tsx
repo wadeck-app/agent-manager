@@ -27,7 +27,7 @@ async function openOptions(summary = 'Model and mode: Claude Code default'): Pro
 }
 
 describe('Fork dialog: the daemon is not running', () => {
-  it('disables Fork, says why with the fix command, and never posts', () => {
+  it('disables Fork, says why with the Start the daemon button, and never posts', () => {
     const { calls } = stubFetch({});
     render(
       <DaemonStateProvider down>
@@ -36,7 +36,7 @@ describe('Fork dialog: the daemon is not running', () => {
     );
     expect(forkButton()).toBeDisabled();
     expect(screen.getByText(/daemon is not running, so you cannot fork a session/)).toBeInTheDocument();
-    expect(screen.getByText('agent-manager start --detach')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start the daemon' })).toBeInTheDocument();
     expect(calls.some((call) => call.path === '/owned/fork')).toBe(false);
   });
 });

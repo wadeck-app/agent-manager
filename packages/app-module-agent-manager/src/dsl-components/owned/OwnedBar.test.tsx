@@ -421,11 +421,11 @@ describe('OwnedBar: the daemon is not running', () => {
     expect(screen.getByLabelText('Permission mode')).toBeDisabled();
   });
 
-  it('Resume and Forget of an ended session are off and a muted line gives the command', async () => {
+  it('Resume and Forget of an ended session are off and a muted line has the Start the daemon button', async () => {
     barDown(ownedRow({ sessionId: ID, ownedState: 'exited', alive: false }));
     await waitFor(() => expect(screen.getByRole('button', { name: /Resume/ })).toBeDisabled());
     expect(screen.getByRole('button', { name: 'Forget' })).toBeDisabled();
-    expect(document.querySelector('[data-daemon-down]')).toHaveTextContent('Daemon not running: agent-manager start --detach');
+    expect(document.querySelector('[data-daemon-down]')).toHaveTextContent('The daemon is not running.');
   });
 });
 

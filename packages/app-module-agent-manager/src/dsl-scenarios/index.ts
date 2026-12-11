@@ -3,6 +3,7 @@ import type { ScenarioHandler } from '@wadeck-app/app-core-sdk/scenarios';
 import type { ScenarioRequest } from '@wadeck-app/app-core-sdk/scenarios';
 import type {
   AdoptCheckDto,
+  ApiError,
   BackgroundTasksResponse,
   HcPermissionOk,
   LogEntry,
@@ -112,7 +113,7 @@ function row(input: RowInput): SessionRowDto {
   };
 }
 
-function sessionsBody(rows: SessionRowDto[], daemonStaleText = ''): SessionsOk {
+function sessionsBody(rows: SessionRowDto[], daemonStaleText = '', ownedError: ApiError | null = null): SessionsOk {
   return {
     ok: true,
     show: 'alive',
@@ -124,8 +125,8 @@ function sessionsBody(rows: SessionRowDto[], daemonStaleText = ''): SessionsOk {
     unreadableText: '',
     hiddenDead: 0,
     emptyText: '',
-    ownedError: null,
-    ownedErrorText: '',
+    ownedError,
+    ownedErrorText: ownedError === null ? '' : `${ownedError.message}. ${ownedError.hint}`,
     ownedDown: null,
     ownedDownText: '',
     ownedStateErrorText: '',
@@ -327,6 +328,8 @@ interface ScenarioData {
   subagents?: Record<string, SubagentDto[]>;
   /** The "daemon runs X, installed Y" sentence of GET /sessions (D62); absent: the daemon is the installed build. */
   daemonStaleText?: string;
+  /** The daemon cannot be asked (GET /sessions `ownedError`): the page treats the daemon as down. Absent: it answers. */
+  ownedError?: ApiError;
   replyStatuses?: Record<string, ReplyStatusOk>;
   /** The answer of GET /sessions/:id/background-tasks by session id (absent: no task, the whole transcript read). */
   background?: Record<string, BackgroundTasksResponse>;
@@ -339,7 +342,7 @@ function routesOf(data: ScenarioData): Record<string, ScenarioHandler> {
   const failedOnce = new Set<string>();
   const table: Record<string, ScenarioHandler> = {
     [`GET ${BASE}/csrf`]: () => ({ body: { ok: true, header: 'X-Agent-Manager-Csrf', token: 'mock-token' } }),
-    [`GET ${BASE}/sessions`]: () => ({ body: sessionsBody(data.rows, data.daemonStaleText) }),
+    [`GET ${BASE}/sessions`]: () => ({ body: sessionsBody(data.rows, data.daemonStaleText, data.ownedError) }),
     [`GET ${BASE}/sessions/:id/log`]: ({ params, query }: ScenarioRequest) => {
       const id = params['id'] ?? '';
       const entries = query.get('after') === null ? (data.entries[id] ?? []) : [];
@@ -580,6 +583,19 @@ function endedScenario(): { routes: Record<string, ScenarioHandler> } {
   add(ENDED_IDS.terminal, 'Host: Terminal', { hostKind: 'hc', state: 'idle' }, 'idle', true);
   add(ENDED_IDS.background, 'Host: Background', { hostKind: 'bg', state: 'idle', bgState: 'working' }, 'idle', true);
   return { routes: routesOf({ rows, entries, owned }) };
+}
+
+const DAEMON_DOWN_ID = '00000000-0000-4000-8000-000000000061';
+const DAEMON_START_FAILS = { delayMs: 1500, status: 409, body: { ok: false, error: { code: 'cli-bundle-unknown', message: '~/.config/agent-manager/cli-bundle.json does not exist: the module does not know where the agent-manager CLI is', hint: 'run: agent-manager cli register, then try again. Or start it by hand: agent-manager start --detach' } } };
+const DAEMON_START_HELD = { delayMs: 60 * 60_000, body: { ok: true, started: true, alreadyRunning: false, pid: 4242 } };
+const DAEMON_START_OK = { delayMs: 1500, body: { ok: true, started: true, alreadyRunning: false, pid: 4242, logFile: '~/.config/agent-manager/logs/daemon-2026-12-11.log' } };
+
+/** The daemon is down (GET /sessions says so) with one ended owned row; POST /daemon/start answers `start` (a mock: nothing is started). */
+function daemonStartScenario(start: { delayMs: number; status?: number; body: unknown }): { routes: Record<string, ScenarioHandler> } {
+  const ownedError: ApiError = { code: 'daemon-not-running', message: 'The agent-manager daemon is not running', hint: 'Start it with the button.' };
+  const rows = [row({ id: DAEMON_DOWN_ID, name: 'Daemon down', state: 'ended', status: 'exited', minutesAgo: 5, owned: true, host: 'stream-json', ownedState: 'exited', alive: false })];
+  const routes = routesOf({ rows, entries: { [DAEMON_DOWN_ID]: [userPrompt(1, `u-${DAEMON_DOWN_ID}-1`, 'Review the migration plan'), assistantText(2, `u-${DAEMON_DOWN_ID}-2`, 'I will list the risks first.')] }, owned: [{ ...ownedDto(DAEMON_DOWN_ID), name: 'Daemon down', status: 'exited', state: 'exited', resumable: true }], ownedError });
+  return { routes: { ...routes, [`POST ${BASE}/daemon/start`]: () => start } };
 }
 
 const ACTION_IDS = {
@@ -1122,6 +1138,27 @@ export default defineScenarios([
     hint: 'Select "Send status", type a message in the composer and send. The YOU row shows plain words, no icon, and must not change size between states. A message without a tag: "sending", "sent", then about 7 s later its transcript copy with "delivered". Tags in the text hold a state: "[slow]" stays on "sending" (the POST never answers; after 2 minutes it becomes "unconfirmed"), "[fail]" shows "failed" (the POST is refused: the Retry and Dismiss actions appear), "[hold]" stays on "sent" then becomes "unconfirmed" after 2 minutes (never echoed). Priority: the composer control, "after step" (default) or "interrupt" (arm Interrupt now, then send; confirm).',
     pages: PAGES,
     create: () => sendStatusScenario(),
+  },
+  {
+    id: 'daemon-start',
+    label: 'Daemon down: the Start the daemon button and its failure',
+    hint: 'Open "New session" (toolbar): the warning banner says the daemon is not running and offers "Start the daemon", no terminal instruction. Click it: it loads for about 1.5 s, then the red banner shows the reason (cli-bundle.json missing), the fix (agent-manager cli register) and the manual command with a copy button. The button can be pressed again and fails again (the mock never starts a daemon). Select the ended row "Daemon down": its header line has the same button.',
+    pages: PAGES,
+    create: () => daemonStartScenario(DAEMON_START_FAILS),
+  },
+  {
+    id: 'daemon-start-loading',
+    label: 'Daemon down: the start never answers (loading state held)',
+    hint: 'Open "New session", click "Start the daemon": the button stays in its loading state with "Starting the daemon, this can take a few seconds..." until you reload the page.',
+    pages: PAGES,
+    create: () => daemonStartScenario(DAEMON_START_HELD),
+  },
+  {
+    id: 'daemon-start-ok',
+    label: 'Daemon down: the start succeeds',
+    hint: 'Open "New session", click "Start the daemon": after about 1.5 s the button is disabled and the text says "The daemon started (pid 4242). This page updates within 5 seconds." The mock daemon stays down, so the banner stays: that is the moment between the start and the next poll.',
+    pages: PAGES,
+    create: () => daemonStartScenario(DAEMON_START_OK),
   },
   {
     id: 'liveness-unproved',
