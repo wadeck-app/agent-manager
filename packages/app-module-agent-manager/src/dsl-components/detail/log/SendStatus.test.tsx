@@ -11,7 +11,7 @@ import { LABEL_WORD, PRIORITY_SLOT, PRIORITY_WORD, SEND_LINE, STATE_SLOT, type S
 
 const STATES: MarkState[] = ['sending', 'delivered', 'seen', 'failed', 'unconfirmed'];
 
-function sentModel(status: SendStatus, label = 'You, via web'): RowModel & { role: 'user' } {
+function sentModel(status: SendStatus, label = 'You'): RowModel & { role: 'user' } {
   return { key: 'k', role: 'user', icon: Clock, iconClass: '', label, summary: 'hello', timestamp: 1_000, tone: 'normal', expandable: false, body: null, send: status };
 }
 
@@ -95,17 +95,19 @@ describe('the delivery state of a sent message: plain text, the row never change
     expect(words).toEqual(['sending', 'sent', 'delivered', 'failed', 'unconfirmed']);
   });
 
-  it('the priority is a word in a box that is there with or without it: "after step" or "interrupt", no icon', () => {
-    const texts: string[] = [];
+  it('the priority is said ONLY when it is special: "interrupt" has its word, the default (after current step) and an unknown one have nothing', () => {
+    const texts: Record<string, string | null> = {};
     for (const priority of ['next', 'now', 'none'] as const) {
       const { container, unmount } = draw('delivered', CHAT_LAYOUTS.rule, priority);
-      const slot = container.querySelector('[data-send-slot="priority"]') as HTMLElement;
-      expect(slot.className).toContain(PRIORITY_SLOT);
-      expect(slot.querySelector('svg')).toBeNull();
-      texts.push(slot.textContent ?? '');
+      const slot = container.querySelector('[data-send-slot="priority"]') as HTMLElement | null;
+      if (slot !== null) {
+        expect(slot.className).toContain(PRIORITY_SLOT);
+        expect(slot.querySelector('svg')).toBeNull();
+      }
+      texts[priority] = slot === null ? null : (slot.textContent ?? '');
       unmount();
     }
-    expect(texts).toEqual(['after step', 'interrupt', '']);
+    expect(texts).toEqual({ next: null, now: 'interrupt', none: null });
     expect(PRIORITY_WORD).toEqual({ next: 'after step', now: 'interrupt' });
   });
 
@@ -134,7 +136,7 @@ describe('the delivery state of a sent message: plain text, the row never change
 describe('the pending row and its transcript copy (measured in the browser: 50.8 px, then 80.8 px)', () => {
   const pending: PendingMessage = { messageId: 'm-1', sessionId: 's', text: 'encore un test', imageCount: 0, sentAt: 1_000, state: 'delivered', priority: 'next' };
 
-  it('the pending row is named like its transcript copy ("You, via web"): the label no longer moves the age and the icons by 67 px', () => {
+  it('the pending row is named like its transcript copy ("You"): the label no longer moves the age and the icons by 67 px', () => {
     const copy = describeRow({
       type: 'entry',
       key: 'p1',
@@ -176,7 +178,7 @@ describe('the header of a sent message is the same in every state (browser check
     return render(<ChatMessage model={describePending(message, 3_000) as RowModel & { role: 'user' }} layout={CHAT_LAYOUTS.rule} body={<p>text</p>} now={5_000} ring="" />);
   }
 
-  it('the sender name has the same look for a failed message as for the others (it was "You, via web" in normal case next to "YOU, VIA WEB")', () => {
+  it('the sender name has the same look for a failed message as for the others (it was "You" in normal case next to "YOU, VIA WEB")', () => {
     const classes = [failedMessage, okMessage].map((message) => {
       const { container, unmount } = drawPending(message);
       const name = container.querySelector('[data-chat-role] > div > div > span') as HTMLElement;

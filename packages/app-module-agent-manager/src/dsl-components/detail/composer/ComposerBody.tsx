@@ -1,8 +1,7 @@
 import { IconButton, useAbTest, useRegisterAbTests } from '@wadeck-app/dsl-ui';
-import { Keyboard, LoaderCircle, Paperclip, SendHorizontal, Zap } from 'lucide-react';
+import { LoaderCircle, Paperclip, SendHorizontal, Zap } from 'lucide-react';
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react';
 import { Banner, CountBadge, OWNED_ACTION_SEND_REASON, OWNED_ACTION_TEXT, StackedBanner, useMediaQuery, useOwnedAction } from '../deps.js';
-import { FOCUS_RING } from '../deps.js';
 import { Tooltip } from '../deps.js';
 import { getPending } from '../pending.js';
 import { composerBlock } from './composerBlock.js';
@@ -15,7 +14,6 @@ import { DEFAULT_PRIORITY_VARIANT, PRIORITY_VARIANTS, type PriorityVariant } fro
 import { PriorityControl } from './PriorityControl.js';
 import { PriorityInline } from './PriorityInline.js';
 import { TransportPicker } from './TransportPicker.js';
-import { typedWarning } from './TransportRow.js';
 import type { AttachedImage } from './types.js';
 import { useAttachImages } from './useAttachImages.js';
 import { useReplyStatus } from './useReplyStatus.js';
@@ -34,8 +32,6 @@ export const COMPOSER_SLOT = `flex shrink-0 items-center ${COMPOSER_ONE_LINE}`;
 
 export const COMPOSER_TEXTAREA = `max-h-64 ${COMPOSER_ONE_LINE} min-w-0 flex-1 resize-none bg-transparent px-1 py-1.5 text-base text-content placeholder:text-muted focus:outline-none disabled:cursor-not-allowed disabled:opacity-60`;
 
-/** The typed cue: the same height as a slot, the icon centred. */
-export const COMPOSER_TYPED_CUE = `inline-flex ${COMPOSER_ONE_LINE} shrink-0 items-center text-muted ${FOCUS_RING}`;
 
 // The field is disabled while a resume runs: the placeholder says when it comes back (the banner above says what happens).
 const RESUMING_PLACEHOLDER = 'Resuming: you can type again when it is done';
@@ -107,7 +103,6 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
   const block = composerBlock({ alive: session.alive, loading: live.loading || settling, ...(settling ? {} : { status }), error: live.error, ownedState: session.ownedState, resuming: action === 'resume' });
   const limits = status?.limits;
   const selectedTransport = status?.transports.find((transport) => transport.selected);
-  const typed = selectedTransport?.deliveredAs === 'typed';
   const markerTip = markerSentence(selectedTransport?.marker);
 
   // The state of the sent messages follows the server; the log shows them (marks on the bubbles), there is no list here.
@@ -331,13 +326,6 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
           onPaste={onPaste}
           className={COMPOSER_TEXTAREA}
         />
-        {typed ? (
-          <Tooltip content={`Sends as typed by you. ${typedWarning(selectedTransport?.transportId ?? '')}`}>
-            <span data-typed-cue="" tabIndex={0} aria-label="Sends as typed by you" className={COMPOSER_TYPED_CUE}>
-              <Keyboard aria-hidden="true" className="h-am-icon-sm w-am-icon-sm" />
-            </span>
-          </Tooltip>
-        ) : null}
         {/* The variants of the A/B test send-priority other than the current one keep the transport and the choice in this row, no line under it. */}
         {priorityVariant === 'current' ? null : (
           <div data-composer-slot="" data-composer-transport="" className={COMPOSER_SLOT}>

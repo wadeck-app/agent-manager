@@ -1,17 +1,15 @@
 import { Tooltip } from '../deps.js';
 import { PRIORITY_SLOT, PRIORITY_WORD } from './SendStatus.js';
 
-/** When the agent reads the message, as a word in a box that is there with or without it: "after step" or "interrupt" (it aborted the running tool call). */
+/** The priority of a sent message, said ONLY when it is special: "interrupt" (it aborted the running tool call). The default, After current step, is not repeated on every message. */
 export function PriorityWord({ priority }: { priority: 'next' | 'now' | undefined }) {
-  if (priority === undefined) {
-    return <span data-send-slot="priority" className={PRIORITY_SLOT} />;
+  if (priority !== 'now') {
+    return null;
   }
-  const interrupt = priority === 'now';
-  const words = interrupt ? 'Interrupt now: this message aborted the tool call the agent was running' : 'After current step: the agent read it when its current tool call finished';
   return (
-    <Tooltip content={words}>
-      <span role="img" aria-label={interrupt ? 'Interrupt now' : 'After current step'} tabIndex={0} data-send-slot="priority" className={`${PRIORITY_SLOT} ${interrupt ? 'text-warning-text' : 'text-muted'}`}>
-        {PRIORITY_WORD[priority]}
+    <Tooltip content="Interrupt now: this message aborted the tool call the agent was running">
+      <span role="img" aria-label="Interrupt now" tabIndex={0} data-send-slot="priority" className={`${PRIORITY_SLOT} text-warning-text`}>
+        {PRIORITY_WORD.now}
       </span>
     </Tooltip>
   );

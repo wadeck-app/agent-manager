@@ -40,7 +40,8 @@ describe('a message sent from the page, in the timeline', () => {
     act(() => addPending({ messageId: 'm-1', sessionId: SID, text: 'salut', imageCount: 0, sentAt: Date.now(), state: 'delivered', priority: 'next' }));
     expect(screen.getByText('salut')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /^Delivered: Sent to the session/ })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'After current step' })).toBeInTheDocument();
+    // The default priority is not said: only an interruption is.
+    expect(screen.queryByRole('img', { name: 'After current step' })).toBeNull();
     expect(screen.queryByText(/interrupted the running step/)).toBeNull();
   });
 
@@ -54,20 +55,23 @@ describe('a message sent from the page, in the timeline', () => {
     expect(screen.getByText('stop').closest('div[class*="border-warning"]')).not.toBeNull();
   });
 
-  it('when the transcript echoes it: the bubble becomes "You, via web" with the person\'s own words, the pending copy is gone, no duplicate, and the queue lines are hidden', async () => {
+  it('when the transcript echoes it: the bubble becomes "You" with the person\'s own words, the pending copy is gone, no duplicate, and the queue lines are hidden', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     serve();
     render(<LogViewer session={session} />);
     await screen.findByText('earlier prompt');
     act(() => addPending({ messageId: 'm-1', sessionId: SID, text: 'salut', imageCount: 0, sentAt: Date.now(), state: 'delivered', priority: 'next' }));
     // The pending bubble already carries the name of its transcript copy (the name changing moved the age and the marks).
-    expect(screen.getAllByText('You, via web')).toHaveLength(1);
+    const nameBefore = screen.getAllByText('You').length;
+    expect(nameBefore).toBeGreaterThan(0);
     entries = [...entries, queue('q1', 'enqueue', 'Another Claude session sent a message: [web reply via agent-manager #m-1] salut', 'm-1'), queue('q2', 'dequeue'), webEntry('m-1', 'salut')];
     // The log polls every 2 s.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2100);
     });
-    await screen.findByText('You, via web');
+    await screen.findAllByText('You');
+    // The name did not change when the transcript echoed the message.
+    expect(screen.getAllByText('You')).toHaveLength(nameBefore);
     expect(getPending(SID)).toHaveLength(0);
     expect(screen.getAllByText('salut')).toHaveLength(1);
     expect(screen.queryByText(/Queue/)).toBeNull();
@@ -82,7 +86,7 @@ describe('a message sent from the page, in the timeline', () => {
     entries = [...entries, webEntry('m-9', 'stop that')];
     serve();
     render(<LogViewer session={session} />);
-    await screen.findByText('You, via web');
+    await screen.findAllByText('You');
     expect(screen.queryByText('interrupted the running step')).toBeNull();
     act(() => syncDelivery(SID, [dto({ messageId: 'm-9', text: 'stop that', priority: 'now', ui: 'seen' })], Date.now()));
     expect(await screen.findByRole('img', { name: 'Interrupt now' })).toBeInTheDocument();

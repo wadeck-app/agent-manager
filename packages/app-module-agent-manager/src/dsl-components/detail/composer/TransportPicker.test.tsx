@@ -148,18 +148,19 @@ describe('the transport selector', () => {
     expect(await within(panel).findByRole('alert')).toHaveTextContent("'hc' is not a transport. valid ids: socket");
   });
 
-  it('a typed transport in use shows a cue next to the send button and the warning only in tooltips', async () => {
+  it('a typed transport in use has NO second cue next to the send button: the transport control below already says it', async () => {
     const typed = twoTransports();
     typed.transports[0] = { ...typed.transports[0]!, selected: false };
     typed.transports[1] = { ...typed.transports[1]!, selected: true, available: true, reason: 'ok', fix: '' };
     status = typed;
     render(<Composer session={session} />);
-    const cue = await screen.findByLabelText('Sends as typed by you');
-    // Only in the tooltip: the always present copy for assistive technology is not a visible line.
+    const control = await screen.findByRole('button', { name: 'Transport: hc' });
+    expect(screen.queryByLabelText('Sends as typed by you')).toBeNull();
+    expect(document.querySelector('[data-typed-cue]')).toBeNull();
+    // The warning stays where the transport is chosen (tooltip of the control), never as a visible line.
     expect(screen.queryAllByText(/typed into the terminal as if you had written it/).filter((element) => element.closest('[role="tooltip"]') === null)).toEqual([]);
-    focusByKeyboard(cue);
-    expect(liveTooltip()).toHaveTextContent(/Sends as typed by you.*typed into the terminal as if you had written it/);
-    expect(screen.getByRole('button', { name: 'Transport: hc' })).toBeInTheDocument();
+    focusByKeyboard(control);
+    expect(liveTooltip()).toHaveTextContent(/typed/);
   });
 
   it.each([
