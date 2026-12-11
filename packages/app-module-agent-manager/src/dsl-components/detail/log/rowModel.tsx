@@ -190,7 +190,7 @@ function describeEntryBase(entry: LogEntry, deliveryOf?: DeliveryLookup): RowMod
         ...at,
         body: () => (
           <div className="flex flex-col gap-1">
-            <ShortenedText entry={entry} render={(text) => <Markdown text={text} />} />
+            <ShortenedText entry={entry} render={(text) => <Markdown text={text} breaks />} />
           </div>
         ),
       };

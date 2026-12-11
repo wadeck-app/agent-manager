@@ -74,7 +74,8 @@ describe('AppDialog', () => {
     await screen.findByRole('dialog');
     // Moves the focus into the dialog, then unmounts it from outside (a click handler elsewhere).
     await waitFor(() => expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true));
-    fireEvent.click(screen.getByRole('button', { name: 'Unmount it' }));
+    // hidden: true, because the dialog of dsl-ui 498+ (Radix) makes the page behind it inert for the accessibility tree while it is open.
+    fireEvent.click(screen.getByRole('button', { name: 'Unmount it', hidden: true }));
     expect(screen.queryByRole('dialog')).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(opener));
   });

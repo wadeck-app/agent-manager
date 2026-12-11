@@ -20,6 +20,20 @@ describe('assistant text markdown: the safety rules', () => {
     expect(container.textContent).toContain('<script>alert(1)</script>');
   });
 
+  it('keeps a single newline as a line break (agent messages are written line by line)', () => {
+    const { container } = renderAssistant('first line\nsecond line\nthird line');
+    const paragraph = container.querySelector('p')!;
+    // dsl-ui 499 `breaks`: the newlines stay in the text and the paragraph keeps them with pre-wrap (no br).
+    expect(paragraph.className).toMatch(/whitespace-pre/);
+    expect(paragraph.textContent).toBe('first line\nsecond line\nthird line');
+  });
+
+  it('a blocked link shows its address as text, so the reader can see what was refused', () => {
+    const { container } = renderAssistant('[click](javascript:alert(1))');
+    expect(container.querySelector('a')).toBeNull();
+    expect(container.textContent).toContain('javascript:alert(1)');
+  });
+
   it('does not load markdown images: the alt text stands in', () => {
     const { container } = renderAssistant('![a cat](https://example.com/cat.png)');
     expect(container.querySelector('img')).toBeNull();
@@ -71,14 +85,5 @@ describe('assistant text markdown: known differences with the former renderer', 
   it('headings are real h elements (the former ones were p with role heading)', () => {
     const { container } = renderAssistant('## Section');
     expect(container.querySelector('h2')?.textContent).toBe('Section');
-  });
-
-  it('a single newline inside a paragraph is NOT kept as a line break any more: no br, no pre-wrap', () => {
-    const { container } = renderAssistant('line one\nline two');
-    const paragraph = container.querySelector('p')!;
-    expect(paragraph.querySelector('br')).toBeNull();
-    expect(paragraph.className).not.toMatch(/whitespace-pre/);
-    // The newline is in the text node, collapsed to a space by the browser.
-    expect(paragraph.textContent).toBe('line one\nline two');
   });
 });

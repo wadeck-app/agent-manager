@@ -18,7 +18,8 @@ function counts() {
   return {
     bars: document.querySelectorAll('[data-owned-bar]').length,
     modes: document.querySelectorAll('select[aria-label="Permission mode"]').length,
-    stops: screen.queryAllByRole('button', { name: /^Stop/ }).length,
+    // hidden: true, because the dialog of dsl-ui 498+ (Radix) makes the page behind it inert for the accessibility tree while it is open.
+    stops: screen.queryAllByRole('button', { name: /^Stop/, hidden: true }).length,
   };
 }
 

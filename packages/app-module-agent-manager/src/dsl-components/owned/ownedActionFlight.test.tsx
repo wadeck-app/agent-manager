@@ -37,7 +37,8 @@ function page(overrides: Parameters<typeof ownedRow>[0]) {
 }
 
 const banner = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-owned-action-banner]');
-const send = (): HTMLElement => screen.getByRole('button', { name: 'Send' });
+// hidden: true, because the confirm dialog of dsl-ui 498+ (Radix) makes the page behind it inert for the accessibility tree while it is open.
+const send = (): HTMLElement => screen.getByRole('button', { name: 'Send', hidden: true });
 
 describe('the composer while the header runs an action', () => {
   it('hand-over: banner, Send off, field on, then everything back after success', async () => {
