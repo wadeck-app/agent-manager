@@ -62,14 +62,15 @@ describe('BatchAddBypassDialog', () => {
     stubFetch({ ...CSRF, [RULES(many[0]?.sessionId ?? '')]: { body: rulesOf('x', '/w/shop', [rule('rm')]) } });
     const { unmount } = render(<BatchAddBypassDialog rows={many} onClose={vi.fn()} />);
     const dialog = await screen.findByRole('dialog');
-    const details = dialog.querySelector('details');
-    expect(details).not.toBeNull();
-    expect(details).not.toHaveAttribute('open');
-    expect(within(dialog).getByText('6 sessions')).toBeInTheDocument();
+    const disclosure = within(dialog).getByRole('button', { name: '6 sessions' });
+    expect(disclosure).toHaveAttribute('aria-expanded', 'false');
+    expect(within(dialog).queryByRole('list', { name: 'Selected sessions' })).toBeNull();
     unmount();
     stubFetch({ ...CSRF, ...rulesRoutes() });
     render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
-    expect((await screen.findByRole('dialog')).querySelector('details')).toBeNull();
+    const listed = await screen.findByRole('dialog');
+    expect(within(listed).queryByRole('button', { name: /^\d+ sessions?$/ })).toBeNull();
+    expect(within(listed).getByRole('list', { name: 'Selected sessions' })).toBeInTheDocument();
   });
 
   it('a folder whose rules cannot be read is said, with its sessions: the server will refuse them one by one', async () => {

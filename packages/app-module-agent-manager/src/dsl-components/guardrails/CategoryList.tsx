@@ -1,4 +1,4 @@
-import { ButtonAction, CopyButton } from '@wadeck-app/dsl-ui';
+import { ButtonAction, CopyButton, HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import { bypassCommand } from '../logic/guardrails.js';
 import type { SessionBlocksDto } from '../shared.js';
@@ -10,21 +10,17 @@ export function CategoryList({ blocks }: { blocks: SessionBlocksDto['blocks'] })
   const hidden = blocks.length - CELL_CATEGORIES;
   const shown = open ? blocks : blocks.slice(0, CELL_CATEGORIES);
   return (
-    <div className="flex flex-col gap-0.5">
-      <ul aria-label="Categories" className="flex flex-col gap-0.5">
+    <VerticalStack gap="gap-0.5" align="items-start">
+      <VerticalStack as="ul" ariaLabel="Categories" gap="gap-0.5">
         {shown.map((block) => (
-          <li key={block.category} className="flex items-center gap-1">
-            <span className="tabular-nums font-medium">{block.count}</span>
-            <span>on {block.category}</span>
+          <HorizontalStack key={block.category} as="li" gap="gap-1" align="items-center">
+            <Text text={String(block.count)} tabular weight="medium" />
+            <Text text={`on ${block.category}`} />
             <CopyButton iconOnly text={bypassCommand(block.category)} label={`Copy ${bypassCommand(block.category)} (run it in that session yourself)`} />
-          </li>
+          </HorizontalStack>
         ))}
-      </ul>
-      {hidden > 0 ? (
-        <span className="self-start">
-          <ButtonAction variant="link" underline="always" size="xs" ariaExpanded={open} onClick={() => setOpen(!open)} label={open ? 'Show fewer' : `+${hidden} more`} />
-        </span>
-      ) : null}
-    </div>
+      </VerticalStack>
+      {hidden > 0 ? <ButtonAction variant="link" underline="always" size="xs" ariaExpanded={open} onClick={() => setOpen(!open)} label={open ? 'Show fewer' : `+${hidden} more`} /> : null}
+    </VerticalStack>
   );
 }

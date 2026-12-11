@@ -108,8 +108,8 @@ describe('the batch bar', () => {
     tick('billing-owner');
     const off = screen.getByRole('button', { name: 'Mark as seen' });
     expect(off).toBeDisabled();
-    // A disabled button takes no pointer: the card opens from the wrapper around it, and the reason is also its accessible description.
-    hoverTip(off.parentElement as HTMLElement);
+    // A disabled button takes no pointer: the card opens from the Tooltip wrapper around it, and the reason is also its accessible description.
+    hoverTip(off);
     expect(liveTooltip().textContent).toContain('nothing to mark');
   });
 

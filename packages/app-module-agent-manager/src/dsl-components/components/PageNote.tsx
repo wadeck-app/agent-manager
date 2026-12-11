@@ -1,3 +1,4 @@
+import { Card, Text } from '@wadeck-app/dsl-ui';
 import { Scope } from '../ui/Scope.js';
 
 export interface PageNoteProps {
@@ -15,10 +16,9 @@ export interface PageNoteProps {
 export function PageNote({ text }: PageNoteProps) {
   return (
     <Scope>
-      {/* pt-4 = the space-y-4 of PageContent: the host wrapper of a custom component does not get that margin. */}
-      <div className="pt-4">
-        <p className="rounded-lg border border-border bg-surface p-3 text-sm text-content">{text}</p>
-      </div>
+      <Card padding="sm" shadow={false}>
+        <Text text={text} size="sm" />
+      </Card>
     </Scope>
   );
 }

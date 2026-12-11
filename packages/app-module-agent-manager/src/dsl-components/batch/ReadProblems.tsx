@@ -1,4 +1,4 @@
-import { Banner, type BannerVariant } from '@wadeck-app/dsl-ui';
+import { Banner, type BannerVariant, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { mergeReadProblems, type ReadProblemLine } from './batchBypass.js';
 
 /**
@@ -12,19 +12,21 @@ export function ReadProblems({ variant, intro, outro, problems }: { variant: Ban
   const merged = mergeReadProblems(problems);
   return (
     <Banner variant={variant}>
-      <div data-read-problems="" className="flex flex-col gap-1">
-        {intro === '' ? null : <p>{intro}</p>}
-        <ul className="flex flex-col gap-1">
+      <VerticalStack data-read-problems="" gap="gap-1">
+        {intro === '' ? null : <Text text={intro} />}
+        <VerticalStack as="ul" gap="gap-1">
           {merged.lines.map((line) => (
-            <li key={`${line.who}|${line.text}`}>
-              <span className="font-medium">{line.who}</span>
-              {`: ${line.text}`}
-            </li>
+            <VerticalStack key={`${line.who}|${line.text}`} as="li" gap="gap-0">
+              <Text text="">
+                <Text text={line.who} weight="medium" />
+                <Text text={`: ${line.text}`} />
+              </Text>
+            </VerticalStack>
           ))}
-        </ul>
-        {merged.shared === '' ? null : <p>{merged.shared}</p>}
-        {outro === '' ? null : <p>{outro}</p>}
-      </div>
+        </VerticalStack>
+        {merged.shared === '' ? null : <Text text={merged.shared} />}
+        {outro === '' ? null : <Text text={outro} />}
+      </VerticalStack>
     </Banner>
   );
 }

@@ -1,14 +1,10 @@
-import { Banner, ButtonAction, CopyButton } from '@wadeck-app/dsl-ui';
-import { Power } from 'lucide-react';
+import { Banner, ButtonAction, CodeBlock, HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import { requestJson } from '../data/http.js';
 import type { DaemonStartOk } from '../shared.js';
 
 /** The command of the manual start: shown only when the button failed (the fallback), never as the first instruction. */
 export const DAEMON_START_COMMAND = 'agent-manager start --detach';
-
-const COMMAND_CLASS = 'bg-surface-deeper rounded border border-border px-2 py-1 font-mono text-am-mono text-content';
-const ROW_CLASS = 'flex flex-wrap items-center gap-2';
 
 type StartState = { kind: 'idle' } | { kind: 'starting' } | { kind: 'done'; result: DaemonStartOk } | { kind: 'failed'; text: string };
 
@@ -32,23 +28,22 @@ export function StartDaemon({ size = 'md' }: { size?: 'sm' | 'md' }) {
     setState(result.ok ? { kind: 'done', result: result.value } : { kind: 'failed', text: result.text });
   }
   return (
-    <div data-start-daemon="" className="flex flex-col gap-2">
-      <div className={ROW_CLASS}>
-        <ButtonAction variant="primary" size={size} icon={<Power aria-hidden="true" className="h-4 w-4" />} label="Start the daemon" loading={state.kind === 'starting'} disabled={state.kind === 'done'} onClick={() => void start()} />
-        {state.kind === 'starting' ? <span role="status" className="text-xs text-muted">Starting the daemon, this can take a few seconds...</span> : null}
-        {state.kind === 'done' ? <span role="status" data-start-daemon-done="" className="text-xs text-muted">{doneText(state.result)}</span> : null}
-      </div>
+    <VerticalStack data-start-daemon="" gap="gap-2">
+      <HorizontalStack wrap gap="gap-2" align="items-center">
+        <ButtonAction variant="primary" size={size} icon="power" label="Start the daemon" loading={state.kind === 'starting'} disabled={state.kind === 'done'} onClick={() => void start()} />
+        {state.kind === 'starting' ? <Text live size="xs" tone="muted" text="Starting the daemon, this can take a few seconds..." /> : null}
+        {state.kind === 'done' ? <Text live size="xs" tone="muted" text={doneText(state.result)} data={{ 'start-daemon-done': true }} /> : null}
+      </HorizontalStack>
       {state.kind === 'failed' ? (
         <Banner variant="danger">
-          <p data-start-daemon-error="">{`The daemon could not be started. ${state.text}`}</p>
-          <div className={`mt-2 ${ROW_CLASS}`}>
-            <code data-daemon-command="" className={COMMAND_CLASS}>
-              {DAEMON_START_COMMAND}
-            </code>
-            <CopyButton iconOnly text={DAEMON_START_COMMAND} label="Copy the command" />
-          </div>
+          <VerticalStack gap="gap-2">
+            <Text text={`The daemon could not be started. ${state.text}`} data={{ 'start-daemon-error': true }} />
+            <VerticalStack data-daemon-command="" gap="gap-0">
+              <CodeBlock text={DAEMON_START_COMMAND} wrap copyLabel="Copy the command" />
+            </VerticalStack>
+          </VerticalStack>
         </Banner>
       ) : null}
-    </div>
+    </VerticalStack>
   );
 }

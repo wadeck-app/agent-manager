@@ -1,29 +1,25 @@
+import { Collapsible, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { sessionsOf } from './batchBypass.js';
 
-/** The names of the selected sessions: listed up to 5, behind a native disclosure (keyboard and screen reader friendly) above. */
+/** The names of the selected sessions: listed up to 5, behind a collapsible above. */
 export function SessionNames({ names }: { names: readonly string[] }) {
   const list = (
-    <ul aria-label="Selected sessions" className="flex flex-col gap-0.5 text-sm text-content">
+    <VerticalStack as="ul" ariaLabel="Selected sessions" gap="gap-0.5">
       {names.map((name, index) => (
         // The same name may appear twice (two sessions of one folder): the index keeps the keys apart.
-        <li key={`${name}-${index}`} className="truncate">
-          {name}
-        </li>
+        <VerticalStack key={`${name}-${index}`} as="li" gap="gap-0">
+          <Text text={name} size="sm" truncate />
+        </VerticalStack>
       ))}
-    </ul>
+    </VerticalStack>
   );
   if (names.length <= 5) {
     return (
-      <div className="flex flex-col gap-1">
-        <p className="text-sm font-medium text-content">{sessionsOf(names.length)}</p>
+      <VerticalStack gap="gap-1">
+        <Text text={sessionsOf(names.length)} size="sm" weight="medium" />
         {list}
-      </div>
+      </VerticalStack>
     );
   }
-  return (
-    <details className="rounded border border-border px-3 py-2">
-      <summary className="cursor-pointer text-sm font-medium text-content">{sessionsOf(names.length)}</summary>
-      <div className="mt-2">{list}</div>
-    </details>
-  );
+  return <Collapsible title={sessionsOf(names.length)}>{list}</Collapsible>;
 }

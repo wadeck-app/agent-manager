@@ -1,4 +1,4 @@
-import { Banner } from '@wadeck-app/dsl-ui';
+import { Banner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { StartDaemon } from './StartDaemon.js';
 
 export { DAEMON_START_COMMAND } from './StartDaemon.js';
@@ -7,11 +7,11 @@ export { DAEMON_START_COMMAND } from './StartDaemon.js';
 export function DaemonNotRunning({ what = 'launch a session', enables = 'Launch' }: { what?: string; enables?: string }) {
   return (
     <Banner variant="warning">
-      <p className="font-medium">{`The agent-manager daemon is not running, so you cannot ${what} from here.`}</p>
-      <p className="mt-1">{`Start it, then this page notices within 5 seconds and enables ${enables}.`}</p>
-      <div className="mt-2">
+      <VerticalStack gap="gap-2">
+        <Text weight="medium" text={`The agent-manager daemon is not running, so you cannot ${what} from here.`} />
+        <Text text={`Start it, then this page notices within 5 seconds and enables ${enables}.`} />
         <StartDaemon />
-      </div>
+      </VerticalStack>
     </Banner>
   );
 }
