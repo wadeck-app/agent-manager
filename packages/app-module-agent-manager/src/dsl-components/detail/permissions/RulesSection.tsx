@@ -1,10 +1,16 @@
-import { ChevronDown, ChevronRight, ListChecks } from 'lucide-react';
+import { Banner, Collapsible, DataTable, HorizontalStack, Icon, Text, VerticalStack, type TableColumn } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
-import { RowButton, decisionWords, sourceWords, FOCUS_RING } from '../deps.js';
+import { decisionWords, sourceWords, type RuleCategoryDto } from '../deps.js';
 import type { RulesState } from './useSessionRules.js';
 
-const NOTE = 'text-xs text-muted';
-const WARN = 'border-b border-warning bg-warning-bg px-3 py-1.5 text-xs text-warning-text';
+type RuleRow = { key: string; rule: RuleCategoryDto };
+
+const COLUMNS: TableColumn<RuleRow>[] = [
+  { key: 'category', label: 'Category', render: (row) => row.rule.name },
+  { key: 'decision', label: 'Now', render: (row) => decisionWords(row.rule.decision) },
+  { key: 'source', label: 'Source', muted: true, render: (row) => sourceWords(row.rule.source) },
+  { key: 'bypass', label: 'Bypass', render: (row) => <Text text={row.rule.bypassable ? 'bypassable' : 'no bypass'} tone={row.rule.bypassable ? 'default' : 'muted'} /> },
+];
 
 /**
  * The rules of the plugin for the folder of the session, collapsed by default: each category with what it does now (denied, asks, allowed), where that comes from
@@ -15,59 +21,35 @@ export function RulesSection({ rules }: { rules: RulesState }) {
   const [open, setOpen] = useState(false);
   const count = rules.kind === 'ok' ? rules.data.categories.length : 0;
   const summary = rules.kind === 'loading' ? 'reading...' : rules.kind === 'error' ? 'could not be read' : String(count);
-  const Chevron = open ? ChevronDown : ChevronRight;
   return (
-    <section aria-label="Rules" className="border-b border-border py-1">
+    <VerticalStack as="section" ariaLabel="Rules" gap="gap-1">
       {rules.kind === 'ok' && rules.data.configError !== '' ? (
-        <p data-rules-config-error="" className={`${WARN} break-words`}>
+        <Banner variant="warning">
           {`The guardrails configuration of this folder has an error: ${rules.data.configError}${rules.data.configPath === '' ? '' : ` (file: ${rules.data.configPath})`}. Fix the file, then refresh: the rules below may not be what you wrote.`}
-        </p>
+        </Banner>
       ) : null}
-      <RowButton type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`flex w-full items-center gap-1.5 px-3 py-2 text-left text-xs font-medium text-content ${FOCUS_RING}`}>
-        <Chevron aria-hidden="true" className="h-3.5 w-3.5 text-muted" />
-        <ListChecks aria-hidden="true" className="h-am-icon-sm w-am-icon-sm text-muted" />
-        Rules
-        <span className="tabular-nums text-muted">{summary}</span>
-      </RowButton>
-      {open ? (
-        <div className="px-3 pb-2">
-          {rules.kind === 'loading' ? <p className={NOTE}>Reading the rules from the plugin...</p> : null}
-          {rules.kind === 'error' ? <p className={`${NOTE} break-words text-warning-text`}>{`The rules could not be read from the plugin: ${rules.text}`}</p> : null}
+      <Collapsible
+        open={open}
+        onOpenChange={setOpen}
+        header={
+          <HorizontalStack as="span" gap="gap-1.5" align="items-center">
+            <Icon name="list-checks" />
+            <Text text="Rules" size="xs" weight="medium" />
+            <Text text={summary} size="xs" tone="muted" tabular />
+          </HorizontalStack>
+        }
+      >
+        <VerticalStack gap="gap-1">
+          {rules.kind === 'loading' ? <Text text="Reading the rules from the plugin..." size="xs" tone="muted" /> : null}
+          {rules.kind === 'error' ? <Text text={`The rules could not be read from the plugin: ${rules.text}`} size="xs" tone="warning" wrap="words" /> : null}
           {rules.kind === 'ok' ? (
             <>
-              {rules.data.cwdNote === '' ? null : <p className={`mb-1 break-words ${NOTE}`}>{rules.data.cwdNote}</p>}
-              <table aria-label="Guardrail rules of this folder" className="w-full text-xs">
-                <thead>
-                  <tr className="text-left text-muted">
-                    <th scope="col" className="py-0.5 pr-2 font-medium">
-                      Category
-                    </th>
-                    <th scope="col" className="py-0.5 pr-2 font-medium">
-                      Now
-                    </th>
-                    <th scope="col" className="py-0.5 pr-2 font-medium">
-                      Source
-                    </th>
-                    <th scope="col" className="py-0.5 font-medium">
-                      Bypass
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rules.data.categories.map((rule) => (
-                    <tr key={rule.name} className="border-t border-border">
-                      <td className="break-all py-0.5 pr-2 text-content">{rule.name}</td>
-                      <td className="py-0.5 pr-2">{decisionWords(rule.decision)}</td>
-                      <td className="py-0.5 pr-2 text-muted">{sourceWords(rule.source)}</td>
-                      <td className={`py-0.5 ${rule.bypassable ? '' : 'text-muted'}`}>{rule.bypassable ? 'bypassable' : 'no bypass'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {rules.data.cwdNote === '' ? null : <Text text={rules.data.cwdNote} size="xs" tone="muted" wrap="words" />}
+              <DataTable rows={rules.data.categories.map((rule) => ({ key: rule.name, rule }))} columns={COLUMNS} rowKey="key" emptyMessage="The plugin lists no category for this folder." />
             </>
           ) : null}
-        </div>
-      ) : null}
-    </section>
+        </VerticalStack>
+      </Collapsible>
+    </VerticalStack>
   );
 }

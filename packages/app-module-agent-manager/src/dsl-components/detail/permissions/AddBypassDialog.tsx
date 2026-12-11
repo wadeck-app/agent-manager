@@ -1,6 +1,6 @@
-import { ButtonAction, FieldText, SegmentedControl, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, FieldText, SegmentedControl, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useId, useMemo, useState } from 'react';
-import { addableCategories, AppDialog, Banner, CategoryField, confirmLine, failureText, MODE_CHOICES, rationaleOf, rationaleProblem, requestJson, type AgentRow, type GrantAddedDto, type GrantModeDto } from '../deps.js';
+import { addableCategories, AppDialog, CategoryField, confirmLine, failureText, MODE_CHOICES, rationaleOf, rationaleProblem, requestJson, type AgentRow, type GrantAddedDto, type GrantModeDto } from '../deps.js';
 import type { RulesState } from './useSessionRules.js';
 
 export interface AddBypassDialogProps {

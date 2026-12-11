@@ -1,11 +1,7 @@
-import { CompactSelect, CopyButton } from '@wadeck-app/dsl-ui';
-import { ShieldAlert } from 'lucide-react';
+import { Banner, CompactSelect, CopyButton, HorizontalStack, Section, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import { blockedCountsText, BLOCKED_RANKINGS, BLOCKED_RANKING_LABEL, bypassCommand, isBlockedRanking, rankBlocks, readBlockedRanking, RECENT_WINDOW_TEXT, saveBlockedRanking, type AgentRow, type BlockedRanking } from '../deps.js';
-import { SECTION } from './sectionSpacing.js';
 import type { SessionGrantsFeed } from './useSessionGrants.js';
-
-const NOTE = 'text-xs text-muted';
 
 const NO_BREAK_SPACE = String.fromCharCode(160);
 
@@ -32,49 +28,40 @@ export function BlockedSection({ session, view }: { session: AgentRow; view: Ses
   };
   const ranked = blocks === undefined ? undefined : rankBlocks(blocks, ranking);
   return (
-    <section aria-label="Blocked" className={`${SECTION} px-3`}>
-      <h4 className="flex items-center gap-1.5 text-xs font-medium text-content">
-        <ShieldAlert aria-hidden="true" className="h-am-icon-sm w-am-icon-sm text-muted" />
-        Blocked
-        <span className="tabular-nums text-muted">{keepMinutesTogether(blockedCountsText(blocks))}</span>
-      </h4>
-      {blocks === undefined || ranked === undefined ? (
-        <p className={`mt-1 ${NOTE}`}>No guardrail blocked this session (the plugin has no counter for it).</p>
-      ) : (
-        <>
-          <div className="mt-1 flex items-center gap-1.5">
-            <span className={NOTE}>Top 5 by</span>
-            <CompactSelect size="sm" ariaLabel="Rank the blocked categories" tooltip="Which categories the list shows first: the most blocked, or the ones blocked in the last 30 min" value={ranking} onChange={pick} options={BLOCKED_RANKINGS.map((value) => ({ value, label: BLOCKED_RANKING_LABEL[value] }))} />
-          </div>
-          {problem === '' ? null : (
-            <p role="alert" className="mt-1 text-xs text-warning-text">
-              {problem}
-            </p>
-          )}
-          {ranked.shown.length === 0 ? (
-            <p className={`mt-1 ${NOTE}`}>{`No category was blocked ${ranked.scope}.`}</p>
-          ) : (
-            <ul aria-label={`Blocked by category, ${ranked.scope}`} className="mt-1 flex flex-col gap-0.5">
-              {ranked.shown.map((item) => (
-                <li key={item.category} className="flex items-center gap-1 text-xs">
-                  <span className="min-w-0 flex-1 truncate text-content">{item.category}</span>
-                  <span className="tabular-nums text-muted" aria-label={`${item.count} ${ranked.scope}`}>
-                    {item.count}
-                  </span>
-                  <CopyButton iconOnly text={bypassCommand(item.category)} label={`Copy ${bypassCommand(item.category)}: run it in this session yourself, the module grants nothing`} />
-                </li>
-              ))}
-            </ul>
-          )}
-          {ranked.hidden === 0 ? null : (
-            <p data-blocked-more="" className={`mt-1 ${NOTE}`}>
-              {`${ranked.hidden} more categor${ranked.hidden === 1 ? 'y' : 'ies'}`}
-            </p>
-          )}
-        </>
-      )}
-      {view?.session !== undefined && view.session.refusedCount > 0 ? <p className={`mt-1 ${NOTE}`}>{`${view.session.refusedCount} bypass request${view.session.refusedCount === 1 ? ' was' : 's were'} refused or ignored.`}</p> : null}
-      {blocks?.timeout === true ? <p className="mt-1 text-xs text-warning-text">Bypass requests are timed out for this session.</p> : null}
-    </section>
+    <Section level={3} title="Blocked" icon="shield-alert" hint={keepMinutesTogether(blockedCountsText(blocks))}>
+      <VerticalStack gap="gap-1.5">
+        {blocks === undefined || ranked === undefined ? (
+          <Text text="No guardrail blocked this session (the plugin has no counter for it)." size="xs" tone="muted" />
+        ) : (
+          <>
+            <HorizontalStack gap="gap-1.5" align="items-center">
+              <Text text="Top 5 by" size="xs" tone="muted" />
+              <CompactSelect size="sm" ariaLabel="Rank the blocked categories" tooltip="Which categories the list shows first: the most blocked, or the ones blocked in the last 30 min" value={ranking} onChange={pick} options={BLOCKED_RANKINGS.map((value) => ({ value, label: BLOCKED_RANKING_LABEL[value] }))} />
+            </HorizontalStack>
+            {problem === '' ? null : (
+              <Banner variant="warning" announce="alert">
+                {problem}
+              </Banner>
+            )}
+            {ranked.shown.length === 0 ? (
+              <Text text={`No category was blocked ${ranked.scope}.`} size="xs" tone="muted" />
+            ) : (
+              <VerticalStack as="ul" ariaLabel={`Blocked by category, ${ranked.scope}`} gap="gap-0.5">
+                {ranked.shown.map((item) => (
+                  <HorizontalStack key={item.category} as="li" gap="gap-1" align="items-center" itemSizes={['flex', 'auto', 'auto']}>
+                    <Text text={item.category} size="xs" truncate />
+                    <Text text={String(item.count)} size="xs" tone="muted" tabular />
+                    <CopyButton iconOnly text={bypassCommand(item.category)} label={`Copy ${bypassCommand(item.category)}: run it in this session yourself, the module grants nothing`} />
+                  </HorizontalStack>
+                ))}
+              </VerticalStack>
+            )}
+            {ranked.hidden === 0 ? null : <Text text={`${ranked.hidden} more categor${ranked.hidden === 1 ? 'y' : 'ies'}`} size="xs" tone="muted" data={{ 'blocked-more': true }} />}
+          </>
+        )}
+        {view?.session !== undefined && view.session.refusedCount > 0 ? <Text text={`${view.session.refusedCount} bypass request${view.session.refusedCount === 1 ? ' was' : 's were'} refused or ignored.`} size="xs" tone="muted" /> : null}
+        {blocks?.timeout === true ? <Text text="Bypass requests are timed out for this session." size="xs" tone="warning" /> : null}
+      </VerticalStack>
+    </Section>
   );
 }

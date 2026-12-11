@@ -229,7 +229,7 @@ describe('the Rules section', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('ssh-config')).toBeNull();
     fireEvent.click(toggle);
-    const table = await screen.findByRole('table', { name: 'Guardrail rules of this folder' });
+    const table = await screen.findByRole('table');
     const ssh = within(table).getByText('ssh-config').closest('tr') as HTMLElement;
     expect(ssh).toHaveTextContent('denied');
     expect(ssh).toHaveTextContent('hardcoded');

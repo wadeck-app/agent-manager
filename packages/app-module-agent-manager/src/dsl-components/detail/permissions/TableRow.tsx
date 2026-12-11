@@ -1,8 +1,14 @@
-import { Tooltip } from '../deps.js';
+import { HorizontalStack, Text, Tooltip } from '@wadeck-app/dsl-ui';
 import { detailRows, leftOf } from './grantModel.js';
-import { GRANT_TITLE } from './GrantRowParts.js';
 import { GrantShell } from './GrantShell.js';
 import { useGrantRevoke, type GrantRowProps } from './GrantRowParts.js';
+
+// The category takes the free room; the time left and the trash icon keep a fixed track, so that the times line up from one row to the next.
+const COLUMNS = [
+  { min: 0, max: 1, unit: 'fr' },
+  { min: 6.5, max: 6.5 },
+  { min: 1.75, max: 1.75 },
+] as const;
 
 /** The one look of a bypass: a table line: category, time left, trash in fixed columns (so that the times line up); the reason, the uses and the session are in the tooltip of the line. */
 export function TableRow(props: GrantRowProps) {
@@ -12,23 +18,21 @@ export function TableRow(props: GrantRowProps) {
   const hasExtra = grant.usesText !== '' || grant.sessionLabel !== '';
   return (
     <GrantShell grant={grant} confirmBox={confirmBox}>
-      <div className="grid min-h-7 grid-cols-[minmax(0,1fr)_6.5rem_1.75rem] items-center gap-x-2">
-        <Tooltip rows={detailRows(grant)} maxWidth="sm" className="flex min-w-0">
-          <span tabIndex={0} data-grant-reason="" className={`${GRANT_TITLE} ${left.expired ? 'text-muted' : ''}`}>
-            {grant.category}
-          </span>
+      <HorizontalStack columns={COLUMNS} gapX="gap-2" align="items-center">
+        <Tooltip rows={detailRows(grant)} maxWidth="sm" shrinkable>
+          <Text text={grant.category} size="xs" weight="medium" tone={left.expired ? 'muted' : 'default'} wrap="anywhere" focusable data={{ 'grant-reason': true }} />
         </Tooltip>
-        <span data-grant-left="" className={`truncate text-right text-xs tabular-nums ${left.soon ? 'text-warning-text' : 'text-muted'}`}>
-          {left.text}
-        </span>
-        <span className="flex justify-end">{icon}</span>
-      </div>
+        <HorizontalStack justify="justify-end">
+          <Text text={left.text} size="xs" tone={left.soon ? 'warning' : 'muted'} tabular wrap="never" data={{ 'grant-left': true }} />
+        </HorizontalStack>
+        <HorizontalStack justify="justify-end">{icon}</HorizontalStack>
+      </HorizontalStack>
       {hasExtra ? (
-        <p className="-mt-1 truncate pb-0.5 text-xs text-muted">
-          {grant.usesText === '' ? null : <span data-grant-uses="">{grant.usesText}</span>}
-          {grant.usesText !== '' && grant.sessionLabel !== '' ? ', ' : null}
-          {grant.sessionLabel === '' ? null : <span data-grant-session="">{grant.sessionLabel}</span>}
-        </p>
+        <Text text="" size="xs" tone="muted" truncate>
+          {grant.usesText === '' ? null : <Text text={grant.usesText} tone="muted" data={{ 'grant-uses': true }} />}
+          {grant.usesText !== '' && grant.sessionLabel !== '' ? <Text text=", " tone="muted" /> : null}
+          {grant.sessionLabel === '' ? null : <Text text={grant.sessionLabel} tone="muted" data={{ 'grant-session': true }} />}
+        </Text>
       ) : null}
     </GrantShell>
   );
