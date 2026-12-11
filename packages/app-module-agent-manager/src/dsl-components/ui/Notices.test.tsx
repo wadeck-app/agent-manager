@@ -1,8 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { NoticeItem } from '../logic/notices.js';
-import { detailsText } from './NoticeRow.js';
+import { detailsText, type NoticeItem } from '../logic/notices.js';
 import { NoticesButton } from './Notices.js';
 
 const A: NoticeItem = { key: 'a', tone: 'warning', summary: 'Daemon off: 1 owned session unavailable', details: 'full text A in C:\\cfg\\owned-sessions.json. Fix: run `agent-manager start --detach`', fix: 'agent-manager start --detach' };
@@ -103,41 +102,31 @@ describe('NoticesButton', () => {
     open();
     expect(screen.getByText(/THE-END/)).toBeInTheDocument();
     const text = screen.getByText(detailsText(LONG));
-    expect(screen.queryByRole('button', { name: /^(More|Less)$/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^(More|Less|Show more|Show less)$/ })).toBeNull();
     expect(text.className).not.toMatch(/line-clamp|truncate|text-ellipsis/);
     expect(text.className).toMatch(/\bbreak-words\b/);
   });
 
-  it('the title is compact at the normal text size, the severity icon takes the tone, the text can be selected', () => {
+  it('each row is a group named after its severity word and its summary (the colour and the icon are not read), the text can be selected', () => {
     render(<NoticesButton items={[A, B]} />);
     open();
-    const title = screen.getByText(A.summary);
-    expect(title.className).toMatch(/\btext-sm\b/);
-    expect(title.className).not.toMatch(/text-(base|lg|xl)/);
-    expect(title.className).not.toMatch(/select-none/);
-    expect(title.closest('[data-notice]')!.querySelector('svg')!.getAttribute('class')).toMatch(/text-warning-text/);
-    expect(screen.getByText(B.summary).closest('[data-notice]')!.querySelector('svg')!.getAttribute('class')).toMatch(/text-danger-text/);
+    expect(screen.getByRole('group', { name: new RegExp(`^Warning:\\s*${A.summary}$`) })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: new RegExp(`^Error:\\s*${B.summary}$`) })).toBeInTheDocument();
+    expect(screen.getByText(A.summary).className).not.toMatch(/select-none/);
   });
 
-  it('is a flat list with a divider above every row but the first, and the same left edge on each row, not boxes inside a box', () => {
+  it('is a named list of rows, one list item per notice', () => {
     render(<NoticesButton items={[A, B]} />);
     open();
-    // Per-side colours: a divide-y on the list would paint the left edge of the second row in the divider colour.
-    expect(screen.getByRole('list').className).not.toMatch(/\bdivide-y\b/);
-    for (const row of screen.getAllByRole('listitem')) {
-      // No full border and no rounding (the 2 px left edge in the tone of the severity is the only line).
-      expect(row.className).not.toMatch(/(^|\s)(border|border-2|rounded(-\w+)?)(\s|$)/);
-      expect(row.className).toMatch(/\bborder-l-2\b/);
-      expect(row.className).toMatch(/\bborder-l-(warning|danger|info-text)\b/);
-      expect(row.className).toMatch(/\bborder-t-border\b/);
-    }
+    expect(screen.getByRole('list', { name: 'Notices' })).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
   });
 
-  it('shows the fix command as code next to Copy fix', () => {
+  it('shows the fix command whole, next to Copy fix', () => {
     render(<NoticesButton items={[A]} />);
     open();
-    const code = screen.getByText(A.fix!, { selector: 'code' });
-    expect(code.className).toMatch(/\bbreak-all\b|\bbreak-words\b/);
+    expect(screen.getByText(A.fix!)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy fix' })).toBeInTheDocument();
   });
 
   it('Dismiss all is offered only when there is more than one notice', () => {
@@ -158,7 +147,7 @@ describe('NoticesButton', () => {
     open();
     fireEvent.click(screen.getByRole('button', { name: 'Copy fix' }));
     expect(writeText).toHaveBeenCalledWith('agent-manager start --detach');
-    expect(await screen.findByText(/copied/i)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /copied/i })).toBeInTheDocument();
   });
 
   it('a clipboard that refuses is said, with the command to type', async () => {
@@ -166,7 +155,9 @@ describe('NoticesButton', () => {
     render(<NoticesButton items={[A]} />);
     open();
     fireEvent.click(screen.getByRole('button', { name: 'Copy fix' }));
-    expect(await screen.findByText(/could not copy.*agent-manager start --detach/i)).toBeInTheDocument();
+    // The library says why it failed; the command stays shown whole in the row, so the user can type it.
+    expect(await screen.findByRole('alert')).toHaveTextContent(/copy failed.*denied/i);
+    expect(screen.getByText('agent-manager start --detach')).toBeInTheDocument();
   });
 
   it('a notice with an action shows its button', () => {
@@ -211,7 +202,7 @@ describe('NoticesButton', () => {
     expect(inner?.closest('.agents-scope')).not.toBeNull();
     expect(inner?.className).toContain('w-[min(520px,calc(100vw-1.5rem))]');
     expect(inner?.className).toContain('max-h-[70vh]');
-    expect(screen.getByRole('list').parentElement!.className).toContain('overflow-y-auto');
+    expect(screen.getByRole('list', { name: 'Notices' }).parentElement!.className).toContain('overflow-y-auto');
   });
 
   it('dismiss removes the notice, the button counts the rest, and the dismissal is stored for the browser session', () => {

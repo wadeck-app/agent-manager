@@ -51,7 +51,7 @@ describe('chat layouts', () => {
     expect(screen.getByText('first item')).toBeInTheDocument();
     expect(screen.getByText('second item')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'the docs' })).toHaveAttribute('href', 'https://example.com/docs');
-    expect(screen.getByRole('button', { name: 'Copy code' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
     expect(screen.getByText('const answer = 42;')).toBeInTheDocument();
     // The name is on screen, or read aloud: never missing.
     expect(screen.getAllByText(/Claude|claude/).length).toBeGreaterThan(0);

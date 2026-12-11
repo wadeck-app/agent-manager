@@ -1,4 +1,5 @@
-import { Banner, ButtonAction, CompactSelect, ConfirmDialog, IconButton } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, CompactSelect, ConfirmDialog, IconButton, NoticeList, NoticeRow } from '@wadeck-app/dsl-ui';
+import { noticeRowProps } from '../logic/notices.js';
 import { CircleFadingPlay, CircleStop, Square, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -12,7 +13,6 @@ import { lastResultNotice } from '../logic/lastResultNotice.js';
 import { TOOL_LABEL, isBgOwned, isLiveBg, isLiveWeb, isOwned } from '../logic/owned.js';
 import type { OwnedForgetResponse, OwnedInterruptResponse, OwnedPermissionModeResponse, OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
 import { DIALOG_PARA } from '../ui/dialogText.js';
-import { NoticeRow } from '../ui/NoticeRow.js';
 import { useMediaQuery } from '../ui/hooks.js';
 import { BgAttach } from './BgAttach.js';
 import { BG_NO_INTERRUPT, BG_NO_MODE, BgLimits } from './BgLimits.js';
@@ -263,9 +263,9 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
         </Banner>
       ) : null}
       {lastError !== undefined && dismissedAt !== dto?.lastResult?.at ? (
-        <div role="list" data-last-result="">
-          <NoticeRow item={lastError} onDismiss={() => setDismissedAt(dto?.lastResult?.at)} />
-        </div>
+        <NoticeList ariaLabel="Last result">
+          <NoticeRow {...noticeRowProps(lastError, () => setDismissedAt(dto?.lastResult?.at))} />
+        </NoticeList>
       ) : null}
       {session.ownedState === 'exited' && dto?.exit !== undefined ? (
         <Banner variant="info">

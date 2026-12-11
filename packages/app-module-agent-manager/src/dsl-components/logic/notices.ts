@@ -1,4 +1,6 @@
+import type { NoticeRowProps } from '@wadeck-app/dsl-ui';
 import { getErrorMessage } from './errorText.js';
+import { prose } from './prose.js';
 import { plural } from '../shared.js';
 
 export type NoticeTone = 'error' | 'warning' | 'info';
@@ -87,6 +89,30 @@ export function restoreNotices(): StoreResult {
   } catch (error) {
     return failure(error);
   }
+}
+
+/**
+ * The details as the row shows them: when the notice has a fix command (shown below with Copy fix), the "Fix: run `command`" sentence is left out of the text, so the fix is said once,
+ * and no raw backtick is left.
+ */
+export function detailsText(item: Pick<NoticeItem, 'details' | 'fix'>): string {
+  const text = item.fix === undefined ? item.details : item.details.replace(/\s*Fix: run `[^`]+`\.?/, '');
+  return prose(text);
+}
+
+const ROW_VARIANT: Record<NoticeTone, NonNullable<NoticeRowProps['variant']>> = { error: 'danger', warning: 'warning', info: 'info' };
+
+/** The props of the dsl-ui NoticeRow for a notice: the dismiss button keeps its name "Dismiss: <summary>", the fix is the command of the row (Copy fix copies it, nothing runs it). */
+export function noticeRowProps(item: NoticeItem, onDismiss: (item: NoticeItem) => void): NoticeRowProps {
+  return {
+    variant: ROW_VARIANT[item.tone],
+    summary: item.summary,
+    details: detailsText(item),
+    ...(item.fix === undefined ? {} : { command: item.fix }),
+    ...(item.action === undefined ? {} : { action: { label: item.action.label, onRun: item.action.run } }),
+    onDismiss: () => onDismiss(item),
+    dismissLabel: 'Dismiss:',
+  };
 }
 
 const SEVERITY: Record<NoticeTone, number> = { info: 0, warning: 1, error: 2 };

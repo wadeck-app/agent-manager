@@ -1,10 +1,9 @@
-import { ButtonAction, IconButton } from '@wadeck-app/dsl-ui';
+import { ButtonAction, IconButton, NoticeList, NoticeRow } from '@wadeck-app/dsl-ui';
 import { TriangleAlert } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
-import { dismissNotice, isDismissed, readDismissed, restoreNotices, worstTone, type NoticeItem, type StoreResult } from '../logic/notices.js';
+import { dismissNotice, isDismissed, noticeRowProps, readDismissed, restoreNotices, worstTone, type NoticeItem, type StoreResult } from '../logic/notices.js';
 import { plural } from '../shared.js';
 import { CountBadge, type CountTone } from './CountBadge.js';
-import { NoticeRow } from './NoticeRow.js';
 import { PanelPopover } from './PanelPopover.js';
 
 const NOTICES_ALERT = 'm-2 rounded border border-warning bg-warning-bg px-2 py-1 text-xs text-warning-text';
@@ -103,11 +102,11 @@ export function NoticesButton({ items }: { items: readonly NoticeItem[] }) {
           </p>
         ) : null}
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div role="list" className="flex flex-col">
+          <NoticeList ariaLabel="Notices">
             {visible.map((item) => (
-              <NoticeRow key={item.key} item={item} onDismiss={dismiss} />
+              <NoticeRow key={item.key} {...noticeRowProps(item, dismiss)} />
             ))}
-          </div>
+          </NoticeList>
         </div>
         {hidden > 0 || visible.length > 1 ? (
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-2 py-1.5">

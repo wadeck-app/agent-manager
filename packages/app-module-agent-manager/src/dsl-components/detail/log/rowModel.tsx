@@ -1,3 +1,4 @@
+import { Markdown } from '@wadeck-app/dsl-ui';
 import { ArrowLeftRight, Bell, Bot, Brain, ChevronDown, ChevronRight, CircleHelp, Clock, Cpu, GitFork, Layers, ListOrdered, Terminal, TriangleAlert, User, Users, Webhook, Wrench, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { LogEntry, ReplyMessageDto, ThreadAnchor } from '../deps.js';
@@ -10,7 +11,6 @@ import { firstLine, formatBytes, formatDuration } from './format.js';
 import { summariseGroup, type Row, type ToolCall } from './grouping.js';
 import { MetaChips } from './MetaChips.js';
 import { callChips, groupChips, groupTooltip, toolLabel } from './toolChips.js';
-import { Markdown } from './markdown.js';
 import { ShortenedText } from './ShortenedText.js';
 import { LOG_ICON, LOG_META, LOG_MONO } from './sizes.js';
 import { ToolBody, durationText } from './ToolBody.js';

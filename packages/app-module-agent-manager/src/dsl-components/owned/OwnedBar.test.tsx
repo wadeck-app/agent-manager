@@ -136,22 +136,24 @@ describe('OwnedBar: a turn that ended in an error', () => {
     stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, model: 'claude-haiku-4-5', lastResult: { subtype: 'success', isError: true, text: 'Problem with claude-haiku-4-5', at: 5 } })) });
     bar();
     const row = await screen.findByText('The last turn ended in an error');
-    expect(row.closest('[data-notice="last-result"]')).toHaveTextContent('Problem with claude-haiku-4-5');
-    expect(row.closest('[data-notice="last-result"]')).toHaveTextContent('choose another model');
+    const group = screen.getByRole('group', { name: /^Error:\s*The last turn ended in an error$/ });
+    expect(row.closest('[role="group"]')).toBe(group);
+    expect(group).toHaveTextContent('Problem with claude-haiku-4-5');
+    expect(group).toHaveTextContent('choose another model');
   });
 
   it('shows nothing when the last result is not an error, and the notice can be dismissed', async () => {
     stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, lastResult: { subtype: 'success', isError: false, text: 'done', at: 5 } })) });
     bar();
     await screen.findByLabelText('Permission mode');
-    expect(document.querySelector('[data-notice="last-result"]')).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Last result' })).toBeNull();
   });
 
   it('Dismiss hides the notice', async () => {
     stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, lastResult: { subtype: 'success', isError: true, text: 'boom', at: 5 } })) });
     bar();
     await userEvent.click(await screen.findByRole('button', { name: /Dismiss: The last turn ended in an error/ }));
-    expect(document.querySelector('[data-notice="last-result"]')).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Last result' })).toBeNull();
   });
 });
 
