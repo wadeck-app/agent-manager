@@ -30,7 +30,7 @@ export function BackgroundTasks({ state }: { state: BackgroundTasksState }) {
   return (
     <section aria-label="Background tasks" className={SECTION}>
       <h4 className="px-3 text-xs font-medium text-content">Background tasks ({state.tasks.length})</h4>
-      {state.note === '' ? null : <p className="px-3 text-xs text-warning-text">{state.note}</p>}
+      {state.note === '' ? null : <p className="px-3 text-xs text-muted">{state.note}</p>}
       <ul className="flex flex-col">
         {state.tasks.map((task) => (
           <BackgroundTaskRow key={task.id} task={task} />
