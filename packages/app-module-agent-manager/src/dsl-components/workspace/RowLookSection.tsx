@@ -1,4 +1,4 @@
-import { ButtonAction, Tooltip } from '@wadeck-app/dsl-ui';
+import { ButtonAction, RadioGroup, Tooltip } from '@wadeck-app/dsl-ui';
 import { Ban, Check } from 'lucide-react';
 import { useId, type KeyboardEvent } from 'react';
 import { useRowLookControl } from '../lists/RowLookContext.js';
@@ -16,8 +16,6 @@ import {
 } from '../logic/rowLook.js';
 import { POPUP_SECTION } from '../ui/popupSurface.js';
 import { RowButton } from '../ui/RowButton.js';
-import { OptionChoice } from './OptionChoice.js';
-import { OptionGroup } from './OptionGroup.js';
 import { OptionToggle } from './OptionToggle.js';
 
 const SWATCH_BOX = 'inline-flex h-6 w-6 items-center justify-center rounded border';
@@ -117,11 +115,17 @@ export function RowLookSection() {
       {tintGroup('Blue dot (done or unread): row background', 'unread')}
       <div className={`flex flex-col gap-2 ${POPUP_SECTION} pt-1`}>
         <p className={SUB_TITLE}>Open row (the agent on screen)</p>
-        <OptionGroup label="Background">
-          {ACTIVE_BACKGROUNDS.map((option) => (
-            <OptionChoice key={option} name="row-focus-bg" checked={look.focusBg === option} onSelect={() => patch({ focusBg: option })} label={ACTIVE_BACKGROUND_LABEL[option]} />
-          ))}
-        </OptionGroup>
+        <RadioGroup
+          label="Background"
+          value={look.focusBg}
+          onChange={(focusBg) => {
+            const option = ACTIVE_BACKGROUNDS.find((candidate) => candidate === focusBg);
+            if (option !== undefined) {
+              patch({ focusBg: option });
+            }
+          }}
+          options={ACTIVE_BACKGROUNDS.map((option) => ({ value: option, label: ACTIVE_BACKGROUND_LABEL[option] }))}
+        />
         <OptionToggle checked={look.focusBar} onToggle={(focusBar) => patch({ focusBar })} label="Bar on the left" hint="A 3 px bar on the left edge, with any background" />
         <OptionToggle checked={look.focusOutline} onToggle={(focusOutline) => patch({ focusOutline })} label="Outline" hint="A thin outline around the row, with any background" />
         <SwatchGroup<HighlightColor> label="Highlight color (bar, outline, fill)" value={look.focusColor} options={HIGHLIGHT_COLORS} nameOf={highlightNameOf} colorOf={highlightColorOf} onPick={(focusColor) => patch({ focusColor })} />

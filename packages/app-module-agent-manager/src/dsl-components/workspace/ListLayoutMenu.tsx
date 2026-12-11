@@ -1,12 +1,10 @@
-import { IconButton } from '@wadeck-app/dsl-ui';
+import { IconButton, RadioGroup } from '@wadeck-app/dsl-ui';
 import { Check, FolderKanban, Inbox, LayoutList, LayoutPanelLeft, ListTree, type LucideIcon } from 'lucide-react';
 import { useState, type KeyboardEvent } from 'react';
 import { MODE_LABEL, MODES, type ModeId } from '../shared.js';
 import type { TreeExpansion, TreeGrouping, ViewOptions } from '../logic/viewOptions.js';
 import { POPUP_SECTION } from '../ui/popupSurface.js';
 import { PanelPopover } from '../ui/PanelPopover.js';
-import { OptionChoice } from './OptionChoice.js';
-import { OptionGroup } from './OptionGroup.js';
 import { OptionToggle } from './OptionToggle.js';
 import { RowButton } from '../ui/RowButton.js';
 import { ChatLayoutChoices } from '../ui/ChatLayoutChoices.js';
@@ -135,14 +133,32 @@ export function ListLayoutMenu({ mode, onMode, options, onOptions }: ListLayoutM
           <p className="px-2 text-xs text-muted">Options of the {MODE_LABEL[mode]} layout</p>
           {mode === 'tree' ? (
             <>
-              <OptionGroup label="Grouping">
-                <OptionChoice name="tree-grouping" checked={tree.grouping === 'workspace'} onSelect={() => setTree({ grouping: 'workspace' })} label="By workspace" hint="Working directories as parents" />
-                <OptionChoice name="tree-grouping" checked={tree.grouping === 'none'} onSelect={() => setTree({ grouping: 'none' })} label="None" hint="One flat list of agents, sub-agents nested" />
-              </OptionGroup>
-              <OptionGroup label="Expansion">
-                <OptionChoice name="tree-expansion" checked={tree.expansion === 'all'} onSelect={() => setTree({ expansion: 'all' })} label="All expanded" hint="Sub-agents load when you open an agent" />
-                <OptionChoice name="tree-expansion" checked={tree.expansion === 'attention'} onSelect={() => setTree({ expansion: 'attention' })} label="Only what needs attention" hint="Needs you, Done and unknown status stay open" />
-              </OptionGroup>
+              <RadioGroup
+                label="Grouping"
+                value={tree.grouping}
+                onChange={(grouping) => {
+                  if (grouping === 'workspace' || grouping === 'none') {
+                    setTree({ grouping });
+                  }
+                }}
+                options={[
+                  { value: 'workspace', label: 'By workspace', description: 'Working directories as parents' },
+                  { value: 'none', label: 'None', description: 'One flat list of agents, sub-agents nested' },
+                ]}
+              />
+              <RadioGroup
+                label="Expansion"
+                value={tree.expansion}
+                onChange={(expansion) => {
+                  if (expansion === 'all' || expansion === 'attention') {
+                    setTree({ expansion });
+                  }
+                }}
+                options={[
+                  { value: 'all', label: 'All expanded', description: 'Sub-agents load when you open an agent' },
+                  { value: 'attention', label: 'Only what needs attention', description: 'Needs you, Done and unknown status stay open' },
+                ]}
+              />
             </>
           ) : null}
           {mode === 'tree' || mode === 'custom' ? (

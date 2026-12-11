@@ -1,4 +1,4 @@
-import { Banner, ButtonAction, CopyButton, FieldTextarea, Tooltip } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, Checkbox, CopyButton, FieldTextarea, Tooltip } from '@wadeck-app/dsl-ui';
 import { CircleAlert, CircleCheck, CircleHelp, CircleX, Clock, LoaderCircle, Send } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { requestJson } from '../data/http.js';
@@ -7,7 +7,6 @@ import { agentId } from '../logic/states.js';
 import type { BatchRecipientResult, BatchRecipientState, BatchReplyResponse } from '../shared.js';
 import { prose } from '../logic/prose.js';
 import { AppDialog } from '../ui/AppDialog.js';
-import { StyledCheckbox } from '../ui/StyledCheckbox.js';
 import { MAX_BATCH_RECIPIENTS, previewText, resultsText, retryableIds, sendBlockText, STATE_WORDS, summaryText } from './batchModel.js';
 import { useRecipientChecks } from './useRecipientChecks.js';
 
@@ -174,12 +173,11 @@ export function BatchSendDialog({ rows, onClose }: BatchSendDialogProps) {
               const ticked = eligibility.state === 'ok' && !unticked.has(id);
               return (
                 <li key={id} data-recipient={id} data-eligibility={eligibility.state} className="flex items-start gap-2 px-3 py-2 text-sm">
-                  <StyledCheckbox
+                  <Checkbox
                     aria-label={`Send to ${row.displayName}`}
                     checked={ticked}
                     disabled={eligibility.state !== 'ok' || sending}
                     onChange={() => toggleTick(id)}
-                    className="mt-1"
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium text-content">{row.displayName}</p>

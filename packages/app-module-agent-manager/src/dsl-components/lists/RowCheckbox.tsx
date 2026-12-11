@@ -1,4 +1,4 @@
-import { StyledCheckbox } from '../ui/StyledCheckbox.js';
+import { Checkbox } from '@wadeck-app/dsl-ui';
 import { visibleSessionIds } from '../workspace/usePageShortcuts.js';
 import { useSelection } from './selection.js';
 
@@ -15,7 +15,7 @@ export function RowCheckbox({ id, name, firstLine = false }: { id: string; name:
   const checked = selection.isSelected(id);
   return (
     <span data-row-checkbox="" className={`inline-flex shrink-0 items-center ${firstLine ? 'mt-0.5 h-5' : 'h-7'}`} onClick={(event) => event.stopPropagation()}>
-      <StyledCheckbox
+      <Checkbox
         tabIndex={-1}
         aria-label={`Select ${name}`}
         checked={checked}

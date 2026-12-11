@@ -1,4 +1,4 @@
-import { StyledCheckbox } from '../ui/StyledCheckbox.js';
+import { Checkbox } from '@wadeck-app/dsl-ui';
 import { groupCheck } from '../logic/selection.js';
 import { useSelection } from './selection.js';
 
@@ -14,7 +14,7 @@ export function GroupSelectBox({ ids, name, className = '' }: { ids: readonly st
   const state = groupCheck(ids, selection.selected);
   return (
     <span data-group-checkbox="" className={`inline-flex h-7 shrink-0 items-center ${className}`} onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
-      <StyledCheckbox
+      <Checkbox
         indeterminate={state === 'some'}
         tabIndex={-1}
         disabled={ids.length === 0}

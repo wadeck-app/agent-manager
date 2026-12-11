@@ -1,11 +1,10 @@
-import { Banner, ButtonAction, CopyButton, Tooltip } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, Checkbox, CopyButton, Tooltip } from '@wadeck-app/dsl-ui';
 import { CircleAlert, CircleCheck, CircleX, LoaderCircle, ShieldMinus } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
 import type { BatchRevokeOk, BatchRevokeResult, BatchRevokeStatus, CliGrantDto } from '../shared.js';
 import { AppDialog } from '../ui/AppDialog.js';
-import { StyledCheckbox } from '../ui/StyledCheckbox.js';
 import { bypassesOf, groupGrants, MAX_BATCH_GRANT_SESSIONS, MAX_BATCH_REVOKE_ITEMS, revokeConfirmLine, revokeResultsText, revokeSummaryText, sessionsOf, type GrantEntry } from './batchBypass.js';
 import { ReadProblems } from './ReadProblems.js';
 import { useBatchGrants } from './useBatchReads.js';
@@ -177,14 +176,14 @@ export function BatchRemoveBypassDialog({ rows, onClose }: BatchRemoveBypassDial
           return (
             <section key={group.category} role="group" aria-label={group.category} className="rounded border border-border">
               <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-                <StyledCheckbox aria-label={`Select all ${group.category} bypasses`} checked={all} indeterminate={some && !all} disabled={busy} onChange={() => setTick(keys, !all)} />
+                <Checkbox aria-label={`Select all ${group.category} bypasses`} checked={all} indeterminate={some && !all} disabled={busy} onChange={() => setTick(keys, !all)} />
                 <p className="min-w-0 flex-1 truncate text-sm font-medium text-content">{group.category}</p>
                 <p className="text-xs text-muted">{bypassesOf(group.entries.length)}</p>
               </div>
               <ul className="flex flex-col divide-y divide-border">
                 {group.entries.map((entry) => (
                   <li key={keyOf(entry)} data-grant={entry.grant.id} className="flex items-start gap-2 px-3 py-2 text-sm">
-                    <StyledCheckbox aria-label={`Remove ${group.category} of ${entry.name}`} checked={ticked.has(keyOf(entry))} disabled={busy} onChange={() => setTick([keyOf(entry)], !ticked.has(keyOf(entry)))} />
+                    <Checkbox aria-label={`Remove ${group.category} of ${entry.name}`} checked={ticked.has(keyOf(entry))} disabled={busy} onChange={() => setTick([keyOf(entry)], !ticked.has(keyOf(entry)))} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-content">{entry.name}</p>
                       <p className="break-words text-xs text-muted">{grantWords(entry.grant)}</p>

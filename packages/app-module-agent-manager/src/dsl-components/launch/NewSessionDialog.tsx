@@ -23,9 +23,8 @@ import { useModels } from '../data/useModels.js';
 import { joinHint, modelNote, modelOptionsFor, pendingModelOptions, settleModel } from '../logic/modelChoices.js';
 import { readLaunchUrl, syncLaunchUrl } from '../logic/launchUrl.js';
 import type { ApiError, OwnedHostKind, OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
-import { Banner, ButtonAction, FieldSelect, FieldText, FieldWrapper, Tooltip, UrlParamContext } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, FieldSelect, FieldText, FieldWrapper, Radio, Tooltip, UrlParamContext } from '@wadeck-app/dsl-ui';
 import { AppDialog } from '../ui/AppDialog.js';
-import { StyledRadio } from '../ui/StyledRadio.js';
 import { TIP_FILL } from '../ui/tipWrap.js';
 import { DaemonNotRunning } from './DaemonNotRunning.js';
 import { YoloWarning } from './YoloWarning.js';
@@ -205,7 +204,7 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
                     data-tip-fill=""
                     className={`flex w-full cursor-pointer items-center gap-2 rounded border px-3 py-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary ${selected ? 'border-primary bg-primary-light' : 'border-border hover:bg-muted-bg'}`}
                   >
-                    <StyledRadio name="host" value={choice.id} checked={selected} onChange={() => change({ hostKind: choice.id })} className="shrink-0" />
+                    <Radio name="host" value={choice.id} checked={selected} onChange={() => change({ hostKind: choice.id })} />
                     <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-content">
                       <Icon aria-hidden="true" className="h-am-icon-sm w-am-icon-sm shrink-0" />
                       {choice.label}
