@@ -49,7 +49,8 @@ const auditOutcomes = (): string[] =>
 
 describe('1. a send whose outcome is not known is not a failure to retry', () => {
   it('a timeout: audited maybe-sent, shown unconfirmed with "check the log", and it still counts against the rate limit', async () => {
-    const { fake, m } = await scene(200);
+    // 1 s, not 200 ms: the same timeout covers the listing of the daemon sessions, and on a slow runner (macOS CI 48788484371) it expired there, so the session was unknown (404) before the send even hung.
+    const { fake, m } = await scene(1000);
     fake.hang.add(`POST /sessions/${PENDING}/send`);
     const answer = await m.call('POST', `/sessions/${PENDING}/reply`, { body: { text: 'did it arrive?' } });
     expect(answer.status).toBe(502);
@@ -84,7 +85,7 @@ describe('1. a send whose outcome is not known is not a failure to retry', () =>
 
 describe('B. an interrupt that fails before the message is not "maybe sent"', () => {
   it("priority 'now': the interrupt times out, the message was never sent: a plain failure, audited failed, the send is not attempted", async () => {
-    const { fake, m } = await scene(200);
+    const { fake, m } = await scene(1000);
     fake.hang.add(`POST /sessions/${PENDING}/interrupt`);
     const answer = await m.call('POST', `/sessions/${PENDING}/reply`, { body: { text: 'stop', priority: 'now', confirmNow: true } });
     expect(answer.status).toBe(502);
@@ -96,7 +97,7 @@ describe('B. an interrupt that fails before the message is not "maybe sent"', ()
 
 describe('C. the same message id after a maybe-sent is not sent again', () => {
   it('answers outcome-unknown (409) with the fix; a new id sends; a plain failure keeps the old semantics (the same id is retried)', async () => {
-    const { fake, m } = await scene(200);
+    const { fake, m } = await scene(1000);
     const sendsOf = (): number => fake.requests.filter((request) => request.path.endsWith('/send')).length;
     fake.hang.add(`POST /sessions/${PENDING}/send`);
     expect((await m.call('POST', `/sessions/${PENDING}/reply`, { body: { text: 'once', messageId: 'same-1' } })).status).toBe(502);
