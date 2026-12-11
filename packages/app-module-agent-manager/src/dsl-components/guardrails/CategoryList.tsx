@@ -1,6 +1,5 @@
-import { ButtonAction } from '@wadeck-app/dsl-ui';
+import { ButtonAction, CopyButton } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
-import { CopyButton } from '../detail/log/CopyButton.js';
 import { bypassCommand } from '../logic/guardrails.js';
 import type { SessionBlocksDto } from '../shared.js';
 import { CELL_CATEGORIES } from './ShowMoreToggle.js';
@@ -17,7 +16,7 @@ export function CategoryList({ blocks }: { blocks: SessionBlocksDto['blocks'] })
           <li key={block.category} className="flex items-center gap-1">
             <span className="tabular-nums font-medium">{block.count}</span>
             <span>on {block.category}</span>
-            <CopyButton text={bypassCommand(block.category)} label={`Copy ${bypassCommand(block.category)} (run it in that session yourself)`} />
+            <CopyButton iconOnly text={bypassCommand(block.category)} label={`Copy ${bypassCommand(block.category)} (run it in that session yourself)`} />
           </li>
         ))}
       </ul>

@@ -1,7 +1,6 @@
-import { ButtonAction } from '@wadeck-app/dsl-ui';
+import { ButtonAction, CopyButton } from '@wadeck-app/dsl-ui';
 import { LoaderCircle, Target, X } from 'lucide-react';
 import { Banner } from '../deps.js';
-import { CopyButton } from './CopyButton.js';
 import type { LocateFeed } from './useLocateCall.js';
 
 const LOCATE_BANNER = 'flex shrink-0 flex-col gap-1.5 border-b border-border bg-primary-light px-3 py-2 text-sm text-content';
@@ -51,7 +50,7 @@ export function LocateBanner({ feed }: { feed: LocateFeed }) {
                 {state.canSearchAgain ? (
 <ButtonAction variant="secondary" size="sm" label="Search older entries" onClick={feed.retry} />
                 ) : null}
-                {state.toolUseId !== undefined ? <CopyButton text={state.toolUseId} label="Copy the call id (to look it up in the transcript)" /> : null}
+                {state.toolUseId !== undefined ? <CopyButton iconOnly text={state.toolUseId} label="Copy the call id (to look it up in the transcript)" /> : null}
 <ButtonAction variant="secondary" size="sm" label="Dismiss" onClick={feed.clear} />
               </span>
             }

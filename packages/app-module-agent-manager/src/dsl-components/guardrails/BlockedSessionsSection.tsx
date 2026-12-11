@@ -1,4 +1,4 @@
-import { Tooltip } from '@wadeck-app/dsl-ui';
+import { Section, Tooltip } from '@wadeck-app/dsl-ui';
 import { ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { CategoryList } from './CategoryList.js';
@@ -8,7 +8,6 @@ import { remainingText } from '../logic/guardrails.js';
 import type { SessionBlocksDto } from '../shared.js';
 import { Empty } from './Empty.js';
 import { TD, TH } from './parts.js';
-import { Section } from './Section.js';
 import { ScrollTable } from '../ui/ScrollTable.js';
 import { SessionCell } from './SessionCell.js';
 

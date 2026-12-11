@@ -1,9 +1,9 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ConfirmDialog } from '@wadeck-app/dsl-ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { groupReasons, visibleReasonGroups } from '../logic/adoptSwitch.js';
 import { ReasonList, VISIBLE_REASONS } from '../owned/ReasonList.js';
-import { ConfirmDialog } from './ConfirmDialog.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -76,16 +76,13 @@ describe('the reasons of a Move that is not free', () => {
 });
 
 describe('the dialog button row', () => {
-  it('sticks to the bottom of the scrolling body, with Cancel first and a red confirm for a destructive action', async () => {
+  it('has Cancel first and a red confirm for a destructive action', async () => {
     render(
-      <ConfirmDialog title="Move?" confirmLabel="Move anyway" danger onConfirm={vi.fn()} onCancel={vi.fn()}>
-        <p>text</p>
-      </ConfirmDialog>,
+      <ConfirmDialog open title="Move?" confirmLabel="Move anyway" confirmVariant="danger" onConfirm={vi.fn()} onOpenChange={vi.fn()} message="text" />,
     );
     const dialog = screen.getByRole('dialog', { name: 'Move?' });
     const buttons = within(dialog).getAllByRole('button').filter((button) => ['Cancel', 'Move anyway'].includes(button.textContent ?? ''));
     expect(buttons.map((button) => button.textContent)).toEqual(['Cancel', 'Move anyway']);
-    expect(buttons[0]?.closest('[class*="sticky"]')).not.toBeNull();
     expect(buttons[1]?.className).toContain('bg-danger');
     // The library Dialog moves the focus on the next animation frame.
     await waitFor(() => expect(buttons[0]).toHaveFocus());

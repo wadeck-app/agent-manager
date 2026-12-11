@@ -1,6 +1,5 @@
 /** One source for the sizes of the log: icons and text of every style use these, so a change is one edit. */
 export const LOG_ICON = 'h-am-icon-sm w-am-icon-sm shrink-0';
-export const LOG_ICON_SM = 'h-am-icon-sm w-am-icon-sm shrink-0';
 export const LOG_TEXT = 'text-sm leading-am-log';
 export const LOG_META = 'text-xs';
 export const LOG_MONO = 'font-mono text-am-mono';

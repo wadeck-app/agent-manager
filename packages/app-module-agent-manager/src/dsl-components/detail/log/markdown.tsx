@@ -1,5 +1,5 @@
+import { CopyButton } from '@wadeck-app/dsl-ui';
 import { Fragment, useMemo, type ReactNode } from 'react';
-import { CopyButton } from './CopyButton.js';
 import { parseBlocks, type Block, type Inline } from './markdownParse.js';
 import { LOG_MONO } from './sizes.js';
 
@@ -64,7 +64,7 @@ function renderBlocks(blocks: readonly Block[]): ReactNode {
           <div key={index} className="bg-surface-deeper overflow-hidden rounded border border-border">
             <div className="flex items-center justify-between gap-2 border-b border-border px-2 py-0.5">
               <span className="truncate text-xs text-muted">{block.lang === '' ? 'text' : block.lang}</span>
-              <CopyButton text={block.text} label="Copy code" />
+              <CopyButton iconOnly text={block.text} label="Copy code" />
             </div>
             <pre className={`overflow-x-auto p-2 ${LOG_MONO}`}>
               <code>{block.text}</code>

@@ -1,9 +1,8 @@
-import { ButtonAction } from '@wadeck-app/dsl-ui';
+import { ButtonAction, CopyButton } from '@wadeck-app/dsl-ui';
 import { ChevronDown, ChevronRight, CircleCheck, LoaderCircle, TriangleAlert } from 'lucide-react';
 import { useId, useState } from 'react';
 import { RowButton, FOCUS_RING } from '../deps.js';
 import type { TransportStatusDto } from '../deps.js';
-import { CopyButton } from '../log/CopyButton.js';
 import { firstCommand, shortText } from './transportText.js';
 
 /** What the person who reads the popover learns about each way of delivering, in one line. */
@@ -73,7 +72,7 @@ export function TransportRow({ transport, busy, onSession, onDefault }: Transpor
           {command !== undefined ? (
             <>
               <code className="bg-surface-deeper truncate rounded px-1 font-mono text-am-mono text-content">{command}</code>
-              <CopyButton text={command} label={`Copy the command to fix ${transportId}`} />
+              <CopyButton iconOnly text={command} label={`Copy the command to fix ${transportId}`} />
             </>
           ) : (
             <span>{shortText(transport.fix)}</span>

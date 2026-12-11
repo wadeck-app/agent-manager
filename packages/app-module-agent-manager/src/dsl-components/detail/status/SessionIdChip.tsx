@@ -1,5 +1,5 @@
+import { CopyButton } from '@wadeck-app/dsl-ui';
 import { Tooltip } from '../deps.js';
-import { CopyButton } from '../log/CopyButton.js';
 
 /** The session id (short, the full one in the tooltip and in the copy) with the name of the registry. */
 export function SessionIdChip({ sessionId, name }: { sessionId: string; name: string }) {
@@ -10,7 +10,7 @@ export function SessionIdChip({ sessionId, name }: { sessionId: string; name: st
           {sessionId.slice(0, 8)}
         </span>
       </Tooltip>
-      <CopyButton text={sessionId} label="Copy the session id" />
+      <CopyButton iconOnly text={sessionId} label="Copy the session id" />
     </span>
   );
 }

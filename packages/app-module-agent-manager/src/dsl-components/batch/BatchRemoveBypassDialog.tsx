@@ -1,9 +1,8 @@
-import { Banner, ButtonAction, Tooltip } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, CopyButton, Tooltip } from '@wadeck-app/dsl-ui';
 import { CircleAlert, CircleCheck, CircleX, LoaderCircle, ShieldOff } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
-import { CopyButton } from '../detail/log/CopyButton.js';
 import type { BatchRevokeOk, BatchRevokeResult, BatchRevokeStatus, CliGrantDto } from '../shared.js';
 import { DialogActions } from '../ui/DialogActions.js';
 import { AppDialog } from '../ui/AppDialog.js';
@@ -123,7 +122,7 @@ export function BatchRemoveBypassDialog({ rows, onClose }: BatchRemoveBypassDial
             })}
           </ul>
           <DialogActions>
-            <CopyButton text={revokeResultsText(results)} label="Copy the results" />
+            <CopyButton iconOnly text={revokeResultsText(results)} label="Copy the results" />
             <ButtonAction variant="primary" label="Close" onClick={onClose} />
           </DialogActions>
         </div>

@@ -76,6 +76,43 @@ describe('OwnedBar: a live Web session', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('the Stop dialog waits while the request runs (both buttons off, Escape does nothing), shows a refusal inside, and a retry closes it', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let attempt = 0;
+    const exited = ownedDto({ id: ID, status: 'exited', state: 'exited' });
+    stubFetch({
+      'GET /owned': listed(ownedDto({ id: ID })),
+      [`POST /owned/${ID}/stop`]: async () => {
+        attempt += 1;
+        if (attempt === 1) {
+          await gate;
+          return { status: 409, body: { ok: false, error: { code: 'session-not-live', message: 'The session is not live', hint: 'Reload the page' } } };
+        }
+        return { body: { ok: true, session: exited } };
+      },
+    });
+    bar();
+    await userEvent.click(await screen.findByRole('button', { name: /Stop/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Stop this session?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Stop the session' }));
+    // Running: the confirm button waits, Cancel and the close control are off, Escape keeps the dialog.
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Stop the session' })).toHaveAttribute('aria-busy', 'true'));
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Close dialog' })).toBeDisabled();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByRole('dialog', { name: 'Stop this session?' })).toBeInTheDocument();
+    release();
+    // The failure is inside the open dialog, and the buttons are back.
+    expect(await within(dialog).findByText('The session is not live. Reload the page')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeEnabled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Stop the session' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(attempt).toBe(2);
+  });
+
   it('changes the permission mode through the owned route and says so', async () => {
     const { calls } = stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, permissionMode: 'default' })), [`POST /owned/${ID}/permission-mode`]: { body: { ok: true, sessionId: ID, mode: 'plan' } } });
     bar();

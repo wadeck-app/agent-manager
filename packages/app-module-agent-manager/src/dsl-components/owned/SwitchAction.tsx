@@ -1,4 +1,4 @@
-import { ButtonAction, IconButton, Tooltip } from '@wadeck-app/dsl-ui';
+import { ButtonAction, ConfirmDialog, IconButton, Tooltip } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import { requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
@@ -6,7 +6,7 @@ import { MOVE_DAEMON_DOWN, moveTipRows, SETTLING_FIX, switchViewOf } from '../lo
 import type { SwitchView } from '../logic/adoptSwitch.js';
 import type { OwnedSessionDto, OwnedSwitchResponse } from '../shared.js';
 import { prose } from '../logic/prose.js';
-import { ConfirmDialog } from '../ui/ConfirmDialog.js';
+import { DIALOG_PARA } from '../ui/dialogText.js';
 import { useDaemonDown } from './DaemonState.js';
 import { HandOverIcon } from './HandOverIcon.js';
 import { useReportOwnedAction } from './OwnedAction.js';
@@ -104,20 +104,32 @@ export function SwitchAction({ session, disabled, onChange, onNote, onError, com
   const unknown = view.readiness === 'unknown' && serverText === '';
   const dialog = open ? (
     <ConfirmDialog
+      open
       title={unknown ? `${baseLabel} without knowing what runs?` : `${baseLabel} while something runs?`}
       confirmLabel="Hand over anyway"
-      danger
+      confirmVariant="danger"
       busy={sending}
       error={dialogError}
       onConfirm={() => void send(true)}
-      onCancel={close}
-    >
-      {serverText === '' ? <ReasonList reasons={view.reasons} /> : <p>{prose(serverText)}</p>}
-      {view.settling && serverText === '' ? <p>{SETTLING_FIX} Or hand over now: it is treated as busy.</p> : null}
-      {view.needs.map((need) => <p key={need}>{need}</p>)}
-      <p>The session keeps its id and its conversation; only what is listed above is lost.</p>
-      <p className="text-xs text-muted">agent-manager checks again when you confirm: if the session changed meanwhile, you see the new list instead.</p>
-    </ConfirmDialog>
+      onOpenChange={(next) => {
+        if (!next) {
+          close();
+        }
+      }}
+      message={
+        <>
+          {serverText === '' ? <ReasonList reasons={view.reasons} /> : <span className={DIALOG_PARA}>{prose(serverText)}</span>}
+          {view.settling && serverText === '' ? <span className={DIALOG_PARA}>{SETTLING_FIX} Or hand over now: it is treated as busy.</span> : null}
+          {view.needs.map((need) => (
+            <span key={need} className={DIALOG_PARA}>
+              {need}
+            </span>
+          ))}
+          <span className={DIALOG_PARA}>The session keeps its id and its conversation; only what is listed above is lost.</span>
+          <span className="mt-2 block text-xs text-muted">agent-manager checks again when you confirm: if the session changed meanwhile, you see the new list instead.</span>
+        </>
+      }
+    />
   ) : null;
   if (compact) {
     // The one-line header: a plain muted icon button. Its glyph says the readiness in a part, its accessible name and its tooltip say it in words:

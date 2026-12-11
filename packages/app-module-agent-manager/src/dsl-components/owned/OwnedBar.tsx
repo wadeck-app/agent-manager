@@ -1,4 +1,4 @@
-import { Banner, ButtonAction, CompactSelect, IconButton } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, CompactSelect, ConfirmDialog, IconButton } from '@wadeck-app/dsl-ui';
 import { CircleFadingPlay, CircleStop, Square, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -11,7 +11,7 @@ import { endedBannerText } from '../logic/exitText.js';
 import { lastResultNotice } from '../logic/lastResultNotice.js';
 import { TOOL_LABEL, isBgOwned, isLiveBg, isLiveWeb, isOwned } from '../logic/owned.js';
 import type { OwnedForgetResponse, OwnedInterruptResponse, OwnedPermissionModeResponse, OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
-import { ConfirmDialog } from '../ui/ConfirmDialog.js';
+import { DIALOG_PARA } from '../ui/dialogText.js';
 import { NoticeRow } from '../ui/NoticeRow.js';
 import { useMediaQuery } from '../ui/hooks.js';
 import { BgAttach } from './BgAttach.js';
@@ -101,6 +101,13 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
   const closeDialog = (): void => {
     setPending(undefined);
     setDialogError('');
+  };
+
+  // The dsl-ui dialog reports every way of saying no (Cancel, Escape, the backdrop) as open = false, never while busy.
+  const closeOnNo = (open: boolean): void => {
+    if (!open) {
+      closeDialog();
+    }
   };
 
   /** Runs one request; a failure goes where the user looks (the dialog when one is open, else under the buttons). */
@@ -347,38 +354,86 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
       ) : null}
 
       {pending === 'stop' ? (
-        <ConfirmDialog title="Stop this session?" confirmLabel="Stop the session" danger busy={busy} error={dialogError} onConfirm={() => void stop()} onCancel={closeDialog}>
+        <ConfirmDialog
+          open
+          title="Stop this session?"
+          confirmLabel="Stop the session"
+          confirmVariant="danger"
+          busy={busy}
+          error={dialogError}
+          onConfirm={() => void stop()}
+          onOpenChange={closeOnNo}
+          message={
+            <>
           {bg ? (
             <>
-              <p>The session ends: agent-manager runs claude stop for it, so the supervisor stops its process and a turn that is running stops with it.</p>
-              <p>The conversation is kept. The session stays in the list as exited, and Resume restarts it with claude respawn.</p>
+              <span className={DIALOG_PARA}>The session ends: agent-manager runs claude stop for it, so the supervisor stops its process and a turn that is running stops with it.</span>
+              <span className={DIALOG_PARA}>The conversation is kept. The session stays in the list as exited, and Resume restarts it with claude respawn.</span>
             </>
           ) : (
             <>
-              <p>The session ends: its claude process is stopped, and a turn that is running stops with it.</p>
-              <p>The conversation stays on disk. The session stays in the list as exited, and you can resume it from here.</p>
+              <span className={DIALOG_PARA}>The session ends: its claude process is stopped, and a turn that is running stops with it.</span>
+              <span className={DIALOG_PARA}>The conversation stays on disk. The session stays in the list as exited, and you can resume it from here.</span>
             </>
           )}
-        </ConfirmDialog>
+        </>
+          }
+        />
       ) : null}
       {pending === 'resume' ? (
-        <ConfirmDialog title="Resume although a claude process may still run?" confirmLabel="Resume anyway" danger busy={busy} error={dialogError} onConfirm={() => void resume()} onCancel={closeDialog}>
-          <p>{`A claude process of the old daemon (pid ${String(leftover)}) may still be alive for this session. Resuming starts a second one on the same conversation.`}</p>
-          <p>Check that the process is gone (Task Manager, or ps) before you go on.</p>
-          <p>{RESUME_TEXT}</p>
-        </ConfirmDialog>
+        <ConfirmDialog
+          open
+          title="Resume although a claude process may still run?"
+          confirmLabel="Resume anyway"
+          confirmVariant="danger"
+          busy={busy}
+          error={dialogError}
+          onConfirm={() => void resume()}
+          onOpenChange={closeOnNo}
+          message={
+            <>
+          <span className={DIALOG_PARA}>{`A claude process of the old daemon (pid ${String(leftover)}) may still be alive for this session. Resuming starts a second one on the same conversation.`}</span>
+          <span className={DIALOG_PARA}>Check that the process is gone (Task Manager, or ps) before you go on.</span>
+          <span className={DIALOG_PARA}>{RESUME_TEXT}</span>
+        </>
+          }
+        />
       ) : null}
       {pending === 'yolo' ? (
-        <ConfirmDialog title="Turn YOLO on for this session?" confirmLabel="Turn YOLO on" danger busy={busy} error={dialogError} onConfirm={() => void setMode('bypassPermissions')} onCancel={closeDialog}>
-          <p>{YOLO_WARNING}</p>
-          <p>You can leave YOLO from this same list; what ran in the meantime cannot be undone from here.</p>
-        </ConfirmDialog>
+        <ConfirmDialog
+          open
+          title="Turn YOLO on for this session?"
+          confirmLabel="Turn YOLO on"
+          confirmVariant="danger"
+          busy={busy}
+          error={dialogError}
+          onConfirm={() => void setMode('bypassPermissions')}
+          onOpenChange={closeOnNo}
+          message={
+            <>
+          <span className={DIALOG_PARA}>{YOLO_WARNING}</span>
+          <span className={DIALOG_PARA}>You can leave YOLO from this same list; what ran in the meantime cannot be undone from here.</span>
+        </>
+          }
+        />
       ) : null}
       {pending === 'forget' ? (
-        <ConfirmDialog title={tool === undefined ? 'Forget this session?' : 'Forget this entry?'} confirmLabel="Forget it" danger busy={busy} error={dialogError} onConfirm={() => void forget()} onCancel={closeDialog}>
-          {tool !== undefined ? <p>{`The entry leaves the list. The ${TOOL_LABEL[tool]} terminal keeps running: close it with hc kill if you do not need it. Its session stays in the files of ${TOOL_LABEL[tool]}.`}</p> : bg ? <p>The session leaves the list, and agent-manager runs claude rm for it: it is also removed from the Claude Code supervisor (and from claude agents), with the worktree Claude Code made for it when that is safe to delete. It can no longer be resumed from here.</p> : <p>The session leaves the list and the daemon forgets it, so it can no longer be resumed from here.</p>}
-          {tool === undefined ? <p>The transcript file of Claude Code stays on disk.</p> : null}
-        </ConfirmDialog>
+        <ConfirmDialog
+          open
+          title={tool === undefined ? 'Forget this session?' : 'Forget this entry?'}
+          confirmLabel="Forget it"
+          confirmVariant="danger"
+          busy={busy}
+          error={dialogError}
+          onConfirm={() => void forget()}
+          onOpenChange={closeOnNo}
+          message={
+            <>
+          {tool !== undefined ? <span className={DIALOG_PARA}>{`The entry leaves the list. The ${TOOL_LABEL[tool]} terminal keeps running: close it with hc kill if you do not need it. Its session stays in the files of ${TOOL_LABEL[tool]}.`}</span> : bg ? <span className={DIALOG_PARA}>The session leaves the list, and agent-manager runs claude rm for it: it is also removed from the Claude Code supervisor (and from claude agents), with the worktree Claude Code made for it when that is safe to delete. It can no longer be resumed from here.</span> : <span className={DIALOG_PARA}>The session leaves the list and the daemon forgets it, so it can no longer be resumed from here.</span>}
+          {tool === undefined ? <span className={DIALOG_PARA}>The transcript file of Claude Code stays on disk.</span> : null}
+        </>
+          }
+        />
       ) : null}
     </div>
   );

@@ -1,6 +1,6 @@
+import { Section } from '@wadeck-app/dsl-ui';
 import { FolderSearch } from 'lucide-react';
 import type { GuardrailsOverviewDto } from '../shared.js';
-import { Section } from './Section.js';
 
 /** What was looked at: the sources of the folder list and every folder, so an empty page can be told from a page that looked in the wrong place. */
 export function ScanSection({ overview }: { overview: GuardrailsOverviewDto }) {

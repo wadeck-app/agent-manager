@@ -403,3 +403,18 @@ describe('the counts of the Blocked heading of the Permissions tab', () => {
     expect(blockedCountsText(some(0, 6))).toBe('6 in the last 30 min');
   });
 });
+
+describe('the sections of the page', () => {
+  it('each is a named region whose heading says its count, and Recent denials keeps its actions in the header row', async () => {
+    stub();
+    render(<GuardrailsPage overview={OVERVIEW} />);
+    await screen.findByRole('table', { name: 'Recent denials' });
+    expect(screen.getByRole('region', { name: /Blocked sessions, \d+/ })).toBeInTheDocument();
+    const denials = screen.getByRole('heading', { name: /Recent denials/ }).closest('section');
+    expect(denials).not.toBeNull();
+    const header = screen.getByRole('heading', { name: /Recent denials/ }).parentElement;
+    expect(header).not.toBeNull();
+    expect(within(header as HTMLElement).getByRole('button', { name: 'Refresh the timeline' })).toBeInTheDocument();
+    expect(within(denials as HTMLElement).getByRole('button', { name: /Show commands/ })).toBeInTheDocument();
+  });
+});

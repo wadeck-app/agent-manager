@@ -1,8 +1,7 @@
-import { CompactSelect } from '@wadeck-app/dsl-ui';
+import { CompactSelect, CopyButton } from '@wadeck-app/dsl-ui';
 import { ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { blockedCountsText, BLOCKED_RANKINGS, BLOCKED_RANKING_LABEL, bypassCommand, isBlockedRanking, PAGE_BASE, PageLink, rankBlocks, readBlockedRanking, RECENT_WINDOW_TEXT, saveBlockedRanking, type AgentRow, type BlockedRanking } from '../deps.js';
-import { CopyButton } from '../log/CopyButton.js';
 import { SECTION } from './sectionSpacing.js';
 import type { SessionGrantsFeed } from './useSessionGrants.js';
 
@@ -62,7 +61,7 @@ export function BlockedSection({ session, view }: { session: AgentRow; view: Ses
                   <span className="tabular-nums text-muted" aria-label={`${item.count} ${ranked.scope}`}>
                     {item.count}
                   </span>
-                  <CopyButton text={bypassCommand(item.category)} label={`Copy ${bypassCommand(item.category)}: run it in this session yourself, the module grants nothing`} />
+                  <CopyButton iconOnly text={bypassCommand(item.category)} label={`Copy ${bypassCommand(item.category)}: run it in this session yourself, the module grants nothing`} />
                 </li>
               ))}
             </ul>

@@ -1,9 +1,8 @@
-import { Banner, ButtonAction, FieldTextarea, Tooltip } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, CopyButton, FieldTextarea, Tooltip } from '@wadeck-app/dsl-ui';
 import { CircleAlert, CircleCheck, CircleHelp, CircleX, Clock, LoaderCircle, Send } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
-import { CopyButton } from '../detail/log/CopyButton.js';
 import { agentId } from '../logic/states.js';
 import type { BatchRecipientResult, BatchRecipientState, BatchReplyResponse } from '../shared.js';
 import { DialogActions } from '../ui/DialogActions.js';
@@ -131,7 +130,7 @@ export function BatchSendDialog({ rows, onClose }: BatchSendDialogProps) {
             </p>
           ) : null}
           <DialogActions>
-            <CopyButton text={resultsText(results)} label="Copy the results" />
+            <CopyButton iconOnly text={resultsText(results)} label="Copy the results" />
             {retryable > 0 ? <ButtonAction variant="secondary" loading={retrying} label={`Retry the ${retryable} refused or failed`} onClick={retry} /> : null}
             <ButtonAction variant="primary" label="Close" disabled={retrying} onClick={onClose} />
           </DialogActions>

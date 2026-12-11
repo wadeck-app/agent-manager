@@ -1,4 +1,4 @@
-import { CopyButton } from './CopyButton.js';
+import { CopyButton } from '@wadeck-app/dsl-ui';
 import type { ToolCall } from './grouping.js';
 import { ShortenedNote } from './ShortenedNote.js';
 import { LOG_META, LOG_MONO } from './sizes.js';
@@ -31,7 +31,7 @@ export function ToolInput({ call }: { call: ToolCall }) {
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2">
           <span className={`${LOG_META} text-muted`}>Input{call.inputTruncated && preview === undefined ? ' (shortened)' : ''}</span>
-          <CopyButton text={text} label="Copy input" />
+          <CopyButton iconOnly text={text} label="Copy input" />
         </div>
         <pre className={INPUT_BOX}>{text}</pre>
         {preview !== undefined ? <ShortenedNote state={state} what="input" stillCut={stillCut} /> : null}

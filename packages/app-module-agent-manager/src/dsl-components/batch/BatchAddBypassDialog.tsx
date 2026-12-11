@@ -1,9 +1,8 @@
-import { Banner, ButtonAction, FieldSelect, FieldText, SegmentedControl, Tooltip } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, CopyButton, FieldSelect, FieldText, SegmentedControl, Tooltip } from '@wadeck-app/dsl-ui';
 import { CircleAlert, CircleCheck, CircleX, Clock, LoaderCircle, ShieldPlus } from 'lucide-react';
 import { useState } from 'react';
 import { requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
-import { CopyButton } from '../detail/log/CopyButton.js';
 import { categoryOptions, MODE_CHOICES, rationaleProblem } from '../logic/grantForm.js';
 import type { BatchGrantResult, BatchGrantStatus, BatchGrantsOk, GrantModeDto } from '../shared.js';
 import { DialogActions } from '../ui/DialogActions.js';
@@ -121,7 +120,7 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
             </p>
           ) : null}
           <DialogActions>
-            <CopyButton text={grantResultsText(results)} label="Copy the results" />
+            <CopyButton iconOnly text={grantResultsText(results)} label="Copy the results" />
             {retryable.length > 0 ? <ButtonAction variant="secondary" loading={busy} disabled={busy} label={`Retry the ${retryable.length} ${onlyNotAttempted ? 'not attempted' : 'stopped by the PIN'}`} onClick={retry} /> : null}
             <ButtonAction variant="primary" label="Close" disabled={busy} onClick={onClose} />
           </DialogActions>

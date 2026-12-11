@@ -1,11 +1,10 @@
-import { Tooltip } from '@wadeck-app/dsl-ui';
+import { Section, Tooltip } from '@wadeck-app/dsl-ui';
 import { KeyRound } from 'lucide-react';
 import { folderName } from '../logic/folderPicker.js';
 import { clockText, remainingText } from '../logic/guardrails.js';
 import type { GrantDto } from '../shared.js';
 import { Empty } from './Empty.js';
 import { FREE_TEXT_COLUMN, TD, TD_SHORT, TH } from './parts.js';
-import { Section } from './Section.js';
 import { ScrollTable } from '../ui/ScrollTable.js';
 import { SessionCell } from './SessionCell.js';
 

@@ -1,5 +1,4 @@
-import { CopyButton } from '../detail/log/CopyButton.js';
-import { Banner } from '@wadeck-app/dsl-ui';
+import { Banner, CopyButton } from '@wadeck-app/dsl-ui';
 
 const DAEMON_COMMAND = 'bg-surface-deeper rounded border border-border px-2 py-1 font-mono text-am-mono text-content';
 
@@ -16,7 +15,7 @@ export function DaemonNotRunning({ what = 'launch a session', enables = 'Launch'
         <code data-daemon-command="" className={DAEMON_COMMAND}>
           {DAEMON_START_COMMAND}
         </code>
-        <CopyButton text={DAEMON_START_COMMAND} label="Copy the command" />
+        <CopyButton iconOnly text={DAEMON_START_COMMAND} label="Copy the command" />
       </div>
     </Banner>
   );

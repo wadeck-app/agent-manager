@@ -1,8 +1,7 @@
 import { ScrollText } from 'lucide-react';
 import type { ProjectConfigDto } from '../shared.js';
-import { Banner } from '@wadeck-app/dsl-ui';
+import { Banner, Section } from '@wadeck-app/dsl-ui';
 import { Empty } from './Empty.js';
-import { Section } from './Section.js';
 
 /**
  * The rules files as written, one block per project that has one. The plugin defaults are NOT shown: they live in the plugin code (request A2 of the study),

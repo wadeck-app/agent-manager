@@ -1,3 +1,4 @@
+import { CopyButton } from '@wadeck-app/dsl-ui';
 import type { ReactNode } from 'react';
 import { Folder, GitBranch, TriangleAlert } from 'lucide-react';
 import type { AgentRow, SessionStatusDto } from './deps.js';
@@ -21,7 +22,6 @@ import { SessionIdChip } from './status/SessionIdChip.js';
 import { TokenCounts } from './status/TokenCounts.js';
 import { hiddenSummary, LINE_PRIORITY, usableEntries, type HiddenEntry } from './status/lineFit.js';
 import { useItemFit } from './status/useItemFit.js';
-import { CopyButton } from './log/CopyButton.js';
 import { TIP_FIT } from '../ui/tipWrap.js';
 
 /** One droppable item of the line: what it draws, and the facts (label and value) the "+N" tooltip lists when it does not fit. An entry without a value is not listed. */
@@ -75,7 +75,7 @@ export function HeaderLine({ session, status, now }: { session: AgentRow; status
             </span>
           </Tooltip>
         )}
-        <CopyButton text={status.gitBranch === undefined ? session.cwd : `${session.cwd}::${status.gitBranch}`} label={status.gitBranch === undefined ? 'Copy the working directory' : 'Copy the working directory and branch'} />
+        <CopyButton iconOnly text={status.gitBranch === undefined ? session.cwd : `${session.cwd}::${status.gitBranch}`} label={status.gitBranch === undefined ? 'Copy the working directory' : 'Copy the working directory and branch'} />
       </span>
     ),
   });
