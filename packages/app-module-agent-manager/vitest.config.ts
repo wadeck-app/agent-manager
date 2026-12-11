@@ -26,6 +26,8 @@ const timeouts = { testTimeout: 300_000, hookTimeout: 300_000 };
  */
 export default defineConfig({
   test: {
+    // Capped: the machine is a working desktop and 20 workers of ~94 MB slowed it (claude-owner, 2026-12-11); the timeouts below make a slower run harmless.
+    maxWorkers: 4,
     projects: [
       {
         resolve: { alias },

@@ -1,9 +1,10 @@
 import { IconButton } from '@wadeck-app/dsl-ui';
-import { Bot, PanelRightClose, PanelRightOpen, ShieldCheck, TriangleAlert, X } from 'lucide-react';
-import { AUTO_ML_FROM_PX, Tooltip, useMediaQuery, useMinWidth, useNow, type AgentRow } from '../deps.js';
+import { Bot, PanelRightClose, PanelRightOpen, ShieldAlert, ShieldCheck, TriangleAlert, X } from 'lucide-react';
+import { AUTO_ML_FROM_PX, recentChipLabel, recentChipRows, recentChipTooltip, Tooltip, useMediaQuery, useMinWidth, useNow, type AgentRow } from '../deps.js';
 import { PermissionsPanel } from '../permissions/PermissionsPanel.js';
 import type { SessionGrantsFeed } from '../permissions/useSessionGrants.js';
 import { CountChips } from './CountChips.js';
+import { RailCountButton } from './RailCountButton.js';
 import { RailTabButton } from './RailTabButton.js';
 import { ShieldWithBadge } from './ShieldWithBadge.js';
 import { countNeedingEye, STATUS_LOOK } from './subagentModel.js';
@@ -70,6 +71,12 @@ export function SubagentAside({ collapsed, onCollapsed, problem, onDismissProble
   const permissionsLabel = bypasses === undefined ? 'Permissions' : `Permissions: ${bypasses} active bypass${bypasses === 1 ? '' : 'es'}`;
   // The region is named after the tab it shows.
   const ariaLabel = tab === 'permissions' ? 'Permissions' : 'Sub-agents';
+  const blocks = session.guardrailBlocks;
+  const blockedLabel = recentChipLabel(blocks);
+  const openPermissions = (): void => {
+    onTab('permissions');
+    onCollapsed(false);
+  };
   if (collapsed) {
     const selected = view.selectedId === undefined ? undefined : view.items.find((item) => item.dto.agentId === view.selectedId);
     const look = selected === undefined ? undefined : STATUS_LOOK[selected.status];
@@ -78,10 +85,14 @@ export function SubagentAside({ collapsed, onCollapsed, problem, onDismissProble
     return (
       <aside aria-label={ariaLabel} className={COLLAPSED_ASIDE}>
         <IconButton aria-label={tab === 'permissions' ? `Show the permissions panel (${permissionsLabel})` : `Show the sub-agents panel (${total})`} aria-expanded={false} onClick={() => onCollapsed(false)} icon={<PanelRightOpen aria-hidden="true" className="h-4 w-4" />} />
-        <span aria-hidden="true" className="flex flex-col items-center gap-1 text-xs text-muted">
-          <Bot className="h-am-icon-sm w-am-icon-sm" />
-          <span className="tabular-nums text-content">{counts.total}</span>
-        </span>
+        <Tooltip content={total} side="left" describe={false}>
+          <span role="img" aria-label={total} className="flex flex-col items-center gap-1 text-xs text-muted">
+            <Bot aria-hidden="true" className="h-am-icon-sm w-am-icon-sm" />
+            <span aria-hidden="true" className="tabular-nums text-content">
+              {counts.total}
+            </span>
+          </span>
+        </Tooltip>
         <CountChips counts={counts} vertical />
         {SelectedIcon !== undefined && look !== undefined ? (
           <Tooltip content={selectedName} side="left" describe={false}>
@@ -90,15 +101,18 @@ export function SubagentAside({ collapsed, onCollapsed, problem, onDismissProble
             </span>
           </Tooltip>
         ) : null}
-        <IconButton
-          aria-label={permissionsLabel}
-          onClick={() => {
-            onTab('permissions');
-            onCollapsed(false);
-          }}
-          className="relative"
-          icon={<ShieldWithBadge count={bypasses} />}
-        />
+        {blocks !== undefined && blockedLabel !== '' ? (
+          <RailCountButton
+            label={`${blockedLabel} in the last 30 min. Open the Permissions tab`}
+            count={blocks.recent.total}
+            icon={<ShieldAlert className="h-am-icon-sm w-am-icon-sm text-warning-text" />}
+            tip={recentChipTooltip(blocks)}
+            rows={recentChipRows(blocks)}
+            onClick={openPermissions}
+            dataAttr="data-rail-blocked"
+          />
+        ) : null}
+        <RailCountButton label={permissionsLabel} count={bypasses} icon={<ShieldCheck className="h-am-icon-sm w-am-icon-sm" />} tip={permissionsLabel} onClick={openPermissions} dataAttr="data-rail-permissions" />
         {problem !== '' ? (
           <Tooltip content={problem} side="left" describe={false}>
             <span role="img" aria-label={problem} className="text-warning-text">

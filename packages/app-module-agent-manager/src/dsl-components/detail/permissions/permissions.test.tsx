@@ -116,10 +116,11 @@ describe('the rail with its two tabs', () => {
     return <SubagentAside {...base} session={session} grants={grants} tab={tab} onTab={setTab} collapsed={shut} onCollapsed={setShut} />;
   }
 
-  it('collapsed: the shield button carries the number of active bypasses, and opens the panel on the Permissions tab', () => {
+  it('collapsed: the shield button carries the number of active bypasses (a plain number below the icon), and opens the panel on the Permissions tab', () => {
     render(<RailHost initial="subagents" collapsed grants={feedOf([grant('g1', SID), grant('g2', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', { rationale: 'other reason' })])} />);
     const button = screen.getByRole('button', { name: 'Permissions: 2 active bypasses' });
-    expect(button.querySelector('[data-permissions-badge]')).toHaveTextContent('2');
+    expect(button).toHaveTextContent('2');
+    expect(button.querySelector('[data-permissions-badge]')).toBeNull();
     fireEvent.click(button);
     const panel = screen.getByRole('complementary', { name: 'Permissions' });
     expect(within(panel).getByRole('heading', { name: 'Permissions' })).toBeInTheDocument();

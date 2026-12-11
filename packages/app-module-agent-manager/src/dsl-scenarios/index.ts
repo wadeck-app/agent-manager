@@ -15,8 +15,10 @@ import type {
   ReplyStatusOk,
   SessionRowDto,
   SessionsOk,
+  SubagentDto,
   TransportStatusDto,
 } from '../commons/api.js';
+import type { GuardrailBlocksDto, GuardrailsOverviewDto, SessionGrantsDto } from '../commons/guardrails.js';
 
 /*
  * Mock backends of the Agents page for states that fixtures cannot reach: the folded texts behind "Show full", "Show N more", "Show all (N lines, M characters)" and
@@ -68,6 +70,7 @@ interface RowInput {
   readiness?: SessionRowDto['adoptReadiness'];
   reason?: string;
   liveness?: { check: NonNullable<SessionRowDto['livenessCheck']>; detail?: string };
+  guardrailBlocks?: GuardrailBlocksDto;
 }
 
 function row(input: RowInput): SessionRowDto {
@@ -104,6 +107,7 @@ function row(input: RowInput): SessionRowDto {
     pendingPermissions: 0,
     adoptReadiness: input.readiness ?? noReadiness(),
     model: { id: 'claude-sonnet-5-5', displayName: 'Sonnet 5.5', known: true },
+    ...(input.guardrailBlocks === undefined ? {} : { guardrailBlocks: input.guardrailBlocks }),
   };
 }
 
@@ -160,7 +164,7 @@ function assistantText(index: number, uuid: string, text: string): LogEntry {
   };
 }
 
-function logBody(sessionId: string, entries: LogEntry[]): LogOk {
+function logBody(sessionId: string, entries: LogEntry[], subagents: SubagentDto[] = []): LogOk {
   return {
     ok: true,
     sessionId,
@@ -168,7 +172,7 @@ function logBody(sessionId: string, entries: LogEntry[]): LogOk {
     cursor: 'c-end',
     olderCursor: null,
     more: false,
-    subagents: [],
+    subagents,
     subagentsNote: '',
     activity: { scope: 'window', runningToolCalls: [], tokensTotal: 1200, contextEstimate: 8000, turnsCount: entries.length, errorsCount: 0 },
     status: { model: { id: 'claude-sonnet-5-5', displayName: 'Sonnet 5.5', known: true } },
@@ -318,6 +322,8 @@ interface ScenarioData {
   /** Answer the first request of every key with an error (the next one succeeds), to see the error path of "Shortened: show the full text". */
   failFirstEntryRequest?: boolean;
   owned?: OwnedSessionDto[];
+  /** The sub-agents the log of a session lists (absent: none). */
+  subagents?: Record<string, SubagentDto[]>;
   /** The "daemon runs X, installed Y" sentence of GET /sessions (D62); absent: the daemon is the installed build. */
   daemonStaleText?: string;
   replyStatuses?: Record<string, ReplyStatusOk>;
@@ -334,7 +340,7 @@ function routesOf(data: ScenarioData): Record<string, ScenarioHandler> {
     [`GET ${BASE}/sessions/:id/log`]: ({ params, query }: ScenarioRequest) => {
       const id = params['id'] ?? '';
       const entries = query.get('after') === null ? (data.entries[id] ?? []) : [];
-      return { body: logBody(id, entries) };
+      return { body: logBody(id, entries, query.get('after') === null ? (data.subagents?.[id] ?? []) : []) };
     },
     [`GET ${BASE}/sessions/:id/log/entry`]: ({ params, query }: ScenarioRequest) => {
       const id = params['id'] ?? '';
@@ -611,7 +617,74 @@ function ownedActionsScenario(): { routes: Record<string, ScenarioHandler> } {
   };
 }
 
+const COLLAPSED_RAIL_ID = '00000000-0000-4000-8000-000000000030';
+const COLLAPSED_RAIL_SUBAGENTS = 265;
+
+// The collapsed right rail of the detail: many sub-agents, 3 recent blocks, 2 active bypasses (the overview and the admin CLI route agree on them).
+function collapsedRailScenario(): { routes: Record<string, ScenarioHandler> } {
+  const id = COLLAPSED_RAIL_ID;
+  const now = Date.now();
+  const subagents: SubagentDto[] = Array.from({ length: COLLAPSED_RAIL_SUBAGENTS }, (_unused, index) => ({
+    agentId: `rail${index}`,
+    agentType: 'general-purpose',
+    description: `Sub-agent ${index + 1}`,
+    finished: true,
+    status: 'finished',
+    startedAt: now - 3 * 60 * MINUTE,
+    lastActivityAt: now - 2 * 60 * MINUTE,
+    endedAt: now - 2 * 60 * MINUTE,
+    isFork: false,
+    children: [],
+  }));
+  const blocks: GuardrailBlocksDto = { total: 9, categories: [{ category: 'rm', count: 6 }, { category: 'kill', count: 3 }], timeout: false, recent: { total: 3, categories: [{ category: 'rm', count: 2 }, { category: 'kill', count: 1 }] } };
+  const grants = [
+    { id: 'aaaa0001', category: 'rm', mode: 'ttl' as const, expiresAt: now + 10 * MINUTE, remainingMs: 10 * MINUTE, sessionId: id, sessionName: 'Collapsed rail', project: '/work/shop', rationale: 'clean the build folder', used: 1, maxUses: null },
+    { id: 'aaaa0002', category: 'kill', mode: 'once' as const, expiresAt: now + 10 * MINUTE, remainingMs: 10 * MINUTE, sessionId: id, sessionName: 'Collapsed rail', project: '/work/shop', rationale: 'stop the stuck dev server', used: 0, maxUses: 1 },
+  ];
+  const overview: GuardrailsOverviewDto = {
+    ok: true,
+    generatedAt: new Date(now).toISOString(),
+    killSwitch: { active: false, path: '', errorText: '' },
+    projects: [],
+    sourcesText: [],
+    grants,
+    sessions: [],
+    configs: [],
+    problems: [],
+    hiddenEntries: 0,
+    rulesNote: '',
+    formatVersion: 1,
+  };
+  const cli: SessionGrantsDto = {
+    ok: true,
+    code: '',
+    sessionId: id,
+    cwd: '/work/shop',
+    cwdNote: '',
+    grants: grants.map((grant) => ({ id: grant.id, category: grant.category, mode: grant.mode, sessionId: id, expiresAt: grant.expiresAt, remainingMs: grant.remainingMs, remainingText: '10 min', usesLeft: grant.maxUses === null ? null : grant.maxUses - grant.used, reason: grant.rationale, origin: 'ui' })),
+    errorText: '',
+  };
+  return {
+    routes: {
+      ...routesOf({
+        rows: [row({ id, name: 'Collapsed rail', state: 'idle', status: 'idle', minutesAgo: 2, guardrailBlocks: blocks })],
+        entries: { [id]: [userPrompt(1, `u-${id}-1`, 'Fan out the review'), assistantText(2, `u-${id}-2`, 'All the sub-agents are done.')] },
+        subagents: { [id]: subagents },
+      }),
+      [`GET ${BASE}/guardrails/overview`]: () => ({ body: overview }),
+      [`GET ${BASE}/guardrails/sessions/:id/grants`]: () => ({ body: cli }),
+    },
+  };
+}
+
 export default defineScenarios([
+  {
+    id: 'collapsed-rail',
+    label: 'Collapsed right rail: 265 sub-agents, 3 recent blocks, 2 active bypasses',
+    hint: 'Select "Collapsed rail". The right rail of the detail is slim when the window is narrower than 1500 px (or after you click its collapse button; that choice is saved in the browser, so click "Show the sub-agents panel" to undo it). Read it top to bottom: robot with 265 (hover: "265 sub-agents"), the warning shield with 3 (hover: "Blocked 3 times in the last 30 min" with the categories; click: opens the Permissions tab), the shield with 2 (hover: "Permissions: 2 active bypasses"; click: opens the Permissions tab). All three are an icon with a plain number below it.',
+    pages: PAGES,
+    create: collapsedRailScenario,
+  },
   {
     id: 'owned-actions',
     label: 'Owned session actions held in flight (hand over, resume, stop, interrupt)',

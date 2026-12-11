@@ -218,7 +218,9 @@ describe('the blocked chip of the header opens the Permissions tab', () => {
     page();
     await screen.findByText('run the tests');
     expect(screen.queryByRole('group', { name: 'Panel tabs' })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: /^3 blocked/ }));
+    // The collapsed rail has its own blocked button now: the header chip is the one with the data attribute.
+    expect(screen.getAllByRole('button', { name: /^3 blocked/ })).toHaveLength(2);
+    await userEvent.click(screen.getAllByRole('button', { name: /^3 blocked/ }).find((button) => button.hasAttribute('data-blocked-chip'))!);
     const tabs = await screen.findByRole('group', { name: 'Panel tabs' });
     expect(within(tabs).getAllByRole('button').length).toBeGreaterThan(0);
     expect(screen.getByRole('complementary', { name: 'Permissions' })).toBeInTheDocument();
