@@ -170,7 +170,7 @@ export function SubagentAside({ collapsed, onCollapsed, problem, onDismissProble
           <IconButton size="icon-xs" aria-label="Dismiss the note about the panel settings" onClick={onDismissProblem} icon={<X aria-hidden="true" className="h-3 w-3" />} />
         </div>
       ) : null}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
         {tab === 'permissions' ? (
           <PermissionsPanel session={session} feed={grants} />
         ) : (

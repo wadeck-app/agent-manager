@@ -24,7 +24,7 @@ export function BackgroundTaskRow({ task }: { task: BackgroundTaskDto }) {
             <span className="min-w-0 flex-1 truncate font-medium text-content">{task.name}</span>
             {task.startedAt === undefined ? null : <span className="shrink-0 tabular-nums text-muted">{startedText(task.startedAt)}</span>}
           </span>
-          <span className="truncate text-muted">{task.summary}</span>
+          <span className="break-all font-mono text-muted">{task.summary}</span>
         </div>
       </Tooltip>
     </li>
