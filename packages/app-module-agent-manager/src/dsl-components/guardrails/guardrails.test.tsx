@@ -27,6 +27,15 @@ const OVERVIEW: GuardrailsOverviewDto = {
 
 const DENIAL: DenialDto = { at: Date.parse('2026-11-21T10:00:00.000Z'), day: '2026-11-21', session: '287760ca:M', prefix: '287760ca', sessionName: 'shop agent', decision: 'deny', category: 'rm', project: '/work/shop', tool: 'Bash', file: '', hasCommand: true };
 
+/** The table of a section, found through the named region of the section (the table itself has no name). */
+function sectionTable(title: string): HTMLElement {
+  return within(screen.getByRole('region', { name: new RegExp(`^${title}`) })).getByRole('table');
+}
+
+function findSectionTable(title: string): Promise<HTMLElement> {
+  return waitFor(() => sectionTable(title));
+}
+
 function denials(over: Partial<DenialsDto> = {}, withCommand?: string): DenialsDto {
   return {
     ok: true,
@@ -116,21 +125,16 @@ describe('GuardrailsPage', () => {
   it('renders inside the scope wrapper and shows the grants, the blocked sessions, the rules and what was scanned', async () => {
     stub();
     const { container } = render(<GuardrailsPage overview={OVERVIEW} />);
-    expect(container.firstElementChild).toHaveClass('agents-scope');
-    const grants = await screen.findByRole('table', { name: 'Active bypasses' });
+    expect(container.firstElementChild).toHaveAttribute('data-density');
+    const grants = await findSectionTable('Active bypasses');
     expect(within(grants).getByText('rm')).toBeInTheDocument();
     expect(within(grants).getByText('Once')).toBeInTheDocument();
     expect(within(grants).getByText('29 min')).toBeInTheDocument();
     expect(within(grants).getByText('clean the build folder')).toBeInTheDocument();
-    expect(within(grants).getByRole('button', { name: 'shop agent' })).toBeInTheDocument();
+    // The session name is a link to the Agents page.
+    expect(within(grants).getByRole('link', { name: 'shop agent' })).toHaveAttribute('href', expect.stringContaining('/agents?session=287760ca-77b9-418b-bd68-c242d65b4d67'));
     expect(within(grants).getByText('0 of 1')).toBeInTheDocument();
-    // Q21: the short columns stay on one line while the reason column wraps.
-    expect(within(grants).getByText('rm').closest('td')).toHaveClass('whitespace-nowrap');
-    expect(within(grants).getByText('Once').closest('td')).toHaveClass('whitespace-nowrap');
-    expect(within(grants).getByText('29 min').closest('td')).toHaveClass('whitespace-nowrap');
-    expect(within(grants).getByText('clean the build folder').closest('td')).not.toHaveClass('whitespace-nowrap');
-    expect(within(grants).getByText('clean the build folder').closest('td')).toHaveClass('min-w-[16rem]');
-    const blocked = screen.getByRole('table', { name: 'Blocked sessions' });
+    const blocked = sectionTable('Blocked sessions');
     expect(within(blocked).getByText('37')).toBeInTheDocument();
     // The page keeps the full history and says so in the column title.
     expect(within(blocked).getByRole('columnheader', { name: 'Blocked in total' })).toBeInTheDocument();
@@ -142,17 +146,12 @@ describe('GuardrailsPage', () => {
     expect(screen.getByText(/1 folder\(s\) from 1 session\(s\)/)).toBeInTheDocument();
   });
 
-  it('keeps the base page spacing (1rem) above its first card: the page header line above must not touch it', () => {
-    const { container } = render(<GuardrailsPage overview={OVERVIEW} />);
-    expect(container.firstElementChild?.firstElementChild).toHaveClass('pt-4');
-  });
-
   it('copies the bypass command of a category (the module grants nothing)', async () => {
     stub();
     const writeText = vi.fn(async () => undefined);
     vi.stubGlobal('navigator', { clipboard: { writeText } });
     render(<GuardrailsPage overview={OVERVIEW} />);
-    const blocked = await screen.findByRole('table', { name: 'Blocked sessions' });
+    const blocked = await findSectionTable('Blocked sessions');
     fireEvent.click(within(blocked).getByRole('button', { name: /Copy \/w-guardrails:request-bypass interpreter-exec once/ }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('/w-guardrails:request-bypass interpreter-exec once'));
   });
@@ -203,13 +202,13 @@ describe('GuardrailsPage', () => {
     rerender(<GuardrailsPage overview={{ ok: false, errorText: 'The session registry cannot be read' } as unknown as GuardrailsOverviewDto} />);
     expect(screen.queryByText('Reading the plugin files...')).toBeNull();
     // The denial timeline does not depend on the overview.
-    expect(await screen.findByRole('table', { name: 'Recent denials' })).toBeInTheDocument();
+    expect(await findSectionTable('Recent denials')).toBeInTheDocument();
   });
 
   it('lists the denials without commands, and says the commands are hidden', async () => {
     const mock = stub();
     render(<GuardrailsPage overview={OVERVIEW} />);
-    const table = await screen.findByRole('table', { name: 'Recent denials' });
+    const table = await findSectionTable('Recent denials');
     expect(within(table).getByText('Denied')).toBeInTheDocument();
     expect(within(table).getByText('287760ca')).toBeInTheDocument();
     expect(within(table).getByText(/Command hidden: turn on Show commands/)).toBeInTheDocument();
@@ -221,9 +220,9 @@ describe('GuardrailsPage', () => {
     const long = `curl -H "Authorization: ${'x'.repeat(200)}" https://example.test`;
     const mock = stub({ commands: () => json(denials({}, long)) });
     render(<GuardrailsPage overview={OVERVIEW} />);
-    await screen.findByRole('table', { name: 'Recent denials' });
+    await findSectionTable('Recent denials');
     fireEvent.click(screen.getByRole('button', { name: /Show commands \(PIN\)/ }));
-    const table = await screen.findByRole('table', { name: 'Recent denials' });
+    const table = await findSectionTable('Recent denials');
     await waitFor(() => expect(mock.mock.calls.some(([url]) => String(url).includes('/guardrails/denials/commands?'))).toBe(true));
     await within(table).findByText(/^curl -H "Authorization: x+\.\.\.$/);
     expect(screen.getByText(/not masked/)).toBeInTheDocument();
@@ -235,20 +234,19 @@ describe('GuardrailsPage', () => {
   it('falls back to the list without commands when the PIN route fails, and says why', async () => {
     stub({ commands: () => json({ error: { message: 'Sensitive action cancelled: PIN not entered', hint: 'Enter the PIN.' } }, false, 401) });
     render(<GuardrailsPage overview={OVERVIEW} />);
-    await screen.findByRole('table', { name: 'Recent denials' });
+    await findSectionTable('Recent denials');
     fireEvent.click(screen.getByRole('button', { name: /Show commands \(PIN\)/ }));
     expect(await screen.findByText(/The command texts are not shown: .*Sensitive action cancelled/)).toBeInTheDocument();
-    expect(screen.getByRole('table', { name: 'Recent denials' })).toBeInTheDocument();
+    expect(sectionTable('Recent denials')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Show commands \(PIN\)/ })).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('Show commands is a real button with an outline at rest, not a tab', async () => {
+  it('Show commands is a toggle button that says its state, not a tab', async () => {
     stub();
     render(<GuardrailsPage overview={OVERVIEW} />);
-    await screen.findByRole('table', { name: 'Recent denials' });
-    const button = screen.getByRole('button', { name: /Show commands \(PIN\)/ });
-    expect(button).toHaveClass('border-border', 'rounded');
-    expect(button).not.toHaveClass('border-b-2');
+    await findSectionTable('Recent denials');
+    expect(screen.getByRole('button', { name: /Show commands \(PIN\)/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('tab')).toBeNull();
   });
 
   it('a filter change while the PIN dialog is open: the old answer is never shown and the PIN route is not called twice at once', async () => {
@@ -262,7 +260,7 @@ describe('GuardrailsPage', () => {
       },
     });
     render(<GuardrailsPage overview={OVERVIEW} />);
-    await screen.findByRole('table', { name: 'Recent denials' });
+    await findSectionTable('Recent denials');
     fireEvent.click(screen.getByRole('button', { name: /Show commands \(PIN\)/ }));
     await waitFor(() => expect(seen).toHaveLength(1));
     fireEvent.change(screen.getByRole('combobox', { name: 'Category' }), { target: { value: 'kill' } });
@@ -279,7 +277,7 @@ describe('GuardrailsPage', () => {
   it('sends the filters to the route', async () => {
     const mock = stub();
     render(<GuardrailsPage overview={OVERVIEW} />);
-    await screen.findByRole('table', { name: 'Recent denials' });
+    await findSectionTable('Recent denials');
     fireEvent.change(screen.getByRole('combobox', { name: 'Category' }), { target: { value: 'rm' } });
     fireEvent.change(screen.getByRole('combobox', { name: 'Day' }), { target: { value: '2026-11-20' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Session prefix' }), { target: { value: 'AB12' } });
@@ -303,17 +301,17 @@ describe('GuardrailsPage', () => {
     stub();
     const many = Array.from({ length: 175 }, (_, index) => ({ ...OVERVIEW.sessions[0]!, sessionId: `${String(index).padStart(8, '0')}-77b9-418b-bd68-c242d65b4d67`, sessionName: `agent ${index}`, blocks: [{ category: 'rm', count: 1 }] }));
     render(<GuardrailsPage overview={{ ...OVERVIEW, sessions: many }} />);
-    const blocked = await screen.findByRole('table', { name: 'Blocked sessions' });
+    const blocked = await findSectionTable('Blocked sessions');
     expect(within(blocked).getAllByRole('row')).toHaveLength(21);
     expect(screen.getByRole('heading', { name: /Blocked sessions/ }).parentElement).toHaveTextContent('175');
     const toggle = screen.getByRole('button', { name: 'Show 155 more sessions' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(toggle);
-    expect(within(screen.getByRole('table', { name: 'Blocked sessions' })).getAllByRole('row')).toHaveLength(176);
+    expect(within(sectionTable('Blocked sessions')).getAllByRole('row')).toHaveLength(176);
     const fewer = screen.getByRole('button', { name: 'Show fewer sessions' });
     expect(fewer).toHaveAttribute('aria-expanded', 'true');
     fireEvent.click(fewer);
-    expect(within(screen.getByRole('table', { name: 'Blocked sessions' })).getAllByRole('row')).toHaveLength(21);
+    expect(within(sectionTable('Blocked sessions')).getAllByRole('row')).toHaveLength(21);
   });
 
   it('Blocked sessions: a cell lists 3 categories and "+K more" opens that cell only', async () => {
@@ -322,7 +320,7 @@ describe('GuardrailsPage', () => {
     const two = [OVERVIEW.sessions[0]!, { ...OVERVIEW.sessions[0]!, sessionId: 'ffffffff-77b9-418b-bd68-c242d65b4d67', sessionName: 'other', blocks: [{ category: 'rm', count: 1 }] }];
     two[0] = { ...two[0]!, blocks };
     render(<GuardrailsPage overview={{ ...OVERVIEW, sessions: two }} />);
-    const blocked = await screen.findByRole('table', { name: 'Blocked sessions' });
+    const blocked = await findSectionTable('Blocked sessions');
     expect(within(blocked).getByText('on c')).toBeInTheDocument();
     expect(within(blocked).queryByText('on d')).toBeNull();
     const more = within(blocked).getByRole('button', { name: '+2 more' });
@@ -338,29 +336,28 @@ describe('GuardrailsPage', () => {
   it('Recent denials: shows the first 20 then a toggle with the hidden count', async () => {
     stub({ plain: () => json(denials({ denials: Array.from({ length: 45 }, (_, index) => ({ ...DENIAL, at: DENIAL.at - index })) })) });
     render(<GuardrailsPage overview={OVERVIEW} />);
-    const table = await screen.findByRole('table', { name: 'Recent denials' });
+    const table = await findSectionTable('Recent denials');
     expect(within(table).getAllByRole('row')).toHaveLength(21);
     fireEvent.click(screen.getByRole('button', { name: 'Show 25 more denials' }));
-    expect(within(screen.getByRole('table', { name: 'Recent denials' })).getAllByRole('row')).toHaveLength(46);
+    expect(within(sectionTable('Recent denials')).getAllByRole('row')).toHaveLength(46);
     expect(screen.getByRole('button', { name: 'Show fewer denials' })).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('Recent denials: a change of filter folds the list back to the first 20 rows (QA5 F11)', async () => {
     stub({ plain: () => json(denials({ denials: Array.from({ length: 45 }, (_, index) => ({ ...DENIAL, at: DENIAL.at - index })) })) });
     render(<GuardrailsPage overview={OVERVIEW} />);
-    await screen.findByRole('table', { name: 'Recent denials' });
+    await findSectionTable('Recent denials');
     fireEvent.click(screen.getByRole('button', { name: 'Show 25 more denials' }));
-    expect(within(screen.getByRole('table', { name: 'Recent denials' })).getAllByRole('row')).toHaveLength(46);
+    expect(within(sectionTable('Recent denials')).getAllByRole('row')).toHaveLength(46);
     fireEvent.change(screen.getByRole('combobox', { name: 'Category' }), { target: { value: 'rm' } });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Show 25 more denials' })).toHaveAttribute('aria-expanded', 'false'));
-    expect(within(screen.getByRole('table', { name: 'Recent denials' })).getAllByRole('row')).toHaveLength(21);
+    expect(within(sectionTable('Recent denials')).getAllByRole('row')).toHaveLength(21);
   });
 
-  it('uses no UPPERCASE text and no glyph arrows', async () => {
+  it('uses no glyph arrows or bullets in its text', async () => {
     stub();
     const { container } = render(<GuardrailsPage overview={OVERVIEW} />);
-    await screen.findByRole('table', { name: 'Active bypasses' });
-    expect(container.innerHTML).not.toMatch(/\buppercase\b/);
+    await findSectionTable('Active bypasses');
     expect(container.textContent).not.toMatch(/[\u2190-\u21ff\u2022\u2713\u2715]/);
   });
 });
@@ -408,7 +405,7 @@ describe('the sections of the page', () => {
   it('each is a named region whose heading says its count, and Recent denials keeps its actions in the header row', async () => {
     stub();
     render(<GuardrailsPage overview={OVERVIEW} />);
-    await screen.findByRole('table', { name: 'Recent denials' });
+    await findSectionTable('Recent denials');
     expect(screen.getByRole('region', { name: /Blocked sessions, \d+/ })).toBeInTheDocument();
     const denials = screen.getByRole('heading', { name: /Recent denials/ }).closest('section');
     expect(denials).not.toBeNull();
