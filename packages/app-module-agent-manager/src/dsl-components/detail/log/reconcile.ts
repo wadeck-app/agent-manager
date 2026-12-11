@@ -24,6 +24,9 @@ export function peerText(text: string): string {
   const lines = normalized(
     text
       .replace(/^\s*Another Claude session sent a message:[ \t]*\r?\n\s*/, '')
+      // The tag form: <cross-session-message from="..." ...>text</cross-session-message> (the closing tag is missing in a cut preview).
+      .replace(/^\s*<cross-session-message\b[^>]*>\s*/, '')
+      .replace(/\s*<\/cross-session-message>\s*$/, '')
       .replace(/\n\s*\nThis came from another Claude session[\s\S]*$/, ''),
   ).split('\n');
   while (lines.length > 0 && IMAGE_LINE.test(lines[lines.length - 1]!)) {

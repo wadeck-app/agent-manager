@@ -232,7 +232,7 @@ function describeEntryBase(entry: LogEntry, deliveryOf?: DeliveryLookup): RowMod
           icon: entry.queueState === 'waiting' ? Hourglass : ListOrdered,
           iconClass: entry.queueState === 'waiting' ? 'text-hue-orange' : 'text-muted',
           label: mine ? 'You, queued' : 'Another session, queued',
-          summary: firstLine(entry.contentPreview ?? '', 160),
+          summary: firstLine(peerText(entry.contentPreview ?? ''), 160),
           tone: entry.queueState === 'waiting' ? 'normal' : 'muted',
           expandable: false,
           body: null,

@@ -18,3 +18,17 @@ describe('a message from another session in the log', () => {
     expect(describeEntry(peer('plain text')).summary).toBe('plain text');
   });
 });
+
+// The other format Claude Code writes: an XML tag with the sender around the text (the dsl-owner messages of this session). Its raw tag was shown as the summary.
+describe('a message wrapped in a cross-session-message tag', () => {
+  const TAGGED = '<cross-session-message from="uds:\\\\.\\pipe\\LOCAL\\cc-msg-9023" from-name="dsl-owner" from-mode="bypass">\nThe Dialog footer wraps its buttons.\n</cross-session-message>';
+
+  it('a peer row shows the words, not the tag', () => {
+    expect(describeEntry(peer(TAGGED)).summary).toBe('The Dialog footer wraps its buttons.');
+  });
+
+  it('a queued one (cut preview, no closing tag) shows the words too', () => {
+    const queued = { offset: 0, timestamp: 1, key: 'q1', kind: 'queue-operation', operation: 'enqueue', contentKind: 'cross-session-message', contentPreview: TAGGED.replace('\n</cross-session-message>', ' ...'), queueState: 'started' } as unknown as LogEntry;
+    expect(describeEntry(queued).summary).toBe('The Dialog footer wraps its buttons. ...');
+  });
+});
