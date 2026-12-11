@@ -33,6 +33,8 @@ export default defineConfig({
         resolve: { alias },
         test: {
           name: 'backend',
+          // Same cap as the root: a project must never fall back to one worker per core.
+          maxWorkers: 4,
           root: import.meta.dirname,
           globals: true,
           environment: 'node',
@@ -49,6 +51,8 @@ export default defineConfig({
         resolve: { alias },
         test: {
           name: 'ui',
+          // Same cap as the root: a project must never fall back to one worker per core.
+          maxWorkers: 4,
           root: import.meta.dirname,
           globals: true,
           environment: 'jsdom',
