@@ -278,7 +278,8 @@ async function rejection(work: Promise<unknown>): Promise<LaunchError> {
 }
 
 async function claudeArgvs(log: string): Promise<string[][]> {
-  for (let attempt = 0; attempt < 100 && !existsSync(log); attempt++) {
+  // The log file exists before the process that appends to it has written its line: wait for one argv, not only for the file.
+  for (let attempt = 0; attempt < 100 && (!existsSync(log) || !readFileSync(log, 'utf8').includes('"argv"')); attempt++) {
     await new Promise((resolve) => setTimeout(resolve, 30));
   }
   return existsSync(log)

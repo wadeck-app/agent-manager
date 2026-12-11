@@ -240,6 +240,18 @@ async function claudeArgvs(log: string): Promise<string[][]> {
     .map((entry) => entry.argv as string[]);
 }
 
+/** The last argv of the fake claude that holds `flag`, waited for: the log file exists before the process that appends to it has written its line (seen red on ubuntu CI, run 48770843081). */
+async function lastClaudeArgvWith(log: string, flag: string): Promise<string[]> {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const found = existsSync(log) ? (await claudeArgvs(log)).filter((argv) => argv.includes(flag)).at(-1) : undefined;
+    if (found !== undefined) {
+      return found;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  }
+  throw new Error(`no fake claude call with ${flag} was logged in ${log} within 3 s`);
+}
+
 /** A live hc session in the fake world, as a switch from hc starts with: a record made through the host's own launch of hc. */
 async function hcSession(f: Fixture): Promise<{ view: OwnedSessionView; address: string; pid: number }> {
   const view = await f.host.launch({ hostKind: 'hc', cwd: f.cwd, model: 'haiku', permissionMode: 'default', name: 'on hc' });
@@ -346,7 +358,7 @@ describe('switch X1 -> hc', () => {
     expect(result.session).toMatchObject({ id: view.id, hostKind: 'stream-json', status: 'live', model: 'haiku', permissionMode: 'default' });
     expect(result.notes.join(' ')).toContain('started fresh with the same id');
     expect(f.world.hcCalls).toContain(`rm ${address}`);
-    const argv = (await claudeArgvs(f.claudeLog)).at(-1) ?? [];
+    const argv = await lastClaudeArgvWith(f.claudeLog, '--session-id');
     expect(argv).toEqual(expect.arrayContaining(['--session-id', view.id, '--model', 'haiku', '--permission-mode', 'default']));
     expect(argv).not.toContain('--resume');
     expect(f.audit().find((line) => line.action === 'switch')?.details).toMatchObject({ fresh: true });
@@ -506,7 +518,7 @@ describe('switch hc -> X1', () => {
     // The screen is read first (a draft would be lost), then the keys.
     expect(calls).toEqual([expect.stringMatching(/^run /), `read ${address}`, `keys ${address} ctrl+c ctrl+c`, `rm ${address}`]);
     expect(f.world.hcCalls.some((call) => call.startsWith('kill'))).toBe(false);
-    const argv = (await claudeArgvs(f.claudeLog)).at(-1) ?? [];
+    const argv = await lastClaudeArgvWith(f.claudeLog, '--resume');
     expect(argv).toEqual(expect.arrayContaining(['--resume', view.id, '--model', 'haiku', '--permission-mode', 'default']));
     expect((await readOwnedState(ownedStatePath(f.configDir))).map((record) => record.id)).toEqual([view.id]);
   });
