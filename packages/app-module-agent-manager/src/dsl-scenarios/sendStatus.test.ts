@@ -77,7 +77,7 @@ describe('the "send-status" scenario holds every state of a sent message on dema
 
   it('the hint lists how to reach each state', () => {
     const hint = scenarios.find((candidate) => candidate.id === 'send-status')?.hint ?? '';
-    for (const word of ['[slow]', '[fail]', '[hold]', 'sending', 'sent', 'delivered', 'failed', 'unconfirmed', 'after step', 'interrupt']) {
+    for (const word of ['[slow]', '[fail]', '[hold]', 'sending', 'sent', 'delivered', 'failed', 'unconfirmed', 'lightning', 'Interrupt now']) {
       expect(hint).toContain(word);
     }
   });

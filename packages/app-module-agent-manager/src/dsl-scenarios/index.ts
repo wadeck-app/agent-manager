@@ -1173,7 +1173,7 @@ export default defineScenarios([
   {
     id: 'send-status',
     label: 'Send a message: delivery state of the YOU row',
-    hint: 'Select "Send status", type a message in the composer and send. The YOU row shows plain words, no icon, and must not change size between states. A message without a tag: "sending", "sent", then about 7 s later its transcript copy with "delivered". Tags in the text hold a state: "[slow]" stays on "sending" (the POST never answers; after 2 minutes it becomes "unconfirmed"), "[fail]" shows "failed" (the POST is refused: the Retry and Dismiss actions appear), "[hold]" stays on "sent" then becomes "unconfirmed" after 2 minutes (never echoed). Priority: the composer control, "after step" (default) or "interrupt" (arm Interrupt now, then send; confirm).',
+    hint: 'Select "Send status", type a message in the composer and send. The YOU row shows plain words, no icon, and must not change size between states. A message without a tag: "sending", "sent", then about 7 s later its transcript copy with "delivered". Tags in the text hold a state: "[slow]" stays on "sending" (the POST never answers; after 2 minutes it becomes "unconfirmed"), "[fail]" shows "failed" (the POST is refused: the Retry and Dismiss actions appear), "[hold]" stays on "sent" then becomes "unconfirmed" after 2 minutes (never echoed). Priority: the lightning icon beside Send arms Interrupt now for one message (off by default), then send.',
     pages: PAGES,
     create: () => sendStatusScenario(),
   },

@@ -6,6 +6,9 @@ import type { ReplyDefaultTransportSetResponse, ReplyStatusOk, ReplyTransportSet
 import { PanelPopover } from '../deps.js';
 import { TransportRow } from './TransportRow.js';
 
+/** Size of the icons of the field row (transport, interrupt bolt): one token so they always match. */
+export const FIELD_ROW_ICON = 'h-am-icon-sm w-am-icon-sm';
+
 export interface TransportPickerProps {
   sessionId: string;
   status: ReplyStatusOk | undefined;
@@ -13,16 +16,14 @@ export interface TransportPickerProps {
   onChanged: () => void;
   /** The popover opened or closed: the caller then asks the status with every transport probed (only the selected one is probed otherwise). */
   onOpenChange?: (open: boolean) => void;
-  /** Icon only (the name stays in the accessible name and the tooltip): the picker sits in the row of the field instead of a line of its own. */
-  compact?: boolean;
 }
 
 /**
- * The transport of the composer: a small control (icon and the name in use) that opens a popover with every transport the module knows, how each delivers,
+ * The transport of the composer: a small icon-only control (the name in use is in its accessible name) that opens a popover with every transport the module knows, how each delivers,
  * whether it works now (a short cause and fix when not; the whole text is behind Details), and the choices: use it here, make it the default, or follow the default again. The server config is the source of
  * truth: nothing is kept here, the status is asked again after a change. A refused change is written in the popover with its hint.
  */
-export function TransportPicker({ sessionId, status, onChanged, onOpenChange, compact = false }: TransportPickerProps) {
+export function TransportPicker({ sessionId, status, onChanged, onOpenChange }: TransportPickerProps) {
   const [open, setOpen] = useState(false);
   const openRef = useRef(open);
   useEffect(() => {
@@ -74,8 +75,7 @@ export function TransportPicker({ sessionId, status, onChanged, onOpenChange, co
       aria-expanded={open}
       className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-muted hover:bg-muted-bg hover:text-content ${open ? 'bg-muted-bg text-content' : ''} ${FOCUS_RING}`}
     >
-      <Icon aria-hidden="true" className="h-am-icon-sm w-am-icon-sm" />
-      {compact ? null : selected.transportId}
+      <Icon aria-hidden="true" className={FIELD_ROW_ICON} />
     </RowButton>
   );
 
