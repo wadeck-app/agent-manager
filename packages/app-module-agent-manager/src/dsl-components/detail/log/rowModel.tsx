@@ -140,6 +140,12 @@ function promptModel(entry: Extract<LogEntry, { kind: 'user-prompt' }>, delivery
   if (entry.source === 'human' || entry.source === 'other') {
     return { ...base, role: 'user', icon: User, iconClass: 'text-primary', label: entry.queued ? 'You (queued)' : 'You', summary: firstLine(entry.text), expandable: false, body };
   }
+  const feedback = /^\s*Stop hook feedback:\s*/.exec(entry.text);
+  if (feedback !== null && entry.source !== 'peer') {
+    // What a blocking Stop hook said to the agent: named for what it is, its own text is the summary.
+    const said = entry.text.slice(feedback[0].length);
+    return { ...base, tone: 'muted', role: 'meta', icon: Webhook, iconClass: 'text-muted', label: 'Stop hook feedback', summary: firstLine(said), expandable: exceeds(said, firstLine(said)), body: exceeds(said, firstLine(said)) ? () => <p className="whitespace-pre-wrap break-words text-sm leading-am-log">{said}</p> : null };
+  }
   const label = entry.source === 'peer' ? `Message from ${entry.peer?.name ?? entry.peer?.from ?? 'another session'}` : entry.source === 'task-notification' ? 'Background task finished' : 'Added by the harness';
   const icon = entry.source === 'peer' ? Users : entry.source === 'task-notification' ? Bell : Cpu;
   const summary = firstLine(entry.text);
@@ -267,6 +273,9 @@ function unknownKindModel(entry: never): RowModel {
   return { key, role: 'meta', icon: CircleHelp, iconClass: 'text-muted', label: 'Unrecognised entry', summary: `kind "${kind}": this page does not know how to show it`, tone: 'muted', expandable: false, body: null };
 }
 
+/** The attachment type of a hook that blocked (a Stop hook that sends the agent back to work). */
+export const BLOCKING_HOOK = 'hook_blocking_error';
+
 const HOOK_OUTCOME_TEXT: Record<Extract<LogEntry, { kind: 'hook' }>['outcome'], string> = {
   success: '',
   error: 'error (not blocking)',
@@ -279,13 +288,13 @@ const HOOK_OUTCOME_TEXT: Record<Extract<LogEntry, { kind: 'hook' }>['outcome'], 
 /** A hook of Claude Code: a quiet collapsed row, read-only; the command, the exit code, the output and the errors are one click away. */
 function hookModel(entry: Extract<LogEntry, { kind: 'hook' }>): RowModel {
   const failed = entry.outcome === 'error' || entry.outcome === 'cancelled';
-  const outcome = HOOK_OUTCOME_TEXT[entry.outcome];
+  const outcome = entry.attachmentType === BLOCKING_HOOK ? 'blocked' : HOOK_OUTCOME_TEXT[entry.outcome];
   const facts = [
     entry.command === undefined ? undefined : `Command: ${entry.command}`,
     entry.exitCode === undefined ? undefined : `Exit code: ${entry.exitCode}`,
     entry.timedOut === true ? `Timed out${entry.timeoutMs === undefined ? '' : ` after ${formatDuration(entry.timeoutMs)}`}` : undefined,
-    entry.toolUseId === undefined ? undefined : `Id: ${entry.toolUseId}`,
-    entry.outcome === 'other' ? `Attachment type: ${entry.attachmentType}` : undefined,
+    // The raw ids and attachment types are Claude Code internals: a blocking error only says that the hook blocked (its text is the feedback row).
+    entry.outcome === 'other' && entry.attachmentType !== BLOCKING_HOOK ? `Attachment type: ${entry.attachmentType}` : undefined,
   ].filter((fact): fact is string => fact !== undefined);
   // A hook opens when it has something to show beyond its name and outcome (already in the summary): a command, an exit code, an output, an error text.
   const hasMore = facts.length > 0 || entry.output !== undefined || entry.stderr !== undefined;

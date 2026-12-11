@@ -44,8 +44,13 @@ function partOf(entry: SystemEntry): SystemPart {
 /** The parts of a run: the same hook name met several times is one part with a count ("PreToolUse:Bash x3"); a failed one is never merged into an ok one. */
 export function systemParts(entries: readonly SystemEntry[]): SystemPart[] {
   const parts: SystemPart[] = [];
+  // The Stop hook summary of the run already says the hook blocked: the hook line that blocked is not said a second time beside it.
+  const stopSaid = entries.some((entry) => entry.kind === 'system-notice' && entry.noticeKind === 'stop-hook' && (entry.hookErrorCount ?? 0) > 0);
   const seen = new Map<string, { index: number; count: number; base: SystemPart }>();
   for (const entry of entries) {
+    if (stopSaid && entry.kind === 'hook' && entry.hookName === 'Stop' && entry.attachmentType === 'hook_blocking_error') {
+      continue;
+    }
     const part = partOf(entry);
     const known = entry.kind === 'system-notice' && entry.noticeKind === 'turn-duration' ? undefined : seen.get(part.id);
     if (known === undefined) {
