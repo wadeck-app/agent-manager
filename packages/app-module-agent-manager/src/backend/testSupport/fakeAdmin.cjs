@@ -14,6 +14,7 @@
 //   FAKE_ADMIN_COUNTER_FILE + FAKE_ADMIN_ELEVATE_AFTER=n: the n first grants work, the next ones fail with elevation-required (the PIN token expired mid-batch).
 //   FAKE_ADMIN_ELEVATE_BARRIER=n: the failing grants wait until n grants have started (n marks in the counter file), so that they are in flight together.
 //   FAKE_ADMIN_FAILED_FILE + FAKE_ADMIN_HOLD_UNTIL_FAILED=1: the last granted one (rank n) waits until a failing grant wrote there, so the next grant starts after the expiry.
+//   FAKE_ADMIN_HOLD_GRACE_MS=ms: the held grant waits that long more after the failure mark, so the route has recorded the expiry before the next grant starts.
 //   FAKE_ADMIN_CONCURRENCY_TOTAL=n: with the concurrency file, a grant waits until 2 are running or n have started.
 //   FAKE_ADMIN_SPAM_SESSIONS=<id>,<id>: a grant for these sessions fails with the spam lock.
 //   FAKE_ADMIN_GRANT_DELAY_MS=<ms> + FAKE_ADMIN_CONCURRENCY_FILE: a grant takes that long and writes "+" at its start and "-" at its end in the file (the test reads the peak).
@@ -154,6 +155,11 @@ function grant() {
     // Hold: the last granted one stays in flight until a grant has failed, so that the next grant is launched AFTER the token expired.
     if (rank === limit && process.env.FAKE_ADMIN_HOLD_UNTIL_FAILED) {
       waitFor(() => fs.existsSync(process.env.FAKE_ADMIN_FAILED_FILE) && fs.statSync(process.env.FAKE_ADMIN_FAILED_FILE).size > 0, 'FAKE_ADMIN_FAILED_FILE');
+      // The failing grant wrote its mark BEFORE it exited: the route must have read its answer (and recorded the expiry) before this one frees its slot, else the next grant starts first (seen red on ubuntu CI, run 48767710599).
+      const grace = Number(process.env.FAKE_ADMIN_HOLD_GRACE_MS || 0);
+      if (grace > 0) {
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, grace);
+      }
     }
   }
   if ((process.env.FAKE_ADMIN_SPAM_SESSIONS || '').split(',').includes(session)) {

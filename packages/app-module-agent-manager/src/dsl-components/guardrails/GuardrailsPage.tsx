@@ -1,4 +1,4 @@
-import { ShieldOff } from 'lucide-react';
+import { Shield } from 'lucide-react';
 import { useNow } from '../ui/hooks.js';
 import { BlockedSessionsSection } from './BlockedSessionsSection.js';
 import { DenialsSection } from './DenialsSection.js';
@@ -27,7 +27,7 @@ export function GuardrailsPage({ overview, failed = false }: { overview: Guardra
       ) : null}
       {data?.killSwitch.active ? (
         <div role="alert" className={PAGE_ERROR}>
-          <ShieldOff aria-hidden="true" className="mt-0.5 h-am-icon w-am-icon shrink-0" />
+          <Shield aria-hidden="true" className="mt-0.5 h-am-icon w-am-icon shrink-0" />
           <div>
             <p className="font-semibold">The guardrails kill switch is ON: every protection is off.</p>
             <p>

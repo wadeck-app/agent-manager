@@ -1,5 +1,5 @@
 import { ButtonAction } from '@wadeck-app/dsl-ui';
-import { Eye, FolderInput, MessageSquarePlus, Pin, PinOff, ShieldOff, ShieldPlus } from 'lucide-react';
+import { Eye, FolderInput, MessageSquarePlus, Pin, PinOff, ShieldMinus, ShieldPlus } from 'lucide-react';
 import { useState } from 'react';
 import type { AgentRow } from '../data/types.js';
 import type { GroupsApi } from '../lists/common.js';
@@ -46,7 +46,7 @@ export function BatchBar({ rows, groups, onPin, onSeen }: BatchBarProps) {
           />
           <BatchAct label="Move to group" icon={<FolderInput aria-hidden="true" className={icon} />} {...(groups === undefined ? { off: 'The groups are not available on this page: reload it.' } : { onClick: () => setDialog('move') })} />
           <BatchAct label="Add bypass" icon={<ShieldPlus aria-hidden="true" className={icon} />} onClick={() => setDialog('add-bypass')} />
-          <BatchAct label="Remove bypass" icon={<ShieldOff aria-hidden="true" className={icon} />} onClick={() => setDialog('remove-bypass')} />
+          <BatchAct label="Remove bypass" icon={<ShieldMinus aria-hidden="true" className={icon} />} onClick={() => setDialog('remove-bypass')} />
         </span>
       </BatchPopup>
       {dialog === 'send' ? <BatchSendDialog rows={rows} onClose={() => setDialog(undefined)} /> : null}

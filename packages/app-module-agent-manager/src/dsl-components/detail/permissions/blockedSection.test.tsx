@@ -45,7 +45,10 @@ describe('the Blocked part of the Permissions tab', () => {
     panel(blocks);
     expect(listed()).toEqual(['rm', 'interpreter-exec', 'git-push', 'git-commit', 'curl-pipe']);
     const more = document.querySelector('[data-blocked-more]') as HTMLElement;
-    expect(more).toHaveTextContent('2 more categories on the Guardrails page');
+    expect(more).toHaveTextContent('2 more categories');
+    // The Guardrails page is already linked at the top of the tab: no second pointer under the list.
+    expect(more).not.toHaveTextContent('Guardrails');
+    expect(within(more).queryByRole('button')).toBeNull();
     expect(screen.queryByText('sudo')).toBeNull();
   });
 
@@ -99,9 +102,9 @@ describe('the Blocked part of the Permissions tab', () => {
   it('the link to the Guardrails page navigates inside the app through the router (no reload)', () => {
     const navigate = panel(blocks);
     const buttons = screen.getAllByRole('button', { name: 'Guardrails page' });
-    // One at the top of the tab, one under the list.
-    expect(buttons).toHaveLength(2);
-    fireEvent.click(buttons[1] as HTMLElement);
+    // One only, at the top of the tab.
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0] as HTMLElement);
     expect(navigate).toHaveBeenCalledWith('/modules/agent-manager/guardrails');
   });
 });

@@ -310,7 +310,7 @@ describe('New session dialog: an older model id before the /models answer (#200)
     expect(screen.getByLabelText('Model')).toHaveValue('');
     expect(url.map.get('model')).toBe('');
     // The remembered choice is replaced too, so the next dialog does not repeat the notice.
-    expect(JSON.parse(window.localStorage.getItem(LAUNCH_STORAGE_KEY) ?? '{}').model).toBe('');
+    await waitFor(() => expect(JSON.parse(window.localStorage.getItem(LAUNCH_STORAGE_KEY) ?? '{}').model).toBe(''));
   });
 
   it('a failed /models falls back to Default with the not-checked notice, never silently', async () => {

@@ -1,4 +1,4 @@
-import { IconButton } from '@wadeck-app/dsl-ui';
+import { IconButton, useAbTest, useRegisterAbTests } from '@wadeck-app/dsl-ui';
 import { Keyboard, LoaderCircle, Paperclip, SendHorizontal, Zap } from 'lucide-react';
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react';
 import { Banner, CountBadge, OWNED_ACTION_SEND_REASON, OWNED_ACTION_TEXT, StackedBanner, useMediaQuery, useOwnedAction } from '../deps.js';
@@ -11,7 +11,9 @@ import { clearInFlight, getDraft, getInFlight, setDraft } from './draftStore.js'
 import { ACCEPTED_MIMES } from './imagePipeline.js';
 import { ImageThumbs } from './ImageThumbs.js';
 import { formatBytes, sendProblem } from './limits.js';
+import { DEFAULT_PRIORITY_VARIANT, PRIORITY_VARIANTS, type PriorityVariant } from './priorityVariants.js';
 import { PriorityControl } from './PriorityControl.js';
+import { PriorityInline } from './PriorityInline.js';
 import { TransportPicker } from './TransportPicker.js';
 import { typedWarning } from './TransportRow.js';
 import type { AttachedImage } from './types.js';
@@ -65,6 +67,16 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
   const [text, setText] = useState(() => getDraft(sessionId).text);
   const [images, setImages] = useState<AttachedImage[]>(() => getDraft(sessionId).images);
   const [priority, setPriority] = useState<'next' | 'now'>(() => getInFlight(sessionId)?.priority ?? 'next');
+  // The A/B test `send-priority` (todo #231): where the choice of when the agent reads the message lives. 'current' is the line under the field.
+  const priorityTest = useAbTest<PriorityVariant>({
+    id: 'send-priority',
+    label: 'Send priority',
+    initial: DEFAULT_PRIORITY_VARIANT,
+    options: Object.fromEntries(PRIORITY_VARIANTS.map((entry) => [entry.id, { label: entry.label, hint: entry.hint }])) as Record<PriorityVariant, { label: string; hint: string }>,
+  });
+  useRegisterAbTests([priorityTest]);
+  const priorityVariant = priorityTest.value;
+  const inlinePriority = priorityVariant !== 'current' && priorityVariant !== 'shortcut' ? priorityVariant : undefined;
   const [problems, setProblems] = useState<string[]>([]);
   const [notes, setNotes] = useState<string[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -149,13 +161,14 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
     }
   };
 
-  const doSend = async (): Promise<void> => {
+  const doSend = async (force?: 'now'): Promise<void> => {
     setProblems([]);
     setNotes([]);
-    const interrupting = priority === 'now';
+    const effective = force ?? priority;
+    const interrupting = effective === 'now';
     // Interrupt now is armed for ONE attempt: after a send, failed or not, it is disarmed (a retry must not abort another tool call by surprise).
     setPriority('next');
-    const outcome = await send({ text, images, priority });
+    const outcome = await send({ text, images, priority: effective });
     if (!outcome.ok) {
       setProblems([
         `The message was not sent, your text and images are still here. ${outcome.error}${interrupting ? " Interrupt now was reset to After current step; arm it again to retry." : ''}`,
@@ -175,7 +188,7 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
       setPausedPress(false);
     }
   }, [action]);
-  const requestSend = (): void => {
+  const requestSend = (force?: 'now'): void => {
     if (block === undefined && action !== undefined) {
       setPausedPress(true);
     }
@@ -190,12 +203,16 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
     setProblems([]);
     // Priority 'now' sends directly: choosing "Interrupt now" was the user's explicit confirmation (the chip's tooltip says what is lost). The server still
     // requires confirmNow: true for it, which useSendReply sets for exactly this case.
-    void doSend();
+    void doSend(force);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     if (event.key === 'Escape') {
       event.currentTarget.blur();
+    } else if (priorityVariant === 'shortcut' && event.key === 'Enter' && event.ctrlKey && event.shiftKey && !event.nativeEvent.isComposing) {
+      // V4: the one gesture that interrupts, nothing to arm first.
+      event.preventDefault();
+      requestSend('now');
     } else if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
       requestSend();
@@ -225,6 +242,9 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
   // The reason of the block, when there is one, is already on the screen: the action only explains Send when nothing else does.
   const waitingReason = action !== undefined && (!inactive || block?.kind === 'resuming') ? OWNED_ACTION_SEND_REASON[action] : undefined;
   const sendLabel = priority === 'now' ? 'Send and interrupt now' : 'Send';
+  const bgPeerNote = session.host === 'bg' && selectedTransport?.transportId === 'socket';
+  const footerNotes = attaching > 0 || bgPeerNote;
+  const shortcutTip = priorityVariant === 'shortcut' ? ' Ctrl+Shift+Enter sends and interrupts the running tool call right away.' : '';
   return (
     <div data-composer className="flex shrink-0 flex-col gap-2 border-t border-border bg-surface px-4 py-3">
       {block !== undefined && block.kind !== 'resuming' ? (
@@ -318,37 +338,58 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
             </span>
           </Tooltip>
         ) : null}
+        {/* The variants of the A/B test send-priority other than the current one keep the transport and the choice in this row, no line under it. */}
+        {priorityVariant === 'current' ? null : (
+          <div data-composer-slot="" data-composer-transport="" className={COMPOSER_SLOT}>
+            <TransportPicker sessionId={sessionId} status={status} onChanged={live.refresh} onOpenChange={setMenuOpen} compact />
+          </div>
+        )}
+        {inlinePriority === undefined || inlinePriority === 'split' ? null : (
+          <div data-composer-slot="" className={COMPOSER_SLOT}>
+            <PriorityInline variant={inlinePriority} priority={priority} onChange={setPriority} disabled={inactive || sending} />
+          </div>
+        )}
         {/* The base primary icon button, like every other primary button of the shell (danger while the interrupt is armed). */}
         <div data-composer-slot="" className={COMPOSER_SLOT}>
           <IconButton
             variant={priority === 'now' ? 'danger' : 'primary'}
             aria-label={sendLabel}
-            tooltip={waitingReason !== undefined ? false : attaching > 0 ? 'Waiting for the image to be prepared' : `${priority === 'now' ? 'Interrupts the running tool call right away, no further question. Enter or Ctrl+Enter.' : 'Enter or Ctrl+Enter.'}${markerTip === '' ? '' : ` ${markerTip}`}`}
+            tooltip={waitingReason !== undefined ? false : attaching > 0 ? 'Waiting for the image to be prepared' : `${priority === 'now' ? 'Interrupts the running tool call right away, no further question. Enter or Ctrl+Enter.' : `Enter or Ctrl+Enter.${shortcutTip}`}${markerTip === '' ? '' : ` ${markerTip}`}`}
             disabled={inactive || sending || attaching > 0 || action !== undefined}
             {...(waitingReason === undefined ? {} : { disabledReason: waitingReason })}
             loading={sending}
-            onClick={requestSend}
+            onClick={() => requestSend()}
             icon={priority === 'now' ? <Zap aria-hidden="true" className="h-4 w-4" /> : <SendHorizontal aria-hidden="true" className="h-4 w-4" />}
           />
         </div>
+        {inlinePriority === 'split' ? (
+          <div data-composer-slot="" className={COMPOSER_SLOT}>
+            <PriorityInline variant="split" priority={priority} onChange={setPriority} disabled={inactive || sending} />
+          </div>
+        ) : null}
       </div>
       {pausedPress && action !== undefined ? (
         <p data-send-paused="" role="status" className="text-xs text-muted">
           {`Sending is paused: ${OWNED_ACTION_SEND_REASON[action]}`}
         </p>
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <PriorityControl priority={priority} onChange={setPriority} disabled={inactive || sending} />
-        <div className="flex items-center gap-3 text-xs text-muted">
-          {attaching > 0 ? <span role="status">Preparing the image, Send is available when it is attached.</span> : null}
-          {/* A background session has no direct pipe: what the transport picker shows (socket) is a peer message, said once in words (only when the socket transport is the selected one). */}
-          {session.host === 'bg' && selectedTransport?.transportId === 'socket' ? <span data-bg-peer-note="">Sent as a peer message (a background session has no direct pipe)</span> : null}
-          {/* The transport: a small control that opens the list of transports (TransportPicker). */}
-          <div data-composer-transport="" className="flex items-center">
-            <TransportPicker sessionId={sessionId} status={status} onChanged={live.refresh} onOpenChange={setMenuOpen} />
+      {/* The line under the field exists for the current look; the other variants only show it while one of its two notes has something to say. */}
+      {priorityVariant === 'current' || footerNotes ? (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          {priorityVariant === 'current' ? <PriorityControl priority={priority} onChange={setPriority} disabled={inactive || sending} /> : <span />}
+          <div className="flex items-center gap-3 text-xs text-muted">
+            {attaching > 0 ? <span role="status">Preparing the image, Send is available when it is attached.</span> : null}
+            {/* A background session has no direct pipe: what the transport picker shows (socket) is a peer message, said once in words (only when the socket transport is the selected one). */}
+            {bgPeerNote ? <span data-bg-peer-note="">Sent as a peer message (a background session has no direct pipe)</span> : null}
+            {/* The transport: a small control that opens the list of transports (TransportPicker). */}
+            {priorityVariant === 'current' ? (
+              <div data-composer-transport="" className="flex items-center">
+                <TransportPicker sessionId={sessionId} status={status} onChanged={live.refresh} onOpenChange={setMenuOpen} />
+              </div>
+            ) : null}
           </div>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }

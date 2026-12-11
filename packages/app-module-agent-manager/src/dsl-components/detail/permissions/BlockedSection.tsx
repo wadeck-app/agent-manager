@@ -1,7 +1,7 @@
 import { CompactSelect, CopyButton } from '@wadeck-app/dsl-ui';
 import { ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
-import { blockedCountsText, BLOCKED_RANKINGS, BLOCKED_RANKING_LABEL, bypassCommand, isBlockedRanking, PAGE_BASE, PageLink, rankBlocks, readBlockedRanking, RECENT_WINDOW_TEXT, saveBlockedRanking, type AgentRow, type BlockedRanking } from '../deps.js';
+import { blockedCountsText, BLOCKED_RANKINGS, BLOCKED_RANKING_LABEL, bypassCommand, isBlockedRanking, rankBlocks, readBlockedRanking, RECENT_WINDOW_TEXT, saveBlockedRanking, type AgentRow, type BlockedRanking } from '../deps.js';
 import { SECTION } from './sectionSpacing.js';
 import type { SessionGrantsFeed } from './useSessionGrants.js';
 
@@ -17,7 +17,7 @@ function keepMinutesTogether(text: string): string {
 /**
  * The Blocked part of the Permissions tab: the heading with its two counts (in total, in the last 30 min), the TOP 5 categories that blocked the session (the user picks the
  * ranking: the most blocked, or the ones blocked in the last 30 min; the choice is kept in this browser), a copy button per category, and a sentence with the number of the
- * others (they are on the Guardrails page, not drawn here).
+ * others (not drawn here; the Guardrails page is linked at the top of the tab).
  */
 export function BlockedSection({ session, view }: { session: AgentRow; view: SessionGrantsFeed['view'] }) {
   const blocks = session.guardrailBlocks;
@@ -67,9 +67,8 @@ export function BlockedSection({ session, view }: { session: AgentRow; view: Ses
             </ul>
           )}
           {ranked.hidden === 0 ? null : (
-            <p data-blocked-more="" className={`mt-1 flex flex-wrap items-center gap-x-1 ${NOTE}`}>
-              {`${ranked.hidden} more categor${ranked.hidden === 1 ? 'y' : 'ies'} on the `}
-              <PageLink to={`${PAGE_BASE}/guardrails`} label="Guardrails page" />
+            <p data-blocked-more="" className={`mt-1 ${NOTE}`}>
+              {`${ranked.hidden} more categor${ranked.hidden === 1 ? 'y' : 'ies'}`}
             </p>
           )}
         </>

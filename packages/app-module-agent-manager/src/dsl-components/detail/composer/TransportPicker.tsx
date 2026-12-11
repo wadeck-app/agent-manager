@@ -13,6 +13,8 @@ export interface TransportPickerProps {
   onChanged: () => void;
   /** The popover opened or closed: the caller then asks the status with every transport probed (only the selected one is probed otherwise). */
   onOpenChange?: (open: boolean) => void;
+  /** Icon only (the name stays in the accessible name and the tooltip): the picker sits in the row of the field instead of a line of its own. */
+  compact?: boolean;
 }
 
 /**
@@ -20,7 +22,7 @@ export interface TransportPickerProps {
  * whether it works now (a short cause and fix when not; the whole text is behind Details), and the choices: use it here, make it the default, or follow the default again. The server config is the source of
  * truth: nothing is kept here, the status is asked again after a change. A refused change is written in the popover with its hint.
  */
-export function TransportPicker({ sessionId, status, onChanged, onOpenChange }: TransportPickerProps) {
+export function TransportPicker({ sessionId, status, onChanged, onOpenChange, compact = false }: TransportPickerProps) {
   const [open, setOpen] = useState(false);
   const openRef = useRef(open);
   useEffect(() => {
@@ -73,7 +75,7 @@ export function TransportPicker({ sessionId, status, onChanged, onOpenChange }: 
       className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-muted hover:bg-muted-bg hover:text-content ${open ? 'bg-muted-bg text-content' : ''} ${FOCUS_RING}`}
     >
       <Icon aria-hidden="true" className="h-am-icon-sm w-am-icon-sm" />
-      {selected.transportId}
+      {compact ? null : selected.transportId}
     </RowButton>
   );
 

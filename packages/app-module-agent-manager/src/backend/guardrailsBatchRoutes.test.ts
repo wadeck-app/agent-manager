@@ -286,7 +286,7 @@ describe('POST /guardrails/batch/grants: the PIN token expires mid-batch, the ot
   // The route admits two outcomes: the grant after the first failure is already in flight (failed too) or is launched after the failure was recorded (not-attempted). The fake holds the last granted one until a grant failed, which forces the second.
   it('a grant launched after the expiry is not-attempted, not launched: the outcome the previous test must not depend on', async () => {
     const ids = sessions(4242, 4343, 4444, 4545, 4646, 4747);
-    const cli = fake('ok', { FAKE_ADMIN_ELEVATE_AFTER: '2', FAKE_ADMIN_COUNTER_FILE: join(root, 'counter.txt'), FAKE_ADMIN_FAILED_FILE: join(root, 'failed.txt'), FAKE_ADMIN_HOLD_UNTIL_FAILED: '1' });
+    const cli = fake('ok', { FAKE_ADMIN_ELEVATE_AFTER: '2', FAKE_ADMIN_COUNTER_FILE: join(root, 'counter.txt'), FAKE_ADMIN_FAILED_FILE: join(root, 'failed.txt'), FAKE_ADMIN_HOLD_UNTIL_FAILED: '1', FAKE_ADMIN_HOLD_GRACE_MS: '400' });
     writeFileSync(join(root, 'failed.txt'), '');
     const { body } = await postGrants(mod(), grantBody(ids));
     expect(body.results.map((result: { status: string }) => result.status)).toEqual(['granted', 'granted', 'failed', 'not-attempted', 'not-attempted', 'not-attempted']);

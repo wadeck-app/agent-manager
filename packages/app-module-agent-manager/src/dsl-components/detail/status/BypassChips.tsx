@@ -1,4 +1,4 @@
-import { ShieldOff, TriangleAlert } from 'lucide-react';
+import { ShieldCheck, TriangleAlert } from 'lucide-react';
 import { Tooltip, useNow } from '../deps.js';
 import type { BypassDto } from '../deps.js';
 import { CHIP, CHIP_ICON, CHIP_WARNING } from './chipStyle.js';
@@ -17,7 +17,7 @@ export function BypassChips({ bypasses, error }: { bypasses: readonly BypassDto[
       {(bypasses ?? []).map((bypass) => (
         <Tooltip key={bypass.category} content={`Bypass ${bypass.category}: a guardrail is switched off for this session; ${expiry(bypass, now)}.`}>
           <span tabIndex={0} aria-label={`Bypass ${bypass.label}, ${bypass.left} left`} className={CHIP}>
-            <ShieldOff aria-hidden="true" className={CHIP_ICON} />
+            <ShieldCheck aria-hidden="true" className={CHIP_ICON} />
             <span aria-hidden="true">
               {bypass.label} <span className="tabular-nums">{bypass.left}</span>
             </span>

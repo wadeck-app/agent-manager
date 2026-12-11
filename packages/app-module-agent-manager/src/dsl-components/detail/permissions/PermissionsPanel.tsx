@@ -1,5 +1,5 @@
 import { ButtonAction, IconButton } from '@wadeck-app/dsl-ui';
-import { Plus, RefreshCw } from 'lucide-react';
+import { RefreshCw, ShieldPlus } from 'lucide-react';
 import { useState } from 'react';
 import { failureText, MODE_CHOICES, PAGE_BASE, PageLink, requestJson, useNow, type AgentRow, type CliGrantDto, type GrantAddedDto, type GrantRevokedDto } from '../deps.js';
 import { BlockedSection } from './BlockedSection.js';
@@ -119,7 +119,7 @@ export function PermissionsPanel({ session, feed }: { session: AgentRow; feed: S
       <section aria-label="Request a bypass" className={`${SECTION} flex flex-col gap-2 px-3`}>
         <p className={NOTE}>Add a bypass for this session here (your PIN is asked), or copy a command above and run it in the session: you then answer the plugin dialog there.</p>
         <div>
-          <ButtonAction variant="secondary" size="sm" disabled={cli.kind !== 'ok'} icon={<Plus aria-hidden="true" className="h-3.5 w-3.5" />} label="Add bypass" onClick={() => setAdding(true)} />
+          <ButtonAction variant="secondary" size="sm" disabled={cli.kind !== 'ok'} icon={<ShieldPlus aria-hidden="true" className="h-3.5 w-3.5" />} label="Add bypass" onClick={() => setAdding(true)} />
         </div>
         {cli.kind === 'missing' ? <p className={NOTE}>Add bypass needs the w-guardrails admin CLI (plugin 1.29.0 or later): install or update the plugin, then refresh.</p> : null}
         {cli.kind === 'error' ? <p className={NOTE}>Add bypass is off while the plugin answers with an error (see the alert above): fix it, then refresh.</p> : null}
