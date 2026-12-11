@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { SessionsTable } from '../components/SessionsTable.js';
-import { ShieldWithBadge } from '../detail/log/ShieldWithBadge.js';
 import { CHIP as STATUS_CHIP, CHIP_WARNING } from '../detail/status/chipStyle.js';
 import { row } from '../logic/fixtures.js';
 import { HostBadge } from '../owned/OwnedChips.js';
@@ -79,18 +78,5 @@ describe('every chip of the module wears the one skin', () => {
   it('the status row chips of the header share the base and the variants', () => {
     expect(STATUS_CHIP).toContain(chipClass('neutral'));
     expect(CHIP_WARNING).toContain(chipClass('warning'));
-  });
-});
-
-describe('the permission rail badge', () => {
-  it('is the shared count badge, kept in the corner of its button', () => {
-    render(
-      <button type="button" className="relative">
-        <ShieldWithBadge count={3} />
-      </button>,
-    );
-    const badge = document.querySelector('[data-permissions-badge]') as HTMLElement;
-    expect(badge).toHaveTextContent('3');
-    expect(badge).toHaveClass('h-4', 'min-w-4', 'rounded-full', 'tabular-nums', 'absolute');
   });
 });

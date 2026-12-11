@@ -134,4 +134,10 @@ describe('the rail with its two tabs', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Sub-agents tab/ }));
     expect(screen.getByText('This session has no sub-agents.')).toBeInTheDocument();
   });
+
+  it('open: the Permissions tab is pressed on its panel and its name ends with the number of active bypasses', () => {
+    render(<RailHost initial="permissions" collapsed={false} grants={feedOf([grant('g1', SID), grant('g2', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', { rationale: 'other reason' })])} />);
+    expect(screen.getByRole('button', { name: 'Permissions: active bypasses, 2' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /^Sub-agents tab/ })).toHaveAttribute('aria-pressed', 'false');
+  });
 });

@@ -1,5 +1,4 @@
-import { ButtonAction } from '@wadeck-app/dsl-ui';
-import { LOG_META } from './sizes.js';
+import { ButtonAction, Notice, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { FullEntry } from './useFullEntry.js';
 
 /** What a shortened entry holds: the word the button and the messages use ("the full text"). */
@@ -19,14 +18,10 @@ export interface ShortenedNoteProps {
 export function ShortenedNote({ state, what, stillCut }: ShortenedNoteProps) {
   const label = state.loading ? `Loading the full ${what}` : state.shown ? 'Show less' : `Shortened: show the full ${what}`;
   return (
-    <div className="flex flex-col items-start gap-0.5" data-shortened={what}>
+    <VerticalStack gap="gap-0.5" align="items-start" data-shortened={what}>
       <ButtonAction variant="link" underline="always" size="xs" ariaExpanded={state.shown} loading={state.loading} onClick={state.toggle} label={label} />
-      {state.error !== undefined ? (
-        <p role="alert" className={`${LOG_META} text-hue-red`}>
-          The full {what} could not be loaded: {state.error} Click again to retry.
-        </p>
-      ) : null}
-      {state.shown && stillCut !== undefined ? <p className={`${LOG_META} text-muted`}>{stillCut}</p> : null}
-    </div>
+      {state.error !== undefined ? <Notice variant="danger" label={`The full ${what} could not be loaded: ${state.error} Click again to retry.`} /> : null}
+      {state.shown && stillCut !== undefined ? <Text text={stillCut} tone="muted" size="xs" /> : null}
+    </VerticalStack>
   );
 }

@@ -7,7 +7,6 @@ import { BackgroundTasks, backgroundLabel } from './BackgroundTasks.js';
 import { CountChips } from './CountChips.js';
 import { RailCountButton } from './RailCountButton.js';
 import { RailTabButton } from './RailTabButton.js';
-import { ShieldWithBadge } from './ShieldWithBadge.js';
 import { countNeedingEye, STATUS_LOOK } from './subagentModel.js';
 import { SubagentsTitle } from './SubagentsTitle.js';
 import { SubagentsView, type SubagentsViewProps } from './SubagentsView.js';
@@ -155,12 +154,9 @@ export function SubagentAside({ collapsed, onCollapsed, problem, onDismissProble
           )}
         </h3>
         <div role="group" aria-label="Panel tabs" className="flex shrink-0 items-center">
-          <RailTabButton active={tab === 'subagents'} label={`Sub-agents tab: ${total}`} onClick={() => onTab('subagents')}>
-            <Bot aria-hidden="true" className="h-am-icon-sm w-am-icon-sm" />
-          </RailTabButton>
-          <RailTabButton active={tab === 'permissions'} label={permissionsLabel} onClick={() => onTab('permissions')}>
-            <ShieldWithBadge count={bypasses} />
-          </RailTabButton>
+          <RailTabButton active={tab === 'subagents'} label={`Sub-agents tab: ${total}`} icon="bot" onClick={() => onTab('subagents')} />
+          {/* The badge is read after the label ("..., 2"): with bypasses the label does not repeat the number. */}
+          <RailTabButton active={tab === 'permissions'} label={bypasses === undefined || bypasses === 0 ? permissionsLabel : 'Permissions: active bypasses'} icon="shield-check" badge={bypasses} onClick={() => onTab('permissions')} />
         </div>
         <IconButton aria-label={tab === 'permissions' ? 'Collapse the permissions panel' : 'Collapse the sub-agents panel'} aria-expanded onClick={() => onCollapsed(true)} icon={<PanelRightClose aria-hidden="true" className="h-4 w-4" />} />
       </div>

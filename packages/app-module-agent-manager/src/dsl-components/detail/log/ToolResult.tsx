@@ -1,3 +1,4 @@
+import { VerticalStack } from '@wadeck-app/dsl-ui';
 import { formatBytes } from './format.js';
 import type { ToolCall } from './grouping.js';
 import { ShortenedNote } from './ShortenedNote.js';
@@ -17,9 +18,9 @@ export function ToolResult({ call, text }: { call: ToolCall; text: string }) {
       ? `Still shortened: the log serves at most ${state.limits.resultChars} characters of an output${call.resultBytes === undefined ? '' : `, this one is ${formatBytes(call.resultBytes)}`}. Read the transcript file for the rest.`
       : undefined;
   return (
-    <div className="flex flex-col gap-1">
+    <VerticalStack gap="gap-1">
       <ToolOutput text={shownText} {...(call.resultBytes === undefined ? {} : { bytes: call.resultBytes })} />
       {call.resultPreviewTruncated === true ? <ShortenedNote state={state} what="output" stillCut={stillCut} /> : null}
-    </div>
+    </VerticalStack>
   );
 }

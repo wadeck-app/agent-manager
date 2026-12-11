@@ -1,6 +1,5 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ShieldWithBadge } from '../detail/log/ShieldWithBadge.js';
 import { ownedDto, ownedRow } from '../logic/fixtures.js';
 import { OwnedBar } from './OwnedBar.js';
 import { REASON_PLACEHOLDER } from './PermissionRequest.js';
@@ -21,13 +20,6 @@ describe('the detail at 390 px', () => {
     // The span the base select sits in is what holds the width.
     expect(label.className).toContain('[&>span]:min-w-0');
     expect(label.className).toContain('[&>span]:shrink');
-  });
-
-  it('the badge of the shield stays inside the rail (it was 1.5 px past the edge of a 390 px viewport)', () => {
-    render(<ShieldWithBadge count={3} />);
-    const badge = document.querySelector('[data-permissions-badge]') as HTMLElement;
-    expect(badge).toHaveClass('right-0');
-    expect(badge).not.toHaveClass('-right-0.5');
   });
 
   it('the placeholder of the deny reason fits a 288 px field (the full sentence was cut): short, while the label keeps the whole sentence', () => {

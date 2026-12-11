@@ -1,24 +1,13 @@
-import { useState } from 'react';
-import { ButtonAction, CopyButton } from '@wadeck-app/dsl-ui';
-import { capOutput, formatBytes } from './format.js';
-import { LOG_META, LOG_MONO, OUTPUT_CAP_CHARS, OUTPUT_CAP_LINES } from './sizes.js';
+import { CodeBlock, Text, VerticalStack } from '@wadeck-app/dsl-ui';
+import { formatBytes } from './format.js';
+import { OUTPUT_CAP_CHARS, OUTPUT_CAP_LINES } from './sizes.js';
 
+/** The output of a tool call: a code block with its copy button, cut to the first lines and characters until "Show more". */
 export function ToolOutput({ text, bytes }: { text: string; bytes?: number }) {
-  const [all, setAll] = useState(false);
-  const capped = capOutput(text, OUTPUT_CAP_CHARS, OUTPUT_CAP_LINES);
-  const shown = all || !capped.cut ? text : capped.text;
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center justify-between gap-2">
-        <span className={`${LOG_META} text-muted`}>Output{bytes === undefined ? '' : ` (${formatBytes(bytes)})`}</span>
-        <CopyButton iconOnly text={text} label="Copy output" />
-      </div>
-      <pre className={`max-h-96 overflow-auto whitespace-pre-wrap break-words bg-surface-deeper rounded p-2 ${LOG_MONO}`}>{shown}</pre>
-      {capped.cut ? (
-        <div className="self-start">
-          <ButtonAction variant="link" size="xs" onClick={() => setAll(!all)} label={all ? 'Show less' : `Show more (${capped.hiddenChars} more characters)`} />
-        </div>
-      ) : null}
-    </div>
+    <VerticalStack gap="gap-1">
+      <Text text={`Output${bytes === undefined ? '' : ` (${formatBytes(bytes)})`}`} tone="muted" size="xs" />
+      <CodeBlock text={text} wrap maxHeight="24rem" maxChars={OUTPUT_CAP_CHARS} maxLines={OUTPUT_CAP_LINES} copyLabel="Copy output" ariaLabel="Tool output" />
+    </VerticalStack>
   );
 }

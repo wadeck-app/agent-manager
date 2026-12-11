@@ -40,13 +40,3 @@ export function firstLine(text: string, max = 160): string {
   const trimmed = line.trim();
   return trimmed.length > max ? `${trimmed.slice(0, max - 1)}...` : trimmed;
 }
-
-/** Cuts a long output: at most `maxLines` lines and `maxChars` characters. `cut` tells whether something was left out. */
-export function capOutput(text: string, maxChars: number, maxLines: number): { text: string; cut: boolean; hiddenChars: number } {
-  const lines = text.split('\n');
-  let shown = lines.length > maxLines ? lines.slice(0, maxLines).join('\n') : text;
-  if (shown.length > maxChars) {
-    shown = shown.slice(0, maxChars);
-  }
-  return { text: shown, cut: shown.length < text.length, hiddenChars: text.length - shown.length };
-}

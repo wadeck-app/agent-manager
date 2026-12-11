@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { answer, assistantText, subagent, toolCall, userPrompt } from './entryFixtures.js';
-import { capOutput, relativeTime } from './format.js';
+import { relativeTime } from './format.js';
 import { buildRows, summariseGroup, toggleOpen } from './grouping.js';
 import { initialLogState, logReducer, mergeAfter, prependOlder } from './logReducer.js';
 import { reconcilePending } from './reconcile.js';
@@ -99,14 +99,5 @@ describe('format', () => {
     expect(relativeTime(1000, 1000)).toBe('just now');
     expect(relativeTime(0, 90_000)).toBe('1m ago');
     expect(relativeTime(5000, 0)).toBe('just now');
-  });
-
-  it('caps a long output by lines and characters and says what is hidden', () => {
-    const text = Array.from({ length: 30 }, (_, index) => `line ${index}`).join('\n');
-    const capped = capOutput(text, 1000, 10);
-    expect(capped.cut).toBe(true);
-    expect(capped.text.split('\n')).toHaveLength(10);
-    expect(capped.hiddenChars).toBe(text.length - capped.text.length);
-    expect(capOutput('short', 1000, 10).cut).toBe(false);
   });
 });

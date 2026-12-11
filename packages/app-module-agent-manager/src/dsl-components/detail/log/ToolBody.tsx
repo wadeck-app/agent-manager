@@ -1,6 +1,6 @@
+import { Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { formatDuration } from './format.js';
 import type { ToolCall } from './grouping.js';
-import { LOG_META } from './sizes.js';
 import { ToolInput } from './ToolInput.js';
 import { ToolResult } from './ToolResult.js';
 
@@ -12,17 +12,17 @@ export function durationText(call: ToolCall): string {
 /** What a tool call shows when opened: the input and the output (a preview when the log shortened it: one click on the note shows the whole). */
 export function ToolBody({ call }: { call: ToolCall }) {
   return (
-    <div className="flex flex-col gap-2">
-      {call.orphan === true ? <p className={`${LOG_META} text-muted`}>The call itself is not in the loaded entries: only its result is shown.</p> : null}
+    <VerticalStack gap="gap-2">
+      {call.orphan === true ? <Text text="The call itself is not in the loaded entries: only its result is shown." tone="muted" size="xs" /> : null}
       <ToolInput call={call} />
       {call.status === 'running' ? (
-        <p className={`${LOG_META} text-muted`}>Running, no result yet.</p>
+        <Text text="Running, no result yet." tone="muted" size="xs" />
       ) : call.resultPreview !== undefined && call.resultPreview !== '' ? (
         <ToolResult call={call} text={call.resultPreview} />
       ) : (
-        <p className={`${LOG_META} text-muted`}>{call.status === 'unknown' ? 'No result was seen for this call.' : 'No text output.'}</p>
+        <Text text={call.status === 'unknown' ? 'No result was seen for this call.' : 'No text output.'} tone="muted" size="xs" />
       )}
-      {call.resultImages !== undefined && call.resultImages.length > 0 ? <p className={`${LOG_META} text-muted`}>{call.resultImages.length} image(s) in the result, not shown.</p> : null}
-    </div>
+      {call.resultImages !== undefined && call.resultImages.length > 0 ? <Text text={`${call.resultImages.length} image(s) in the result, not shown.`} tone="muted" size="xs" /> : null}
+    </VerticalStack>
   );
 }
