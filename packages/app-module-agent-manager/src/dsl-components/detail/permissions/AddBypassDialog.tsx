@@ -1,7 +1,7 @@
 import { ButtonAction, FieldSelect, FieldText, SegmentedControl } from '@wadeck-app/dsl-ui';
 import { LoaderCircle, ShieldPlus } from 'lucide-react';
-import { useState } from 'react';
-import { addableCategories, Banner, categoryOptions, confirmLine, DialogActions, failureText, MODE_CHOICES, AppDialog, rationaleProblem, requestJson, Tooltip, type AgentRow, type GrantAddedDto, type GrantModeDto } from '../deps.js';
+import { useId, useState } from 'react';
+import { addableCategories, Banner, categoryOptions, confirmLine, failureText, MODE_CHOICES, AppDialog, rationaleProblem, requestJson, Tooltip, type AgentRow, type GrantAddedDto, type GrantModeDto } from '../deps.js';
 import type { RulesState } from './useSessionRules.js';
 
 export interface AddBypassDialogProps {
@@ -20,6 +20,7 @@ export interface AddBypassDialogProps {
  * dialog open with the server's words and the choices as they were, so a retry is one click.
  */
 export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: AddBypassDialogProps) {
+  const formId = useId();
   const categories = rules.kind === 'ok' ? addableCategories(rules.data.categories) : [];
   // The category that blocked this session the most is the likely one; else the first the plugin lists.
   const blocked = session.guardrailBlocks?.categories.find((item) => categories.some((rule) => rule.name === item.category))?.category;
@@ -53,8 +54,20 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
   };
 
   return (
-    <AppDialog title="Add a bypass" onClose={onClose} dismissible={!busy} size="narrow">
+    <AppDialog
+      title="Add a bypass"
+      onClose={onClose}
+      dismissible={!busy}
+      size="narrow"
+      actions={
+        <>
+          <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={busy} />
+          <ButtonAction variant="primary" type="submit" form={formId} icon={<ShieldPlus aria-hidden="true" className="h-4 w-4" />} label="Add bypass" loading={busy} disabled={!ready || busy} />
+        </>
+      }
+    >
       <form
+        id={formId}
         className="flex flex-col gap-3"
         onSubmit={(event) => {
           event.preventDefault();
@@ -78,10 +91,6 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
             Waiting for the PIN and the plugin...
           </p>
         ) : null}
-        <DialogActions>
-          <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={busy} />
-          <ButtonAction variant="primary" type="submit" icon={<ShieldPlus aria-hidden="true" className="h-4 w-4" />} label="Add bypass" loading={busy} disabled={!ready || busy} />
-        </DialogActions>
       </form>
     </AppDialog>
   );

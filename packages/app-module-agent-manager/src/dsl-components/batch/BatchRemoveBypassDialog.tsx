@@ -1,10 +1,9 @@
 import { Banner, ButtonAction, CopyButton, Tooltip } from '@wadeck-app/dsl-ui';
 import { CircleAlert, CircleCheck, CircleX, LoaderCircle, ShieldMinus } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
 import type { BatchRevokeOk, BatchRevokeResult, BatchRevokeStatus, CliGrantDto } from '../shared.js';
-import { DialogActions } from '../ui/DialogActions.js';
 import { AppDialog } from '../ui/AppDialog.js';
 import { StyledCheckbox } from '../ui/StyledCheckbox.js';
 import { bypassesOf, groupGrants, MAX_BATCH_GRANT_SESSIONS, MAX_BATCH_REVOKE_ITEMS, revokeConfirmLine, revokeResultsText, revokeSummaryText, sessionsOf, type GrantEntry } from './batchBypass.js';
@@ -40,6 +39,7 @@ export interface BatchRemoveBypassDialogProps {
  * by category, and revokes the ones the user ticks, nothing ticked at first. The route is PIN-gated; each bypass is proven to be its session's by the plugin's list.
  */
 export function BatchRemoveBypassDialog({ rows, onClose }: BatchRemoveBypassDialogProps) {
+  const formId = useId();
   const grants = useBatchGrants(rows);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [requestId, setRequestId] = useState(newRequestId);
@@ -100,7 +100,17 @@ export function BatchRemoveBypassDialog({ rows, onClose }: BatchRemoveBypassDial
 
   if (results !== undefined) {
     return (
-      <AppDialog title={title} size="wide" onClose={onClose}>
+      <AppDialog
+        title={title}
+        size="wide"
+        onClose={onClose}
+        actions={
+          <>
+            <CopyButton iconOnly text={revokeResultsText(results)} label="Copy the results" />
+            <ButtonAction variant="primary" label="Close" onClick={onClose} />
+          </>
+        }
+      >
         <div className="flex flex-col gap-3" data-batch-results="">
           <p role="status" data-batch-summary="" className="text-sm font-medium text-content">
             {revokeSummaryText(results)}
@@ -121,18 +131,30 @@ export function BatchRemoveBypassDialog({ rows, onClose }: BatchRemoveBypassDial
               );
             })}
           </ul>
-          <DialogActions>
-            <CopyButton iconOnly text={revokeResultsText(results)} label="Copy the results" />
-            <ButtonAction variant="primary" label="Close" onClick={onClose} />
-          </DialogActions>
         </div>
       </AppDialog>
     );
   }
 
   return (
-    <AppDialog title={title} size="wide" onClose={onClose} dismissible={!busy}>
+    <AppDialog
+      title={title}
+      size="wide"
+      onClose={onClose}
+      dismissible={!busy}
+      actions={
+        <>
+          <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={busy} />
+          <Tooltip content={block === '' ? 'Asks the PIN once for the whole batch' : block}>
+            <span className="inline-flex">
+              <ButtonAction variant="danger" type="submit" form={formId} icon={<ShieldMinus aria-hidden="true" className="h-4 w-4" />} label={chosen.length === 0 ? 'Remove bypasses' : `Remove ${bypassesOf(chosen.length)}`} loading={busy} disabled={block !== '' || busy} />
+            </span>
+          </Tooltip>
+        </>
+      }
+    >
       <form
+        id={formId}
         className="flex flex-col gap-3"
         onSubmit={(event) => {
           event.preventDefault();
@@ -182,14 +204,6 @@ export function BatchRemoveBypassDialog({ rows, onClose }: BatchRemoveBypassDial
             Waiting for the PIN and the plugin...
           </p>
         ) : null}
-        <DialogActions>
-          <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={busy} />
-          <Tooltip content={block === '' ? 'Asks the PIN once for the whole batch' : block}>
-            <span className="inline-flex">
-              <ButtonAction variant="danger" type="submit" icon={<ShieldMinus aria-hidden="true" className="h-4 w-4" />} label={chosen.length === 0 ? 'Remove bypasses' : `Remove ${bypassesOf(chosen.length)}`} loading={busy} disabled={block !== '' || busy} />
-            </span>
-          </Tooltip>
-        </DialogActions>
       </form>
     </AppDialog>
   );

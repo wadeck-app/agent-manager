@@ -23,7 +23,7 @@ export function SessionNames({ names }: { names: readonly string[] }) {
   return (
     <details className="rounded border border-border px-3 py-2">
       <summary className="cursor-pointer text-sm font-medium text-content">{sessionsOf(names.length)}</summary>
-      <div className="mt-2 max-h-48 overflow-y-auto">{list}</div>
+      <div className="mt-2">{list}</div>
     </details>
   );
 }

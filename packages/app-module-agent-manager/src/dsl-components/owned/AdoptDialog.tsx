@@ -6,7 +6,6 @@ import type { AdoptView } from '../logic/adoptExternal.js';
 import { prose } from '../logic/prose.js';
 import type { AdoptCheckDto, AdoptReadinessDto, OwnedAdoptCheckResponse, OwnedAdoptKillRequest, OwnedAdoptResponse, OwnedSessionDto } from '../shared.js';
 import { AppDialog } from '../ui/AppDialog.js';
-import { DialogActions } from '../ui/DialogActions.js';
 import { ReasonList } from './ReasonList.js';
 
 export interface AdoptTarget {
@@ -119,7 +118,7 @@ export function AdoptDialog({ target, onAdopted, onClose }: AdoptDialogProps) {
 
   if (done !== undefined) {
     return (
-      <AppDialog title="Session adopted" onClose={onClose} size="narrow">
+      <AppDialog title="Session adopted" onClose={onClose} size="narrow" actions={<ButtonAction variant="primary" label="Close" onClick={onClose} autoFocus />}>
         <div className="flex flex-col gap-4">
           <div data-adopt-done="" className="flex flex-col gap-2 text-sm text-content">
             <p>The session now runs as a Web session: same session id, same conversation. You can answer it in this page.</p>
@@ -128,9 +127,6 @@ export function AdoptDialog({ target, onAdopted, onClose }: AdoptDialogProps) {
             {done.from === 'other-terminal' ? <p>The process that ran it in another terminal was ended by pid.</p> : null}
             {done.notes.length > 0 ? <ul className="list-disc pl-5">{done.notes.map((note) => <li key={note}>{prose(note)}</li>)}</ul> : null}
           </div>
-          <DialogActions>
-            <ButtonAction variant="primary" label="Close" onClick={onClose} autoFocus />
-          </DialogActions>
         </div>
       </AppDialog>
     );
@@ -147,7 +143,19 @@ export function AdoptDialog({ target, onAdopted, onClose }: AdoptDialogProps) {
   const stopTyped = stop !== undefined && stop.available && confirmsStop(typed, stop.words);
   const title = view?.title ?? `Adopt ${target.name}`;
   return (
-    <AppDialog title={title} onClose={onClose} dismissible={!sending} size="narrow">
+    <AppDialog
+      title={title}
+      onClose={onClose}
+      dismissible={!sending}
+      size="narrow"
+      actions={
+        <>
+          <ButtonAction variant="secondary" label={view?.canConfirm === true ? 'Cancel' : 'Close'} disabled={sending} onClick={onClose} autoFocus />
+          {stop === undefined ? null : <ButtonAction variant="danger" label={stopForce ? `${stop.label} anyway` : stop.label} disabled={!stopTyped} loading={sending} onClick={() => void send(stopForce, { confirm: typed.trim() })} />}
+          {view === undefined || view.kind === 'refused' ? null : <ButtonAction variant={view.danger ? 'danger' : 'primary'} label={view.confirmLabel} disabled={!view.canConfirm} loading={sending} onClick={() => void send(view.danger)} />}
+        </>
+      }
+    >
       <div className="flex flex-col gap-4" data-adopt-dialog="">
         <div className="flex flex-col gap-2 text-sm text-content">
           {look.kind === 'loading' ? <p role="status">Looking at the session...</p> : null}
@@ -179,11 +187,6 @@ export function AdoptDialog({ target, onAdopted, onClose }: AdoptDialogProps) {
             {error}
           </p>
         )}
-        <DialogActions>
-          <ButtonAction variant="secondary" label={view?.canConfirm === true ? 'Cancel' : 'Close'} disabled={sending} onClick={onClose} autoFocus />
-          {stop === undefined ? null : <ButtonAction variant="danger" label={stopForce ? `${stop.label} anyway` : stop.label} disabled={!stopTyped} loading={sending} onClick={() => void send(stopForce, { confirm: typed.trim() })} />}
-          {view === undefined || view.kind === 'refused' ? null : <ButtonAction variant={view.danger ? 'danger' : 'primary'} label={view.confirmLabel} disabled={!view.canConfirm} loading={sending} onClick={() => void send(view.danger)} />}
-        </DialogActions>
       </div>
     </AppDialog>
   );

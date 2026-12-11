@@ -11,6 +11,8 @@ export interface AppDialogProps {
   /** 'wide' for a form, 'narrow' for a confirmation. */
   size?: 'narrow' | 'wide';
   children: ReactNode;
+  /** The button row: the library renders it as its own footer, outside the scrolling body. A submit button there names its form with `form`. */
+  actions?: ReactNode;
 }
 
 /**
@@ -25,7 +27,7 @@ const SIZE = { narrow: 'lg', wide: 'xl' } as const;
  * The library portals the dialog to the body, outside `.agents-scope`, so the children are wrapped in a Scope (our scoped utilities and the density apply).
  * The focus starts on the element marked `data-autofocus`, else on the first field of the body, else on its first control.
  */
-export function AppDialog({ title, onClose, dismissible = true, size = 'wide', children }: AppDialogProps) {
+export function AppDialog({ title, onClose, dismissible = true, size = 'wide', children, actions }: AppDialogProps) {
   return (
     <Dialog
       title={title}
@@ -37,6 +39,7 @@ export function AppDialog({ title, onClose, dismissible = true, size = 'wide', c
       }}
       dismissible={dismissible}
       size={SIZE[size]}
+      actions={actions === undefined ? undefined : <Scope>{actions}</Scope>}
     >
       <Scope>{children}</Scope>
     </Dialog>

@@ -1,10 +1,9 @@
 import { ButtonAction, FieldText } from '@wadeck-app/dsl-ui';
 import { ArrowDown, ArrowUp, Check, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { checkGroupName, GROUP_COLORS, type CustomGroupDto, type GroupColor } from '../shared.js';
 import { stepGroupIds } from '../logic/customGroups.js';
 import { GROUP_LOOK } from '../ui/groupLook.js';
-import { DialogActions } from '../ui/DialogActions.js';
 import { AppDialog } from '../ui/AppDialog.js';
 import type { GroupsApi } from './common.js';
 import { RowButton } from '../ui/RowButton.js';
@@ -14,6 +13,7 @@ import { RowButton } from '../ui/RowButton.js';
  * agents first). Save applies the name and the color; the move buttons and the delete act at once.
  */
 export function GroupDialog({ group, memberCount, groups, onClose }: { group: CustomGroupDto; memberCount: number; groups: GroupsApi; onClose: () => void }) {
+  const formId = useId();
   const [name, setName] = useState(group.name);
   const [color, setColor] = useState<GroupColor | null>(group.color);
   const [confirming, setConfirming] = useState(false);
@@ -40,8 +40,21 @@ export function GroupDialog({ group, memberCount, groups, onClose }: { group: Cu
   };
 
   return (
-    <AppDialog title={`Group ${group.name}`} size="narrow" onClose={onClose}>
+    <AppDialog
+      title={`Group ${group.name}`}
+      size="narrow"
+      onClose={onClose}
+      actions={
+        <>
+          {!confirming ? <ButtonAction variant="danger-outline" icon={<Trash2 aria-hidden="true" className="h-4 w-4" />} label="Delete group" onClick={() => setConfirming(true)} /> : null}
+          <span className="flex-1" />
+          <ButtonAction variant="secondary" label="Cancel" onClick={onClose} />
+          <ButtonAction variant="primary" type="submit" form={formId} label="Save" disabled={!checked.ok} />
+        </>
+      }
+    >
       <form
+        id={formId}
         className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
@@ -99,13 +112,6 @@ export function GroupDialog({ group, memberCount, groups, onClose }: { group: Cu
             </div>
           </div>
         ) : null}
-
-        <DialogActions>
-          {!confirming ? <ButtonAction variant="danger-outline" icon={<Trash2 aria-hidden="true" className="h-4 w-4" />} label="Delete group" onClick={() => setConfirming(true)} /> : null}
-          <span className="flex-1" />
-          <ButtonAction variant="secondary" label="Cancel" onClick={onClose} />
-          <ButtonAction variant="primary" type="submit" label="Save" disabled={!checked.ok} />
-        </DialogActions>
       </form>
     </AppDialog>
   );

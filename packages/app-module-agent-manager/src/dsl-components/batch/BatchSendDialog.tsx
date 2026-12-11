@@ -5,14 +5,13 @@ import { requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
 import { agentId } from '../logic/states.js';
 import type { BatchRecipientResult, BatchRecipientState, BatchReplyResponse } from '../shared.js';
-import { DialogActions } from '../ui/DialogActions.js';
 import { prose } from '../logic/prose.js';
 import { AppDialog } from '../ui/AppDialog.js';
 import { StyledCheckbox } from '../ui/StyledCheckbox.js';
 import { MAX_BATCH_RECIPIENTS, previewText, resultsText, retryableIds, sendBlockText, STATE_WORDS, summaryText } from './batchModel.js';
 import { useRecipientChecks } from './useRecipientChecks.js';
 
-const RECIPIENTS_LIST = 'flex max-h-64 flex-col divide-y divide-border overflow-y-auto rounded border border-border';
+const RECIPIENTS_LIST = 'flex flex-col divide-y divide-border rounded border border-border';
 
 const STATE_ICON: Record<BatchRecipientState, { icon: typeof CircleCheck; tone: string }> = {
   sent: { icon: CircleCheck, tone: 'text-success-text' },
@@ -100,7 +99,19 @@ export function BatchSendDialog({ rows, onClose }: BatchSendDialogProps) {
     const retryable = retryableIds(results).length;
     const maybe = results.filter((result) => result.state === 'maybe-sent').length;
     return (
-      <AppDialog title="Message sent to the selection" size="wide" onClose={onClose} dismissible={!retrying}>
+      <AppDialog
+        title="Message sent to the selection"
+        size="wide"
+        onClose={onClose}
+        dismissible={!retrying}
+        actions={
+          <>
+            <CopyButton iconOnly text={resultsText(results)} label="Copy the results" />
+            {retryable > 0 ? <ButtonAction variant="secondary" loading={retrying} label={`Retry the ${retryable} refused or failed`} onClick={retry} /> : null}
+            <ButtonAction variant="primary" label="Close" disabled={retrying} onClick={onClose} />
+          </>
+        }
+      >
         <div className="flex flex-col gap-3" data-batch-results="">
           <p role="status" data-batch-summary="" className="text-sm font-medium text-content">
             {summaryText(results)}
@@ -129,11 +140,6 @@ export function BatchSendDialog({ rows, onClose }: BatchSendDialogProps) {
               Sending again to the refused or failed ones...
             </p>
           ) : null}
-          <DialogActions>
-            <CopyButton iconOnly text={resultsText(results)} label="Copy the results" />
-            {retryable > 0 ? <ButtonAction variant="secondary" loading={retrying} label={`Retry the ${retryable} refused or failed`} onClick={retry} /> : null}
-            <ButtonAction variant="primary" label="Close" disabled={retrying} onClick={onClose} />
-          </DialogActions>
         </div>
       </AppDialog>
     );
@@ -141,7 +147,22 @@ export function BatchSendDialog({ rows, onClose }: BatchSendDialogProps) {
 
   const sending = phase === 'sending';
   return (
-    <AppDialog title={`Send a message to ${rows.length} selected`} size="wide" onClose={onClose} dismissible={!sending}>
+    <AppDialog
+      title={`Send a message to ${rows.length} selected`}
+      size="wide"
+      onClose={onClose}
+      dismissible={!sending}
+      actions={
+        <>
+          <ButtonAction variant="secondary" label="Cancel" disabled={sending} onClick={onClose} />
+          <Tooltip content={block === '' ? 'Asks the PIN once for the whole batch' : block}>
+            <span className="inline-flex">
+              <ButtonAction variant="primary" loading={sending} disabled={block !== ''} icon={<Send aria-hidden="true" className="h-4 w-4" />} label={included.length > 0 ? `Send to ${included.length}` : 'Send'} onClick={() => void send(included.map((row) => row.sessionId.toLowerCase()), requestId)} />
+            </span>
+          </Tooltip>
+        </>
+      }
+    >
       <div className="flex flex-col gap-3">
         <FieldTextarea label="Message" value={text} onChange={changeText} rows={5} placeholder="The same text is sent to every ticked session" disabled={sending} />
         <div>
@@ -181,14 +202,6 @@ export function BatchSendDialog({ rows, onClose }: BatchSendDialogProps) {
         </p>
         {error === '' ? null : <Banner variant="danger">{error}</Banner>}
         {block === '' || text.trim() === '' ? null : <p className="text-xs text-warning-text">{block}</p>}
-        <DialogActions>
-          <ButtonAction variant="secondary" label="Cancel" disabled={sending} onClick={onClose} />
-          <Tooltip content={block === '' ? 'Asks the PIN once for the whole batch' : block}>
-            <span className="inline-flex">
-              <ButtonAction variant="primary" loading={sending} disabled={block !== ''} icon={<Send aria-hidden="true" className="h-4 w-4" />} label={included.length > 0 ? `Send to ${included.length}` : 'Send'} onClick={() => void send(included.map((row) => row.sessionId.toLowerCase()), requestId)} />
-            </span>
-          </Tooltip>
-        </DialogActions>
       </div>
     </AppDialog>
   );

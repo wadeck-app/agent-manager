@@ -1,5 +1,5 @@
 import { GitFork, LoaderCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { failureText, requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
 import { FORK_MEANING, forkBody, forkBusyWarning, forkNameDefault, modelAliasOf } from '../logic/forkForm.js';
@@ -11,7 +11,6 @@ import { DaemonNotRunning } from './DaemonNotRunning.js';
 import { ModelModeOptions } from './ModelModeOptions.js';
 import type { OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
 import { Banner, ButtonAction, FieldText, Tooltip } from '@wadeck-app/dsl-ui';
-import { DialogActions } from '../ui/DialogActions.js';
 import { AppDialog } from '../ui/AppDialog.js';
 import { TIP_FIT } from '../ui/tipWrap.js';
 
@@ -30,6 +29,7 @@ export interface ForkDialogProps {
  * not tell its model id or its mode): only a choice of the user is sent. A working source gets a warning: the fork starts from the transcript as written so far.
  */
 export function ForkDialog({ session, onClose, onForked }: ForkDialogProps) {
+  const formId = useId();
   // The record of an owned session (model, mode at launch); a discovered session has none.
   const needsRecord = isOwned(session) && (session.host === 'stream-json' || session.host === 'bg');
   const { dto, error: readError } = useOwnedSession(session.sessionId, session.ownedState, needsRecord);
@@ -78,8 +78,20 @@ export function ForkDialog({ session, onClose, onForked }: ForkDialogProps) {
   };
 
   return (
-    <AppDialog title={`Fork ${session.displayName}`} onClose={onClose} dismissible={!forking} size="narrow">
+    <AppDialog
+      title={`Fork ${session.displayName}`}
+      onClose={onClose}
+      dismissible={!forking}
+      size="narrow"
+      actions={
+        <>
+          <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={forking} />
+          <ButtonAction variant="primary" type="submit" form={formId} icon={<GitFork aria-hidden="true" className="h-4 w-4" />} label="Fork" loading={forking} disabled={blocked} />
+        </>
+      }
+    >
       <form
+        id={formId}
         className="flex flex-col gap-3"
         onSubmit={(event) => {
           event.preventDefault();
@@ -105,11 +117,6 @@ export function ForkDialog({ session, onClose, onForked }: ForkDialogProps) {
             Starting Claude Code on a copy of the conversation...
           </p>
         ) : null}
-
-        <DialogActions>
-          <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={forking} />
-          <ButtonAction variant="primary" type="submit" icon={<GitFork aria-hidden="true" className="h-4 w-4" />} label="Fork" loading={forking} disabled={blocked} />
-        </DialogActions>
       </form>
     </AppDialog>
   );

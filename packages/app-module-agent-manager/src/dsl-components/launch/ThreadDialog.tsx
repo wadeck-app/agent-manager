@@ -1,5 +1,5 @@
 import { LoaderCircle, MessageSquareShare } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { failureText, requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
 import { MAX_NAME_CHARS } from '../logic/launchForm.js';
@@ -13,7 +13,6 @@ import { ModelModeOptions } from './ModelModeOptions.js';
 import { threadNameOf } from '../shared.js';
 import type { OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
 import { Banner, ButtonAction, FieldText, Tooltip } from '@wadeck-app/dsl-ui';
-import { DialogActions } from '../ui/DialogActions.js';
 import { AppDialog } from '../ui/AppDialog.js';
 import { TIP_FIT } from '../ui/tipWrap.js';
 
@@ -36,6 +35,7 @@ export interface ThreadDialogProps {
  * from two on and as an error (the start is off) when it is reached; the refusals of the daemon (unknown message) are shown with their fix and the dialog stays open.
  */
 export function ThreadDialog({ session, anchor, onClose, onStarted }: ThreadDialogProps) {
+  const formId = useId();
   const needsRecord = isOwned(session) && (session.host === 'stream-json' || session.host === 'bg');
   const { dto, error: readError } = useOwnedSession(session.sessionId, session.ownedState, needsRecord);
   const recordPending = needsRecord && dto === undefined;
@@ -77,8 +77,20 @@ export function ThreadDialog({ session, anchor, onClose, onStarted }: ThreadDial
   };
 
   return (
-    <AppDialog title="Start a side thread" onClose={onClose} dismissible={!starting} size="narrow">
+    <AppDialog
+      title="Start a side thread"
+      onClose={onClose}
+      dismissible={!starting}
+      size="narrow"
+      actions={
+        <>
+          <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={starting} />
+          <ButtonAction variant="primary" type="submit" form={formId} icon={<MessageSquareShare aria-hidden="true" className="h-4 w-4" />} label="Start thread" loading={starting} disabled={blocked} />
+        </>
+      }
+    >
       <form
+        id={formId}
         className="flex flex-col gap-3"
         onSubmit={(event) => {
           event.preventDefault();
@@ -134,11 +146,6 @@ export function ThreadDialog({ session, anchor, onClose, onStarted }: ThreadDial
             Starting Claude Code on the conversation up to this message...
           </p>
         ) : null}
-
-        <DialogActions>
-          <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={starting} />
-          <ButtonAction variant="primary" type="submit" icon={<MessageSquareShare aria-hidden="true" className="h-4 w-4" />} label="Start thread" loading={starting} disabled={blocked} />
-        </DialogActions>
       </form>
     </AppDialog>
   );

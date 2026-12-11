@@ -1,11 +1,10 @@
 import { Banner, ButtonAction, CopyButton, FieldSelect, FieldText, SegmentedControl, Tooltip } from '@wadeck-app/dsl-ui';
 import { CircleAlert, CircleCheck, CircleX, Clock, LoaderCircle, ShieldPlus } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
 import { categoryOptions, MODE_CHOICES, rationaleProblem } from '../logic/grantForm.js';
 import type { BatchGrantResult, BatchGrantStatus, BatchGrantsOk, GrantModeDto } from '../shared.js';
-import { DialogActions } from '../ui/DialogActions.js';
 import { AppDialog } from '../ui/AppDialog.js';
 import { grantBlockText, grantConfirmLine, grantResultsText, grantSummaryText, retryableGrantIds, sessionsOf } from './batchBypass.js';
 import { ReadProblems } from './ReadProblems.js';
@@ -36,6 +35,7 @@ export interface BatchAddBypassDialogProps {
  * the PIN token lives 10 minutes: when it expires the server stops, the rest is listed as not attempted, and Retry the rest is a click of the user, never automatic.
  */
 export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProps) {
+  const formId = useId();
   const rules = useBatchRules(rows);
   const [chosen, setChosen] = useState<string | undefined>(undefined);
   const [mode, setMode] = useState<GrantModeDto>('once');
@@ -91,7 +91,19 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
     const retryable = retryableGrantIds(results);
     const onlyNotAttempted = results.filter((result) => retryable.includes(result.sessionId)).every((result) => result.status === 'not-attempted');
     return (
-      <AppDialog title={title} size="wide" onClose={onClose} dismissible={!busy}>
+      <AppDialog
+        title={title}
+        size="wide"
+        onClose={onClose}
+        dismissible={!busy}
+        actions={
+          <>
+            <CopyButton iconOnly text={grantResultsText(results)} label="Copy the results" />
+            {retryable.length > 0 ? <ButtonAction variant="secondary" loading={busy} disabled={busy} label={`Retry the ${retryable.length} ${onlyNotAttempted ? 'not attempted' : 'stopped by the PIN'}`} onClick={retry} /> : null}
+            <ButtonAction variant="primary" label="Close" disabled={busy} onClick={onClose} />
+          </>
+        }
+      >
         <div className="flex flex-col gap-3" data-batch-results="">
           <p role="status" data-batch-summary="" className="text-sm font-medium text-content">
             {grantSummaryText(results)}
@@ -119,19 +131,30 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
               Waiting for the PIN and the plugin...
             </p>
           ) : null}
-          <DialogActions>
-            <CopyButton iconOnly text={grantResultsText(results)} label="Copy the results" />
-            {retryable.length > 0 ? <ButtonAction variant="secondary" loading={busy} disabled={busy} label={`Retry the ${retryable.length} ${onlyNotAttempted ? 'not attempted' : 'stopped by the PIN'}`} onClick={retry} /> : null}
-            <ButtonAction variant="primary" label="Close" disabled={busy} onClick={onClose} />
-          </DialogActions>
         </div>
       </AppDialog>
     );
   }
 
   return (
-    <AppDialog title={title} size="wide" onClose={onClose} dismissible={!busy}>
+    <AppDialog
+      title={title}
+      size="wide"
+      onClose={onClose}
+      dismissible={!busy}
+      actions={
+        <>
+          <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={busy} />
+          <Tooltip content={block === '' ? 'Asks the PIN once for the whole batch' : block}>
+            <span className="inline-flex">
+              <ButtonAction variant="primary" type="submit" form={formId} icon={<ShieldPlus aria-hidden="true" className="h-4 w-4" />} label="Add bypass" loading={busy} disabled={block !== '' || busy} />
+            </span>
+          </Tooltip>
+        </>
+      }
+    >
       <form
+        id={formId}
         className="flex flex-col gap-3"
         onSubmit={(event) => {
           event.preventDefault();
@@ -175,14 +198,6 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
             Waiting for the PIN and the plugin...
           </p>
         ) : null}
-        <DialogActions>
-          <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={busy} />
-          <Tooltip content={block === '' ? 'Asks the PIN once for the whole batch' : block}>
-            <span className="inline-flex">
-              <ButtonAction variant="primary" type="submit" icon={<ShieldPlus aria-hidden="true" className="h-4 w-4" />} label="Add bypass" loading={busy} disabled={block !== '' || busy} />
-            </span>
-          </Tooltip>
-        </DialogActions>
       </form>
     </AppDialog>
   );

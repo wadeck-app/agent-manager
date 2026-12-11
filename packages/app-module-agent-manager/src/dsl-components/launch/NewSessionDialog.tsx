@@ -1,5 +1,5 @@
 import { Globe, LoaderCircle, Rocket, ServerCog, SquareTerminal } from 'lucide-react';
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useRef, useState } from 'react';
 import { failureText, requestJson } from '../data/http.js';
 import { useFolderCheck, type FolderCheck } from '../data/useFolders.js';
 import {
@@ -24,7 +24,6 @@ import { joinHint, modelNote, modelOptionsFor, pendingModelOptions, settleModel 
 import { readLaunchUrl, syncLaunchUrl } from '../logic/launchUrl.js';
 import type { ApiError, OwnedHostKind, OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
 import { Banner, ButtonAction, FieldSelect, FieldText, FieldWrapper, Tooltip, UrlParamContext } from '@wadeck-app/dsl-ui';
-import { DialogActions } from '../ui/DialogActions.js';
 import { AppDialog } from '../ui/AppDialog.js';
 import { StyledRadio } from '../ui/StyledRadio.js';
 import { TIP_FILL } from '../ui/tipWrap.js';
@@ -61,6 +60,7 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
   if (address === null) {
     throw new Error('The New session dialog keeps its state in the address and needs UrlParamContext (the page must be inside the RouterProvider of the shell).');
   }
+  const formId = useId();
   // The older versions valid for the provider of the daemon (GET /models), or why there are none: the tooltip of the Model field says it.
   const models = useModels();
   // A storage that cannot be read, or a remembered value that is not valid, is said in the banner below (the defaults show meanwhile). The address wins over what is remembered
@@ -150,8 +150,19 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
   };
 
   return (
-    <AppDialog title="New session" onClose={onClose} dismissible={!launching}>
+    <AppDialog
+      title="New session"
+      onClose={onClose}
+      dismissible={!launching}
+      actions={
+        <>
+          <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={launching} />
+          <ButtonAction variant="primary" type="submit" form={formId} icon={<Rocket aria-hidden="true" className="h-4 w-4" />} label="Launch" loading={launching} disabled={blocked} />
+        </>
+      }
+    >
       <form
+        id={formId}
         className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
@@ -268,11 +279,6 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
                 : 'Starting Claude Code...'}
           </p>
         ) : null}
-
-        <DialogActions>
-          <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={launching} />
-          <ButtonAction variant="primary" type="submit" icon={<Rocket aria-hidden="true" className="h-4 w-4" />} label="Launch" loading={launching} disabled={blocked} />
-        </DialogActions>
       </form>
     </AppDialog>
   );

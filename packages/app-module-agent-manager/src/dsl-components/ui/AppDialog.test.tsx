@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { AppDialog } from './AppDialog.js';
@@ -30,6 +31,24 @@ function Host({ busy = false, onClose }: { busy?: boolean; onClose: () => void }
 }
 
 describe('AppDialog', () => {
+  it('renders actions in their own footer outside the scrolling body, and a submit button with form submits the form', async () => {
+    const onSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
+    render(
+      <AppDialog title="Sample" onClose={() => undefined} actions={<button type="submit" form="sample-form">Save it</button>}>
+        <form id="sample-form" onSubmit={onSubmit}>
+          <input aria-label="Field" />
+        </form>
+      </AppDialog>,
+    );
+    const save = screen.getByRole('button', { name: 'Save it' });
+    const body = screen.getByLabelText('Field').closest('.overflow-y-auto');
+    expect(body).not.toBeNull();
+    expect(body?.contains(save)).toBe(false);
+    expect(screen.getByRole('dialog').contains(save)).toBe(true);
+    await userEvent.click(save);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
   it('is named by its title and wraps its children in the module scope', () => {
     render(
       <AppDialog title="Sample" onClose={() => undefined}>
