@@ -68,18 +68,18 @@ async function openPicker(): Promise<HTMLElement> {
 }
 
 describe('the transport selector', () => {
-  it('one compact row per transport: short status and badges, the long text only behind Details, no action on an unavailable one', async () => {
+  it('one plain row per transport: its name and the actions, no badge, no Details; a cause and a fix only when it does not work', async () => {
     const panel = await openPicker();
     const socket = panel.querySelector('[data-transport="socket"]') as HTMLElement;
     const hc = panel.querySelector('[data-transport="hc"]') as HTMLElement;
-    expect(socket).toHaveTextContent('In use');
-    expect(socket).toHaveTextContent('Default');
-    expect(socket).toHaveTextContent('Ready, peer message');
+    for (const badge of ['In use', 'Default', 'This session', 'Details']) {
+      expect(within(panel).queryByText(badge), badge).toBeNull();
+    }
+    expect(within(panel).queryByRole('button', { name: 'Details' })).toBeNull();
+    expect(socket).not.toHaveTextContent('Ready');
     expect(hc).toHaveAttribute('data-available', 'false');
     expect(hc).toHaveTextContent('a dialog is open in its terminal');
     expect(hc).toHaveTextContent('answer it there first');
-    // Nothing visible by default is longer than ~70 characters per line, and the long texts are not there yet.
-    expect(screen.queryByText('Peer message wrapped by Claude Code')).toBeNull();
     for (const line of Array.from(panel.querySelectorAll('li p'))) {
       expect((line.textContent ?? '').length, line.textContent ?? '').toBeLessThanOrEqual(70);
     }
@@ -90,18 +90,13 @@ describe('the transport selector', () => {
     expect(within(socket).getByRole('button', { name: 'Make default' })).toBeDisabled();
   });
 
-  it('Details opens the whole reason, the fix and how it delivers, and closes again', async () => {
+  it('the long texts (how it delivers, the typed warning) are in the tooltip of the name, not on the row', async () => {
     const panel = await openPicker();
     const hc = panel.querySelector('[data-transport="hc"]') as HTMLElement;
-    const toggle = within(hc).getByRole('button', { name: 'Details' });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(hc).toHaveTextContent('Typed prompt, as you');
-    expect(hc).toHaveTextContent('The text is typed into the terminal as if you had written it');
-    expect(hc).toHaveTextContent('Not available');
-    fireEvent.click(toggle);
-    expect(within(hc).queryByText('Typed prompt, as you')).toBeNull();
+    expect(hc).not.toHaveTextContent('Typed prompt, as you');
+    expect(hc).not.toHaveTextContent('as if you had written it');
+    focusByKeyboard(within(hc).getByText('hc'));
+    expect(liveTooltip()).toHaveTextContent('The text is typed into the terminal as if you had written it');
   });
 
   it('a long server reason is cut to a short cause and a fix with a command gets a copy button', async () => {
