@@ -90,11 +90,8 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
       const merged = { ...current, model: settled.model };
       setPrefs(merged);
       setModelDropNote(settled.note);
-      // The stale remembered id is replaced too, so the next dialog does not repeat the notice. Saved here, not inside a state updater (an updater runs when React renders, not now).
-      const problem = saveLaunchPrefs(merged);
-      if (problem !== '') {
-        setPrefsNote(problem);
-      }
+      // The stale remembered id is replaced too, so the next dialog does not repeat the notice.
+      setPrefsNote((previous) => saveLaunchPrefs(merged) || previous);
     }
   }, [models]);
   const modelOptions = models.status === 'loading' ? pendingModelOptions(prefs.model, models) : modelOptionsFor(models);

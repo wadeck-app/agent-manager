@@ -308,7 +308,8 @@ describe('New session dialog: an older model id before the /models answer (#200)
     const { url } = open();
     expect(await screen.findByText(new RegExp(`${ID}.*provider unknown`))).toBeInTheDocument();
     expect(screen.getByLabelText('Model')).toHaveValue('');
-    expect(url.map.get('model')).toBe('');
+    // The address follows the dialog from an effect that runs after the notice is drawn (seen red on windows CI, line 311).
+    await waitFor(() => expect(url.map.get('model')).toBe(''));
     // The remembered choice is replaced too, so the next dialog does not repeat the notice.
     await waitFor(() => expect(JSON.parse(window.localStorage.getItem(LAUNCH_STORAGE_KEY) ?? '{}').model).toBe(''));
   });
