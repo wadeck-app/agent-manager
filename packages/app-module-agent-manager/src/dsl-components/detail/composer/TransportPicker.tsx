@@ -105,11 +105,16 @@ export function TransportPicker({ sessionId, status, onChanged, onOpenChange, co
             <TransportRow key={transport.transportId} transport={transport} busy={busy} onSession={(id) => void setSession(id)} onDefault={(id) => void setDefault(id)} />
           ))}
         </ul>
+        {/* The place is kept when there is no override (invisible, out of the tab order and of the accessibility tree): the first "Use here" would otherwise add a line, grow the popover and draw it one frame at its old anchor. */}
         {status.sessionOverrideTransportId !== null ? (
-          <span className="self-start">
+          <span data-follow-default="" className="self-start">
             <ButtonAction variant="secondary" size="sm" disabled={busy} onClick={() => void setSession(null)} label={`Follow the default (${status.defaultTransportId})`} />
           </span>
-        ) : null}
+        ) : (
+          <span data-follow-default="" aria-hidden="true" className="invisible self-start">
+            <ButtonAction variant="secondary" size="sm" disabled label={`Follow the default (${status.defaultTransportId})`} />
+          </span>
+        )}
       </PanelPopover>
     </div>
   );

@@ -134,6 +134,16 @@ describe('the transport selector', () => {
     expect(puts[0]?.body).toEqual({ transportId: null });
   });
 
+  // Captured on a real browser (#240): the first "Use here" made the "Follow the default" button appear, the popover grew by 34 px and was drawn one frame at the old anchor (the flicker).
+  it('the place of "Follow the default" is always there, so the popover keeps its height when an override appears', async () => {
+    const panel = await openPicker();
+    const slot = panel.querySelector('[data-follow-default]') as HTMLElement;
+    expect(slot).not.toBeNull();
+    expect(slot).toHaveAttribute('aria-hidden', 'true');
+    expect(slot.className).toContain('invisible');
+    expect(within(panel).queryByRole('button', { name: /Follow the default/ })).toBeNull();
+  });
+
   it('a refused change is written in the popover with its hint', async () => {
     status = twoTransports();
     status.transports[1] = { ...status.transports[1]!, available: true, reason: 'reachable', fix: '' };

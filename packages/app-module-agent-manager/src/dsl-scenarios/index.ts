@@ -542,6 +542,44 @@ const ENDED_IDS = {
   background: '00000000-0000-4000-8000-000000000042',
 };
 
+const TRANSPORT_SWITCH_ID = '00000000-0000-4000-8000-000000000060';
+
+/**
+ * A live Web session whose composer has two transports (socket, hc). PUT /reply/transport sets the override of the session, which the next GET /reply/status
+ * shows as selected (null follows the default, socket). As the real route: without `probe=all` only the selected transport is probed (the other reads
+ * "Checking..."), with it every transport is. Mock: nothing is stored anywhere.
+ */
+function transportSwitchScenario(): { routes: Record<string, ScenarioHandler> } {
+  const id = TRANSPORT_SWITCH_ID;
+  let override: string | null = null;
+  const base = routesOf({
+    rows: [row({ id, name: 'Transport switch', state: 'idle', status: 'idle', minutesAgo: 1, owned: true, host: 'stream-json', ownedState: 'idle' })],
+    entries: { [id]: [userPrompt(1, `u-${id}-1`, 'Review the migration plan'), assistantText(2, `u-${id}-2`, 'I will list the risks first.')] },
+    owned: [{ ...ownedDto(id), name: 'Transport switch' }],
+  });
+  return {
+    routes: {
+      ...base,
+      [`GET ${BASE}/sessions/:id/reply/status`]: ({ query }: ScenarioRequest) => {
+        const selectedId = override ?? 'socket';
+        const probeAll = query.get('probe') === 'all';
+        const hc = transport({ transportId: 'hc', description: 'herdr-core terminal (typed)', kind: 'typed', deliveredAs: 'typed', deliveredAsText: 'typed prompt (as the user)', reason: 'The terminal t21 answers', isDefault: false });
+        const transports = [transport({}), hc].map((entry) => ({
+          ...entry,
+          selected: entry.transportId === selectedId,
+          sessionOverride: override !== null && entry.transportId === override,
+          probed: probeAll || entry.transportId === selectedId,
+        }));
+        return { body: { ...replyStatus(id, transports), selectedTransportId: selectedId, selectedFrom: override === null ? 'default' : 'session', sessionOverrideTransportId: override } };
+      },
+      [`PUT ${BASE}/sessions/:id/reply/transport`]: ({ body }: ScenarioRequest) => {
+        override = (body as { transportId?: string | null } | undefined)?.transportId ?? null;
+        return { body: { ok: true, sessionId: id, selectedTransportId: override ?? 'socket', sessionOverrideTransportId: override, defaultTransportId: 'socket' } };
+      },
+    },
+  };
+}
+
 interface EndedCase {
   id: string;
   name: string;
@@ -1138,6 +1176,13 @@ export default defineScenarios([
     hint: 'Select "Send status", type a message in the composer and send. The YOU row shows plain words, no icon, and must not change size between states. A message without a tag: "sending", "sent", then about 7 s later its transcript copy with "delivered". Tags in the text hold a state: "[slow]" stays on "sending" (the POST never answers; after 2 minutes it becomes "unconfirmed"), "[fail]" shows "failed" (the POST is refused: the Retry and Dismiss actions appear), "[hold]" stays on "sent" then becomes "unconfirmed" after 2 minutes (never echoed). Priority: the composer control, "after step" (default) or "interrupt" (arm Interrupt now, then send; confirm).',
     pages: PAGES,
     create: () => sendStatusScenario(),
+  },
+  {
+    id: 'transport-switch',
+    label: 'Transport popover: Use here flips the selected transport',
+    hint: 'Select "Transport switch", open the transport control in the composer: two rows (socket, hc). "Use here" on hc selects it in the next status, "Follow the default" goes back. Only the selected transport is probed while the popover is closed (the other row reads Checking...).',
+    pages: PAGES,
+    create: () => transportSwitchScenario(),
   },
   {
     id: 'daemon-start',
