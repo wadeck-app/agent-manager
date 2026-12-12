@@ -31,19 +31,17 @@ export function HcPermissionPrompt({ prompt, inFlight, onDecide }: { prompt: HcP
         <Text text={`The terminal asks: ${prompt.question}`} size="xs" tone="muted" />
 
         {/* The warning of the header: what a click does is a key typed into a real terminal. */}
-        <div data-hc-warning="">
-          <Banner variant="warning">
-            <HorizontalStack gap="gap-2" align="items-start">
-              <Icon name="keyboard" label="Keyboard input" size="sm" />
-              <Text text="This answers the dialog in the terminal by typing the key there: " size="sm">
-                <Text text="Allow once" weight="semibold" />
-                <Text text=" types Enter (option 1, Yes), " />
-                <Text text="Deny" weight="semibold" />
-                <Text text={' types Esc (cancel). The terminal is not checked again after the key, only before it. "Always allow" is never selected from this page.'} />
-              </Text>
-            </HorizontalStack>
-          </Banner>
-        </div>
+        <Banner variant="warning" data={{ 'hc-warning': '' }}>
+          <HorizontalStack gap="gap-2" align="items-start">
+            <Icon name="keyboard" label="Keyboard input" size="sm" />
+            <Text text="This answers the dialog in the terminal by typing the key there: " size="sm">
+              <Text text="Allow once" weight="semibold" />
+              <Text text=" types Enter (option 1, Yes), " />
+              <Text text="Deny" weight="semibold" />
+              <Text text={' types Esc (cancel). The terminal is not checked again after the key, only before it. "Always allow" is never selected from this page.'} />
+            </Text>
+          </HorizontalStack>
+        </Banner>
       </VerticalStack>
 
       {/* Action buttons */}
