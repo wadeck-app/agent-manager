@@ -7,7 +7,7 @@ import { StackedBanner } from '../ui/StackedBanner.js';
 import { HcPermissionPrompt } from './HcPermissionPrompt.js';
 import { useHcPermission } from './useHcPermission.js';
 import { HcPermissionCardHost } from '@/dsl-forks/HcPermissionCardHost.js';
-import { HcPermissionFeedback } from '@/dsl-forks/HcPermissionFeedback.js';
+import { HorizontalStack, Icon, Text } from '@wadeck-app/dsl-ui';
 
 /** How long the answer of the last decision stays on screen. */
 export const HC_FEEDBACK_MS = 8000;
@@ -82,7 +82,12 @@ export function HcPermissionCard({ session }: { session: AgentRow }) {
       <HcPermissionCardHost
         hasBody={hasBody}
         hasPrompt={prompt !== undefined}
-        feedbackContent={feedback !== undefined && !feedback.warn ? <HcPermissionFeedback text={feedback.text} /> : null}
+        feedbackContent={feedback !== undefined && !feedback.warn ? (
+            <HorizontalStack role="status" gap="gap-1.5">
+              <Icon name="check" tone="success" />
+              <Text size="sm" text={feedback.text} />
+            </HorizontalStack>
+          ) : null}
         promptContent={prompt !== undefined ? <HcPermissionPrompt key={prompt.promptId} prompt={prompt} inFlight={inFlight} onDecide={(decision) => void decide(prompt, decision)} /> : null}
       />
     </>

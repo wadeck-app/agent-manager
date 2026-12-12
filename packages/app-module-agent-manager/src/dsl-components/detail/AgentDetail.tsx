@@ -7,7 +7,7 @@ import { BannerStackProvider } from '../ui/BannerStack.js';
 import { BannerStackSlot } from '../ui/BannerStackSlot.js';
 import { LogViewer } from './log/LogViewer.js';
 import type { LogViewerProps } from './log/LogViewer.js';
-import { AgentDetailLayoutFork } from '@/dsl-forks/AgentDetailLayoutFork.js';
+import { VerticalStack } from '@wadeck-app/dsl-ui';
 import { DetailLogAreaFork } from '@/dsl-forks/DetailLogAreaFork.js';
 import { BannerStackSlotFork } from '@/dsl-forks/BannerStackSlotFork.js';
 
@@ -26,7 +26,7 @@ export interface AgentDetailProps {
 export function AgentDetail({ session, onThreadStarted, focusMessageId }: AgentDetailProps) {
   return (
     <BannerStackProvider>
-      <AgentDetailLayoutFork>
+      <VerticalStack gap="gap-0" fill data-agent-detail="">
         {/* The log keeps a usable minimum height (7rem) whatever the cards below take. */}
         <DetailLogAreaFork>
           <LogViewer session={session} {...(onThreadStarted === undefined ? {} : { onThreadStarted })} {...(focusMessageId === undefined ? {} : { focusMessageId })} />
@@ -39,7 +39,7 @@ export function AgentDetail({ session, onThreadStarted, focusMessageId }: AgentD
           <BannerStackSlot />
         </BannerStackSlotFork>
         <Composer session={session} />
-      </AgentDetailLayoutFork>
+      </VerticalStack>
     </BannerStackProvider>
   );
 }

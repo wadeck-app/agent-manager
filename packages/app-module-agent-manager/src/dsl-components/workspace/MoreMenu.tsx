@@ -1,9 +1,8 @@
-import { CompactSelect, IconButton, ButtonAction, VerticalStack, Text } from '@wadeck-app/dsl-ui';
+import { CompactSelect, Divider, IconButton, ButtonAction, VerticalStack, Text } from '@wadeck-app/dsl-ui';
 import { DensityChoices } from '../ui/DensityChoices.js';
 import { ShortcutsHelp } from '../ui/ShortcutsHelp.js';
 import { PanelPopover } from '../ui/PanelPopover.js';
 import { MoreMenuStructure } from '@/dsl-forks/MoreMenuStructure.js';
-import { MoreMenuSection } from '@/dsl-forks/MoreMenuSection.js';
 import { useState } from 'react';
 
 export interface MoreMenuProps {
@@ -53,7 +52,8 @@ export function MoreMenu({ countText, show, onShow, helpOpen, onHelpOpenChange }
             <Text text="Text size" tone="muted" size="xs" weight="semibold" />
             <DensityChoices />
           </VerticalStack>
-          <MoreMenuSection>
+          <VerticalStack gap="gap-0">
+            <Divider />
             <ButtonAction
               label="Keyboard shortcuts"
               icon="keyboard"
@@ -64,7 +64,7 @@ export function MoreMenu({ countText, show, onShow, helpOpen, onHelpOpenChange }
                 onHelpOpenChange(true);
               }}
             />
-          </MoreMenuSection>
+          </VerticalStack>
         </VerticalStack>
       </PanelPopover>
     </MoreMenuStructure>

@@ -1,4 +1,4 @@
-import { Banner, NoticeList, NoticeRow, Text } from '@wadeck-app/dsl-ui';
+import { Banner, NoticeList, NoticeRow, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import type { AgentRow } from '../data/types.js';
 import { endedBannerText } from '../logic/exitText.js';
@@ -7,8 +7,6 @@ import { noticeRowProps } from '../logic/notices.js';
 import type { OwnedSessionDto } from '../shared.js';
 import { RESUME_TEXT } from './ownedTexts.js';
 import { StderrTailDisplay } from '@/dsl-forks/StderrTailDisplay.js';
-import { ToolNoteLinkError } from '@/dsl-forks/ToolNoteLinkError.js';
-import { ToolNoteText } from '@/dsl-forks/ToolNoteText.js';
 
 interface OwnedNoticesProps {
   session: AgentRow;
@@ -60,13 +58,13 @@ export function OwnedNotices({ session, dto, resumable, readError, bg }: OwnedNo
 
       {tool !== undefined && session.toolNote !== undefined && session.toolNote !== '' ? (
         session.toolLink === 'error' ? (
-          <ToolNoteLinkError>
+          <VerticalStack gap="gap-0" data-tool-link-error="">
             <Banner variant="warning">
               <Text text={session.toolNote} />
             </Banner>
-          </ToolNoteLinkError>
+          </VerticalStack>
         ) : (
-          <ToolNoteText>{session.toolNote}</ToolNoteText>
+          <Text block size="xs" tone="muted" data={{ 'tool-note': '' }} text={session.toolNote} />
         )
       ) : null}
       {bg && dto?.observeError !== undefined ? <Banner variant="warning">{`The daemon could not read the state of background sessions (claude agents --json), so the state shown may be stale: ${dto.observeError}`}</Banner> : null}

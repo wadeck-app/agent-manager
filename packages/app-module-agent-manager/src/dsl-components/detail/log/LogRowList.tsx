@@ -5,7 +5,7 @@ import type { Row } from './grouping.js';
 import { describePending, type OpenContext, type RowModel } from './rowModel.js';
 import { LogRowListWrapper } from '@/dsl-forks/detail/log/LogRowListWrappers.js';
 import { LogRowWrapper } from '@/dsl-forks/detail/log/LogRowWrapper.js';
-import { PendingRowWrapper } from '@/dsl-forks/detail/log/PendingRowWrapper.js';
+import { VerticalStack } from '@wadeck-app/dsl-ui';
 
 interface LogRowListProps {
   rows: readonly Row[];
@@ -65,9 +65,9 @@ export function LogRowList({ rows, models, pending, open, onToggle, context, now
         </LogRowWrapper>
       ))}
       {pending.map((message) => (
-        <PendingRowWrapper key={`pending:${message.messageId}`}>
+        <VerticalStack key={`pending:${message.messageId}`} gap="gap-0" data-pending="true">
           <RowFrame model={describePending(message, now)} sig={[message, Math.floor(now / 30_000)]} open={true} onToggle={onToggle} context={context} now={now} highlighted={false} />
-        </PendingRowWrapper>
+        </VerticalStack>
       ))}
     </LogRowListWrapper>
   );
