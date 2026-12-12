@@ -3,7 +3,8 @@ import { useCallback, useState } from 'react';
 import { readChatLayout, saveChatLayout, type ChatLayoutVariant } from '../logic/chatLayoutPref.js';
 import { readSavedMode, resolveMode, saveMode } from '../logic/mode.js';
 import type { NoticeItem } from '../logic/notices.js';
-import { readRowLook, rowLookProblemText, saveRowLook, type RowLook } from '../logic/rowLook.js';
+import { readRowLook, rowLookProblemText, saveRowLook } from '../logic/rowLook.js';
+import { type RowLook } from '../../commons/rowLookVars.js';
 import { readViewOptions, saveViewOptions, type ViewOptions } from '../logic/viewOptions.js';
 import type { ModeId } from '../shared.js';
 

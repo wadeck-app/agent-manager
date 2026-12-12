@@ -83,3 +83,11 @@ export const CHAT_LAYOUT_CLASSES = {
     },
   },
 };
+
+/** The ids of the chat layouts (the same list as logic/chatLayoutPref.ts, which commons cannot import). */
+export type ChatLayoutId = 'rule' | 'bubbles' | 'claude-ai' | 'terminal';
+
+/** The classes of one layout, by its id (the table above is keyed by camelCase names). */
+export function chatClassesOf(id: ChatLayoutId) {
+  return id === 'claude-ai' ? CHAT_LAYOUT_CLASSES.claudeAi : CHAT_LAYOUT_CLASSES[id];
+}

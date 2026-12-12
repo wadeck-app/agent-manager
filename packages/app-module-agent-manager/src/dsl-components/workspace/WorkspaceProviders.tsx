@@ -3,7 +3,7 @@ import { SelectionKeys } from '../batch/SelectionKeys.js';
 import { RowLookProvider } from '../lists/RowLookContext.js';
 import { SelectionProvider } from '../lists/selection.js';
 import type { ChatLayoutVariant } from '../logic/chatLayoutPref.js';
-import type { RowLook } from '../logic/rowLook.js';
+import type { RowLook } from '../../commons/rowLookVars.js';
 import { AdoptProvider } from '../owned/AdoptProvider.js';
 import { DaemonStateProvider } from '../owned/DaemonState.js';
 import { LiveThreadsProvider } from '../owned/LiveThreads.js';

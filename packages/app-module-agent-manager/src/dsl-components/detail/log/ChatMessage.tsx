@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Card, HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
+import { HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useChatLayout, type ThreadAnchor } from '../deps.js';
 import { ClampedBody } from './ClampedBody.js';
 import { PLAIN_LABEL, type ChatLayout } from './chatLayouts.js';
@@ -84,9 +84,6 @@ export function ChatMessage({ model, layout, body, now, highlighted, onThread }:
       {toolbar}
     </>
   );
-  const toneClass = interrupted ? layout.interrupt : style.tone;
-  const cardClass = `${style.card} ${toneClass} ${model.tone === 'muted' ? 'opacity-80' : ''}`;
-  const rowClass = `${layout.column} ${style.outer}`;
   // An agent message is surface level 3 (dsl-ui): pass to Card and VerticalStack for the data attribute (both spread data-* props).
   const surfaceProps = role === 'assistant' ? { 'data-surface-level': 3 } : {};
 
@@ -94,14 +91,23 @@ export function ChatMessage({ model, layout, body, now, highlighted, onThread }:
     content
   ) : (
     <>
-      <MessageLead style={style} />
+      <MessageLead look={style} layout={layout.id} role={role} />
       <VerticalStack gap="gap-1" {...surfaceProps}>
         {content}
       </VerticalStack>
     </>
   );
 
-  const card = <Card className={cardClass} data-chat-card="">{cardChildren}</Card>;
-
-  return <ChatMessageRow role={role} highlighted={highlighted} rowClass={rowClass} surfaceProps={surfaceProps}>{card}</ChatMessageRow>;
+  return (
+    <ChatMessageRow
+      role={role}
+      layout={layout.id}
+      interrupted={interrupted}
+      muted={model.tone === 'muted'}
+      highlighted={highlighted}
+      surfaceProps={surfaceProps}
+    >
+      {cardChildren}
+    </ChatMessageRow>
+  );
 }

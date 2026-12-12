@@ -1,18 +1,8 @@
 import { ButtonAction, HorizontalStack, RadioGroup, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import React from 'react';
 import { useRowLookControl } from '../lists/RowLookContext.js';
-import {
-  ACTIVE_BACKGROUNDS,
-  ACTIVE_BACKGROUND_LABEL,
-  DEFAULT_ROW_LOOK,
-  HIGHLIGHT_COLORS,
-  HUE_LABEL,
-  STATE_HUES,
-  hueSolid,
-  type HighlightColor,
-  type RowLook,
-  type StateTint,
-} from '../logic/rowLook.js';
+import { ACTIVE_BACKGROUND_LABEL, DEFAULT_ROW_LOOK, HUE_LABEL } from '../logic/rowLook.js';
+import { ACTIVE_BACKGROUNDS, HIGHLIGHT_COLORS, STATE_HUES, hueSolid, type HighlightColor, type RowLook, type StateTint } from '../../commons/rowLookVars.js';
 import { POPUP_SECTION } from '../ui/popupSurface.js';
 import { OptionToggle } from './OptionToggle.js';
 import { SwatchGroup } from '../../dsl-forks/SwatchGroup.js';

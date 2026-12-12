@@ -1,19 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  ACTIVE_BACKGROUNDS,
-  DEFAULT_ROW_LOOK,
-  HIGHLIGHT_COLORS,
-  ROW_LOOK_STORAGE_KEY,
-  STATE_HUES,
-  activeImage,
-  isQuietRow,
-  nameClasses,
-  parseRowLook,
-  readRowLook,
-  rowLookProblemText,
-  rowLookVars,
-  saveRowLook,
-} from './rowLook.js';
+import { DEFAULT_ROW_LOOK, ROW_LOOK_STORAGE_KEY, isQuietRow, nameClasses, parseRowLook, readRowLook, rowLookProblemText, saveRowLook } from './rowLook.js';
+import { ACTIVE_BACKGROUNDS, HIGHLIGHT_COLORS, STATE_HUES, activeImage, rowLookVars } from '../../commons/rowLookVars.js';
 
 afterEach(() => window.localStorage.clear());
 
