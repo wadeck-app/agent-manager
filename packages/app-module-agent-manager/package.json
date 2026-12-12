@@ -33,7 +33,7 @@
     "@vitejs/plugin-react": "^4.7.0",
     "@wadeck-app/app-core-cli": "latest",
     "@wadeck-app/app-core-sdk": "latest",
-    "@wadeck-app/dsl-renderer": "^2026.12.12-544-eaec9310",
+    "@wadeck-app/dsl-renderer": "2026.12.12-567-b553f1eb",
     "@wadeck-app/dsl-ui": "2026.12.12-564-02787f4e",
     "autoprefixer": "^10.6.1",
     "js-yaml": "^4.3.2",
