@@ -1,7 +1,6 @@
-import { HorizontalStack, IconButton, Text, Tooltip } from '@wadeck-app/dsl-ui';
+import { HorizontalStack, IconButton, ListRow, Text, Tooltip } from '@wadeck-app/dsl-ui';
 import { pickOf, type FolderPick } from '../logic/folderPicker.js';
 import { Highlight } from '../lists/Highlight.js';
-import { SmartRowButton } from '../../dsl-forks/SmartRowButton.js';
 import { BranchBadge } from './BranchBadge.js';
 import { FolderGlyph } from './FolderGlyph.js';
 import { parentText, type SmartItem } from './smartListModel.js';
@@ -20,23 +19,22 @@ interface SmartRowProps {
 export function SmartRow({ item, terms, selected, isPinned, disabled, onPick, onPin }: SmartRowProps) {
   const dir = parentText(item.path);
   return (
-    <HorizontalStack as="li" gap="gap-0.5" paddingX="sm" align="items-center">
-      <Tooltip content={item.missing ? `${item.path} no longer exists` : item.path} shrinkable>
-        <SmartRowButton
-          inactive={disabled || item.missing}
+    <HorizontalStack as="li" gap="gap-0.5" paddingX="sm" align="items-center" itemSizes={['flex', undefined]}>
+      <Tooltip content={item.missing ? `${item.path} no longer exists` : item.path} shrinkable data-tip-fill="">
+        <ListRow
           selected={selected}
+          disabled={disabled || item.missing}
+          disabledReason={item.missing ? 'This folder no longer exists' : 'Choosing a folder is off right now'}
           onClick={() => onPick(pickOf({ path: item.path, name: item.name, hasGit: item.hasGit, branch: item.branch }))}
-          glyph={<FolderGlyph entry={{ hasGit: item.hasGit, isLink: false }} />}
-          name={<Highlight text={item.name} terms={terms} />}
-          tail={
-            <>
-              <BranchBadge branch={item.branch} />
-              <Text text={item.missing ? 'no longer exists' : dir} tone="muted" size="xs" truncate />
-            </>
-          }
-        />
+          data={{ 'smart-row': true }}
+        >
+          <FolderGlyph entry={{ hasGit: item.hasGit, isLink: false }} />
+          <Highlight text={item.name} terms={terms} />
+          <BranchBadge branch={item.branch} />
+          <Text text={item.missing ? 'no longer exists' : dir} tone="muted" size="xs" truncate />
+        </ListRow>
       </Tooltip>
-      <IconButton size="icon-sm" variant={isPinned ? 'neutral' : 'ghost'} icon={isPinned ? 'star' : 'star'} aria-label={isPinned ? `Unpin ${item.name}` : `Pin ${item.name}`} aria-pressed={isPinned} disabled={disabled} onClick={() => onPin(item.path)} />
+      <IconButton size="icon-sm" variant={isPinned ? 'neutral' : 'ghost'} icon="star" aria-label={isPinned ? `Unpin ${item.name}` : `Pin ${item.name}`} aria-pressed={isPinned} disabled={disabled} onClick={() => onPin(item.path)} />
     </HorizontalStack>
   );
 }

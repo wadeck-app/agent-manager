@@ -1,5 +1,4 @@
-import { HorizontalStack, Icon, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import { RowButton } from '../deps.js';
+import { Collapsible, HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { firstLine } from './format.js';
 import { summariseGroup, type Row, type ToolCall } from './grouping.js';
 import { MetaChips } from './MetaChips.js';
@@ -36,20 +35,22 @@ export function callModel(call: ToolCall): RowModel {
 /** One line of a group: its own header and, when open, its body. */
 function ToolLine({ call, context }: { call: ToolCall; context: OpenContext }) {
   const model = callModel(call);
-  const open = context.isOpen(call.key);
-  const iconName = open ? 'chevron-down' : 'chevron-right';
   return (
-    <VerticalStack>
-      <RowButton type="button" aria-expanded={open} onClick={() => context.toggle(call.key)}>
+    <Collapsible
+      bare
+      padding="md"
+      open={context.isOpen(call.key)}
+      onOpenChange={() => context.toggle(call.key)}
+      header={
         <HorizontalStack gap="gap-2" align="items-center" fill>
-          <Icon name={iconName} size="sm" tone="muted" />
           <Text text={model.label} size="sm" weight="semibold" />
           <Text text={model.summary} size="sm" tone="muted" truncate maxWidth="2xs" />
           {model.trailing}
         </HorizontalStack>
-      </RowButton>
-      {open ? <VerticalStack padding="md">{model.body?.(context)}</VerticalStack> : null}
-    </VerticalStack>
+      }
+    >
+      {model.body?.(context)}
+    </Collapsible>
   );
 }
 

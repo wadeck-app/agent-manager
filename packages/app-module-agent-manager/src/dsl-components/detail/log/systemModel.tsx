@@ -1,6 +1,5 @@
-import { HorizontalStack, Icon, Text, VerticalStack } from '@wadeck-app/dsl-ui';
+import { Collapsible, HorizontalStack, Icon, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { ReactNode } from 'react';
-import { RowButton } from '../deps.js';
 import type { LogEntry } from '../deps.js';
 import { ExpandMark } from '../../../dsl-forks/ExpandMark.js';
 import { formatDuration } from './format.js';
@@ -67,9 +66,8 @@ export function systemParts(entries: readonly SystemEntry[]): SystemPart[] {
 function SystemLine({ entry, context, describe }: { entry: SystemEntry; context: OpenContext; describe: (entry: LogEntry) => RowModel }) {
   const model = describe(entry);
   const open = model.expandable && context.isOpen(entry.key);
-  const inside = (
-    <HorizontalStack gap="gap-2" align="items-center">
-      <ExpandMark open={open} enabled={model.expandable} />
+  const content = (
+    <>
       <Icon name={model.icon} size="xs" />
       {model.expandable ? (
         <>
@@ -85,18 +83,30 @@ function SystemLine({ entry, context, describe }: { entry: SystemEntry; context:
         </>
       )}
       {model.trailing}
-    </HorizontalStack>
+    </>
   );
+  if (!model.expandable) {
+    return (
+      <VerticalStack data-system-line="static" gap="gap-0">
+        <HorizontalStack gap="gap-2" align="items-center">
+          <ExpandMark open={false} enabled={false} />
+          {content}
+        </HorizontalStack>
+      </VerticalStack>
+    );
+  }
   return (
-    <VerticalStack data-system-line={model.expandable ? 'expandable' : 'static'} gap="gap-0">
-      {model.expandable ? (
-        <RowButton type="button" aria-expanded={open} onClick={() => context.toggle(entry.key)}>
-          {inside}
-        </RowButton>
-      ) : (
-        inside
-      )}
-      {open ? <VerticalStack padding="md" gap="gap-2">{model.body?.(context)}</VerticalStack> : null}
+    <VerticalStack data-system-line="expandable" gap="gap-0">
+      <Collapsible
+        bare
+        padding="md"
+        header={<HorizontalStack gap="gap-2" align="items-center">{content}</HorizontalStack>}
+        marker={<ExpandMark open={open} enabled />}
+        open={open}
+        onOpenChange={() => context.toggle(entry.key)}
+      >
+        <VerticalStack gap="gap-2">{model.body?.(context)}</VerticalStack>
+      </Collapsible>
     </VerticalStack>
   );
 }
