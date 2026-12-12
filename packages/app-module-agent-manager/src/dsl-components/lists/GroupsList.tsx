@@ -2,7 +2,6 @@ import { Icon, Tooltip, VerticalStack, HorizontalStack, Text, IconButton, Badge 
 import { useId, useMemo } from 'react';
 import { flatten, groupSessions } from '../logic/grouping.js';
 import { herdrLook } from '../logic/herdrRow.js';
-import { HERDR_ROW_BOX_MULTILINE } from '../../commons/herdrRowClasses.js';
 import { agentId } from '../logic/states.js';
 import { groupText } from '../ui/stateLook.js';
 import { GROUP_STATE_EDGE, GroupHeaderName } from '../ui/groupHeaderLook.js';

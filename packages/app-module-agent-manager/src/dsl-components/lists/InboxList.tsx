@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Badge, HorizontalStack, Text, Tooltip, useUrlParam, VerticalStack, Tabs } from '@wadeck-app/dsl-ui';
+import { HorizontalStack, Tooltip, useUrlParam, VerticalStack } from '@wadeck-app/dsl-ui';
 import { firstNonEmptyTab, INBOX_TABS, nextNeedingYou, parseTab, tabCounts, tabSessions, type InboxTab } from '../logic/inbox.js';
 import { herdrLook } from '../logic/herdrRow.js';
-import { HERDR_ROW_BOX_MULTILINE } from '../../commons/herdrRowClasses.js';
 import { agentId } from '../logic/states.js';
-import { STATE_LOOK } from '../ui/stateLook.js';
 import { tabbableId, useListKeys } from '../ui/hooks.js';
 import { RowButton } from '../../dsl-forks/RowButton.js';
 import { detailLine, type ListProps } from './common.js';
@@ -19,7 +17,6 @@ import { StateIconTip } from './StateIconTip.js';
 import { TimeInState } from './TimeInState.js';
 import { RowMenuButton } from './RowMenuButton.js';
 import { useRowMenu } from './useRowMenu.js';
-import { TIP_FIT } from '../ui/tipWrap.js';
 import { InboxTabBar } from '../../dsl-forks/InboxTabBar.js';
 
 const EMPTY_TEXT: Record<InboxTab, { title: string; hint: string }> = {

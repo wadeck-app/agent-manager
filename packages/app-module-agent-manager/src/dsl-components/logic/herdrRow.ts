@@ -1,6 +1,5 @@
 import { STATE_LABEL, type AgentState } from './states.js';
 import { DEFAULT_ROW_LOOK, type RowLook } from './rowLook.js';
-import { HERDR_ROW_BOX, HERDR_ROW_BOX_MULTILINE, STATE_TINT_UNDERLAY } from '../../commons/herdrRowClasses.js';
 
 /*
  * The Herdr rows, close to the agents panel of Herdr (research/ui-audit.md): a light on the right that says

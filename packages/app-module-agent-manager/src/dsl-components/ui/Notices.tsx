@@ -2,11 +2,7 @@ import { Banner, ButtonAction, HorizontalStack, IconButton, NoticeList, NoticeRo
 import { useCallback, useMemo, useState } from 'react';
 import { dismissNotice, isDismissed, noticeRowProps, readDismissed, restoreNotices, worstTone, type NoticeItem, type StoreResult } from '../logic/notices.js';
 import { plural } from '../shared.js';
-import { CountBadge, type CountTone } from './CountBadge.js';
 import { PanelPopover } from './PanelPopover.js';
-
-/** Colour of the count badge, by the worst severity of the active notices. */
-const BADGE_TONE: Record<'error' | 'warning' | 'info', CountTone> = { error: 'danger', warning: 'warning', info: 'info' };
 
 /** One or two digits fit the 16 px badge; above 9 it reads "9+" (the button name keeps the real number). */
 const badgeText = (count: number): string => (count > 9 ? '9+' : String(count));

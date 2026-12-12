@@ -39,7 +39,7 @@ export function DensityChoices() {
           const next = DENSITY_SETTINGS.find((setting) => setting === value);
           if (next === undefined) throw new Error(`DensityChoices: RadioGroup returned "${value}", not one of ${DENSITY_SETTINGS.join(', ')}`);
           setDensity(next);
-        }} label="Text size" orientation="vertical" />
+        }} label="Text size" hideLabel orientation="vertical" />
     </>
   );
 }

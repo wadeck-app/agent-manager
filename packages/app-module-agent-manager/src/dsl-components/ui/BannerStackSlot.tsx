@@ -1,4 +1,5 @@
 import { useContext } from 'react';
+import { VerticalStack } from '@wadeck-app/dsl-ui';
 import { BannerStackBody } from './BannerStackBody.js';
 import { VARIANT_RANK, ViewContext } from './bannerStackKit.js';
 
@@ -14,8 +15,8 @@ export function BannerStackSlot() {
     return null;
   }
   return (
-    <div data-banner-stack="">
+    <VerticalStack data-banner-stack="">
       <BannerStackBody entries={entries} first={first} open={stack.open} onToggle={stack.toggle} run={stack.run} />
-    </div>
+    </VerticalStack>
   );
 }

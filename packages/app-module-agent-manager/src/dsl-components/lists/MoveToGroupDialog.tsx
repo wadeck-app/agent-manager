@@ -1,5 +1,5 @@
-import { ButtonAction, FieldText, HorizontalStack, ListRow, ListRowGroup, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import { useState } from 'react';
+import { ButtonAction, FieldText, FormScope, HorizontalStack, ListRow, ListRowGroup, Text, VerticalStack } from '@wadeck-app/dsl-ui';
+import { useState, useId } from 'react';
 import type { AgentRow } from '../data/types.js';
 import { checkGroupName } from '../shared.js';
 import { AppDialog } from '../ui/AppDialog.js';
@@ -16,6 +16,7 @@ export function MoveToGroupDialog({ session, groups, onClose }: { session: Agent
   const [busy, setBusy] = useState(false);
   const current = session.customGroupId;
   const id = session.sessionId.toLowerCase();
+  const formId = useId();
 
   const choose = (groupId: string | null): void => {
     groups.move(id, groupId, null);
@@ -70,23 +71,18 @@ export function MoveToGroupDialog({ session, groups, onClose }: { session: Agent
             <Text text={current === null ? 'Ungrouped (current)' : 'Ungrouped: take it out of its group'} truncate />
           </ListRow>
         </ListRowGroup>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void createAndMove();
-          }}
-        >
+        <FormScope id={formId} onSubmit={() => void createAndMove()}>
           <VerticalStack gap="gap-1.5" paddingY="sm">
             {/* The base field and the base button share one height (38 px); items-end puts the button on the bottom of the input, whose label is above it, and the row wraps whole on a narrow screen. */}
             <HorizontalStack gap="gap-2" align="items-end" wrap>
               <FieldText label="New group" value={name} onChange={setName} width="md" maxLength={80} placeholder="Name of the group" />
-              <ButtonAction variant="primary" type="submit" loading={busy} label="Create and move" />
+              <ButtonAction variant="primary" type="submit" form={formId} loading={busy} label="Create and move" />
             </HorizontalStack>
             {problem !== '' ? (
               <Text text={problem} live="assertive" tone="danger" size="sm" />
             ) : null}
           </VerticalStack>
-        </form>
+        </FormScope>
       </VerticalStack>
     </AppDialog>
   );
