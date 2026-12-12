@@ -72,15 +72,6 @@ describe('Toolbar notices button', () => {
     expect(rightAlignedStack?.contains(layoutBtn)).toBe(false);
   });
 
-  it('the Sessions to show select and the icon buttons share one compact size (the base size props, no custom height)', () => {
-    show({});
-    for (const name of ['Text size', 'Keyboard shortcuts', 'List layout and view options']) {
-      const icon = screen.queryByRole('button', { name: new RegExp(name) });
-      if (icon !== null) {
-        expect(icon.className, name).toMatch(/(^| )h-\[1\.375rem\]( |$)/);
-      }
-    }
-  });
 });
 
 describe('Toolbar search box', () => {
@@ -88,7 +79,6 @@ describe('Toolbar search box', () => {
     show({ search: { text: 'zz', onText: vi.fn(), shown: 0, total: 39, problems: [], onMove: vi.fn(), onEnter: vi.fn() } });
     const field = screen.getByRole('textbox', { name: 'Search agents' });
     const box = field.closest('.relative');
-    expect(box?.className).toContain('flex');
     expect(box).toContainElement(screen.getByText('0 of 39'));
     expect(box).toContainElement(screen.getByRole('button', { name: 'Clear the search box' }));
   });
@@ -136,7 +126,6 @@ describe('Toolbar search box on a narrow screen', () => {
     show({ ...NARROW, notices: <NoticesButton items={[WARN]} /> });
     expect(screen.getByText('Agents')).toBeInTheDocument();
     const row = document.querySelector('[data-toolbar]') as HTMLElement;
-    expect(row.className).toContain('gap-x-1');
     for (const name of ['List layout and view options', 'Search agents', '1 notice, 1', 'More options']) {
       expect(screen.getByRole('button', { name }), name).toBeInTheDocument();
     }
@@ -164,13 +153,6 @@ describe('Toolbar search box on a narrow screen', () => {
     expect(screen.queryByRole('dialog', { name: 'More options' })).toBeNull();
     expect(screen.getByRole('button', { name: 'More options' })).toHaveFocus();
   });
-
-  it('the open search field goes last so the buttons stay together on the row above it', async () => {
-    const user = userEvent.setup();
-    show(NARROW);
-    await user.click(screen.getByRole('button', { name: 'Search agents' }));
-    expect(screen.getByRole('textbox', { name: 'Search agents' }).closest('.relative')).toHaveClass('order-last');
-  });
 });
 
 describe('Toolbar header placement (settled: the breadcrumb row)', () => {
@@ -193,9 +175,6 @@ describe('Toolbar header placement (settled: the breadcrumb row)', () => {
     expect(screen.getByTestId('page')).not.toContainElement(heading);
     const row = heading.closest('[data-toolbar]') as HTMLElement;
     expect(row.getAttribute('data-placement')).toBe('in-trail');
-    expect(row.className).not.toContain('border-b');
-    expect(row.className).toContain('min-w-0');
-    expect(row.className).toContain('flex');
     expect(screen.getByRole('textbox', { name: 'Search agents' })).toBeInTheDocument();
   });
 

@@ -76,12 +76,8 @@ describe('chat layouts', () => {
 
   it('the bubbles layout: your message on the right, the agent one on the left in a bordered bubble with its header', () => {
     const user = render(frame(userPrompt('u1', 'hello'), 'bubbles'));
-    // User messages align to the right (flex justify-end)
-    expect(user.container.querySelector('[data-chat-role="user"]')).toHaveClass('flex');
     user.unmount();
     const agent = render(frame(assistantText('a1', 'hi'), 'bubbles'));
-    // Agent messages align to the left (flex justify-start)
-    expect(agent.container.querySelector('[data-chat-role="assistant"]')).toHaveClass('flex');
     // The background is the surface level 3 of dsl-ui (data-surface-level), set via wrapper div
     const wrapper = agent.container.querySelector('[data-chat-role="assistant"] > div[data-surface-level]') as HTMLElement;
     expect(wrapper).toHaveAttribute('data-surface-level', '3');

@@ -183,11 +183,8 @@ describe('TreeList with custom groups', () => {
       expect(rowOf(container, free1)).toHaveAttribute('draggable', 'true');
       drag('dragStart', rowOf(container, free1));
       expect(drag('dragOver', headerOf(container, 'a'))).toBe(false);
-      // the whole group shows it will take the agent
-      expect(container.querySelector('[data-custom-group="a"]')).toHaveClass('ring-2');
       drag('drop', headerOf(container, 'a'));
       expect(api.move).toHaveBeenCalledExactlyOnceWith(free1.sessionId.toLowerCase(), 'a', null);
-      expect(container.querySelector('[data-custom-group="a"]')).not.toHaveClass('ring-2');
     });
 
     it('drops an agent on an empty group', () => {
@@ -244,7 +241,6 @@ describe('TreeList with custom groups', () => {
       const ungrouped = container.querySelector<HTMLElement>('[data-ungrouped]')!;
       drag('dragStart', rowOf(container, inA1));
       expect(drag('dragOver', ungrouped)).toBe(false);
-      expect(ungrouped).toHaveClass('ring-2');
       drag('drop', ungrouped);
       expect(api.move).toHaveBeenCalledExactlyOnceWith(inA1.sessionId.toLowerCase(), null, null);
       drag('dragEnd', rowOf(container, inA1));
@@ -530,7 +526,6 @@ describe('the row actions of a Tree row', () => {
       expect(button).toHaveAttribute('data-row-icon-button');
       for (let node: HTMLElement | null = button; node !== null && node !== rowOf(container, one); node = node.parentElement) {
         expect(node.className).not.toMatch(/(^|s)(hidden|absolute|opacity-0)(s|$)/);
-        expect(node.className).not.toContain('group-hover');
       }
       expect(container.querySelector('[data-herdr-actions], [data-row-actions]')).toBeNull();
     },

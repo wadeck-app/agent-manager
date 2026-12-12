@@ -60,7 +60,6 @@ describe('the entry point of the selection mode (one icon toggle, settled)', () 
     const { container } = render(<Toolbar />);
     const slot = container.querySelector<HTMLElement>('[data-select-all-slot]');
     expect(slot).not.toBeNull();
-    expect(slot?.className).toContain('min-w-');
     expect(slot?.childElementCount).toBe(0);
     fireEvent.click(toggle());
     expect(screen.getByRole('button', { name: 'Select all' })).toBeInTheDocument();
@@ -74,26 +73,19 @@ describe('the entry point of the selection mode (one icon toggle, settled)', () 
       </SelectionProvider>,
     );
     const slot = container.querySelector<HTMLElement>('[data-select-all-slot]');
-    expect(slot?.className).toContain('min-w-[1.375rem]');
-    expect(slot?.className).not.toContain('empty:hidden');
     expect(slot?.childElementCount).toBe(0);
     fireEvent.click(toggle());
     const button = screen.getByRole('button', { name: 'Select all' });
     expect(button).not.toHaveTextContent('Select');
-    expect(button.className).toMatch(/(^| )(w-5|w-\[1\.375rem\])( |$)/);
     fireEvent.click(button);
     expect(screen.getByRole('button', { name: 'Select none' })).toBeTruthy();
   });
 
   it('the pressed state is the primary fill, and Select all has its own icon (not the toggle one)', () => {
     render(<Toolbar />);
-    const off = toggle().className;
+    expect(toggle()).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(toggle());
-    expect(toggle().className).not.toBe(off);
-    expect(toggle().className).toContain('bg-[var(--color-primary-solid)]');
-    const toggleIcon = toggle().querySelector('svg')?.getAttribute('class') ?? '';
-    const allIcon = screen.getByRole('button', { name: 'Select all' }).querySelector('svg')?.getAttribute('class') ?? '';
-    expect(toggleIcon).toContain('lucide-list-checks');
-    expect(allIcon).toContain('lucide-check-check');
+    expect(toggle()).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Select all' })).toBeInTheDocument();
   });
 });

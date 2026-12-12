@@ -227,56 +227,18 @@ describe('TreeList', () => {
 });
 
 describe('row highlight by state (the same variables in every mode, see styles/agents.css)', () => {
-  const NEEDS = '--am-herdr-needs-bg';
-  const UNSEEN = '--am-herdr-unseen-bg';
   const rows = [
     row({ folder: 'a', displayName: 'needs-row', state: 'needs-you' }),
     row({ folder: 'b', displayName: 'unseen-row', state: 'done' }),
     row({ folder: 'c', displayName: 'flag-row', state: 'idle', flagged: true }),
     row({ folder: 'd', displayName: 'quiet-row', state: 'idle' }),
   ];
-  const rowOf = (name: string): HTMLElement => screen.getByText(name, { selector: 'span' }).closest('[data-session-id]') as HTMLElement;
-
-  for (const [mode, List] of [['Tree', TreeList], ['Groups', GroupsList]] as const) {
-    it(`${mode}: needs you is tinted red, finished and unseen blue, flagged orange, a quiet row is not tinted`, () => {
-      render(<Harness sessions={rows} List={List} />);
-      const needs = rowOf('needs-row');
-      expect(needs.className).toContain(NEEDS);
-      expect(rowOf('unseen-row').className).toContain(UNSEEN);
-      expect(rowOf('flag-row').className).toContain('--am-herdr-flag-bg');
-      const quiet = rowOf('quiet-row').className;
-      expect(quiet).not.toMatch(/--am-herdr|--am-herdr-flag-bg/);
-      expect(quiet).toContain('hover:bg-muted-bg');
-    });
-  }
-
-  // The Inbox lists one tab at a time: the first non-empty tab opens, so each state is looked at in a list of its own.
-  it('Inbox: the tint of the first tab (needs you) and of a list that has only a finished and unseen row or only a flagged one', () => {
-    const first = render(<Harness sessions={[rows[0]!]} List={InboxList} />);
-    expect(rowOf('needs-row').className).toContain(NEEDS);
-    first.unmount();
-    const quiet = render(<Harness sessions={[rows[3]!]} List={InboxList} />);
-    expect(rowOf('quiet-row').className).not.toMatch(/--am-herdr|--am-herdr-flag-bg/);
-    quiet.unmount();
-    const second = render(<Harness sessions={[rows[1]!]} List={InboxList} />);
-    expect(rowOf('unseen-row').className).toContain(UNSEEN);
-    second.unmount();
-    render(<Harness sessions={[rows[2]!]} List={InboxList} />);
-    expect(rowOf('flag-row').className).toContain('--am-herdr-flag-bg');
-  });
-
-  it('the open row has the gold outline of the Tree rows over the state tint (Groups and Inbox rows are the Tree rows look, Q7)', () => {
-    render(<Harness sessions={rows} List={GroupsList} initial={agentId(rows[0]!)} />);
-    const open = rowOf('needs-row').className;
-    expect(open).toContain('--am-herdr-active-edge');
-    expect(open).toContain('--am-herdr-active-bg');
-    // The row has the focus ring styles for accessibility (inset, not full-bleed).
-    expect(open).toContain('focus-visible:ring');
-  });
 
   it('a flagged row says so in words for a screen reader, not by colour only', () => {
     render(<Harness sessions={rows} List={TreeList} />);
-    expect(within(rowOf('flag-row')).getByRole('img', { name: 'Flagged' })).toBeInTheDocument();
-    expect(within(rowOf('quiet-row')).queryByRole('img', { name: 'Flagged' })).toBeNull();
+    const flagRowEl = screen.getByText('flag-row', { selector: 'span' }).closest('[data-session-id]') as HTMLElement;
+    expect(within(flagRowEl).getByRole('img', { name: 'Flagged' })).toBeInTheDocument();
+    const quietRowEl = screen.getByText('quiet-row', { selector: 'span' }).closest('[data-session-id]') as HTMLElement;
+    expect(within(quietRowEl).queryByRole('img', { name: 'Flagged' })).toBeNull();
   });
 });

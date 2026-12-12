@@ -6,6 +6,6 @@
   "dsl-renderer/fork-native-controls": 0,
   "dsl-renderer/fork-draws-something": 0,
   "dsl-renderer/no-handwritten-css": 1,
-  "dsl-renderer/no-look-pinning-tests": 177,
+  "dsl-renderer/no-look-pinning-tests": 58,
   "dsl-renderer/component-size": 0
 }

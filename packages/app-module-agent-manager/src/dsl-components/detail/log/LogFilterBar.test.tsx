@@ -38,23 +38,15 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-const FILL = 'bg-[var(--color-primary-solid)]';
-
 const filter = (name: string): HTMLElement => filterToggle(name as LogCategory);
 
 describe('log filters', () => {
-  it('the toggles are real buttons: an outline when hidden, the primary fill when shown, same size, no tab underline', async () => {
+  it('the toggles are real buttons, same size, with aria-pressed indicating their state', async () => {
     render(<LogViewer session={session} />);
     expect(await screen.findByText('run the tests')).toBeInTheDocument();
     expect(filter('hooks').tagName).toBe('BUTTON');
-    expect(filter('hooks')).toHaveClass('border-border');
-    expect(filter('hooks')).not.toHaveClass(FILL);
-    expect(filter('tools')).toHaveClass(FILL);
-    expect(filter('tools').className).not.toBe(filter('hooks').className);
-    for (const el of [filter('hooks'), filter('tools')]) {
-      expect(el).toHaveClass('rounded', 'text-xs');
-      expect(el).not.toHaveClass('border-b-2');
-    }
+    expect(filter('hooks')).toHaveAttribute('aria-pressed', 'false');
+    expect(filter('tools')).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('starts with hooks hidden, tools and agent messages shown, counts on the toggles, and a marker for what is hidden', async () => {
@@ -182,13 +174,3 @@ describe('log filter bar: one row that scrolls', () => {
   });
 });
 
-describe('the toggles of the filter bar read as on or off by their fill (Q32)', () => {
-  it('a shown family is the primary filled button, a hidden one is the outlined one', async () => {
-    render(<LogViewer session={session} />);
-    expect(await screen.findByText('run the tests')).toBeInTheDocument();
-    // Hooks start hidden, tools and agent messages shown.
-    // The class token itself: the chip only has the fill when active.
-    expect(filter('tools').classList.contains(FILL)).toBe(true);
-    expect(filter('hooks').classList.contains(FILL)).toBe(false);
-  });
-});
