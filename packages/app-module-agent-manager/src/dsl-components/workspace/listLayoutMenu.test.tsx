@@ -7,7 +7,11 @@ import { ListLayoutMenu } from './ListLayoutMenu.js';
 
 const TRIGGER = 'List layout and view options';
 const button = () => screen.getByRole('button', { name: TRIGGER });
-const focusedName = () => document.activeElement?.querySelector('[data-mode-name]')?.textContent;
+const focusedName = () => {
+  const text = document.activeElement?.textContent ?? '';
+  const mode = MODES.find((candidate) => text.startsWith(MODE_LABEL[candidate]));
+  return mode === undefined ? undefined : MODE_LABEL[mode];
+};
 
 function menu(mode: ModeId, { onMode = vi.fn<(mode: ModeId) => void>(), onOptions = vi.fn<(next: ViewOptions) => void>(), options = DEFAULT_VIEW_OPTIONS }: { onMode?: (mode: ModeId) => void; onOptions?: (next: ViewOptions) => void; options?: ViewOptions } = {}) {
   return { onMode, onOptions, ...render(<ListLayoutMenu mode={mode} onMode={onMode} options={options} onOptions={onOptions} />) };
@@ -40,34 +44,36 @@ describe('ListLayoutMenu: the one configuration control of the list', () => {
     expect(button()).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('Layout: four choices with icon, name and hint, the current one checked (a check mark) and focused', () => {
+  it('Layout: four choices with icon, name and hint, the current one marked aria-current and focused', () => {
     menu('inbox');
     fireEvent.click(button());
-    const items = within(screen.getByRole('group', { name: 'Layout' })).getAllByRole('radio');
-    expect(items.map((item) => item.querySelector('[data-mode-name]')?.textContent)).toEqual(MODES.map((mode) => MODE_LABEL[mode]));
+    const items = within(screen.getByRole('group', { name: 'Layout' })).getAllByRole('button');
+    // The accessible name is the name followed by the hint (the row content reads as one).
+    expect(items.map((item) => MODES.find((mode) => item.textContent?.startsWith(MODE_LABEL[mode])))).toEqual(MODES);
     for (const item of items) {
       expect(item.querySelectorAll('svg').length).toBeGreaterThanOrEqual(1);
-      expect(item.querySelector('[data-mode-hint]')?.textContent?.length ?? 0).toBeGreaterThan(10);
+      const mode = MODES.find((candidate) => item.textContent?.startsWith(MODE_LABEL[candidate]))!;
+      expect((item.textContent?.length ?? 0) - MODE_LABEL[mode].length).toBeGreaterThan(10);
     }
-    const current = screen.getByRole('radio', { name: /^Inbox/ });
-    expect(current).toHaveAttribute('aria-checked', 'true');
+    const current = screen.getByRole('button', { name: /^Inbox/ });
+    expect(current).toHaveAttribute('aria-current', 'true');
     expect(current).toHaveFocus();
-    expect(items.filter((item) => item.getAttribute('aria-checked') === 'true')).toHaveLength(1);
-    // The check mark is inside the current item only.
-    expect(items.filter((item) => item.querySelectorAll('svg').length === 2)).toEqual([current]);
+    expect(items.filter((item) => item.getAttribute('aria-current') === 'true')).toEqual([current]);
+    // No check mark any more: the current row is told by aria-current and its bolder name, one icon per row.
+    expect(items.filter((item) => item.querySelectorAll('svg').length !== 1)).toEqual([]);
   });
 
   it('a click on a layout picks it and closes the popup, the focus goes back to the button', async () => {
     const { onMode } = menu('tree');
     fireEvent.click(button());
-    fireEvent.click(screen.getByRole('radio', { name: /^Custom/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Custom/ }));
     expect(onMode).toHaveBeenCalledWith('custom');
     expect(screen.queryByRole('dialog')).toBeNull();
     // The library gives the focus back after the panel is gone (a timer).
     await waitFor(() => expect(button()).toHaveFocus());
   });
 
-  it('the arrow keys move the focus (wrapping, Home and End too) without picking', () => {
+  it('the arrow keys move the focus (no wrap-around: a list has two ends; Home and End too) without picking', () => {
     const { onMode } = menu('tree');
     fireEvent.click(button());
     expect(focusedName()).toBe('Tree');
@@ -75,7 +81,8 @@ describe('ListLayoutMenu: the one configuration control of the list', () => {
     expect(focusedName()).toBe('Groups');
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' });
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' });
-    expect(focusedName()).toBe('Custom');
+    // First row: ArrowUp stays there (the former fork wrapped to Custom).
+    expect(focusedName()).toBe('Tree');
     fireEvent.keyDown(document.activeElement!, { key: 'Home' });
     expect(focusedName()).toBe('Tree');
     fireEvent.keyDown(document.activeElement!, { key: 'End' });
@@ -83,11 +90,13 @@ describe('ListLayoutMenu: the one configuration control of the list', () => {
     expect(onMode).not.toHaveBeenCalled();
   });
 
-  it.each(['Enter', ' '])('the key %j picks the focused layout and closes the popup', async (key) => {
+  // Enter and Space are the native click of a button now (no custom handler): fireEvent.keyDown does not synthesize it, a real keyboard does.
+  it.each(['{Enter}', ' '])('the key %j picks the focused layout and closes the popup', async (key) => {
     const { onMode } = menu('tree');
-    fireEvent.click(button());
-    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
-    fireEvent.keyDown(document.activeElement!, { key });
+    const user = userEvent.setup();
+    await user.click(button());
+    await user.keyboard('{ArrowDown}');
+    await user.keyboard(key);
     expect(onMode).toHaveBeenCalledExactlyOnceWith('groups');
     expect(screen.queryByRole('dialog')).toBeNull();
     await waitFor(() => expect(button()).toHaveFocus());

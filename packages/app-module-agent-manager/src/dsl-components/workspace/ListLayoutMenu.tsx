@@ -1,12 +1,11 @@
-import { IconButton, RadioGroup, Text, VerticalStack, HorizontalStack } from '@wadeck-app/dsl-ui';
-import { useState, type KeyboardEvent } from 'react';
+import { Icon, IconButton, ListRow, ListRowGroup, RadioGroup, Text, VerticalStack, HorizontalStack } from '@wadeck-app/dsl-ui';
+import { useState } from 'react';
 import { MODE_LABEL, MODES, type ModeId } from '../shared.js';
 import type { TreeExpansion, TreeGrouping, ViewOptions } from '../logic/viewOptions.js';
 import { PanelPopover } from '../ui/PanelPopover.js';
 import { OptionToggle } from './OptionToggle.js';
 import { ChatLayoutChoices } from '../ui/ChatLayoutChoices.js';
 import { RowLookSection } from './RowLookSection.js';
-import { ModeRadioItem } from '../../dsl-forks/ModeRadioItem.js';
 import { ListLayoutPanelFork } from '../../dsl-forks/ListLayoutPanelFork.js';
 
 const MODE_ICON: Record<ModeId, string> = { tree: 'list', groups: 'layout-list', inbox: 'list', custom: 'layout-grid' };
@@ -26,7 +25,7 @@ export interface ListLayoutMenuProps {
 }
 
 /**
- * The ONE configuration control of the list, behind ONE fixed icon (it never changes with the mode: the current layout is the checked item inside). The popup has
+ * The ONE configuration control of the list, behind ONE fixed icon (it never changes with the mode: the current layout is the aria-current row inside). The popup has
  * three sections, with a divider and a title each (the last one, "Rows", is the look of the state of the rows, see RowLookSection; it scrolls with the popup): "Layout" (how to list the agents: Tree, Groups, Inbox, Custom) and "View" (the options of that layout, remembered
  * per layout). Layout: the focus enters on the current one; arrows, Home and End move it, Enter or Space picks and closes, Escape closes with the focus back on the
  * button. The mode is in the URL (?mode=) and remembered, see logic/mode.ts. View: Tree has grouping and expansion, Tree and Custom the sub-agents, Groups the
@@ -41,30 +40,6 @@ export function ListLayoutMenu({ mode, onMode, options, onOptions }: ListLayoutM
   const pick = (next: ModeId): void => {
     onMode(next);
     setOpen(false);
-  };
-  const onItemKeyDown = (event: KeyboardEvent<HTMLButtonElement>, id: ModeId): void => {
-    const index = MODES.indexOf(id);
-    const target =
-      event.key === 'ArrowDown' || event.key === 'ArrowRight'
-        ? MODES[(index + 1) % MODES.length]
-        : event.key === 'ArrowUp' || event.key === 'ArrowLeft'
-          ? MODES[(index - 1 + MODES.length) % MODES.length]
-          : event.key === 'Home'
-            ? MODES[0]
-            : event.key === 'End'
-              ? MODES[MODES.length - 1]
-              : undefined;
-    if (target !== undefined) {
-      event.preventDefault();
-      document.getElementById(`agents-mode-${target}`)?.focus();
-      return;
-    }
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      pick(id);
-      return;
-    }
-    // Tab leaves the layout list for the options below: the popup stays open (it holds controls after the list).
   };
 
   const trigger = (
@@ -86,28 +61,24 @@ export function ListLayoutMenu({ mode, onMode, options, onOptions }: ListLayoutM
 
   return (
     <HorizontalStack>
-      <PanelPopover trigger={trigger} open={open} onOpenChange={setOpen} label="List layout and view options" focusOnOpen='[role="radio"][aria-checked="true"]'>
+      <PanelPopover trigger={trigger} open={open} onOpenChange={setOpen} label="List layout and view options" focusOnOpen='[aria-current="true"]'>
         <ListLayoutPanelFork>
           <VerticalStack gap="gap-0.5">
             <Text text="Layout" tone="muted" size="xs" weight="semibold" data={{ 'section-title': 'true' }} />
-            <VerticalStack role="group" ariaLabel="Layout" gap="gap-0.5">
+            <ListRowGroup ariaLabel="Layout">
               {MODES.map((id) => {
-                const iconName = MODE_ICON[id];
                 const active = id === mode;
                 return (
-                  <ModeRadioItem
-                    key={id}
-                    id={`agents-mode-${id}`}
-                    iconName={iconName}
-                    name={MODE_LABEL[id]}
-                    hint={MODE_HINT[id]}
-                    active={active}
-                    onClick={() => pick(id)}
-                    onKeyDown={(event) => onItemKeyDown(event, id)}
-                  />
+                  <ListRow key={id} current={active} onClick={() => pick(id)}>
+                    <Icon name={MODE_ICON[id]} size="sm" tone="muted" />
+                    <VerticalStack gap="gap-0">
+                      <Text text={MODE_LABEL[id]} size="sm" weight={active ? 'medium' : undefined} block />
+                      <Text text={MODE_HINT[id]} size="xs" tone="muted" block />
+                    </VerticalStack>
+                  </ListRow>
                 );
               })}
-            </VerticalStack>
+            </ListRowGroup>
           </VerticalStack>
           <VerticalStack gap="gap-2" data-section="view">
             <Text text="View" tone="muted" size="xs" weight="semibold" data={{ 'section-title': 'true' }} />

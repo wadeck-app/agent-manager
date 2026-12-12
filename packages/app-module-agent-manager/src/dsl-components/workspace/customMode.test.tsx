@@ -36,7 +36,7 @@ describe('the Custom mode in the workspace', () => {
     stubFetch({});
     render(<Page sessions={[row({ displayName: 'shop-agent' })]} customGroups={[group('11111111-1111-4111-8111-111111111111', 'Focus', 0)]} />);
     fireEvent.click(screen.getByRole('button', { name: 'List layout and view options' }));
-    expect(screen.getByRole('radio', { name: /^Custom/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('button', { name: /^Custom/ })).toHaveAttribute('aria-current', 'true');
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.getByRole('tree', { name: 'Agents by custom group' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /New group/ })).toBeInTheDocument();
