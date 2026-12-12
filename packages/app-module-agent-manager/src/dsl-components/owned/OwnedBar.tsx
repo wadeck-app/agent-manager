@@ -1,5 +1,4 @@
-import { Banner, ButtonAction, HorizontalStack, IconButton, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import { createPortal } from 'react-dom';
+import { Banner, ButtonAction, HorizontalStack, IconButton, Portal, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { Scope } from '../ui/Scope.js';
 import type { AgentRow } from '../data/types.js';
 import { MOVE_DAEMON_DOWN } from '../logic/adoptSwitch.js';
@@ -107,7 +106,7 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
         </HorizontalStack>
       ) : (
         <>
-          {inline.slot === null ? null : createPortal(<Scope>{iconControls}</Scope>, inline.slot)}
+          <Portal container={inline.slot}><Scope>{iconControls}</Scope></Portal>
           {liveWeb ? (
             <VerticalStack data-owned-mode="" gap="gap-0">
               {modeSelect}
