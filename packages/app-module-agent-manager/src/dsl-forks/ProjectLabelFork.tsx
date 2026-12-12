@@ -5,32 +5,14 @@
  * @considered HorizontalStack, VerticalStack
  */
 
-import type { AgentRow } from '../dsl-components/data/types.js';
-import { Highlight } from '../dsl-components/lists/Highlight.js';
-import { InlineSecondary } from '../dsl-components/lists/RowSecondary.js';
-import { sessionName } from '../dsl-components/lists/common.js';
+import type { ReactNode } from 'react';
 
-export function ProjectLabelFork({
-  strong,
-  session,
-  name,
-  terms,
-}: {
-  strong: string;
-  session: AgentRow;
-  name: string;
-  terms?: readonly string[];
-}) {
+/** `folder` and `secondary` are drawn by the business component (highlighting, secondary text); `secondary` is null when there is nothing to add. */
+export function ProjectLabelFork({ strong, folder, secondary }: { strong: string; folder: ReactNode; secondary: ReactNode }) {
   return (
     <span data-tip-fill="" className={`flex min-w-0 items-center gap-2`}>
-      <span className={`max-w-[65%] shrink-0 truncate ${strong}`}>
-        <Highlight text={session.folder} terms={terms} />
-      </span>
-      {name !== '' ? (
-        <InlineSecondary textClass="">
-          <Highlight text={name} terms={terms} />
-        </InlineSecondary>
-      ) : null}
+      <span className={`max-w-[65%] shrink-0 truncate ${strong}`}>{folder}</span>
+      {secondary}
     </span>
   );
 }

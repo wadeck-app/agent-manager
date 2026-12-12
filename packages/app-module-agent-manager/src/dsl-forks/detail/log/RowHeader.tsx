@@ -8,7 +8,7 @@
 import type { ReactNode } from 'react';
 import { Icon, Tooltip } from '@wadeck-app/dsl-ui';
 import { FOCUS_RING, TIP_FILL } from '../../../commons/uiUtils.js';
-import { ExpandMark } from '../../../commons/ExpandMark.js';
+import { ExpandMark } from '../../ExpandMark.js';
 import { TONE_TEXT, LOG_MONO } from '../../../commons/logRowStyles.js';
 
 export interface RowHeaderForkProps {

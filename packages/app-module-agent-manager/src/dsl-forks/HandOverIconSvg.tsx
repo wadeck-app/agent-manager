@@ -6,7 +6,7 @@
  */
 
 import type { GlyphState, GlyphTarget } from '../commons/handOverGlyphTypes.js';
-import { HandOverWindow } from '../dsl-components/owned/HandOverWindow.js';
+import { HandOverGlyph } from './HandOverGlyph.js';
 
 export interface HandOverIconSvgProps {
   state: GlyphState;
@@ -25,7 +25,7 @@ export function HandOverIconSvg({ state, target, className = 'h-4 w-4' }: HandOv
       viewBox="0 0 24 24"
       className={className}
     >
-      <HandOverWindow state={state} target={target} />
+      <HandOverGlyph state={state} target={target} />
     </svg>
   );
 }

@@ -7,7 +7,8 @@
 
 import { type KeyboardEvent } from 'react';
 import { Icon } from '@wadeck-app/dsl-ui';
-import { BareInput, FIELD_BOX, FOCUS_RING } from '../commons/uiUtils.js';
+import { FIELD_BOX, FOCUS_RING } from '../commons/uiUtils.js';
+import { BareInput } from './BareInput.js';
 
 export interface SmartListSearchFieldProps {
   id: string;

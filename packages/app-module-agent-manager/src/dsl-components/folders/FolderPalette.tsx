@@ -9,7 +9,7 @@ import { FailedLine } from './FailedLine.js';
 import { FolderGlyph } from './FolderGlyph.js';
 import { ListCaption } from './ListCaption.js';
 import { LoadingLine } from './LoadingLine.js';
-import { BareInput } from '../ui/BareInput.js';
+import { BareInput } from '../../dsl-forks/BareInput.js';
 import { PalettePanelFork } from '../../dsl-forks/PalettePanelFork.js';
 import { PaletteOptionName } from '../../dsl-forks/PaletteOptionName.js';
 import { PaletteOptionPath } from '../../dsl-forks/PaletteOptionPath.js';

@@ -1,17 +1,18 @@
-import type { GroupHeaderVariant } from '../dsl-components/logic/uiVariants.js';
-import type { GroupId } from '../dsl-components/logic/states.js';
-import { STATE_LOOK } from '../dsl-components/ui/stateLook.js';
+import type { GroupHeaderVariant } from './variants.js';
+import type { AgentState } from './api.js';
+
+/** The border colour of the left edge of each state (a state group of the Groups mode, its heading): one source, also read by `STATE_LOOK`. */
+export const STATE_EDGE: Record<AgentState, string> = {
+  'needs-you': 'border-hue-red',
+  done: 'border-hue-blue',
+  working: 'border-hue-yellow',
+  idle: 'border-muted',
+  other: 'border-hue-orange',
+  ended: 'border-muted',
+};
 
 /** The border colour of the left edge of a state group (the Groups mode), the colour of its heading. */
-export const GROUP_STATE_EDGE: Record<GroupId, string> = {
-  pinned: 'border-muted',
-  'needs-you': STATE_LOOK['needs-you'].edge,
-  done: STATE_LOOK.done.edge,
-  working: STATE_LOOK.working.edge,
-  idle: STATE_LOOK.idle.edge,
-  other: STATE_LOOK.other.edge,
-  ended: STATE_LOOK.ended.edge,
-};
+export const GROUP_STATE_EDGE: Record<'pinned' | AgentState, string> = { pinned: 'border-muted', ...STATE_EDGE };
 
 /**
  * The box of a header (every list): `herdr` is the Herdr panel header (a gap of 8 px above, 26 px high, 16 px from the left edge and 10 px from the right, so

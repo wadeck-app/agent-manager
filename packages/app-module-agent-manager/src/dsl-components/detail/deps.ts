@@ -23,7 +23,7 @@ export { StackedBanner } from '../ui/StackedBanner.js';
 export type { ActionResult } from '../ui/actionResult.js';
 export { PendingButton } from '../ui/PendingButton.js';
 export { AppDialog } from '../ui/AppDialog.js';
-export { FOCUS_RING } from '../ui/focusRing.js';
+export { FOCUS_RING } from '../../commons/uiUtils.js';
 export { RowButton } from '../../dsl-forks/RowButton.js';
 export { useMediaQuery, useMinWidth, useNow, WIDE_SCREEN_PX } from '../ui/hooks.js';
 export { AUTO_ML_FROM_PX } from '../ui/density.js';

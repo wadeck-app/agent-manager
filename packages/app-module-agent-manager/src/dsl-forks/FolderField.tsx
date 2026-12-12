@@ -7,7 +7,7 @@
 
 import { forwardRef, type ComponentProps } from 'react';
 import { FIELD_BOX, FOCUS_RING } from '../commons/uiUtils.js';
-import { BareInput } from '../commons/uiUtils.js';
+import { BareInput } from './BareInput.js';
 
 export interface FolderFieldProps extends ComponentProps<'input'> {
   invalid: boolean;

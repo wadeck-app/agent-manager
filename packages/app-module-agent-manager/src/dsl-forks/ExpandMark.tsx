@@ -1,3 +1,9 @@
+/**
+ * @fork
+ * @upstream none
+ * @lacks a decorative chevron slot of a log row that is always drawn (faint when nothing opens) with aria-hidden and data-expand-mark; Icon has no such open/closed/disabled states
+ * @considered Icon, Collapsible, IconButton
+ */
 import { ChevronDown, ChevronRight } from 'lucide-react';
 
 /** Tailwind class for log icon sizing */

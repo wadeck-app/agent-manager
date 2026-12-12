@@ -9,3 +9,7 @@ export const MODE_LABEL: Record<ModeId, string> = { tree: 'Tree', groups: 'Group
 export function isMode(value: unknown): value is ModeId {
   return typeof value === 'string' && (MODES as readonly string[]).includes(value);
 }
+
+/** The group header looks (the Herdr look is the settled one). */
+export const GROUP_HEADER = ['herdr', 'bar', 'pill'] as const;
+export type GroupHeaderVariant = (typeof GROUP_HEADER)[number];

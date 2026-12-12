@@ -18,7 +18,17 @@ export function ProjectLabel({ session, selected, terms, line = '' }: { session:
   const name = sessionName(session);
   return (
     <RowTip session={session} line={line}>
-      <ProjectLabelFork strong={strong} session={session} name={name} terms={terms} />
+      <ProjectLabelFork
+        strong={strong}
+        folder={<Highlight text={session.folder} terms={terms} />}
+        secondary={
+          name !== '' ? (
+            <InlineSecondary textClass="">
+              <Highlight text={name} terms={terms} />
+            </InlineSecondary>
+          ) : null
+        }
+      />
     </RowTip>
   );
 }

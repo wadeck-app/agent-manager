@@ -1,4 +1,5 @@
 import type { ChipVariant } from './Chip.js';
+import { STATE_EDGE } from '../../commons/groupHeaderLook.js';
 import { STATE_LABEL, type AgentState, type GroupId } from '../logic/states.js';
 
 /**
@@ -17,12 +18,12 @@ export interface StateLook {
 }
 
 export const STATE_LOOK: Record<AgentState, StateLook> = {
-  'needs-you': { label: STATE_LABEL['needs-you'], text: 'text-hue-red', bg: 'bg-hue-red-bg', edge: 'border-hue-red' },
-  done: { label: STATE_LABEL.done, text: 'text-hue-blue', bg: 'bg-hue-blue-bg', edge: 'border-hue-blue' },
-  working: { label: STATE_LABEL.working, text: 'text-hue-yellow', bg: 'bg-hue-yellow-bg', edge: 'border-hue-yellow' },
-  idle: { label: STATE_LABEL.idle, text: 'text-muted-tint', bg: 'bg-muted-bg', edge: 'border-muted' },
-  other: { label: STATE_LABEL.other, text: 'text-hue-orange', bg: 'bg-hue-orange-bg', edge: 'border-hue-orange' },
-  ended: { label: STATE_LABEL.ended, text: 'text-muted-tint', bg: 'bg-muted-bg', edge: 'border-muted' },
+  'needs-you': { label: STATE_LABEL['needs-you'], text: 'text-hue-red', bg: 'bg-hue-red-bg', edge: STATE_EDGE['needs-you'] },
+  done: { label: STATE_LABEL.done, text: 'text-hue-blue', bg: 'bg-hue-blue-bg', edge: STATE_EDGE.done },
+  working: { label: STATE_LABEL.working, text: 'text-hue-yellow', bg: 'bg-hue-yellow-bg', edge: STATE_EDGE.working },
+  idle: { label: STATE_LABEL.idle, text: 'text-muted-tint', bg: 'bg-muted-bg', edge: STATE_EDGE.idle },
+  other: { label: STATE_LABEL.other, text: 'text-hue-orange', bg: 'bg-hue-orange-bg', edge: STATE_EDGE.other },
+  ended: { label: STATE_LABEL.ended, text: 'text-muted-tint', bg: 'bg-muted-bg', edge: STATE_EDGE.ended },
 };
 
 /** Icon names for each state, mapped to dsl-ui's icon vocabulary. */

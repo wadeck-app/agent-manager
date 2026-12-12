@@ -1,5 +1,5 @@
 import { Banner, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import { useNow } from '../../commons/hooks.js';
+import { useNow } from '../ui/hooks.js';
 import { ResponsiveGrid } from '../../dsl-forks/ResponsiveGrid.js';
 import { BlockedSessionsSection } from './BlockedSessionsSection.js';
 import { DenialsSection } from './DenialsSection.js';

@@ -7,7 +7,8 @@
 
 import { type KeyboardEvent, forwardRef } from 'react';
 import { Icon, IconButton } from '@wadeck-app/dsl-ui';
-import { FOCUS_RING, BareInput, TIP_FILL } from '../commons/uiUtils.js';
+import { FOCUS_RING, TIP_FILL } from '../commons/uiUtils.js';
+import { BareInput } from './BareInput.js';
 
 export interface SearchBoxFieldProps {
   text: string;
