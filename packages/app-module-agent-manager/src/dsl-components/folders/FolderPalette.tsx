@@ -181,7 +181,7 @@ export function FolderPalette({ inputId, value, onChange, onPick, disabled, inva
         ) : null}
         {notice?.tone === 'error' ? <FailedLine text={notice.text} onRetry={typed === undefined ? undefined : () => reload(typed.dir)} /> : null}
         {notice === undefined && options.length === 0 ? <EmptyLine>{typed === undefined && word === undefined ? 'No recent folder or root yet. Type the absolute path of the folder.' : typed !== undefined && typed.partial === '' ? 'No subfolder here. The path is used as typed.' : 'Nothing matches. The path is used as typed.'}</EmptyLine> : null}
-        <div id={listboxId} role="listbox" aria-label="Folder suggestions">
+        <VerticalStack id={listboxId} role="listbox" ariaLabel="Folder suggestions" gap="gap-0">
           {kinds.map((kind) => (
             // One column: each tooltip wrapper is a block of its own, never two rows side by side.
             <PaletteKindGroup key={kind} ariaLabel={CAPTION[kind]}>
@@ -207,7 +207,7 @@ export function FolderPalette({ inputId, value, onChange, onPick, disabled, inva
               )}
             </PaletteKindGroup>
           ))}
-        </div>
+        </VerticalStack>
       </PalettePanelFork>
     </VerticalStack>
   );

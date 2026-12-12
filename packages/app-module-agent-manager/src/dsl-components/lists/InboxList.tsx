@@ -133,7 +133,7 @@ export function InboxList({ sessions, selectedId, onSelect, now, query, searchin
         onTabChange={setTabParam}
         onTabKeys={onTabKeys}
       />
-      <VerticalStack gap="gap-0" role="region" ariaLabel={`Inbox, ${INBOX_TABS.find((entry) => entry.id === tab)?.label ?? tab}`} id="inbox-panel">
+      <VerticalStack gap="gap-0" role="tabpanel" ariaLabel={`Inbox, ${INBOX_TABS.find((entry) => entry.id === tab)?.label ?? tab}`} id="inbox-panel">
         {tabDefs.find((t) => t.key === tab)?.children}
       </VerticalStack>
     </VerticalStack>
