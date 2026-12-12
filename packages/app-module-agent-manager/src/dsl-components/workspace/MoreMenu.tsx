@@ -5,8 +5,6 @@ import { PanelPopover } from '../ui/PanelPopover.js';
 import { MoreMenuStructure, MoreMenuSection } from '../../dsl-forks/MoreMenuStructure.js';
 import { useState } from 'react';
 
-const PANEL = 'flex w-[calc(100vw-1rem)] max-h-[calc(100vh-12rem)] flex-col gap-2 overflow-y-auto p-2';
-
 export interface MoreMenuProps {
   /** The sentence about the sessions in the list ("22 sessions, 3 ended hidden"): the count has no room in the toolbar of a narrow screen. */
   countText: string;
@@ -37,34 +35,36 @@ export function MoreMenu({ countText, show, onShow, helpOpen, onHelpOpenChange }
   return (
     <MoreMenuStructure>
       <ShortcutsHelp open={helpOpen} onOpenChange={onHelpOpenChange} hideButton />
-      <PanelPopover trigger={trigger} open={open} onOpenChange={setOpen} label="More options" focusOnOpen="select" align="end" className={PANEL}>
-        <Text text={countText} tone="muted" size="sm" live />
-        <CompactSelect
-          ariaLabel="Sessions to show"
-          size="sm"
-          value={show}
-          onChange={(next) => onShow(next === 'all' ? 'all' : 'alive')}
-          options={[
-            { value: 'alive', label: 'Alive' },
-            { value: 'all', label: 'Alive + ended' },
-          ]}
-        />
-        <VerticalStack gap="gap-1" padding="sm">
-          <Text text="Text size" tone="muted" size="xs" weight="semibold" />
-          <DensityChoices />
-        </VerticalStack>
-        <MoreMenuSection>
-          <ButtonAction
-            label="Keyboard shortcuts"
-            icon="keyboard"
-            variant="ghost"
+      <PanelPopover trigger={trigger} open={open} onOpenChange={setOpen} label="More options" focusOnOpen="select" align="end" width="viewport" maxHeight="screen" padded="sm">
+        <VerticalStack gap="gap-2">
+          <Text text={countText} tone="muted" size="sm" live />
+          <CompactSelect
+            ariaLabel="Sessions to show"
             size="sm"
-            onClick={() => {
-              setOpen(false);
-              onHelpOpenChange(true);
-            }}
+            value={show}
+            onChange={(next) => onShow(next === 'all' ? 'all' : 'alive')}
+            options={[
+              { value: 'alive', label: 'Alive' },
+              { value: 'all', label: 'Alive + ended' },
+            ]}
           />
-        </MoreMenuSection>
+          <VerticalStack gap="gap-1" padding="sm">
+            <Text text="Text size" tone="muted" size="xs" weight="semibold" />
+            <DensityChoices />
+          </VerticalStack>
+          <MoreMenuSection>
+            <ButtonAction
+              label="Keyboard shortcuts"
+              icon="keyboard"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setOpen(false);
+                onHelpOpenChange(true);
+              }}
+            />
+          </MoreMenuSection>
+        </VerticalStack>
       </PanelPopover>
     </MoreMenuStructure>
   );

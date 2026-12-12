@@ -13,7 +13,7 @@ export function DensityControl() {
   const [open, setOpen] = useState(false);
 
   return (
-    <PanelPopover trigger={<DensityControlTrigger problem={problem} open={open} onClick={() => setOpen(true)} />} open={open} onOpenChange={setOpen} label="Text size" focusOnOpen={CHECKED_RADIO} align="end" className="w-72 p-2">
+    <PanelPopover trigger={<DensityControlTrigger problem={problem} open={open} onClick={() => setOpen(true)} />} open={open} onOpenChange={setOpen} label="Text size" focusOnOpen={CHECKED_RADIO} align="end" width="sm" padded="sm">
       <DensityChoices />
     </PanelPopover>
   );
