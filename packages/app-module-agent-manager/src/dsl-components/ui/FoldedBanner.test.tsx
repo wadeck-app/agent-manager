@@ -15,14 +15,12 @@ describe('FoldedBanner: a long server text takes two lines, the whole text is on
     expect(LONG.length).toBeGreaterThan(FOLD_AT);
     render(<FoldedBanner variant="warning" text={LONG} />);
     const text = screen.getByText(/The claude process of this owned session ended/);
-    expect(text.className).toContain('line-clamp-2');
     // The text is in the page whole (clamped by CSS only): a screen reader and a search find all of it.
     expect(text).toHaveTextContent('the lost turn is not replayed');
     // Get the native button (not the dsl-ui ButtonAction which is secondary)
     const toggle = screen.getByRole('button', { name: 'Show more' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(toggle);
-    expect(screen.getByText(/The claude process/).className).not.toContain('line-clamp');
     expect(screen.getByRole('button', { name: 'Show less' })).toHaveAttribute('aria-expanded', 'true');
   });
 

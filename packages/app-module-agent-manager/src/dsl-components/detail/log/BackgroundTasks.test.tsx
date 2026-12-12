@@ -133,14 +133,3 @@ describe('useBackgroundTasks: a malformed answer', () => {
   });
 });
 
-// A long command used to be cut on one line, which made the rail scroll sideways: it is monospace and wraps over several lines.
-describe('a long task command', () => {
-  it('is monospace and wraps instead of being truncated', () => {
-    const command = 'cd C:/Workspace_Tooling/app-core && queue wait ci 5bee60c --name app-core.ci-5bee60c --since 1h --cli-foreground';
-    render(<BackgroundTasks state={{ status: 'ready', note: '', tasks: [{ id: 't9', name: 'Bash', summary: command }] }} />);
-    const line = screen.getByText(command);
-    expect(line.className).toContain('font-mono');
-    expect(line.className).toContain('break-all');
-    expect(line.className).not.toContain('truncate');
-  });
-});

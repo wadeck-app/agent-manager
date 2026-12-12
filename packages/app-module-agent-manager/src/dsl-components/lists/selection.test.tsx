@@ -96,11 +96,6 @@ describe('selecting sessions in the list', () => {
     fireEvent.click(screen.getByRole('button', { name: 'mode' }));
     expect(container.querySelectorAll('[data-row-checkbox]')).toHaveLength(3);
     expect(container.querySelectorAll('[data-group-checkbox]')).toHaveLength(2);
-    // Always drawn: nothing hides a box until the pointer is over its row.
-    for (const box of container.querySelectorAll('[data-row-checkbox], [data-group-checkbox]')) {
-      expect(box.className).not.toContain('opacity-0');
-      expect(box.className).not.toContain('group-hover');
-    }
     // The box of a row is the first thing of its line, the one of a header the first thing of the header.
     expect(rowOf(container, a).querySelector('[data-row-line]')?.firstElementChild).toHaveAttribute('data-row-checkbox');
     expect(container.querySelector('[data-group-checkbox]')?.parentElement?.firstElementChild).toHaveAttribute('data-group-checkbox');

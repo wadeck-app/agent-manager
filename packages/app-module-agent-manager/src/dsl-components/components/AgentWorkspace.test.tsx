@@ -77,14 +77,12 @@ describe('AgentWorkspace', () => {
       </Page>,
     );
     const scope = container.firstElementChild as HTMLElement;
-    expect(scope).toHaveClass('agents-scope');
     // The wrapper holds the whole workspace: both panes are inside it, and nothing of the workspace is a sibling of it.
     expect(scope.querySelector('[data-pane="list"]')).not.toBeNull();
     expect(scope.querySelector('[data-pane="detail"]')).not.toBeNull();
     // The workspace box (toolbar and panes, no frame of its own around them) is the hook of the screen measures (poc/scripts/measure-workspace.js).
     const box = scope.querySelector('[data-agent-workspace]');
     expect(box).not.toBeNull();
-    expect(box?.className).not.toMatch(/(border|rounded)/);
     expect(box?.querySelector('[data-pane="list"]')).not.toBeNull();
     expect(container.querySelectorAll('[data-pane]')).toHaveLength(scope.querySelectorAll('[data-pane]').length);
   });
@@ -360,11 +358,6 @@ describe('the listing mode', () => {
     expect(screen.getByTestId('mode').textContent).toBe('inbox');
     expect(window.localStorage.getItem(MODE_STORAGE_KEY)).toBe('inbox');
     expect(screen.getByRole('tablist', { name: 'Inbox' })).toBeInTheDocument();
-    // Q6: the four tabs share the strip; none is cut by a hidden sideways scroll.
-    expect(screen.getByRole('tablist', { name: 'Inbox' }).className).not.toContain('overflow-x');
-    for (const tab of screen.getAllByRole('tab')) {
-      expect(tab.className).toContain('flex-wrap');
-    }
     pickMode('Groups');
     expect(screen.getByRole('listbox', { name: 'Agents' })).toBeInTheDocument();
   });

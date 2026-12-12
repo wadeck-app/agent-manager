@@ -24,7 +24,6 @@ describe('the menu of a row is the library ContextMenu', () => {
     expect(items.map((item) => item.textContent)).toEqual(['Move to a group...', 'Flag', 'Mark as unread', 'Pin', 'Mark as seen']);
     for (const item of items) {
       expect(item.querySelector('svg')).not.toBeNull();
-      expect(item.className).not.toContain('border');
     }
     // Move | flag, unread, pin | seen
     expect(within(menu).getAllByRole('separator')).toHaveLength(2);

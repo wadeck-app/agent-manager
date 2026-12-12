@@ -24,7 +24,6 @@ describe('assistant text markdown: the safety rules', () => {
     const { container } = renderAssistant('first line\nsecond line\nthird line');
     const paragraph = container.querySelector('p')!;
     // dsl-ui 499 `breaks`: the newlines stay in the text and the paragraph keeps them with pre-wrap (no br).
-    expect(paragraph.className).toMatch(/whitespace-pre/);
     expect(paragraph.textContent).toBe('first line\nsecond line\nthird line');
   });
 

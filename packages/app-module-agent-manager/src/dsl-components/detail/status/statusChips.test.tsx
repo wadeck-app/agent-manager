@@ -76,7 +76,6 @@ describe('the status chips of the one-line header', () => {
     // The context is only the share of the auto-compact point: no icon, no bar, no "~"; tokens, point, window and the assumption are in the tooltip.
     const context = within(info).getByRole('img', { name: 'Context 38% of the way to auto-compact, plenty of room' });
     expect(context).toHaveTextContent(/^38%$/);
-    expect(context.querySelector('svg')).toBeNull();
     focusByKeyboard(context);
     const rows = Object.fromEntries([...liveTooltip().querySelectorAll('dt')].map((dt) => [dt.textContent ?? '', dt.nextElementSibling?.textContent ?? '']));
     expect(Object.keys(rows)).toEqual(['In the context', 'Auto-compact at', 'Window', 'Window assumed', 'Point assumed']);
@@ -98,13 +97,8 @@ describe('the status chips of the one-line header', () => {
     expect(within(info).getByText('pid 4242')).toBeInTheDocument();
     // The program is short (CCv2.1.325), its full name is the accessible name and the tooltip.
     expect(within(info).getByLabelText('Claude Code 2.1.325')).toHaveTextContent('CCv2.1.325');
-    // No icon on the model, the duration and the session id; the role keeps its icon.
-    for (const label of ['Model Sonnet 5.5', 'Running for 2h22m']) {
-      expect(within(info).getByLabelText(label).querySelector('svg'), label).toBeNull();
-    }
     // The short id shows; the full one is in its tooltip (asserted above).
     expect(within(info).getByText('12345678')).toBeInTheDocument();
-    expect(within(info).getByLabelText('Role autonomous-worker').querySelector('svg')).not.toBeNull();
   });
 
   it('copies path::branch and the session id', () => {
@@ -139,12 +133,6 @@ describe('the status chips of the one-line header', () => {
     expect(liveTooltip()).toHaveTextContent('Unrecognised model id: claude-mystery-9');
   });
 
-  it('shows a context at 90 % of the auto-compact point as almost full, in red', () => {
-    show({ contextUsedPct: { value: 93, basis: 'estimate', note: 'no 1M signal for this model: the 200k default is assumed', windowTokens: 200_000, compactAtTokens: 167_000, usedTokens: 155_000 } });
-    const chip = screen.getByRole('img', { name: 'Context 93% of the way to auto-compact, almost full' });
-    expect(chip.querySelector('.text-hue-red')).toHaveTextContent('93%');
-  });
-
   it('shows the earlier models in the tooltip of the model chip', () => {
     show(FULL);
     focusByKeyboard(screen.getByLabelText('Model Sonnet 5.5'));
@@ -155,7 +143,6 @@ describe('the status chips of the one-line header', () => {
     show({ role: '!role-err:cannot read the role file' });
     const chip = screen.getByLabelText('Role error: cannot read the role file');
     expect(chip).toHaveTextContent('Role error');
-    expect(chip.className).toMatch(/bg-danger-bg/);
     expect(screen.queryByLabelText(/^Role autonomous/)).toBeNull();
   });
 

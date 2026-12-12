@@ -295,8 +295,8 @@ describe('OwnedBar: an exited session', () => {
       expect(found).toHaveTextContent('exit:1');
       return found as HTMLElement;
     });
-    // dsl-ui Badge applies warning variant classes for the danger tone mapped to warning variant
-    expect(badge).toHaveClass('bg-warning-bg', 'text-warning-text');
+    // dsl-ui Badge exposes the variant via data attributes
+    expect(badge).toHaveAttribute('data-variant', 'warning');
     expect(badge.querySelector('.sr-only')).toBeNull();
   });
 

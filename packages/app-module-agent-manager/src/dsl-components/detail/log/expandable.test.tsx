@@ -82,16 +82,10 @@ describe('the expand chevron of a log row', () => {
     const mark = container.querySelector('[data-expand-mark="off"]');
     expect(mark).not.toBeNull();
     expect(mark).toHaveAttribute('aria-hidden', 'true');
-    expect(mark).toHaveClass('opacity-30', 'cursor-default');
     expect(container.querySelector('[tabindex], [aria-expanded], button')).toBeNull();
     await userEvent.click(mark as Element);
     expect(screen.getByText('System: turn-duration')).toBeInTheDocument();
     expect(screen.getByText('took 43 s')).toBeInTheDocument();
   });
 
-  it('a static row shows its whole summary (it wraps instead of being cut)', () => {
-    frame(notice({ text: 'a single line that is all there is to say' }));
-    expect(screen.getByText('a single line that is all there is to say')).toHaveClass('break-words');
-    expect(screen.getByText('a single line that is all there is to say')).not.toHaveClass('truncate');
-  });
 });

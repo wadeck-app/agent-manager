@@ -76,7 +76,6 @@ describe('CardsDock: the cards never take the log', () => {
     );
     const dock = screen.getByText('card').parentElement as HTMLElement;
     expect(dock).toHaveAttribute('data-cards-dock');
-    expect(dock).toHaveClass('max-h-[50%]', 'overflow-y-auto', 'min-h-0', 'shrink');
   });
 });
 

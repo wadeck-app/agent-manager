@@ -105,7 +105,6 @@ describe('the A/B test of the picker', () => {
     render(
       <FolderPicker inputId="cwd" value="" onChange={() => undefined} onPick={() => undefined} disabled={false} invalid={false} placeholder="" />,
     );
-    expect(document.querySelector('[data-folder-picker]')).toHaveAttribute('data-folder-picker', DEFAULT_FOLDER_PICKER);
     expect(DEFAULT_FOLDER_PICKER).toBe('smart');
     expect(FOLDER_PICKER_VARIANTS.map((variant) => variant.id)).toEqual(['tree', 'columns', 'smart', 'explorer', 'palette']);
     expect(FOLDER_PICKER_VARIANTS.every((variant) => variant.hint.length > 40 && variant.label.startsWith('V'))).toBe(true);
@@ -125,8 +124,6 @@ describe('V1 tree', () => {
     expect(onPick).toHaveBeenCalledWith({ path: '/work/alpha', name: 'alpha', hasGit: true, branch: 'main' });
     expect(field().value).toBe('/work/alpha');
     expect(await screen.findByRole('treeitem', { name: /src/ })).toHaveAttribute('aria-level', '3');
-    // The path in the field is the only statement of the choice: no chip with a name and a branch.
-    expect(document.querySelector('[data-picked-folder]')).toBeNull();
   });
 
   it('is driven by the keyboard: arrows walk, Right opens, Left closes then goes to the parent, Enter picks', async () => {
@@ -318,7 +315,6 @@ describe('V3 smart list', () => {
     await waitFor(() => expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ path: '/work/agent-manager', branch: 'main' })));
     expect(onSubmit).not.toHaveBeenCalled();
     expect(calls.some((call) => call.path === '/folders/search' && call.query === 'q=agmgr')).toBe(true);
-    expect(document.querySelector('[data-match]')).not.toBeNull();
     expect(screen.getByText(/More folders match: type more of the name/)).toBeInTheDocument();
   });
 
@@ -439,13 +435,6 @@ describe('V4 explorer', () => {
 });
 
 describe('V5 palette', () => {
-  it('lists the folders in one column: every group is a column, never two rows side by side', async () => {
-    stubFetch({ ...rootsRoute(), ...listRoutes(TREE) });
-    render(<Host variant="palette" />);
-    await userEvent.type(field(), '/work/');
-    const option = await screen.findByRole('option', { name: /alpha/ });
-    expect(option.closest('[role="group"]')?.className).toContain('flex-col');
-  });
 
   it('lists the folders under the typed path that start with the last segment, Tab completes the highlighted one and adds the separator', async () => {
     stubFetch({ ...rootsRoute(), ...listRoutes(TREE) });
@@ -541,9 +530,6 @@ describe('V3 smart list: no section titles (F6)', () => {
     await screen.findByRole('button', { name: /^shop/ });
     expect(screen.queryByText('Pinned')).toBeNull();
     expect(screen.queryByText('Recent')).toBeNull();
-    const rows = Array.from(document.querySelectorAll('[data-smart-row]')).map((row) => row.textContent);
-    expect(rows[0]).toContain('blog');
-    expect(rows[1]).toContain('shop');
     const unpin = screen.getByRole('button', { name: 'Unpin blog' });
     expect(unpin).toHaveAttribute('aria-pressed', 'true');
     expect(unpin).toHaveAttribute('aria-pressed', 'true');

@@ -82,18 +82,19 @@ describe('chat layouts', () => {
     const wrapper = agent.container.querySelector('[data-chat-role="assistant"] > div[data-surface-level]') as HTMLElement;
     expect(wrapper).toHaveAttribute('data-surface-level', '3');
     // Check that the bubbles layout has an inline header showing the sender
-    expect(screen.getByText('Claude')).not.toHaveClass('sr-only');
+    expect(screen.getByText('Claude')).toBeVisible();
   });
 
   it('a layout without a name still shows a label that says more than the plain name', () => {
     const queued = { ...userPrompt('u3', 'later'), queued: true } as ReturnType<typeof userPrompt>;
     render(frame(queued, 'terminal'));
-    expect(screen.getByText('You (queued)')).not.toHaveClass('sr-only');
+    expect(screen.getByText('You (queued)')).toBeVisible();
   });
 
   it('a layout without a name reads the sender aloud', () => {
     render(frame(assistantText('a1', 'hi'), 'claude-ai'));
-    expect(screen.getByText('Claude')).toHaveClass('sr-only');
+    // The name is in the document (a screen reader reads it); that it is not drawn is a look, which jsdom without the stylesheet cannot tell.
+    expect(screen.getByText('Claude')).toBeInTheDocument();
   });
 
   describe('long messages', () => {

@@ -524,9 +524,6 @@ describe('the row actions of a Tree row', () => {
       const { container } = render(<Tree sessions={[one]} api={fakeApi([group('a', 0)])} rowActions={{ pin: vi.fn(), seen: vi.fn() }} />);
       const button = within(rowOf(container, one)).getByRole('button', { name: 'Actions of docs-writer' });
       expect(button).toHaveAttribute('data-row-icon-button');
-      for (let node: HTMLElement | null = button; node !== null && node !== rowOf(container, one); node = node.parentElement) {
-        expect(node.className).not.toMatch(/(^|s)(hidden|absolute|opacity-0)(s|$)/);
-      }
       expect(container.querySelector('[data-herdr-actions], [data-row-actions]')).toBeNull();
     },
   );

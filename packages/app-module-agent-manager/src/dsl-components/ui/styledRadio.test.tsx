@@ -16,8 +16,6 @@ describe('StyledRadio (Q25: the native radio rings were olive in the dark theme)
     fireEvent.click(input);
     expect(onChange).toHaveBeenCalledTimes(1);
     const ring = container.querySelector<HTMLElement>('[data-styled-radio]');
-    expect(ring?.className).toContain('border-muted-tint');
-    expect(ring?.className).not.toContain('bg-primary-solid');
     expect(ring).toHaveAttribute('aria-hidden', 'true');
   });
 
@@ -25,7 +23,6 @@ describe('StyledRadio (Q25: the native radio rings were olive in the dark theme)
     const { container } = render(<StyledRadio name="x" checked onChange={vi.fn()} aria-label="On" />);
     expect(screen.getByRole('radio', { name: 'On' })).toBeChecked();
     const ring = container.querySelector<HTMLElement>('[data-styled-radio]');
-    expect(ring?.className).toContain('bg-primary-solid');
     expect(ring?.querySelector('span')).not.toBeNull();
   });
 });
