@@ -1,11 +1,10 @@
-import { ChevronDown, ChevronRight } from 'lucide-react';
-import { HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
+import { HorizontalStack, Icon, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { RowButton } from '../deps.js';
 import { firstLine } from './format.js';
 import { summariseGroup, type Row, type ToolCall } from './grouping.js';
 import { MetaChips } from './MetaChips.js';
 import type { OpenContext, RowModel } from './rowModelTypes.js';
-import { LOG_META } from './sizes.js';
+import { LOG_META } from '../../../commons/logRowStyles.js';
 import { ToolBody, durationText } from './ToolBody.js';
 import { ToolStatusIcon } from './ToolStatusIcon.js';
 import { callChips, groupChips, groupTooltip, toolLabel } from './toolChips.js';
@@ -38,12 +37,12 @@ export function callModel(call: ToolCall): RowModel {
 function ToolLine({ call, context }: { call: ToolCall; context: OpenContext }) {
   const model = callModel(call);
   const open = context.isOpen(call.key);
-  const Chevron = open ? ChevronDown : ChevronRight;
+  const iconName = open ? 'chevron-down' : 'chevron-right';
   return (
     <VerticalStack>
       <RowButton type="button" aria-expanded={open} onClick={() => context.toggle(call.key)}>
         <HorizontalStack gap="gap-2" align="items-center" fill>
-          <Chevron size={16} aria-hidden={true} className="text-muted shrink-0" />
+          <Icon name={iconName} size="sm" tone="muted" />
           <Text text={model.label} size="sm" weight="semibold" />
           <Text text={model.summary} size="sm" tone="muted" truncate maxWidth="2xs" />
           {model.trailing}

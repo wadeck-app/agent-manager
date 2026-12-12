@@ -6,7 +6,7 @@ import { BODY_LOOK, GROUP_LOOK } from '../ui/groupLook.js';
 import { GroupHeaderName, groupHeaderBox } from '../ui/groupHeaderLook.js';
 import { StatusColumn } from '../ui/StatusColumn.js';
 import { useUiVariant } from '../ui/UiVariants.js';
-import { DropBar } from './DropBar.js';
+import { DropBar } from '../../dsl-forks/DropBar.js';
 import { RollupLight } from './RollupLight.js';
 import { GroupSelectBox } from './GroupSelectBox.js';
 import type { CustomDnd } from './useCustomDnd.js';

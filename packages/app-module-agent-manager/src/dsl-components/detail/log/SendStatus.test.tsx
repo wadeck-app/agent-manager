@@ -6,7 +6,8 @@ import { ChatMessage } from './ChatMessage.js';
 import { CHAT_LAYOUTS, type ChatLayout } from './chatLayouts.js';
 import type { MarkState } from './deliveryState.js';
 import { describePending, describeRow, type RowModel } from './rowModel.js';
-import { LABEL_WORD, PRIORITY_SLOT, PRIORITY_WORD, SEND_LINE, STATE_SLOT, type SendStatus } from './SendStatus.js';
+import { LABEL_WORD, PRIORITY_WORD, type SendStatus } from './SendStatus.js';
+import { PRIORITY_SLOT, SEND_LINE, STATE_SLOT } from '../../../commons/sendStatusClasses.js';
 
 const STATES: MarkState[] = ['sending', 'delivered', 'seen', 'failed', 'unconfirmed'];
 
@@ -175,13 +176,12 @@ describe('the pending row and its transcript copy (measured in the browser: 50.8
   });
 
   it('the header line of a sent message is as high as one that holds the thread button (the button appearing moved the text down by 8 px)', () => {
-    // The header should render sender name, time, and delivery status as siblings
-    const { container: withMeta } = render(<ChatMessage model={sentModel({ state: 'delivered', reason: '', hint: '' })} layout={CHAT_LAYOUTS.rule} body={<p>text</p>} now={0} ring="" />);
-    const headerWithMeta = withMeta.querySelector('[data-chat-role] > div > div:not([data-chat-toolbar])') as HTMLElement;
-    expect(headerWithMeta).toBeTruthy();
-    // Header should have multiple children (name, time, delivery status)
-    const childCount = headerWithMeta.children.length;
-    expect(childCount).toBeGreaterThan(1);
+    const { container } = render(<ChatMessage model={sentModel({ state: 'delivered', reason: '', hint: '' })} layout={CHAT_LAYOUTS.rule} body={<p>text</p>} now={0} ring="" />);
+    // The header line of a sent message is its own line (min-height of a line with the thread button) holding the name and the delivery state.
+    const line = container.querySelector('[data-send-line]') as HTMLElement;
+    expect(line).toBeTruthy();
+    expect(line).toHaveTextContent('You');
+    expect(line.querySelector('[data-send-meta]')).toBeTruthy();
   });
 });
 

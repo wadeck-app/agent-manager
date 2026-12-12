@@ -206,7 +206,7 @@ describe('clicking a sub-agent shows the call that started it', () => {
     await waitFor(() => expect(document.querySelector('[data-hot="true"]')).not.toBeNull());
     expect(screen.getByRole('button', { name: /far worker/ })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: /far worker/ })).toHaveTextContent('Showing the call');
-    expect(document.querySelector('p[aria-live="polite"]')).toHaveTextContent('Showing the call that started far worker');
+    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent('Showing the call that started far worker');
     expect(urls.some((url) => url.includes('/log/locate'))).toBe(false);
     await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalled());
     // The line stays (persistent) until it is cleared.

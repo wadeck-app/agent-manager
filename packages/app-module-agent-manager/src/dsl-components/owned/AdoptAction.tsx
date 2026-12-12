@@ -1,5 +1,4 @@
 import { IconButton } from '@wadeck-app/dsl-ui';
-import { LogIn } from 'lucide-react';
 import type { AgentRow } from '../data/types.js';
 import { canAdopt } from '../logic/adoptExternal.js';
 import { DAEMON_DOWN_REASON, useDaemonDown } from './DaemonState.js';
@@ -18,15 +17,13 @@ export function AdoptAction({ session }: { session: AgentRow }) {
     return null;
   }
   return (
-    <span data-adopt-external="" className="inline-flex shrink-0">
-      <IconButton
-        variant="ghost"
-        aria-label="Adopt into Web"
-        tooltip={daemonDown ? DAEMON_DOWN_REASON : ADOPT_TIP}
-        disabled={daemonDown}
-        onClick={() => adopt.open({ sessionId: session.sessionId, name: session.displayName, hint: session.adoptReadiness })}
-        icon={<LogIn aria-hidden="true" className="h-4 w-4" />}
-      />
-    </span>
+    <IconButton
+      variant="ghost"
+      aria-label="Adopt into Web"
+      tooltip={daemonDown ? DAEMON_DOWN_REASON : ADOPT_TIP}
+      disabled={daemonDown}
+      onClick={() => adopt.open({ sessionId: session.sessionId, name: session.displayName, hint: session.adoptReadiness })}
+      icon="external-link"
+    />
   );
 }

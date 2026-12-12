@@ -5,7 +5,7 @@ import { stepGroupIds } from '../logic/customGroups.js';
 import { GROUP_LOOK } from '../ui/groupLook.js';
 import { AppDialog } from '../ui/AppDialog.js';
 import type { GroupsApi } from './common.js';
-import { RowButton } from '../ui/RowButton.js';
+import { GroupColorPickerOption } from '../../dsl-forks/GroupColorPickerOption.js';
 
 /**
  * The actions of a group, all reachable with the keyboard: rename, color, move up or down among the groups, delete (two steps: it says what happens to the
@@ -70,11 +70,14 @@ export function GroupDialog({ group, memberCount, groups, onClose }: { group: Cu
                 const look = GROUP_LOOK[option ?? 'none'];
                 const selected = option === color;
                 return (
-                  <RowButton key={option ?? 'none'} type="button" role="radio" aria-checked={selected} onClick={() => setColor(option)} className={`inline-flex h-am-hit items-center gap-1.5 rounded border px-2 text-sm text-content ${selected ? 'border-primary bg-primary-light' : 'border-border hover:bg-muted-bg'}`}>
-                    <span aria-hidden="true" className={`inline-block h-am-dot w-am-dot rounded-full ${look.dot}`} />
-                    {look.label}
-                    {selected ? <Icon name="check" size="sm" invisible={false} aria-hidden="true" /> : null}
-                  </RowButton>
+                  <GroupColorPickerOption
+                    key={option ?? 'none'}
+                    selected={selected}
+                    onClick={() => setColor(option)}
+                    dotClassName={look.dot}
+                    label={look.label}
+                    icon={selected ? <Icon name="check" size="sm" invisible={false} aria-hidden="true" /> : undefined}
+                  />
                 );
               })}
             </HorizontalStack>

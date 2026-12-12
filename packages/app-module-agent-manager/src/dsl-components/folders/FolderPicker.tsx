@@ -2,16 +2,12 @@ import { useAbTest, useRegisterAbTests, VerticalStack } from '@wadeck-app/dsl-ui
 import type { ReactNode } from 'react';
 import { DEFAULT_FOLDER_PICKER, FOLDER_PICKER_VARIANTS, type FolderPickerVariant } from '../logic/folderVariants.js';
 import type { FolderPick } from '../logic/folderPicker.js';
-import { FIELD_BOX } from './folderParts.js';
-import { FOCUS_RING } from '../ui/focusRing.js';
 import { FolderColumns } from './FolderColumns.js';
 import { FolderExplorer } from './FolderExplorer.js';
 import { FolderPalette } from './FolderPalette.js';
 import { FolderSmartList } from './FolderSmartList.js';
 import { FolderTree } from './FolderTree.js';
-import { BareInput } from '../ui/BareInput.js';
-
-export const FOLDER_FIELD = `${FIELD_BOX} px-2.5 placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`;
+import { FolderField } from '../../dsl-forks/FolderField.js';
 
 export interface FolderPickerProps {
   /** The id of the Folder input (the label of the field points at it). */
@@ -43,7 +39,6 @@ export function FolderPicker({ inputId, value, onChange, onPick, disabled, inval
   });
   useRegisterAbTests(forced === undefined ? [test] : []);
   const variant = forced ?? test.value;
-  const fieldClass = `${FOLDER_FIELD} font-mono ${invalid ? 'border-danger' : ''}`;
 
   if (variant === 'palette') {
     return (
@@ -62,7 +57,7 @@ export function FolderPicker({ inputId, value, onChange, onPick, disabled, inval
   const helper = helpers[variant];
   return (
     <VerticalStack gap="gap-1.5">
-      <BareInput
+      <FolderField
         id={inputId}
         data-autofocus=""
         type="text"
@@ -73,7 +68,7 @@ export function FolderPicker({ inputId, value, onChange, onPick, disabled, inval
         autoComplete="off"
         aria-invalid={invalid}
         placeholder={placeholder}
-        className={fieldClass}
+        invalid={invalid}
       />
       {helper}
     </VerticalStack>

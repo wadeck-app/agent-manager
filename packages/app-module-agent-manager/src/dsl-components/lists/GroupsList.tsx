@@ -1,7 +1,8 @@
 import { Icon, Tooltip, VerticalStack, HorizontalStack, Text, IconButton, Badge } from '@wadeck-app/dsl-ui';
 import { useId, useMemo } from 'react';
 import { flatten, groupSessions } from '../logic/grouping.js';
-import { HERDR_ROW_BOX_MULTILINE, herdrLook } from '../logic/herdrRow.js';
+import { herdrLook } from '../logic/herdrRow.js';
+import { HERDR_ROW_BOX_MULTILINE } from '../../commons/herdrRowClasses.js';
 import { agentId } from '../logic/states.js';
 import { groupText } from '../ui/stateLook.js';
 import { GROUP_STATE_EDGE, GroupHeaderName } from '../ui/groupHeaderLook.js';
@@ -21,7 +22,7 @@ import { StateIconTip } from './StateIconTip.js';
 import { TimeInState } from './TimeInState.js';
 import { RowMenuButton } from './RowMenuButton.js';
 import { useRowMenu } from './useRowMenu.js';
-import { RowButton } from '../ui/RowButton.js';
+import { RowButton } from '../../dsl-forks/RowButton.js';
 import { TIP_FIT } from '../ui/tipWrap.js';
 
 /**

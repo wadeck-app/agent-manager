@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, type CSSProperties, type ReactNode } from 'react';
+import { RowLookWrapper } from '../../dsl-forks/RowLookWrapper.js';
 import { DEFAULT_ROW_LOOK, rowLookVars, type RowLook } from '../logic/rowLook.js';
 
 interface RowLookControl {
@@ -35,9 +36,7 @@ export function RowLookProvider({ look, setLook, children }: { look: RowLook; se
   const style = useMemo(() => rowLookVars(look) as CSSProperties, [look]);
   return (
     <RowLookContext.Provider value={value}>
-      <div className="contents" data-row-look="" style={style}>
-        {children}
-      </div>
+      <RowLookWrapper style={style}>{children}</RowLookWrapper>
     </RowLookContext.Provider>
   );
 }

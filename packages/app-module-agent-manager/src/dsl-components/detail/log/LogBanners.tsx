@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Banner, PendingButton, Text, VerticalStack } from '../deps.js';
+import { Banner, Notice, PendingButton, Text, VerticalStack } from '../deps.js';
 import type { useLog } from './useLog.js';
 
 interface LogBannersProps {
@@ -18,7 +18,7 @@ interface LogBannersProps {
 export function LogBanners({ subagentsNote, anchorNote, problem, loaded, onRetry, children }: LogBannersProps) {
   return (
     <>
-      {subagentsNote !== undefined ? <p className={`border-b border-border px-3 py-1.5 text-xs text-warning-text`}>{subagentsNote}</p> : null}
+      {subagentsNote !== undefined ? <Notice label={subagentsNote} variant="warning" /> : null}
       {anchorNote !== undefined ? (
         <VerticalStack paddingX="md" paddingTop="md">
           <Banner variant={anchorNote.variant}>{anchorNote.text}</Banner>

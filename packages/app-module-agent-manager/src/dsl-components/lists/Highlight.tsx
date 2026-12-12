@@ -1,4 +1,5 @@
 import { matchPositions } from '../logic/fuzzy.js';
+import { HighlightFork } from '../../dsl-forks/HighlightFork.js';
 
 /**
  * The text with the letters of the search words in bold and the primary colour (a text attribute, not a colour alone: the weight shows without it).
@@ -21,17 +22,5 @@ export function Highlight({ text, terms }: { text: string; terms?: readonly stri
       parts.push({ text: char, lit: lit.has(index) });
     }
   });
-  return (
-    <>
-      {parts.map((part, index) =>
-        part.lit ? (
-          <span key={index} data-match="" className="font-semibold text-primary">
-            {part.text}
-          </span>
-        ) : (
-          part.text
-        ),
-      )}
-    </>
-  );
+  return <HighlightFork parts={parts} />;
 }

@@ -1,4 +1,5 @@
-import { Icon } from '@wadeck-app/dsl-ui';
+import { HorizontalStack, Icon, VerticalStack } from '@wadeck-app/dsl-ui';
+import { HorizontalScroller } from '../../dsl-forks/HorizontalScroller.js';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useFolderLists, useFolderRoots, type Loadable } from '../data/useFolders.js';
 import { pickOf, type FolderPick } from '../logic/folderPicker.js';
@@ -132,50 +133,52 @@ export function FolderColumns({ value, onPick, disabled }: ColumnsProps) {
   };
 
   return (
-    <div data-folder-picker="columns">
+    <VerticalStack data-folder-picker="columns" gap="gap-0">
       <RootsNote note={roots.state.status === 'ready' ? roots.state.value.note : ''} />
-      <div ref={scroller}>
-        {columns.map((column, index) => {
-          const state = entriesOf(column);
-          const entries = state.status === 'ready' ? state.value.entries : [];
-          const entryPointPath = column.selected ?? entries[0]?.path;
-          const label = column.parent === undefined ? 'Roots' : `Folders in ${column.parent}`;
-          return (
-            <div key={column.parent ?? 'roots'} data-column={index}>
-              {state.status === 'loading' ? <LoadingLine what={column.parent === undefined ? 'Reading the folders you can browse...' : 'Reading the folder...'} /> : null}
-              {state.status === 'failed' ? <FailedLine text={state.text} onRetry={column.parent === undefined ? roots.retry : () => reload(column.parent!)} /> : null}
-              {state.status === 'ready' && entries.length === 0 ? (
-                <EmptyLine>{column.parent === undefined ? 'Nothing to browse yet. Type the path in the Folder field, or add a folder with: agent-manager launch-roots add <path>' : 'No subfolder.'}</EmptyLine>
-              ) : null}
-              {entries.length > 0 ? (
-                <ColumnsPickerList
-                  ariaLabel={label}
-                  onKeyDown={onKeyDown(index, entries)}
-                >
-                  {entries.map((entry) => {
-                    const open = column.selected === entry.path;
-                    return (
-                      <ColumnsPickerRow
-                        key={entry.path}
-                        selected={open}
-                        tabIndex={entry.path === entryPointPath ? 0 : -1}
-                        onClick={() => (disabled ? undefined : select(index, entry, false))}
-                        tooltipContent={entry.path}
-                      >
-                        <FolderGlyph entry={entry} />
-                        {entry.name}
-                        <BranchBadge branch={entry.branch} />
-                        <Icon name="chevron-right" size="sm" tone="muted" />
-                      </ColumnsPickerRow>
-                    );
-                  })}
-                </ColumnsPickerList>
-              ) : null}
-              {state.status === 'ready' && state.value.list?.truncated === true ? <TruncatedLine limit={state.value.list.limit} /> : null}
-            </div>
-          );
-        })}
-      </div>
-    </div>
+      <HorizontalScroller elementRef={scroller}>
+        <HorizontalStack gap="gap-0" align="items-stretch" wrap={false}>
+          {columns.map((column, index) => {
+            const state = entriesOf(column);
+            const entries = state.status === 'ready' ? state.value.entries : [];
+            const entryPointPath = column.selected ?? entries[0]?.path;
+            const label = column.parent === undefined ? 'Roots' : `Folders in ${column.parent}`;
+            return (
+              <VerticalStack key={column.parent ?? 'roots'} data-column={index} gap="gap-0" fill={true} align="items-stretch">
+                {state.status === 'loading' ? <LoadingLine what={column.parent === undefined ? 'Reading the folders you can browse...' : 'Reading the folder...'} /> : null}
+                {state.status === 'failed' ? <FailedLine text={state.text} onRetry={column.parent === undefined ? roots.retry : () => reload(column.parent!)} /> : null}
+                {state.status === 'ready' && entries.length === 0 ? (
+                  <EmptyLine>{column.parent === undefined ? 'Nothing to browse yet. Type the path in the Folder field, or add a folder with: agent-manager launch-roots add <path>' : 'No subfolder.'}</EmptyLine>
+                ) : null}
+                {entries.length > 0 ? (
+                  <ColumnsPickerList
+                    ariaLabel={label}
+                    onKeyDown={onKeyDown(index, entries)}
+                  >
+                    {entries.map((entry) => {
+                      const open = column.selected === entry.path;
+                      return (
+                        <ColumnsPickerRow
+                          key={entry.path}
+                          selected={open}
+                          tabIndex={entry.path === entryPointPath ? 0 : -1}
+                          onClick={() => (disabled ? undefined : select(index, entry, false))}
+                          tooltipContent={entry.path}
+                        >
+                          <FolderGlyph entry={entry} />
+                          {entry.name}
+                          <BranchBadge branch={entry.branch} />
+                          <Icon name="chevron-right" size="sm" tone="muted" />
+                        </ColumnsPickerRow>
+                      );
+                    })}
+                  </ColumnsPickerList>
+                ) : null}
+                {state.status === 'ready' && state.value.list?.truncated === true ? <TruncatedLine limit={state.value.list.limit} /> : null}
+              </VerticalStack>
+            );
+          })}
+        </HorizontalStack>
+      </HorizontalScroller>
+    </VerticalStack>
   );
 }

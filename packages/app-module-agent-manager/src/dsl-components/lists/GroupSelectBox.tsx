@@ -1,6 +1,6 @@
-import { Checkbox } from '@wadeck-app/dsl-ui';
 import { groupCheck } from '../logic/selection.js';
 import { useSelection } from './selection.js';
+import { GroupSelectBoxFork } from '../../dsl-forks/GroupSelectBoxFork.js';
 
 /**
  * The select-all box of a group header (a folder, a custom group): in the selection mode only, as the FIRST item of the header (the same x as the boxes of the
@@ -13,15 +13,12 @@ export function GroupSelectBox({ ids, name, className = '' }: { ids: readonly st
   }
   const state = groupCheck(ids, selection.selected);
   return (
-    <span data-group-checkbox="" className={`inline-flex h-7 shrink-0 items-center ${className}`} onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
-      <Checkbox
-        indeterminate={state === 'some'}
-        tabIndex={-1}
-        disabled={ids.length === 0}
-        aria-label={`Select all ${ids.length === 1 ? '1 session' : `${ids.length} sessions`} of ${name}`}
-        checked={state === 'all'}
-        onChange={() => selection.setMany(ids, state !== 'all')}
-      />
-    </span>
+    <GroupSelectBoxFork
+      indeterminate={state === 'some'}
+      disabled={ids.length === 0}
+      ariaLabel={`Select all ${ids.length === 1 ? '1 session' : `${ids.length} sessions`} of ${name}`}
+      checked={state === 'all'}
+      onChange={() => selection.setMany(ids, state !== 'all')}
+    />
   );
 }

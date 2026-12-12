@@ -1,7 +1,7 @@
-import { ContextMenu, type ContextMenuItem } from '@wadeck-app/dsl-ui';
-import { CircleDot, Eye, Flag, FlagOff, FolderInput, Pin, PinOff } from 'lucide-react';
+import { Icon, type ContextMenuItem } from '@wadeck-app/dsl-ui';
 import { useEffect } from 'react';
 import type { AgentRow } from '../data/types.js';
+import { RowMenuAnchor } from '../../dsl-forks/RowMenuAnchor.js';
 
 /** What the menu of a row can do; an absent function removes its item (a list without custom groups has no Move). */
 export interface RowMenuActions {
@@ -32,32 +32,24 @@ export function RowMenu({ session, anchor, onClose, actions }: { session: AgentR
     };
   }, []);
 
-  const iconProps = { 'data-am-menu': '', className: 'h-4 w-4' };
+  // The marker lets the stylesheet recognize the menu of a row in its portal. flag-off is not in the dsl-ui icon registry: the flag icon serves both states.
+  const menuIcon = (name: string) => (
+    <span data-am-menu="">
+      <Icon name={name} size="md" />
+    </span>
+  );
   const sections: ContextMenuItem[][] = [
-    move === undefined ? [] : [{ label: 'Move to a group...', icon: <FolderInput {...iconProps} />, onClick: move }],
+    move === undefined ? [] : [{ label: 'Move to a group...', icon: menuIcon('folder-input'), onClick: move }],
     [
-      ...(flag === undefined ? [] : [{ label: session.flagged ? 'Remove the flag' : 'Flag', icon: session.flagged ? <FlagOff {...iconProps} /> : <Flag {...iconProps} />, onClick: () => flag(!session.flagged) }]),
-      ...(unread === undefined ? [] : [{ label: session.unread ? 'Mark as read' : 'Mark as unread', icon: <CircleDot {...iconProps} />, onClick: () => unread(!session.unread) }]),
-      ...(pin === undefined ? [] : [{ label: session.pinned ? 'Unpin' : 'Pin', icon: session.pinned ? <PinOff {...iconProps} /> : <Pin {...iconProps} />, onClick: () => pin(!session.pinned) }]),
+      ...(flag === undefined ? [] : [{ label: session.flagged ? 'Remove the flag' : 'Flag', icon: menuIcon('flag'), onClick: () => flag(!session.flagged) }]),
+      ...(unread === undefined ? [] : [{ label: session.unread ? 'Mark as read' : 'Mark as unread', icon: menuIcon('circle-dot'), onClick: () => unread(!session.unread) }]),
+      ...(pin === undefined ? [] : [{ label: session.pinned ? 'Unpin' : 'Pin', icon: menuIcon(session.pinned ? 'pin-off' : 'pin'), onClick: () => pin(!session.pinned) }]),
     ],
-    seen === undefined || session.state !== 'done' ? [] : [{ label: 'Mark as seen', icon: <Eye {...iconProps} />, onClick: seen }],
+    seen === undefined || session.state !== 'done' ? [] : [{ label: 'Mark as seen', icon: menuIcon('eye'), onClick: seen }],
   ].filter((section) => section.length > 0);
   const items = sections.flatMap((section, index): ContextMenuItem[] => (index === 0 ? section : [{ label: '', separator: true, onClick: () => undefined }, ...section]));
 
   return (
-    <div data-row-menu-anchor="" aria-label={`Actions of ${session.displayName}`} style={{ position: 'fixed', left: anchor.x, top: anchor.y, width: 0, height: 0 }}>
-      <ContextMenu
-        open
-        onOpenChange={(open) => {
-          if (!open) {
-            onClose();
-          }
-        }}
-        side="bottom"
-        align="start"
-        items={items}
-        trigger={<span aria-hidden="true" />}
-      />
-    </div>
+    <RowMenuAnchor anchor={anchor} displayName={session.displayName} onClose={onClose} items={items} />
   );
 }

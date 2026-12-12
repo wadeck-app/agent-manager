@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Badge, HorizontalStack, Text, Tooltip, useUrlParam, VerticalStack } from '@wadeck-app/dsl-ui';
+import { Badge, HorizontalStack, Text, Tooltip, useUrlParam, VerticalStack, Tabs } from '@wadeck-app/dsl-ui';
 import { firstNonEmptyTab, INBOX_TABS, nextNeedingYou, parseTab, tabCounts, tabSessions, type InboxTab } from '../logic/inbox.js';
-import { HERDR_ROW_BOX_MULTILINE, herdrLook } from '../logic/herdrRow.js';
+import { herdrLook } from '../logic/herdrRow.js';
+import { HERDR_ROW_BOX_MULTILINE } from '../../commons/herdrRowClasses.js';
 import { agentId } from '../logic/states.js';
 import { STATE_LOOK } from '../ui/stateLook.js';
 import { tabbableId, useListKeys } from '../ui/hooks.js';
-import { RowButton } from '../ui/RowButton.js';
+import { RowButton } from '../../dsl-forks/RowButton.js';
 import { detailLine, type ListProps } from './common.js';
 import { useRowLook } from './RowLookContext.js';
 import { EmptyNote } from './EmptyNote.js';
@@ -19,6 +20,7 @@ import { TimeInState } from './TimeInState.js';
 import { RowMenuButton } from './RowMenuButton.js';
 import { useRowMenu } from './useRowMenu.js';
 import { TIP_FIT } from '../ui/tipWrap.js';
+import { InboxTabBar } from '../../dsl-forks/InboxTabBar.js';
 
 const EMPTY_TEXT: Record<InboxTab, { title: string; hint: string }> = {
   'needs-you': { title: 'Nothing needs you', hint: 'No agent is waiting for a permission or an answer.' },
@@ -76,81 +78,66 @@ export function InboxList({ sessions, selectedId, onSelect, now, query, searchin
     }
   };
 
+  const tabDefs = useMemo(
+    () =>
+      INBOX_TABS.map((entry) => ({
+        key: entry.id,
+        label: entry.label,
+        children:
+          rows.length === 0 ? (
+            searching ? (
+              <EmptyNote title="No agent in this tab matches the search" hint="Other tabs may hold matches: their counts show it." />
+            ) : (
+              <EmptyNote {...EMPTY_TEXT[entry.id]} />
+            )
+          ) : (
+            <ListScroll label={`Agents, ${entry.label}`} onKeyDown={onKeyDown}>
+              {rows.map((session) => {
+                const id = agentId(session);
+                const line = detailLine(session);
+                return (
+                  <OptionShell key={id} session={session} selected={id === selectedId} tabbable={id === tabbable} onSelect={onSelect} multiline look={herdrLook(session.state, session.flagged, session.unread, rowLook)} {...(rowMenu.available ? { onMenu: (anchor: { x: number; y: number }) => rowMenu.open(session, anchor) } : {})}>
+                    <HorizontalStack gap="gap-2.5" align="items-start">
+                      <StateIconTip session={session} />
+                      <VerticalStack gap="gap-1" fill>
+                        {/* One line, never wrapping: name (takes the room), marks as icons, then the age and the "..." button in their fixed columns, so the ages and the buttons of all the rows are vertical axes. */}
+                        <HorizontalStack gap="gap-2" align="items-center">
+                          <ProjectLabel session={session} selected={id === selectedId} terms={query.terms} line={line} />
+                          <RowMarks session={session} iconOnly />
+                          <TimeInState session={session} now={now} />
+                          {rowMenu.available ? (
+                            <RowMenuButton name={session.displayName} onMenu={(anchor) => rowMenu.open(session, anchor)} />
+                          ) : null}
+                        </HorizontalStack>
+                        {line !== '' ? (
+                          <Tooltip content={line} describe={false}>
+                            {/* Highlight keeps search terms visible but Tooltip + Text combo cannot render JSX in text; left with Highlight for now */}
+                            <Highlight text={line} terms={query.terms} />
+                          </Tooltip>
+                        ) : null}
+                      </VerticalStack>
+                    </HorizontalStack>
+                  </OptionShell>
+                );
+              })}
+            </ListScroll>
+          ),
+      })),
+    [rows, selectedId, tabbable, rowMenu.available, onSelect, rowLook, query.terms, now, onKeyDown, searching],
+  );
+
   return (
     <VerticalStack gap="gap-0" fill>
       {rowMenu.element}
-      {/* @formatter:off */}
-      <div role="tablist" aria-label="Inbox" onKeyDown={onTabKeys} data-inbox-tabs="">
-        <HorizontalStack gap="gap-0" wrap>
-          {INBOX_TABS.map((entry) => {
-            const active = entry.id === tab;
-            const isNeedsYouTab = entry.id === 'needs-you';
-            const hasNeedsYouCount = isNeedsYouTab && counts['needs-you'] > 0;
-            return (
-              <RowButton
-                key={entry.id}
-                role="tab"
-                id={`inbox-tab-${entry.id}`}
-                aria-selected={active}
-                aria-controls="inbox-panel"
-                tabIndex={active ? 0 : -1}
-                onClick={() => setTabParam(entry.id)}
-                className={`flex min-w-0 flex-auto flex-wrap items-center justify-center gap-x-1 ${active ? 'border-b-2 border-primary font-medium text-content' : 'border-b-2 border-transparent text-muted hover:text-content'} px-1 py-1.5 text-sm`}
-              >
-                <HorizontalStack gap="gap-1" justify="justify-center" align="items-center">
-                  <Text text={entry.label} size="sm" />
-                  <Badge
-                    label={String(counts[entry.id])}
-                    variant={hasNeedsYouCount ? 'danger' : counts[entry.id] === 0 ? 'default' : 'default'}
-                    size="xs"
-                    tone={hasNeedsYouCount ? 'solid' : counts[entry.id] === 0 ? 'subtle' : 'subtle'}
-                  />
-                </HorizontalStack>
-              </RowButton>
-            );
-          })}
-        </HorizontalStack>
-      </div>
-      {/* @formatter:on */}
+      <InboxTabBar
+        tabs={INBOX_TABS}
+        counts={counts}
+        currentTab={tab}
+        onTabChange={setTabParam}
+        onTabKeys={onTabKeys}
+      />
       <div id="inbox-panel" role="tabpanel" aria-labelledby={`inbox-tab-${tab}`}>
-        {rows.length === 0 ? (
-          searching ? (
-            <EmptyNote title="No agent in this tab matches the search" hint="Other tabs may hold matches: their counts show it." />
-          ) : (
-            <EmptyNote {...EMPTY_TEXT[tab]} />
-          )
-        ) : (
-          <ListScroll label={`Agents, ${INBOX_TABS.find((entry) => entry.id === tab)?.label ?? ''}`} onKeyDown={onKeyDown}>
-            {rows.map((session) => {
-              const id = agentId(session);
-              const line = detailLine(session);
-              return (
-                <OptionShell key={id} session={session} selected={id === selectedId} tabbable={id === tabbable} onSelect={onSelect} multiline look={herdrLook(session.state, session.flagged, session.unread, rowLook)} {...(rowMenu.available ? { onMenu: (anchor: { x: number; y: number }) => rowMenu.open(session, anchor) } : {})}>
-                  <HorizontalStack gap="gap-2.5" align="items-start">
-                    <StateIconTip session={session} />
-                    <VerticalStack gap="gap-1" fill>
-                      {/* One line, never wrapping: name (takes the room), marks as icons, then the age and the "..." button in their fixed columns, so the ages and the buttons of all the rows are vertical axes. */}
-                      <HorizontalStack gap="gap-2" align="items-center">
-                        <ProjectLabel session={session} selected={id === selectedId} terms={query.terms} line={line} />
-                        <RowMarks session={session} iconOnly />
-                        <TimeInState session={session} now={now} />
-                        {rowMenu.available ? (
-                          <RowMenuButton name={session.displayName} onMenu={(anchor) => rowMenu.open(session, anchor)} />
-                        ) : null}
-                      </HorizontalStack>
-                      {line !== '' ? (
-                        <Tooltip content={line} describe={false}>
-                          {/* Highlight keeps search terms visible but Tooltip + Text combo cannot render JSX in text; left with Highlight for now */}
-                          <Highlight text={line} terms={query.terms} />
-                        </Tooltip>
-                      ) : null}
-                    </VerticalStack>
-                  </HorizontalStack>
-                </OptionShell>
-              );
-            })}
-          </ListScroll>
-        )}
+        {tabDefs.find((t) => t.key === tab)?.children}
       </div>
     </VerticalStack>
   );

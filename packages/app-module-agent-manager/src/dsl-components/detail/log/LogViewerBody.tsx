@@ -1,4 +1,4 @@
-import { ButtonAction, Icon, HorizontalStack, VerticalStack, useAbTest, useRegisterAbTests } from '@wadeck-app/dsl-ui';
+import { ButtonAction, Icon, HorizontalStack, VerticalStack, useAbTest, useRegisterAbTests, Text } from '@wadeck-app/dsl-ui';
 import { ThreadDialog, useBackgroundTasks, useChatLayout, useMediaQuery, useMinWidth, useNow } from '../deps.js';
 import { ScrollLog } from '../../../dsl-forks/detail/log/ScrollLog.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -150,9 +150,7 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
           {state.loaded ? <LogFilterBar feed={filters} filtered={filtered} /> : null}
           <LogBanners subagentsNote={items.length === 0 && state.subagentsNote !== '' ? state.subagentsNote : undefined} anchorNote={anchorNote} problem={problem} loaded={state.loaded} onRetry={retry}>
             <LocateBanner feed={locate} />
-            <p role="status" aria-live="polite" className="sr-only">
-              {locateAnnouncement(locate)}
-            </p>
+            <Text text={locateAnnouncement(locate)} live visuallyHidden />
           </LogBanners>
           <ScrollLog
             ref={scroller}

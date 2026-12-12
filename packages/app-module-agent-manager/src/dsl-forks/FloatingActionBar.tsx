@@ -21,8 +21,8 @@ export interface FloatingActionBarProps {
   left: string;
   /** Pixel distance from the window bottom */
   bottom: number;
-  /** CSS class string for the bar appearance */
-  barClassName: string;
+  /** Whether the bar has entered the DOM and should show (triggers fade-in) */
+  shown: boolean;
   /** Data attributes and aria-label for accessibility */
   ariaLabel: string;
   testId?: string;
@@ -32,12 +32,17 @@ export interface FloatingActionBarProps {
 
 export const FloatingActionBar = forwardRef<HTMLDivElement, FloatingActionBarProps>(
   function FloatingActionBar(
-    { visible, before, actions, trailing, left, bottom, barClassName, ariaLabel, testId = 'batch-popup-strip', scope: Scope },
+    { visible, before, actions, trailing, left, bottom, shown, ariaLabel, testId = 'batch-popup-strip', scope: Scope },
     barRef,
   ) {
     if (!visible) {
       return null;
     }
+
+    // @formatter:off
+    const barClassName = `pointer-events-auto flex max-w-full flex-wrap items-center gap-1.5 rounded-2xl px-3 py-1.5 transition-all duration-200 ease-out ${shown ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`;
+    const surfaceClass = 'bg-zinc-50 shadow-lg dark:bg-zinc-900 dark:shadow-xl dark:shadow-black/40';
+    // @formatter:on
 
     return createPortal(
       <Scope>
@@ -47,7 +52,7 @@ export const FloatingActionBar = forwardRef<HTMLDivElement, FloatingActionBarPro
             data-batch-bar=""
             role="toolbar"
             aria-label={ariaLabel}
-            className={barClassName}
+            className={`${barClassName} ${surfaceClass}`}
           >
             {before}
             {actions}

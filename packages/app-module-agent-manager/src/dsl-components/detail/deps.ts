@@ -24,7 +24,7 @@ export type { ActionResult } from '../ui/actionResult.js';
 export { PendingButton } from '../ui/PendingButton.js';
 export { AppDialog } from '../ui/AppDialog.js';
 export { FOCUS_RING } from '../ui/focusRing.js';
-export { RowButton } from '../ui/RowButton.js';
+export { RowButton } from '../../dsl-forks/RowButton.js';
 export { useMediaQuery, useMinWidth, useNow, WIDE_SCREEN_PX } from '../ui/hooks.js';
 export { AUTO_ML_FROM_PX } from '../ui/density.js';
 export { Tooltip, HorizontalStack, Icon, Text, VerticalStack, Card, Notice } from '@wadeck-app/dsl-ui';

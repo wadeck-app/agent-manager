@@ -150,7 +150,7 @@ describe('tool meta chips in the log', () => {
     const group = await screen.findByRole('button', { name: /3 tool calls/ });
     hoverTip(group);
     // One line per call, each its own block in the card.
-    expect([...liveTooltip().querySelectorAll('.text-left')].map((line) => line.textContent).join('\n')).toBe('Edit /work/a.ts: +12 -3, 400 ms\nEdit /work/b.ts: +5 -0, 300 ms\nBash npm test: 40 lines, 14 s');
+    expect(within(liveTooltip()).getAllByText(/^(Edit|Bash) /).map((line) => line.textContent).join('\n')).toBe('Edit /work/a.ts: +12 -3, 400 ms\nEdit /work/b.ts: +5 -0, 300 ms\nBash npm test: 40 lines, 14 s');
     expect(within(group).getByRole('img', { name: '2 files changed: 17 lines added, 3 lines removed' })).toHaveTextContent('2 files+17-3');
     expect(within(group).getByRole('img', { name: '1 Bash call, 14 s in total' })).toBeInTheDocument();
     fireEvent.click(group);

@@ -14,7 +14,7 @@ import { useTreeOpenState } from './useTreeOpenState.js';
 import { RollupLight } from './RollupLight.js';
 import { HerdrRowBody } from './HerdrRowBody.js';
 import { CustomGroupSection } from './CustomGroupSection.js';
-import { DropBar } from './DropBar.js';
+import { DropBar } from '../../dsl-forks/DropBar.js';
 import { GroupDialog } from './GroupDialog.js';
 import { GroupSelectBox } from './GroupSelectBox.js';
 import { ListScroll } from './ListScroll.js';

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { failureText, requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
 import { FORK_MEANING, forkBody, forkBusyWarning, forkNameDefault, modelAliasOf } from '../logic/forkForm.js';
@@ -28,7 +28,6 @@ export interface ForkDialogProps {
  * not tell its model id or its mode): only a choice of the user is sent. A working source gets a warning: the fork starts from the transcript as written so far.
  */
 export function ForkDialog({ session, onClose, onForked }: ForkDialogProps) {
-  const formId = useId();
   // The record of an owned session (model, mode at launch); a discovered session has none.
   const needsRecord = isOwned(session) && (session.host === 'stream-json' || session.host === 'bg');
   const { dto, error: readError } = useOwnedSession(session.sessionId, session.ownedState, needsRecord);
@@ -85,39 +84,31 @@ export function ForkDialog({ session, onClose, onForked }: ForkDialogProps) {
       actions={
         <>
           <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={forking} />
-          <ButtonAction variant="primary" type="submit" form={formId} icon="git-fork" label="Fork" loading={forking} disabled={blocked} />
+          <ButtonAction variant="primary" icon="git-fork" label="Fork" loading={forking} disabled={blocked} onClick={() => void fork()} />
         </>
       }
     >
-      <form
-        id={formId}
-        onSubmit={(event) => {
-          event.preventDefault();
-          void fork();
-        }}
-      >
-        <VerticalStack gap="gap-3">
-          <Text text={FORK_MEANING} size="sm" />
-          {daemonDown ? <DaemonNotRunning what="fork a session" enables="Fork" /> : null}
-          {recordPending && !daemonDown ? (readError !== '' ? <Banner variant="danger">{`The daemon record of this session could not be read, so Fork stays off: its model and permission mode are not known. ${readError}`}</Banner> : <Text text="Reading the model and permission mode of this session..." size="sm" tone="muted" live />) : null}
-          {busyWarning !== undefined ? <Banner variant="warning">{busyWarning}</Banner> : null}
+      <VerticalStack gap="gap-3">
+        <Text text={FORK_MEANING} size="sm" />
+        {daemonDown ? <DaemonNotRunning what="fork a session" enables="Fork" /> : null}
+        {recordPending && !daemonDown ? (readError !== '' ? <Banner variant="danger">{`The daemon record of this session could not be read, so Fork stays off: its model and permission mode are not known. ${readError}`}</Banner> : <Text text="Reading the model and permission mode of this session..." size="sm" tone="muted" live />) : null}
+        {busyWarning !== undefined ? <Banner variant="warning">{busyWarning}</Banner> : null}
 
-          <FieldText label="Name" value={name} onChange={setName} disabled={forking} autoComplete="off" error={nameText} />
+        <FieldText label="Name" value={name} onChange={setName} disabled={forking} autoComplete="off" error={nameText} />
 
-          <ModelModeOptions model={model} mode={mode} onModel={setChosenModel} onMode={setChosenMode} known={known} changed={chosenModel !== undefined || chosenMode !== undefined} busy={forking} hint={hint} />
+        <ModelModeOptions model={model} mode={mode} onModel={setChosenModel} onMode={setChosenMode} known={known} changed={chosenModel !== undefined || chosenMode !== undefined} busy={forking} hint={hint} />
 
-          <Tooltip className={TIP_FIT} content={`Folder: ${session.cwd}`} describe={false}>
-            <Text text={`Folder: ${session.cwd}`} size="xs" tone="muted" truncate data-tip-fit="true" />
-          </Tooltip>
-          {error !== '' ? <Banner variant="danger">{error}</Banner> : null}
-          {forking ? (
-            <HorizontalStack gap="gap-2" align="items-center">
-              <Icon name="loader-circle" size="sm" spin />
-              <Text text="Starting Claude Code on a copy of the conversation..." size="sm" tone="muted" live />
-            </HorizontalStack>
-          ) : null}
-        </VerticalStack>
-      </form>
+        <Tooltip className={TIP_FIT} content={`Folder: ${session.cwd}`} describe={false}>
+          <Text text={`Folder: ${session.cwd}`} size="xs" tone="muted" truncate data={{ 'tip-fit': 'true' }} />
+        </Tooltip>
+        {error !== '' ? <Banner variant="danger">{error}</Banner> : null}
+        {forking ? (
+          <HorizontalStack gap="gap-2" align="items-center">
+            <Icon name="loader-circle" size="sm" spin />
+            <Text text="Starting Claude Code on a copy of the conversation..." size="sm" tone="muted" live />
+          </HorizontalStack>
+        ) : null}
+      </VerticalStack>
     </AppDialog>
   );
 }

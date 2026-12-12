@@ -4,7 +4,6 @@ import { footerClearance } from './footerClearance.js';
 import { selectedText } from '../logic/selection.js';
 import { FloatingActionBar } from '../../dsl-forks/FloatingActionBar.js';
 import { Scope } from '../ui/Scope.js';
-import { POPUP_SURFACE } from '../ui/popupSurface.js';
 
 /** Space kept between the popup and the A/B dock under it. */
 export const DOCK_GAP = 8;
@@ -117,8 +116,6 @@ export function BatchPopup({ count, onClear, children }: BatchPopupProps) {
     const timer = window.setTimeout(() => setShown(true), 16);
     return () => window.clearTimeout(timer);
   }, [active]);
-  const barClassName = `pointer-events-auto flex max-w-full flex-wrap items-center gap-1.5 ${POPUP_SURFACE} rounded-2xl px-3 py-1.5 transition-all duration-200 ease-out ${shown ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`;
-
   return (
     <FloatingActionBar
       ref={bar}
@@ -128,7 +125,7 @@ export function BatchPopup({ count, onClear, children }: BatchPopupProps) {
       trailing={<IconButton size="icon-sm" aria-label="Clear the selection (Escape)" onClick={onClear} icon="x" />}
       left={INSET_LEFT}
       bottom={bottom}
-      barClassName={barClassName}
+      shown={shown}
       ariaLabel="Actions on the selected sessions"
       scope={Scope}
     />
