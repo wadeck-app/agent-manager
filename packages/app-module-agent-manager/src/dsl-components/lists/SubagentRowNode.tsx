@@ -1,8 +1,7 @@
-import { HorizontalStack, Icon, Text, Tooltip } from '@wadeck-app/dsl-ui';
+import { HorizontalStack, Icon, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { SubagentDto } from '../shared.js';
 import { StatusColumn } from '../ui/StatusColumn.js';
 import { InlineSecondary } from './RowSecondary.js';
-import { SubagentTreeItemNode } from '../../dsl-forks/SubagentTreeItemNode.js';
 
 const INDENT = [0, 1, 2] as const;
 
@@ -13,7 +12,7 @@ export function SubagentRowNode({ node, depth }: { node: SubagentDto; depth: num
   const type = node.agentType !== undefined && node.agentType !== label ? node.agentType : undefined;
   const indentValue = INDENT[Math.min(depth, INDENT.length - 1)] || undefined;
   return (
-    <SubagentTreeItemNode level={depth + 3} indent={indentValue}>
+    <VerticalStack role="treeitem" ariaLevel={depth + 3} ariaSelected={false} indent={indentValue}>
         <HorizontalStack gap="gap-1.5" paddingY="sm" paddingX="sm" align="items-center">
           <Icon name="bot" size="sm" tone="muted" />
           <Tooltip fill content={node.description ?? label} describe={false}>
@@ -29,6 +28,6 @@ export function SubagentRowNode({ node, depth }: { node: SubagentDto; depth: num
         {node.children.map((child) => (
           <SubagentRowNode key={child.agentId} node={child} depth={depth + 1} />
         ))}
-      </SubagentTreeItemNode>
+      </VerticalStack>
   );
 }
