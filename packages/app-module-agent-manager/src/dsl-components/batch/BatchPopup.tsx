@@ -120,7 +120,7 @@ export function BatchPopup({ count, onClear, children }: BatchPopupProps) {
     <FloatingActionBar
       ref={bar}
       visible={active}
-      before={<Text text={selectedText(count)} size="sm" weight="medium" live={true} />}
+      before={<Text text={selectedText(count)} size="sm" weight="medium" live={true} tabular={true} />}
       actions={children}
       trailing={<IconButton size="icon-sm" aria-label="Clear the selection (Escape)" onClick={onClear} icon="x" />}
       left={INSET_LEFT}
