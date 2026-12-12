@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { HorizontalStack, Tooltip, useUrlParam, VerticalStack } from '@wadeck-app/dsl-ui';
+import { HorizontalStack, Tabs, Tooltip, useUrlParam, VerticalStack } from '@wadeck-app/dsl-ui';
 import { firstNonEmptyTab, INBOX_TABS, nextNeedingYou, parseTab, tabCounts, tabSessions, type InboxTab } from '../logic/inbox.js';
 import { herdrLook } from '../logic/herdrRow.js';
 import { agentId } from '../logic/states.js';
@@ -16,7 +16,6 @@ import { StateIconTip } from './StateIconTip.js';
 import { TimeInState } from './TimeInState.js';
 import { RowMenuButton } from './RowMenuButton.js';
 import { useRowMenu } from './useRowMenu.js';
-import { InboxTabBar } from '../../dsl-forks/InboxTabBar.js';
 
 const EMPTY_TEXT: Record<InboxTab, { title: string; hint: string }> = {
   'needs-you': { title: 'Nothing needs you', hint: 'No agent is waiting for a permission or an answer.' },
@@ -61,24 +60,13 @@ export function InboxList({ sessions, selectedId, onSelect, now, query, searchin
     previous.current = { id: selectedId, needed: needs };
   }, [autoNext, sessions, selectedId, onSelect]);
 
-  const onTabKeys = (event: React.KeyboardEvent<HTMLDivElement>): void => {
-    const index = INBOX_TABS.findIndex((entry) => entry.id === tab);
-    const move = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    if (move !== 0) {
-      event.preventDefault();
-      const next = INBOX_TABS[(index + move + INBOX_TABS.length) % INBOX_TABS.length];
-      if (next !== undefined) {
-        setTabParam(next.id);
-        requestAnimationFrame(() => document.getElementById(`inbox-tab-${next.id}`)?.focus());
-      }
-    }
-  };
-
   const tabDefs = useMemo(
     () =>
       INBOX_TABS.map((entry) => ({
         key: entry.id,
         label: entry.label,
+        count: counts[entry.id],
+        attention: entry.id === 'needs-you' && counts[entry.id] > 0,
         children:
           rows.length === 0 ? (
             searching ? (
@@ -119,22 +107,13 @@ export function InboxList({ sessions, selectedId, onSelect, now, query, searchin
             </ListScroll>
           ),
       })),
-    [rows, selectedId, tabbable, rowMenu.available, onSelect, rowLook, query.terms, now, onKeyDown, searching],
+    [rows, selectedId, tabbable, rowMenu.available, onSelect, rowLook, query.terms, now, onKeyDown, searching, counts],
   );
 
   return (
     <VerticalStack gap="gap-0" fill>
       {rowMenu.element}
-      <InboxTabBar
-        tabs={INBOX_TABS}
-        counts={counts}
-        currentTab={tab}
-        onTabChange={setTabParam}
-        onTabKeys={onTabKeys}
-      />
-      <VerticalStack gap="gap-0" role="tabpanel" ariaLabel={`Inbox, ${INBOX_TABS.find((entry) => entry.id === tab)?.label ?? tab}`} id="inbox-panel">
-        {tabDefs.find((t) => t.key === tab)?.children}
-      </VerticalStack>
+      <Tabs tabs={tabDefs} value={tab} onChange={setTabParam} ariaLabel="Inbox" size="sm" fill />
     </VerticalStack>
   );
 }
