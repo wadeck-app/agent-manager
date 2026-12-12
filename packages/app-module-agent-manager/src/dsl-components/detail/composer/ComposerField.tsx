@@ -3,8 +3,8 @@ import { composerPlaceholder, markerSentence, sendTip } from './composerText.js'
 import { AttachButton } from './AttachButton.js';
 import { TransportPicker } from './TransportPicker.js';
 import { BoltToggle } from './BoltToggle.js';
-import { IconButton, HorizontalStack } from '@wadeck-app/dsl-ui';
-import { ComposerDropZone, ComposerTextarea } from '../../../dsl-forks/ComposerTextarea.js';
+import { IconButton, HorizontalStack, FieldTextarea } from '@wadeck-app/dsl-ui';
+import { ComposerDropZone } from '../../../dsl-forks/ComposerTextarea.js';
 
 export interface ComposerFieldProps {
   field: React.RefObject<HTMLTextAreaElement | null>;
@@ -69,19 +69,24 @@ export function ComposerField({
 }: ComposerFieldProps) {
   return (
     <ComposerDropZone dragging={dragging} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
-    <HorizontalStack gap="gap-1" align="items-end" padding="sm">
+    {/* itemSizes: only the textarea (2nd child) takes the free width; the others stay unwrapped, so each slot is still a direct child of the row. */}
+    <HorizontalStack gap="gap-1" align="items-end" padding="sm" itemSizes={[undefined, 'flex', undefined, undefined, undefined]}>
       <HorizontalStack gap="gap-0" align="items-center" data-composer-slot="">
         <AttachButton imageCount={imageCount} limits={limits} inactive={inactive} disabled={inactive || sending} onFiles={onAttachFiles} />
       </HorizontalStack>
-      <ComposerTextarea
-        field={field}
-        text={text}
-        onTextChange={onTextChange}
+      <FieldTextarea
+        label={`Message to ${displayName}`}
+        hideLabel
+        bare
+        autoGrow
+        elementRef={field}
+        data-agent-composer=""
+        value={text}
+        onChange={onTextChange}
         onKeyDown={onKeyDown}
         onPaste={onPaste}
-        displayName={displayName}
-        inactive={inactive}
-        sending={sending}
+        readOnly={sending}
+        disabled={inactive}
         placeholder={composerPlaceholder({ resuming, inactive, interruptArmed, short: shortHint })}
       />
       <HorizontalStack gap="gap-0" align="items-center" data-composer-slot="" data-composer-transport="">

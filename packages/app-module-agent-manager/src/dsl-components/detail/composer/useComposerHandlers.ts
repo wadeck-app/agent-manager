@@ -1,5 +1,4 @@
 import { type ClipboardEvent, type DragEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { MAX_FIELD_PX } from './composerLook.js';
 import { sendProblem } from './limits.js';
 import type { AttachedImage } from './types.js';
 
@@ -57,15 +56,6 @@ export function useComposerHandlers({
   const [problems, setProblems] = useState<string[]>([]);
   const [notes, setNotes] = useState<string[]>([]);
   const [pausedPress, setPausedPress] = useState(false);
-
-  // The field grows with its text up to MAX_FIELD_PX. A height set through the DOM is allowed by the content-security policy.
-  useEffect(() => {
-    const element = field.current;
-    if (element !== null) {
-      element.style.height = 'auto';
-      element.style.height = `${Math.min(element.scrollHeight, MAX_FIELD_PX)}px`;
-    }
-  }, [text]);
 
   // The user pressed Enter while an action of the header ran: the draft stays, and the reason is said under the field until the action ends.
   useEffect(() => {

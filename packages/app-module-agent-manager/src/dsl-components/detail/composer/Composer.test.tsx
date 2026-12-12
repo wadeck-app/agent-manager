@@ -278,7 +278,8 @@ describe('Composer limits', () => {
   // The contract is that each button sits in a slot, and the field row has the right structure with four button slots.
   it('puts each icon button in a slot as tall as one line of the field, the row aligned at the bottom', async () => {
     const box = await ready();
-    const row = box.parentElement as HTMLElement;
+    // textarea > FieldTextarea's wrapper div > the flex item wrapper of the row > the row.
+    const row = box.parentElement?.parentElement?.parentElement as HTMLElement;
     const slots = Array.from(row.querySelectorAll('[data-composer-slot]'));
     expect(slots).toHaveLength(4);
     expect(slots[0]).toContainElement(screen.getByRole('button', { name: 'Attach images' }));

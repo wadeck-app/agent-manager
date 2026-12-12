@@ -8,10 +8,5 @@ export const COMPOSER_ONE_LINE = 'min-h-[max(var(--am-hit),calc(var(--am-lh-base
 /** Holds one button of the row: as tall as one line of the field, the button centred in it. */
 export const COMPOSER_SLOT = `flex shrink-0 items-center ${COMPOSER_ONE_LINE}`;
 
-export const COMPOSER_TEXTAREA = `max-h-64 ${COMPOSER_ONE_LINE} min-w-0 flex-1 resize-none bg-transparent px-1 py-1.5 text-base text-content placeholder:text-muted focus:outline-none disabled:cursor-not-allowed disabled:opacity-60`;
-
 // The spinner of the banner of an action in flight.
 export const ACTION_SPINNER = 'mt-0.5 h-am-icon-sm w-am-icon-sm shrink-0 animate-spin motion-reduce:animate-none';
-
-/** Height of the field in pixels: 8 lines of 20 px plus padding. Beyond it the field scrolls. */
-export const MAX_FIELD_PX = 172;
