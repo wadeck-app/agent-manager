@@ -1,4 +1,4 @@
-import { Banner, ButtonAction, CopyButton, FieldText, SegmentedControl, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, CopyButton, FieldText, FormScope, SegmentedControl, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useId, useState } from 'react';
 import { requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
@@ -118,10 +118,9 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
         </>
       }
     >
-      <form
+      <FormScope
         id={formId}
-        onSubmit={(event) => {
-          event.preventDefault();
+        onSubmit={() => {
           if (block === '' && !busy) {
             void send(
               rows.map((row) => row.sessionId),
@@ -151,7 +150,7 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
           {error === '' ? null : <Banner variant="danger">{error}</Banner>}
           {busy ? <Spinner size="sm" label="Waiting for the PIN and the plugin..." /> : null}
         </VerticalStack>
-      </form>
+      </FormScope>
     </AppDialog>
   );
 }

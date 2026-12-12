@@ -1,4 +1,4 @@
-import { Banner, ButtonAction, FieldText, SegmentedControl, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, FieldText, FormScope, SegmentedControl, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useId, useMemo, useState } from 'react';
 import { addableCategories, AppDialog, CategoryField, confirmLine, failureText, MODE_CHOICES, rationaleOf, rationaleProblem, requestJson, type AgentRow, type GrantAddedDto, type GrantModeDto } from '../deps.js';
 import type { RulesState } from './useSessionRules.js';
@@ -68,10 +68,9 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
         </>
       }
     >
-      <form
+      <FormScope
         id={formId}
-        onSubmit={(event) => {
-          event.preventDefault();
+        onSubmit={() => {
           void submit();
         }}
       >
@@ -87,7 +86,7 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
           {error === '' ? null : <Banner variant="danger">{error}</Banner>}
           {busy ? <Spinner size="sm" label="Waiting for the PIN and the plugin..." /> : null}
         </VerticalStack>
-      </form>
+      </FormScope>
     </AppDialog>
   );
 }

@@ -1,6 +1,6 @@
 import { TOOL_CHOICES } from '../logic/launchForm.js';
 import type { ApiError, OwnedSessionDto } from '../shared.js';
-import { Banner, ButtonAction, FieldText, FieldWrapper, HorizontalStack, Icon, Text, VerticalStack } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, FieldText, FieldWrapper, FormScope, HorizontalStack, Icon, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { AppDialog } from '../ui/AppDialog.js';
 import { DaemonNotRunning } from './DaemonNotRunning.js';
 import { HostChoices } from './HostChoices.js';
@@ -42,10 +42,9 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
         </>
       }
     >
-      <form
+      <FormScope
         id={form.formId}
-        onSubmit={(event) => {
-          event.preventDefault();
+        onSubmit={() => {
           void form.launch();
         }}
       >
@@ -103,7 +102,7 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
             </HorizontalStack>
           ) : null}
         </VerticalStack>
-      </form>
+      </FormScope>
     </AppDialog>
   );
 }

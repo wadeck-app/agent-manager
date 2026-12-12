@@ -11,7 +11,7 @@ import { DaemonNotRunning } from './DaemonNotRunning.js';
 import { ModelModeOptions } from './ModelModeOptions.js';
 import { threadNameOf } from '../shared.js';
 import type { OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
-import { Banner, ButtonAction, FieldText, FetchSpinner, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, FetchSpinner, FieldText, FormScope, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { AppDialog } from '../ui/AppDialog.js';
 import { TIP_FIT } from '../ui/tipWrap.js';
 
@@ -86,10 +86,9 @@ export function ThreadDialog({ session, anchor, onClose, onStarted }: ThreadDial
         </>
       }
     >
-      <form
+      <FormScope
         id={formId}
-        onSubmit={(event) => {
-          event.preventDefault();
+        onSubmit={() => {
           void start();
         }}
       >
@@ -141,7 +140,7 @@ export function ThreadDialog({ session, anchor, onClose, onStarted }: ThreadDial
             </VerticalStack>
           ) : null}
         </VerticalStack>
-      </form>
+      </FormScope>
     </AppDialog>
   );
 }

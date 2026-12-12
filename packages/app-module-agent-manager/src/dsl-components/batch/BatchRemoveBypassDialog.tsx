@@ -1,4 +1,4 @@
-import { Banner, ButtonAction, Checkbox, CopyButton, HorizontalStack, Icon, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, Checkbox, CopyButton, FormScope, HorizontalStack, Icon, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useId, useMemo, useState } from 'react';
 import { requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
@@ -148,10 +148,9 @@ export function BatchRemoveBypassDialog({ rows, onClose }: BatchRemoveBypassDial
         </>
       }
     >
-      <form
+      <FormScope
         id={formId}
-        onSubmit={(event) => {
-          event.preventDefault();
+        onSubmit={() => {
           void submit();
         }}
       >
@@ -200,7 +199,7 @@ export function BatchRemoveBypassDialog({ rows, onClose }: BatchRemoveBypassDial
             </HorizontalStack>
           ) : null}
         </VerticalStack>
-      </form>
+      </FormScope>
     </AppDialog>
   );
 }
