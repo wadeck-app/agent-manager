@@ -1,4 +1,4 @@
-import { HorizontalStack, Icon, Text, Tooltip } from '@wadeck-app/dsl-ui';
+import { Badge, HorizontalStack, Icon, Text, Tooltip } from '@wadeck-app/dsl-ui';
 import type { BypassDto } from '../deps.js';
 import { useNow } from '../deps.js';
 import { clockTime } from './format.js';
@@ -14,16 +14,17 @@ export function BypassChips({ bypasses, error }: { bypasses: readonly BypassDto[
   return (
     <>
       {(bypasses ?? []).map((bypass) => (
-        <Tooltip key={bypass.category} content={`Bypass ${bypass.category}: a guardrail is switched off for this session; ${expiry(bypass, now)}.`}>
-          <span tabIndex={0} data-bypass-chip="" aria-label={`Bypass ${bypass.label}, ${bypass.left} left`}>
-            <HorizontalStack as="span" gap="gap-1" align="items-center">
-              <Icon name="shield-check" aria-hidden="true" size="sm" />
-              <Text text={`${bypass.label} `} size="xs">
-                <Text text={bypass.left} tabular />
-              </Text>
-            </HorizontalStack>
-          </span>
-        </Tooltip>
+        <Badge
+          key={bypass.category}
+          label={`${bypass.label} ${bypass.left}`}
+          icon="shield-check"
+          size="xs"
+          tone="subtle"
+          focusable
+          title={`Bypass ${bypass.category}: a guardrail is switched off for this session; ${expiry(bypass, now)}.`}
+          ariaLabel={`Bypass ${bypass.label}, ${bypass.left} left`}
+          data={{ 'bypass-chip': '' }}
+        />
       ))}
       {error === undefined ? null : (
         <Tooltip content={error}>
