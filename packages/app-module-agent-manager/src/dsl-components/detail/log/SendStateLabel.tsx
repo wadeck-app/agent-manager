@@ -1,5 +1,4 @@
-import { Tooltip } from '../deps.js';
-import { STATE_SLOT } from '../../../commons/sendStatusClasses.js';
+import { SendStateLabelFork } from '../../../dsl-forks/SendStateLabelFork.js';
 import { deliveryTextClass, deliveryWords } from './deliveryState.js';
 import { LABEL_WORD, type SendStatus } from './SendStatus.js';
 
@@ -7,10 +6,10 @@ import { LABEL_WORD, type SendStatus } from './SendStatus.js';
 export function SendStateLabel({ status }: { status: SendStatus }) {
   const words = deliveryWords(status.state, status.reason, status.hint);
   return (
-    <Tooltip content={words} describe={false}>
-      <span role="img" aria-label={words} tabIndex={0} data-send-slot="delivery" className={`${STATE_SLOT} ${deliveryTextClass(status.state)}`}>
-        {LABEL_WORD[status.state]}
-      </span>
-    </Tooltip>
+    <SendStateLabelFork
+      label={LABEL_WORD[status.state]}
+      tooltip={words}
+      colorClass={deliveryTextClass(status.state)}
+    />
   );
 }

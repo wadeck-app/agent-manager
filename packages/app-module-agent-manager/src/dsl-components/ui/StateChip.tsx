@@ -1,5 +1,5 @@
 import { Chip } from './Chip.js';
-import { STATE_LOOK, STATE_VARIANT } from './stateLook.js';
+import { STATE_LOOK, STATE_VARIANT, STATE_ICON_NAMES } from './stateLook.js';
 import type { AgentState } from '../logic/states.js';
 
 /**
@@ -8,9 +8,9 @@ import type { AgentState } from '../logic/states.js';
  */
 export function StateChip({ state }: { state: AgentState }) {
   const look = STATE_LOOK[state];
-  const Icon = look.icon;
+  const iconName = STATE_ICON_NAMES[state];
   return (
-    <Chip data-state-chip={state} variant={STATE_VARIANT[state]} icon={<Icon className={`h-am-icon-sm w-am-icon-sm ${look.iconClass}`} />}>
+    <Chip data-state-chip={state} variant={STATE_VARIANT[state]} icon={iconName}>
       {look.label}
     </Chip>
   );

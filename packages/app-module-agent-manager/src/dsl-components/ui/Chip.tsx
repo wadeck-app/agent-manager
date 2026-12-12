@@ -30,16 +30,25 @@ export interface ChipProps extends HTMLAttributes<HTMLSpanElement> {
 export function Chip({ variant = 'neutral', size = 'sm', icon, className, children, ...rest }: ChipProps) {
   const badgeVariant = mapToBadgeVariant(variant);
   const isStringIcon = typeof icon === 'string';
-  const canUseBadge = badgeVariant !== null && isStringIcon;
+  // Badge draws a text label only (a node would be written as "[object Object]"): a chip holding a node stays on the fallback.
+  const label = typeof children === 'string' || typeof children === 'number' ? children : undefined;
+  const canUseBadge = badgeVariant !== null && isStringIcon && label !== undefined;
 
   if (canUseBadge) {
+    // Badge takes its data-* attributes as one `data` object (key without the prefix), not as props.
+    const data: Record<string, string> = {};
+    for (const [key, value] of Object.entries(rest)) {
+      if (key.startsWith('data-')) {
+        data[key.slice(5)] = String(value);
+      }
+    }
     return (
       <Badge
-        label={children}
+        label={label}
         variant={badgeVariant}
         icon={icon}
         size={size === 'xs' ? 'xs' : 'sm'}
-        {...(rest as any)}
+        {...(Object.keys(data).length > 0 ? { data } : {})}
       />
     );
   }

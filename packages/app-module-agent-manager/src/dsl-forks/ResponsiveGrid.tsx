@@ -8,11 +8,12 @@
 interface ResponsiveGridProps {
   columns?: number;
   gap?: string;
+  breakpoint?: 'sm' | '2xl';
   children: React.ReactNode;
 }
 
-export function ResponsiveGrid({ columns = 2, gap = 'gap-3', children }: ResponsiveGridProps) {
-  const gridColsClass = columns === 2 ? 'sm:grid-cols-2' : columns === 1 ? '' : `sm:grid-cols-${columns}`;
+export function ResponsiveGrid({ columns = 2, gap = 'gap-3', breakpoint = 'sm', children }: ResponsiveGridProps) {
+  const gridColsClass = columns === 2 ? `${breakpoint}:grid-cols-2` : columns === 1 ? '' : `${breakpoint}:grid-cols-${columns}`;
   return (
     <div className={`grid items-start ${gap} ${gridColsClass}`}>
       {children}

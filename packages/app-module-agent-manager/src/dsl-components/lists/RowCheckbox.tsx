@@ -14,6 +14,7 @@ export function RowCheckbox({ id, name, firstLine = false }: { id: string; name:
   }
   const checked = selection.isSelected(id);
   return (
+    // Missing dsl-ui capability: layout wrapper with onClick for event propagation control and conditional sizing
     <span data-row-checkbox="" className={`inline-flex shrink-0 items-center ${firstLine ? 'mt-0.5 h-5' : 'h-7'}`} onClick={(event) => event.stopPropagation()}>
       <Checkbox
         tabIndex={-1}

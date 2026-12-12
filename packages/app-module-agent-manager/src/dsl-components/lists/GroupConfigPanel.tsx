@@ -1,5 +1,4 @@
 import { ButtonAction, FieldText, RadioGroup } from '@wadeck-app/dsl-ui';
-import { Settings2 } from 'lucide-react';
 import { useState } from 'react';
 import { checkGroupName, GROUP_SORTS, type CustomGroupDto } from '../shared.js';
 import { SORT_LABEL } from '../logic/customMode.js';
@@ -48,7 +47,7 @@ export function GroupConfigPanel({ group, anchor, groups, onClose, onMore }: { g
         />
         <GroupSwatches label="Header color" value={group.color} onPick={(color) => groups.update(group.id, { color })} />
         <GroupSwatches label="Body color" value={group.bodyColor} onPick={(bodyColor) => groups.update(group.id, { bodyColor })} />
-        <ButtonAction variant="secondary" size="sm" icon={<Settings2 aria-hidden="true" className="h-3.5 w-3.5" />} label="Position, delete..." onClick={onMore} />
+        <ButtonAction variant="secondary" size="sm" icon="settings-2" label="Position, delete..." onClick={onMore} />
       </GroupConfigPanelContent>
     </FloatingPanel>
   );

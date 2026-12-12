@@ -1,4 +1,4 @@
-import { Circle, CircleAlert, CircleDot, CircleHelp, CircleOff, LoaderCircle, Pin, type LucideIcon } from 'lucide-react';
+import { Pin, type LucideIcon } from 'lucide-react';
 import type { ChipVariant } from './Chip.js';
 import { STATE_LABEL, type AgentState, type GroupId } from '../logic/states.js';
 
@@ -9,24 +9,31 @@ import { STATE_LABEL, type AgentState, type GroupId } from '../logic/states.js';
  */
 export interface StateLook {
   label: string;
-  icon: LucideIcon;
   /** Icon colour, also the colour of a group heading. */
   text: string;
   /** Background of a pill or a badge of this state. */
   bg: string;
   /** Border colour of the left edge of a state group (the Groups mode). */
   edge: string;
-  /** Extra classes of the icon (the spinner of Working). */
-  iconClass: string;
 }
 
 export const STATE_LOOK: Record<AgentState, StateLook> = {
-  'needs-you': { label: STATE_LABEL['needs-you'], icon: CircleAlert, text: 'text-hue-red', bg: 'bg-hue-red-bg', edge: 'border-hue-red', iconClass: '' },
-  done: { label: STATE_LABEL.done, icon: CircleDot, text: 'text-hue-blue', bg: 'bg-hue-blue-bg', edge: 'border-hue-blue', iconClass: '' },
-  working: { label: STATE_LABEL.working, icon: LoaderCircle, text: 'text-hue-yellow', bg: 'bg-hue-yellow-bg', edge: 'border-hue-yellow', iconClass: 'animate-spin motion-reduce:animate-none' },
-  idle: { label: STATE_LABEL.idle, icon: Circle, text: 'text-muted-tint', bg: 'bg-muted-bg', edge: 'border-muted', iconClass: '' },
-  other: { label: STATE_LABEL.other, icon: CircleHelp, text: 'text-hue-orange', bg: 'bg-hue-orange-bg', edge: 'border-hue-orange', iconClass: '' },
-  ended: { label: STATE_LABEL.ended, icon: CircleOff, text: 'text-muted-tint', bg: 'bg-muted-bg', edge: 'border-muted', iconClass: '' },
+  'needs-you': { label: STATE_LABEL['needs-you'], text: 'text-hue-red', bg: 'bg-hue-red-bg', edge: 'border-hue-red' },
+  done: { label: STATE_LABEL.done, text: 'text-hue-blue', bg: 'bg-hue-blue-bg', edge: 'border-hue-blue' },
+  working: { label: STATE_LABEL.working, text: 'text-hue-yellow', bg: 'bg-hue-yellow-bg', edge: 'border-hue-yellow' },
+  idle: { label: STATE_LABEL.idle, text: 'text-muted-tint', bg: 'bg-muted-bg', edge: 'border-muted' },
+  other: { label: STATE_LABEL.other, text: 'text-hue-orange', bg: 'bg-hue-orange-bg', edge: 'border-hue-orange' },
+  ended: { label: STATE_LABEL.ended, text: 'text-muted-tint', bg: 'bg-muted-bg', edge: 'border-muted' },
+};
+
+/** Icon names for each state, mapped to dsl-ui's icon vocabulary. */
+export const STATE_ICON_NAMES: Record<AgentState, string> = {
+  'needs-you': 'circle-alert',
+  done: 'circle-dot',
+  working: 'loader-circle',
+  idle: 'circle-dot',
+  other: 'circle-help',
+  ended: 'circle-off',
 };
 
 /** The chip variant of each state: the shared chip has five looks, so the two warm states (working, other) share the warning one (the icon and the word differ). */

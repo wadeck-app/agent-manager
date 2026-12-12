@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useDensity } from './density.js';
+import { ScopeFork } from '../../dsl-forks/ScopeFork.js';
 
 /**
  * The class every utility of the module's stylesheet is scoped under (build-css.ts sets Tailwind's `important: '.agents-scope'`, so each rule reads
@@ -17,8 +18,8 @@ export const SCOPE_CLASS = 'agents-scope';
 export function Scope({ children }: { children: ReactNode }) {
   const density = useDensity();
   return (
-    <div className={SCOPE_CLASS} data-density={density}>
+    <ScopeFork density={density}>
       {children}
-    </div>
+    </ScopeFork>
   );
 }

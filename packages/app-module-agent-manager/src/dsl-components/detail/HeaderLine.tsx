@@ -147,7 +147,7 @@ export function HeaderLine({ session, status, now }: { session: AgentRow; status
           <Text text={session.displayName} heading={2} size="base" weight="semibold" truncate maxWidth={tight ? '4xs' : '2xs'} />
         </Tooltip>
         <Tooltip content={STATE_MEANING[session.state]}>
-          <Chip variant={STATE_VARIANT[session.state]} icon={<StatusIcon state={session.state} sizeClass="h-am-icon-sm w-am-icon-sm" labelled={false} />}>
+          <Chip variant={STATE_VARIANT[session.state]} icon={<StatusIcon state={session.state} size="sm" labelled={false} />}>
             {tight ? <Text text={look.label} visuallyHidden /> : look.label}
           </Chip>
         </Tooltip>

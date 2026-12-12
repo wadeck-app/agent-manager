@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { NamedPanelFork } from '../../dsl-forks/NamedPanelFork.js';
 
 /** Marks a library Popover panel as one of the module: styles/agents.css gives it the module popup surface (see ui/popupSurface.ts). */
 export const PANEL_MARK = 'data-am-popover';
@@ -14,8 +15,8 @@ export interface NamedPanelProps {
 export function NamedPanel({ className, focusable, children }: NamedPanelProps) {
   const mark = { [PANEL_MARK]: '' };
   return (
-    <div {...mark} tabIndex={focusable ? -1 : undefined} className={`rounded-lg outline-none ${className}`}>
+    <NamedPanelFork mark={mark} focusable={focusable} className={className}>
       {children}
-    </div>
+    </NamedPanelFork>
   );
 }

@@ -123,8 +123,8 @@ export function ThreadDialog({ session, anchor, onClose, onStarted }: ThreadDial
             hint={known ? 'The thread starts with the model and permission mode this session was launched with (or the last mode you set). Open to change them.' : 'This session does not tell its model or permission mode, so Claude Code decides unless you choose one. Open to choose.'}
           />
 
-          <Tooltip className={TIP_FIT} content={`Folder: ${session.cwd}`} describe={false}>
-            <Text text={`Folder: ${session.cwd}`} data-tip-fit="" size="xs" tone="muted" truncate />
+          <Tooltip content={`Folder: ${session.cwd}`} describe={false} shrinkable capped>
+            <Text text={`Folder: ${session.cwd}`} data={{ 'tip-fit': '' }} size="xs" tone="muted" truncate />
           </Tooltip>
           {limit === undefined ? null : limit.tone === 'caption' ? (
             <Text data={{ 'thread-limit': 'caption' }} text={limit.text} size="xs" tone="muted" />

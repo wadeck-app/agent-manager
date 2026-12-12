@@ -7,6 +7,7 @@ import { OptionToggle } from './OptionToggle.js';
 import { ChatLayoutChoices } from '../ui/ChatLayoutChoices.js';
 import { RowLookSection } from './RowLookSection.js';
 import { ModeRadioItem } from '../../dsl-forks/ModeRadioItem.js';
+import { ListLayoutPanelFork } from '../../dsl-forks/ListLayoutPanelFork.js';
 
 const MODE_ICON: Record<ModeId, string> = { tree: 'list', groups: 'layout-list', inbox: 'list', custom: 'layout-grid' };
 
@@ -16,9 +17,6 @@ const MODE_HINT: Record<ModeId, string> = {
   inbox: 'What needs you first, in tabs',
   custom: 'Every agent inside your own groups (Herdr style), ungrouped ones last',
 };
-
-// Narrow screens: spans the window; from sm: 20 rem, the popover keeps it inside the window.
-const PANEL_CLASS = 'flex max-h-[calc(100vh-12rem)] w-[calc(100vw-1rem)] flex-col overflow-y-auto p-1 sm:w-80';
 
 export interface ListLayoutMenuProps {
   mode: ModeId;
@@ -88,78 +86,80 @@ export function ListLayoutMenu({ mode, onMode, options, onOptions }: ListLayoutM
 
   return (
     <HorizontalStack>
-      <PanelPopover trigger={trigger} open={open} onOpenChange={setOpen} label="List layout and view options" focusOnOpen='[role="radio"][aria-checked="true"]' className={PANEL_CLASS}>
-        <VerticalStack gap="gap-0.5">
-          <Text text="Layout" tone="muted" size="xs" weight="semibold" data={{ 'section-title': 'true' }} />
-          <VerticalStack role="group" ariaLabel="Layout" gap="gap-0.5">
-            {MODES.map((id) => {
-              const iconName = MODE_ICON[id];
-              const active = id === mode;
-              return (
-                <ModeRadioItem
-                  key={id}
-                  id={`agents-mode-${id}`}
-                  iconName={iconName}
-                  name={MODE_LABEL[id]}
-                  hint={MODE_HINT[id]}
-                  active={active}
-                  onClick={() => pick(id)}
-                  onKeyDown={(event) => onItemKeyDown(event, id)}
-                />
-              );
-            })}
+      <PanelPopover trigger={trigger} open={open} onOpenChange={setOpen} label="List layout and view options" focusOnOpen='[role="radio"][aria-checked="true"]' className="">
+        <ListLayoutPanelFork>
+          <VerticalStack gap="gap-0.5">
+            <Text text="Layout" tone="muted" size="xs" weight="semibold" data={{ 'section-title': 'true' }} />
+            <VerticalStack role="group" ariaLabel="Layout" gap="gap-0.5">
+              {MODES.map((id) => {
+                const iconName = MODE_ICON[id];
+                const active = id === mode;
+                return (
+                  <ModeRadioItem
+                    key={id}
+                    id={`agents-mode-${id}`}
+                    iconName={iconName}
+                    name={MODE_LABEL[id]}
+                    hint={MODE_HINT[id]}
+                    active={active}
+                    onClick={() => pick(id)}
+                    onKeyDown={(event) => onItemKeyDown(event, id)}
+                  />
+                );
+              })}
+            </VerticalStack>
           </VerticalStack>
-        </VerticalStack>
-        <VerticalStack gap="gap-2" data-section="view">
-          <Text text="View" tone="muted" size="xs" weight="semibold" data={{ 'section-title': 'true' }} />
-          <Text text={`Options of the ${MODE_LABEL[mode]} layout`} tone="muted" size="xs" />
-          {mode === 'tree' ? (
-            <>
-              <RadioGroup
-                label="Grouping"
-                value={tree.grouping}
-                onChange={(grouping) => {
-                  if (grouping === 'workspace' || grouping === 'none') {
-                    setTree({ grouping });
-                  }
-                }}
-                options={[
-                  { value: 'workspace', label: 'By workspace', description: 'Working directories as parents' },
-                  { value: 'none', label: 'None', description: 'One flat list of agents, sub-agents nested' },
-                ]}
-              />
-              <RadioGroup
-                label="Expansion"
-                value={tree.expansion}
-                onChange={(expansion) => {
-                  if (expansion === 'all' || expansion === 'attention') {
-                    setTree({ expansion });
-                  }
-                }}
-                options={[
-                  { value: 'all', label: 'All expanded', description: 'Sub-agents load when you open an agent' },
-                  { value: 'attention', label: 'Only what needs attention', description: 'Needs you, Done and unknown status stay open' },
-                ]}
-              />
-            </>
-          ) : null}
-          {mode === 'tree' || mode === 'custom' ? (
-            <OptionToggle checked={options.subagents.show} onToggle={(show) => onOptions({ ...options, subagents: { show } })} label="Show sub-agents under each agent" hint="Off: the sub-agents of an agent are listed in the right panel of the open agent (Sub-agents tab)" />
-          ) : null}
-          {mode === 'groups' ? (
-            <OptionToggle checked={options.groups.preview} onToggle={(preview) => onOptions({ ...options, groups: { preview } })} label="Show the last activity" hint="A second line with why it needs you or what it did last" />
-          ) : null}
-          {mode === 'custom' ? <Text text="The order and the colors are set per group, with the Group settings button of its header." tone="muted" size="xs" /> : null}
-          {mode === 'inbox' ? (
-            <OptionToggle checked={options.inbox.autoNext} onToggle={(autoNext) => onOptions({ ...options, inbox: { autoNext } })} label="Open the next agent after a reply" hint="When the agent you are on stops needing you, the next one that does opens by itself" />
-          ) : null}
-        </VerticalStack>
-        <VerticalStack gap="gap-1" data-section="chat">
-          <Text text="Chat" tone="muted" size="xs" weight="semibold" data={{ 'section-title': 'true' }} />
-          <Text text="How the messages of the conversation are drawn in the log of the open agent." tone="muted" size="xs" />
-          <ChatLayoutChoices name="list-chat-layout" />
-        </VerticalStack>
-        <RowLookSection />
+          <VerticalStack gap="gap-2" data-section="view">
+            <Text text="View" tone="muted" size="xs" weight="semibold" data={{ 'section-title': 'true' }} />
+            <Text text={`Options of the ${MODE_LABEL[mode]} layout`} tone="muted" size="xs" />
+            {mode === 'tree' ? (
+              <>
+                <RadioGroup
+                  label="Grouping"
+                  value={tree.grouping}
+                  onChange={(grouping) => {
+                    if (grouping === 'workspace' || grouping === 'none') {
+                      setTree({ grouping });
+                    }
+                  }}
+                  options={[
+                    { value: 'workspace', label: 'By workspace', description: 'Working directories as parents' },
+                    { value: 'none', label: 'None', description: 'One flat list of agents, sub-agents nested' },
+                  ]}
+                />
+                <RadioGroup
+                  label="Expansion"
+                  value={tree.expansion}
+                  onChange={(expansion) => {
+                    if (expansion === 'all' || expansion === 'attention') {
+                      setTree({ expansion });
+                    }
+                  }}
+                  options={[
+                    { value: 'all', label: 'All expanded', description: 'Sub-agents load when you open an agent' },
+                    { value: 'attention', label: 'Only what needs attention', description: 'Needs you, Done and unknown status stay open' },
+                  ]}
+                />
+              </>
+            ) : null}
+            {mode === 'tree' || mode === 'custom' ? (
+              <OptionToggle checked={options.subagents.show} onToggle={(show) => onOptions({ ...options, subagents: { show } })} label="Show sub-agents under each agent" hint="Off: the sub-agents of an agent are listed in the right panel of the open agent (Sub-agents tab)" />
+            ) : null}
+            {mode === 'groups' ? (
+              <OptionToggle checked={options.groups.preview} onToggle={(preview) => onOptions({ ...options, groups: { preview } })} label="Show the last activity" hint="A second line with why it needs you or what it did last" />
+            ) : null}
+            {mode === 'custom' ? <Text text="The order and the colors are set per group, with the Group settings button of its header." tone="muted" size="xs" /> : null}
+            {mode === 'inbox' ? (
+              <OptionToggle checked={options.inbox.autoNext} onToggle={(autoNext) => onOptions({ ...options, inbox: { autoNext } })} label="Open the next agent after a reply" hint="When the agent you are on stops needing you, the next one that does opens by itself" />
+            ) : null}
+          </VerticalStack>
+          <VerticalStack gap="gap-1" data-section="chat">
+            <Text text="Chat" tone="muted" size="xs" weight="semibold" data={{ 'section-title': 'true' }} />
+            <Text text="How the messages of the conversation are drawn in the log of the open agent." tone="muted" size="xs" />
+            <ChatLayoutChoices name="list-chat-layout" />
+          </VerticalStack>
+          <RowLookSection />
+        </ListLayoutPanelFork>
       </PanelPopover>
     </HorizontalStack>
   );

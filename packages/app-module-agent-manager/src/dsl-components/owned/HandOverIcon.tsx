@@ -1,5 +1,5 @@
 import type { GlyphState, GlyphTarget } from './handOverShapes.js';
-import { HandOverWindow } from './HandOverWindow.js';
+import { HandOverIconSvg } from '../../dsl-forks/HandOverIconSvg.js';
 
 export type { GlyphState, GlyphTarget };
 
@@ -17,12 +17,6 @@ export interface HandOverIconProps {
  */
 
 /** The icon of the hand-over button, 16 px by default. Decorative: the button carries the name. */
-export function HandOverIcon({ state, target, className = 'h-4 w-4' }: HandOverIconProps) {
-  return (
-    // The dedicated svg component of the hand-over icon (the parts it draws are in HandOverWindow).
-    // violations-suppress: react/no-inline-svg this file IS the extracted svg component, the rule has nothing to extract it to
-    <svg data-handover-glyph="window" data-handover-state={state} data-handover-target={target} aria-hidden="true" viewBox="0 0 24 24" className={className}>
-      <HandOverWindow state={state} target={target} />
-    </svg>
-  );
+export function HandOverIcon({ state, target, className }: HandOverIconProps) {
+  return <HandOverIconSvg state={state} target={target} className={className} />;
 }
