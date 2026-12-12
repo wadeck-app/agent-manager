@@ -1,6 +1,5 @@
 import { Tooltip, Text } from '@wadeck-app/dsl-ui';
 import type { GroupHeaderVariant } from '../logic/uiVariants.js';
-import { TIP_FIT } from './tipWrap.js';
 import { GROUP_STATE_EDGE, groupHeaderBox, groupHeaderCount, extractToneFromClass } from '../../commons/groupHeaderLook.js';
 import { GroupHeaderNamePill } from '../../dsl-forks/GroupHeaderNamePill.js';
 
@@ -20,7 +19,7 @@ export function GroupHeaderName({ variant, text, textClass, title }: { variant: 
   /* Missing dsl-ui capability: Text component with hue-based tone colors (text-hue-*, etc.) */
   // @formatter:on
   return (
-    <Tooltip className={TIP_FIT} content={title ?? text} describe={false}>
+    <Tooltip shrinkable content={title ?? text} describe={false}>
       <Text text={text} truncate data-tip-fit="" tone={tone ?? 'default'} {...sizeWeight} />
     </Tooltip>
   );

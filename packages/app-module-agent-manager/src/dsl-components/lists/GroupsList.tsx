@@ -22,7 +22,6 @@ import { TimeInState } from './TimeInState.js';
 import { RowMenuButton } from './RowMenuButton.js';
 import { useRowMenu } from './useRowMenu.js';
 import { RowButton } from '../../dsl-forks/RowButton.js';
-import { TIP_FIT } from '../ui/tipWrap.js';
 
 /**
  * Herdr-style groups: Pinned, Needs you, Done, Working, Idle (then Other and Ended when they exist), each with its count; a group without a row is not shown

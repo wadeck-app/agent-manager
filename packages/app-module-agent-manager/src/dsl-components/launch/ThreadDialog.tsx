@@ -13,7 +13,6 @@ import { threadNameOf } from '../shared.js';
 import type { OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
 import { Banner, ButtonAction, FetchSpinner, FieldText, FormScope, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { AppDialog } from '../ui/AppDialog.js';
-import { TIP_FIT } from '../ui/tipWrap.js';
 
 export interface ThreadDialogProps {
   /** The session the thread branches from (owned or discovered). */
