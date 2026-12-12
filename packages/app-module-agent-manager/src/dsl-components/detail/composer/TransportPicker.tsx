@@ -84,7 +84,6 @@ export function TransportPicker({ sessionId, status, onChanged, onOpenChange }: 
         focusOnOpen="button:not([disabled])"
         side="top"
         align="end"
-        className=""
       >
         <VerticalStack gap="gap-2" padding="sm">
           <Tooltip content="The setting is kept by the module, the same as the transport command of the CLI.">

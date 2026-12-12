@@ -86,7 +86,7 @@ export function ListLayoutMenu({ mode, onMode, options, onOptions }: ListLayoutM
 
   return (
     <HorizontalStack>
-      <PanelPopover trigger={trigger} open={open} onOpenChange={setOpen} label="List layout and view options" focusOnOpen='[role="radio"][aria-checked="true"]' className="">
+      <PanelPopover trigger={trigger} open={open} onOpenChange={setOpen} label="List layout and view options" focusOnOpen='[role="radio"][aria-checked="true"]'>
         <ListLayoutPanelFork>
           <VerticalStack gap="gap-0.5">
             <Text text="Layout" tone="muted" size="xs" weight="semibold" data={{ 'section-title': 'true' }} />

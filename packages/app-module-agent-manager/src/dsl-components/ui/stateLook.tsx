@@ -1,4 +1,3 @@
-import { Pin, type LucideIcon } from 'lucide-react';
 import type { ChipVariant } from './Chip.js';
 import { STATE_LABEL, type AgentState, type GroupId } from '../logic/states.js';
 
@@ -43,5 +42,3 @@ export const STATE_VARIANT: Record<AgentState, ChipVariant> = { 'needs-you': 'da
 export function groupText(id: GroupId): string {
   return id === 'pinned' ? 'text-muted' : STATE_LOOK[id].text;
 }
-
-export const PIN_ICON = Pin;
