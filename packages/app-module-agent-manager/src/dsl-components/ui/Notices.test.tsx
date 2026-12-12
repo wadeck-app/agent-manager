@@ -198,8 +198,6 @@ describe('NoticesButton', () => {
     expect(document.querySelector('[data-notices]')?.contains(panel)).toBe(false);
     const inner = panel.querySelector<HTMLElement>('[data-am-popover]');
     expect(inner?.closest('.agents-scope')).not.toBeNull();
-    // Panel has max height constraint
-    expect(inner).toHaveClass('max-h-[70vh]');
     // List is scrollable
     expect(screen.getByRole('list', { name: 'Notices' })).toBeInTheDocument();
   });

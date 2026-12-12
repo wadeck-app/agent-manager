@@ -1,4 +1,4 @@
-import { ButtonAction, Skeleton } from '@wadeck-app/dsl-ui';
+import { ButtonAction, Skeleton, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { ReactNode } from 'react';
 import { SelectedBar, type SelectedBarProps } from '../batch/SelectedBar.js';
 import { CustomList } from '../lists/CustomList.js';
@@ -45,9 +45,9 @@ interface ListColumnProps {
 export function ListColumn({ mode, loading, rows, shownRows, hiddenDead, searching, searchText, onClearSearch, orderedRows, list, groups, onPinMany, onSeenMany }: ListColumnProps) {
   if (loading) {
     return (
-      <div role="status" aria-label="Loading the sessions" aria-busy="true">
+      <VerticalStack role="status" ariaLabel="Loading the sessions">
         <Skeleton decorative count={6} height="1.5rem" />
-      </div>
+      </VerticalStack>
     );
   }
   if (rows.length === 0) {

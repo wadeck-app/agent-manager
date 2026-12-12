@@ -1,4 +1,4 @@
-import { Icon, type ContextMenuItem } from '@wadeck-app/dsl-ui';
+import { HorizontalStack, Icon, type ContextMenuItem } from '@wadeck-app/dsl-ui';
 import { useEffect } from 'react';
 import type { AgentRow } from '../data/types.js';
 import { RowMenuAnchor } from '../../dsl-forks/RowMenuAnchor.js';
@@ -34,9 +34,9 @@ export function RowMenu({ session, anchor, onClose, actions }: { session: AgentR
 
   // The marker lets the stylesheet recognize the menu of a row in its portal. flag-off is not in the dsl-ui icon registry: the flag icon serves both states.
   const menuIcon = (name: string) => (
-    <span data-am-menu="">
+    <HorizontalStack as="span" data-am-menu="">
       <Icon name={name} size="md" />
-    </span>
+    </HorizontalStack>
   );
   const sections: ContextMenuItem[][] = [
     move === undefined ? [] : [{ label: 'Move to a group...', icon: menuIcon('folder-input'), onClick: move }],

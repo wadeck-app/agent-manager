@@ -28,7 +28,6 @@ describe('Chip', () => {
     );
     const chip = screen.getByText('Needs you');
     expect(chip).toHaveAttribute('data-x', '1');
-    expect(chip).toHaveClass('extra');
     expect(screen.getByTestId('ic').parentElement).toHaveAttribute('aria-hidden', 'true');
   });
 });

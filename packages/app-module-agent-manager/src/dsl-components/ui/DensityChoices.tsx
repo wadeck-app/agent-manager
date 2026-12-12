@@ -28,12 +28,10 @@ export function DensityChoices() {
   return (
     <>
       {problem !== '' ? (
-        <div role="alert">
-          <HorizontalStack gap="gap-1.5" align="items-start" padding="sm" itemSizes={['flex', 'auto']}>
-            <Text text={problem} tone="warning" size="xs" block />
-            <IconButton size="icon-xs" aria-label="Dismiss the note about the text size" onClick={dismissDensityProblem} icon="x" />
-          </HorizontalStack>
-        </div>
+        <HorizontalStack gap="gap-1.5" align="items-start" padding="sm" itemSizes={['flex', 'auto']}>
+          <Text text={problem} tone="warning" size="xs" block live="assertive" />
+          <IconButton size="icon-xs" aria-label="Dismiss the note about the text size" onClick={dismissDensityProblem} icon="x" />
+        </HorizontalStack>
       ) : null}
       <RadioGroup options={radioOptions} value={setting} onChange={(value) => {
           const next = DENSITY_SETTINGS.find((setting) => setting === value);

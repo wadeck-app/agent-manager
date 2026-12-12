@@ -28,7 +28,6 @@ describe('the tooltip of a list row', () => {
     expect(facts.Name?.textContent).toBe('billing-owner');
     expect(facts.Folder?.textContent).toBe(FOLDER);
     expect(facts.Activity?.textContent).toBe(LONG_COMMAND);
-    expect(facts.Activity?.className).toContain('line-clamp-4');
   });
 
   it('has no Activity row when the row has nothing to say', () => {

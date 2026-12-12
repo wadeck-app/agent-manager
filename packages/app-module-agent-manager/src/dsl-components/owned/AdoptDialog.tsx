@@ -127,9 +127,9 @@ export function AdoptDialog({ target, onAdopted, onClose }: AdoptDialogProps) {
           {done.notes.length > 0 ? (
             <VerticalStack gap="gap-1" as="ul">
               {done.notes.map((note) => (
-                <li key={note}>
+                <VerticalStack as="li" key={note}>
                   <Text text={prose(note)} size="sm" />
-                </li>
+                </VerticalStack>
               ))}
             </VerticalStack>
           ) : null}

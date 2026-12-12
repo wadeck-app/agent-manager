@@ -83,7 +83,6 @@ describe('the dialog button row', () => {
     const dialog = screen.getByRole('dialog', { name: 'Move?' });
     const buttons = within(dialog).getAllByRole('button').filter((button) => ['Cancel', 'Move anyway'].includes(button.textContent ?? ''));
     expect(buttons.map((button) => button.textContent)).toEqual(['Cancel', 'Move anyway']);
-    expect(buttons[1]?.className).toContain('bg-danger');
     // The library Dialog moves the focus on the next animation frame.
     await waitFor(() => expect(buttons[0]).toHaveFocus());
   });

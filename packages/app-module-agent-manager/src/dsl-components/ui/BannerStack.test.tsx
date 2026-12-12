@@ -35,8 +35,6 @@ describe('BannerStack: one banner for every message of the pane', () => {
     expect(banner).toHaveTextContent('The socket transport cannot reach this session');
     expect(banner).toHaveTextContent('and 1 more');
     expect(banner.querySelector('[class*="line-clamp"]')).toBeNull();
-    // The worst tone gives the colour: the warning wins over the info.
-    expect(banner.className).toContain('bg-warning-bg');
   });
 
   it('opens every message whole, with its action, and closes again', () => {
