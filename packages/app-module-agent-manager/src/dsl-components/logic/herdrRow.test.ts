@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { herdrLight, herdrTint, stateRing, stateTint } from './herdrRow.js';
+import { scopeVariables } from '@/commons/scopeVars.js';
+import { herdrLight, herdrLook, herdrTint, stateRing, stateTint } from './herdrRow.js';
 
 describe('the Herdr light of a state', () => {
   it('finished and unseen is a blue dot, working a spinner, needs you a red pill with words, idle a grey ring', () => {
@@ -19,15 +20,30 @@ describe('the state tint', () => {
   it('red for needs you, blue for finished and unseen, orange for a flag, nothing for the quiet states; needs you wins over flagged over unseen (the order of the Herdr WAgents mod)', () => {
     expect(stateTint('needs-you', false)).toContain('--am-herdr-needs-bg');
     expect(stateTint('done', false)).toContain('--am-herdr-unseen-bg');
-    expect(stateTint('idle', true)).toBe('bg-[color:var(--am-herdr-flag-bg)]');
-    expect(stateTint('working', true)).toBe('bg-[color:var(--am-herdr-flag-bg)]');
+    expect(stateTint('idle', true)).toContain('bg-[color:var(--am-herdr-flag-bg)]');
+    expect(stateTint('working', true)).toContain('bg-[color:var(--am-herdr-flag-bg)]');
     expect(stateTint('idle', false, true)).toContain('--am-herdr-unseen-bg');
     expect(stateTint('working', false, true)).toBeUndefined();
     expect(stateTint('needs-you', true)).toContain('--am-herdr-needs-bg');
-    expect(stateTint('done', true)).toBe('bg-[color:var(--am-herdr-flag-bg)]');
+    expect(stateTint('done', true)).toContain('bg-[color:var(--am-herdr-flag-bg)]');
     for (const state of ['idle', 'working', 'other', 'ended'] as const) {
       expect(stateTint(state, false)).toBeUndefined();
     }
+  });
+});
+
+describe('the muted text on a tinted or hovered row (console contrast warnings 4.12, 4.46)', () => {
+  const DARKER_MUTED = '[--color-muted:var(--am-muted-on-tint)]';
+
+  it('every state tint, and the hover of a row without tint, darken the muted token below them so the ghost "Actions of" button keeps 4.5:1', () => {
+    expect(stateTint('needs-you', false)).toContain(DARKER_MUTED);
+    expect(stateTint('done', false)).toContain(DARKER_MUTED);
+    expect(stateTint('idle', true)).toContain(DARKER_MUTED);
+    expect(herdrLook('idle', false, false).idle).toContain(`hover:${DARKER_MUTED}`);
+  });
+
+  it('the page scope defines the darker muted token as a mix of 30 % content (measured: 4.66 on the red tint, 5.46 on the blue one)', () => {
+    expect(scopeVariables('m')['--am-muted-on-tint']).toBe('color-mix(in srgb, var(--color-muted) 70%, var(--color-content))');
   });
 });
 
@@ -35,7 +51,7 @@ describe('the Herdr tint', () => {
   it('a row that is not open has the tint of its state', () => {
     expect(herdrTint('needs-you', false)).toContain('--am-herdr-needs-bg');
     expect(herdrTint('done', false)).toContain('--am-herdr-unseen-bg');
-    expect(herdrTint('idle', false, true)).toBe('bg-[color:var(--am-herdr-flag-bg)]');
+    expect(herdrTint('idle', false, true)).toContain('bg-[color:var(--am-herdr-flag-bg)]');
     expect(herdrTint('idle', false)).toBeUndefined();
     expect(herdrTint('working', false)).toBeUndefined();
   });

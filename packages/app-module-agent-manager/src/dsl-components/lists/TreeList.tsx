@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState, type KeyboardEvent } from 'react';
 import { partitionByGroup } from '../logic/customGroups.js';
-import { herdrTint } from '../logic/herdrRow.js';
+import { HOVER_ROW, herdrTint } from '../logic/herdrRow.js';
 import { isTypingTarget } from '../logic/nav.js';
 import { agentId } from '../logic/states.js';
 import { buildTree, flatByUrgency, quietFolders, type FolderNode } from '../logic/tree.js';
@@ -120,7 +120,7 @@ export function TreeList({ sessions: shown, selectedId, onSelect, now, query, se
           selected={selected}
           tabbable={id === tabbable}
           onSelect={onSelect}
-          look={{ selected: tint ?? '', idle: idleTint === undefined ? 'hover:bg-muted-bg' : `${idleTint} hover:brightness-95` }}
+          look={{ selected: tint ?? '', idle: idleTint === undefined ? HOVER_ROW : `${idleTint} hover:brightness-95` }}
           herdrBox={true}
           dragged={dragged}
           expanded={hasChildren ? open : undefined}

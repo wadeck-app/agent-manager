@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import type { AgentRow } from '../data/types.js';
 import { customSections, UNGROUPED_ID, type DropContext } from '../logic/customMode.js';
-import { herdrTint, stateRing, stateTint } from '../logic/herdrRow.js';
+import { HOVER_ROW, herdrTint, stateRing, stateTint } from '../logic/herdrRow.js';
 import { STATE_TINT_UNDERLAY } from '@/commons/herdrRowClasses.js';
 import { isTypingTarget } from '../logic/nav.js';
 import { agentId } from '../logic/states.js';
@@ -131,7 +131,7 @@ export function CustomList({ sessions: shown, selectedId, onSelect, now, query, 
             selected={selected}
             tabbable={id === tabbable}
             onSelect={onSelect}
-            look={{ selected: `${tint ?? ''} ${stateTint(session.state, session.flagged, session.unread, rowLook) === undefined ? bodyClass : ''} ${underlay}`, idle: base === '' ? 'hover:bg-muted-bg' : `${base} ${underlay} ${bodyClass === '' ? '' : (stateRing(session.state, session.flagged, session.unread, rowLook) ?? '')} hover:brightness-95` }}
+            look={{ selected: `${tint ?? ''} ${stateTint(session.state, session.flagged, session.unread, rowLook) === undefined ? bodyClass : ''} ${underlay}`, idle: base === '' ? HOVER_ROW : `${base} ${underlay} ${bodyClass === '' ? '' : (stateRing(session.state, session.flagged, session.unread, rowLook) ?? '')} hover:brightness-95` }}
             herdrBox={true}
           dragged={dragged}
             expanded={hasChildren ? open : undefined}

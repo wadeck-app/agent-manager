@@ -8,6 +8,11 @@ import { type RowLook } from '@/commons/rowLookVars.js';
  * the program.
  */
 
+/** A tinted row sets a darker muted token on itself (commons/scopeVars.ts `--am-muted-on-tint`), so the ghost buttons on it keep 4.5:1; written in full, a built class has no CSS rule. */
+export const DARKER_MUTED = '[--color-muted:var(--am-muted-on-tint)]';
+
+/** The hover of a row without tint: the host muted background, and the same darker muted token (the plain one gives 4.48 on it). */
+export const HOVER_ROW = 'hover:bg-muted-bg hover:[--color-muted:var(--am-muted-on-tint)]';
 
 export interface HerdrLight {
   /** dot: a filled dot. spinner: a turning arc. pill: a coloured pill with words. ring: an empty ring. icon: the page's own icon (a state Herdr has no light for). */
@@ -43,14 +48,14 @@ export function herdrLight(state: AgentState): HerdrLight {
  */
 export function stateTint(state: AgentState, flagged: boolean, unread = false, look: RowLook = DEFAULT_ROW_LOOK): string | undefined {
   if (state === 'needs-you' && look.needs !== 'off') {
-    return 'bg-[color:var(--am-herdr-needs-bg)]';
+    return `bg-[color:var(--am-herdr-needs-bg)] ${DARKER_MUTED}`;
   }
   // The order of the Herdr WAgents mod: needs you, then flagged, then the blue dot.
   if (flagged && look.flag !== 'off') {
-    return 'bg-[color:var(--am-herdr-flag-bg)]';
+    return `bg-[color:var(--am-herdr-flag-bg)] ${DARKER_MUTED}`;
   }
   // An idle agent the user marked unread counts as finished and unseen, as in the Custom mode (logic/customMode.ts).
-  return (state === 'done' || (unread && state === 'idle')) && look.unread !== 'off' ? 'bg-[color:var(--am-herdr-unseen-bg)]' : undefined;
+  return (state === 'done' || (unread && state === 'idle')) && look.unread !== 'off' ? `bg-[color:var(--am-herdr-unseen-bg)] ${DARKER_MUTED}` : undefined;
 }
 
 /**
@@ -71,7 +76,7 @@ export function herdrTint(state: AgentState, selected: boolean, flagged = false,
  */
 export function herdrLook(state: AgentState, flagged: boolean, unread: boolean, look: RowLook = DEFAULT_ROW_LOOK): { selected: string; idle: string } {
   const idle = herdrTint(state, false, flagged, unread, look);
-  return { selected: herdrTint(state, true, flagged, unread, look) ?? '', idle: idle === undefined ? 'hover:bg-muted-bg' : `${idle} hover:brightness-95` };
+  return { selected: herdrTint(state, true, flagged, unread, look) ?? '', idle: idle === undefined ? HOVER_ROW : `${idle} hover:brightness-95` };
 }
 
 /**

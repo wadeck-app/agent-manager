@@ -24,9 +24,15 @@ const ROW_TINTS: Record<string, string> = {
 /** Muted text ON a tinted surface (a chip on bg-muted-bg, a selected row): the plain muted token is under 4.5:1 there, so a mix toward content (class `text-muted-tint`). */
 const MUTED_TINT = 'color-mix(in srgb, var(--color-muted) 78%, var(--color-content))';
 
-/** Every custom property the scope wrapper sets for a density: the page scale, the log steps, the row tints, the muted tint and the log family. */
+/**
+ * The muted token a tinted or hovered row sets on itself (class `[--color-muted:var(--am-muted-on-tint)]`), so the ghost "Actions of" button below keeps 4.5:1: 30 % toward
+ * content gives 4.66 on the red tint and 5.46 on the blue one (the plain token gives 3.53 and 4.13; 22 % is not enough on red, 4.32).
+ */
+const MUTED_ON_TINT = 'color-mix(in srgb, var(--color-muted) 70%, var(--color-content))';
+
+/** Every custom property the scope wrapper sets for a density: the page scale, the log steps, the row tints, the muted tints and the log family. */
 export function scopeVariables(density: Density): Record<string, string> {
-  const vars: Record<string, string> = { ...ROW_TINTS, '--am-muted-tint': MUTED_TINT, '--am-log-font': LOG_FONT_FAMILY };
+  const vars: Record<string, string> = { ...ROW_TINTS, '--am-muted-tint': MUTED_TINT, '--am-muted-on-tint': MUTED_ON_TINT, '--am-log-font': LOG_FONT_FAMILY };
   for (const key of Object.keys(SCALE_VARIABLES) as (keyof DensityScale)[]) {
     vars[SCALE_VARIABLES[key]] = scaleCss(key, DENSITY_SCALE[density][key]);
   }
