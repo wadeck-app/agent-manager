@@ -1,8 +1,8 @@
 /**
  * @fork
- * @upstream HorizontalStack
- * @lacks 'a measured one-line row that takes the free width of its wrapping parent (flex-1, min 15rem), clips instead of wrapping, and lets its children shrink only when asked'
- * @considered HorizontalStack, ScrollArea
+ * @upstream none
+ * @lacks HorizontalStack has no minimum width, no horizontal clip and no way to stop children shrinking
+ * @considered HorizontalStack
  */
 import type { ReactNode, Ref } from 'react';
 

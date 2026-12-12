@@ -1,8 +1,8 @@
 /**
  * @fork
- * @upstream Text
- * @lacks an inline text that truncates inside a flex line and shrinks before the name; Text truncate takes no minimum width or flex basis
- * @considered Text, HorizontalStack
+ * @upstream none
+ * @lacks Text has no 13px size and its truncate needs a width cap inside a flex line
+ * @considered Text
  */
 
 import type { ReactNode } from 'react';

@@ -1,7 +1,7 @@
 /**
  * @fork
- * @upstream HighlightedText
- * @lacks support for fuzzy multiple-term search with styled highlight spans and data-match tracking
+ * @upstream none
+ * @lacks HighlightedText takes one query, not fuzzy terms or explicit ranges
  * @considered HighlightedText
  */
 

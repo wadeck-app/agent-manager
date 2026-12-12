@@ -1,7 +1,7 @@
 /**
  * @fork
- * @upstream ChipButton
- * @lacks 'a radio-style color picker option with a dot swatch, label text, and selected indicator icon all in a styled bordered row button'
+ * @upstream none
+ * @lacks a radio-style colour option with a dot swatch, label and selected icon in one bordered row button; ChipButton has no swatch or selected mark
  * @considered ChipButton, ColorPicker
  */
 

@@ -1,7 +1,7 @@
 /**
  * @fork
- * @upstream Radio
- * @lacks 'a custom ring and dot styled with theme tokens (the native input draws an olive ring in the dark theme)'
+ * @upstream none
+ * @lacks a radio whose ring and dot use theme tokens over an opacity-0 native input, because the native input draws an olive ring in the dark theme
  * @considered Radio
  */
 

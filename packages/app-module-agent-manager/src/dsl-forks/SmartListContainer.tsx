@@ -1,7 +1,7 @@
 /**
  * @fork
- * @upstream VerticalStack
- * @lacks a vertical list container with flex gap styling and data attribute for semantic folder picker
+ * @upstream none
+ * @lacks a plain flex-column div with gap-1.5 and the data-folder-picker attribute the folder picker reads, with no row focus handling
  * @considered VerticalStack
  */
 

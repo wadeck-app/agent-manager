@@ -1,8 +1,8 @@
 /**
  * @fork
- * @upstream Badge
- * @lacks 'a focusable badge that shows token counts with icons in a Tooltip (Badge cannot render tokens in with icons inline)'
- * @considered Badge
+ * @upstream none
+ * @lacks a Badge label cannot hold two icon+number pairs (arrow up and arrow down) with a rows tooltip
+ * @considered Badge, Tooltip
  */
 
 import type { ReactNode } from 'react';

@@ -1,8 +1,8 @@
 /**
  * @fork
- * @upstream HorizontalStack
- * @lacks 'a row that takes the whole width of a wrapping parent on its own line, after the other children of that parent (order-last, basis-full)'
- * @considered HorizontalStack, VerticalStack
+ * @upstream none
+ * @lacks HorizontalStack cannot place a row on its own full-width line after its siblings, nor clip its overflow
+ * @considered HorizontalStack
  */
 import type { ReactNode } from 'react';
 

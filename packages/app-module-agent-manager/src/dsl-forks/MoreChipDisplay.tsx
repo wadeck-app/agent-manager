@@ -1,7 +1,7 @@
 /**
  * @fork
- * @upstream Badge
- * @lacks 'a focusable count chip whose keyboard tooltip is the structured rows of the caller (Badge only takes a plain title and wraps it in its own tooltip)'
+ * @upstream none
+ * @lacks a focusable Badge under a Tooltip with rows and a custom ariaLabel is not one dsl-ui component
  * @considered Badge, Tooltip
  */
 import type { ReactNode } from 'react';

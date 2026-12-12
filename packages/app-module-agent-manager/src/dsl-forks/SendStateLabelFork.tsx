@@ -1,8 +1,8 @@
 /**
  * @fork
- * @upstream Badge
- * @lacks a fixed-width text slot with delivery state colour and tooltip for send status
- * @considered Badge, Tooltip, Text
+ * @upstream none
+ * @lacks Text with focusable cannot carry role img with a delivery-state aria-label and a reserved width
+ * @considered Text, Tooltip
  */
 
 import { Tooltip } from '@wadeck-app/dsl-ui';

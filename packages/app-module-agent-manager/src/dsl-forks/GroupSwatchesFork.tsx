@@ -1,8 +1,8 @@
 /**
  * @fork
- * @upstream ChipButton
- * @lacks 'ChipButton that supports null/"gray" options without native elements, and renders all swatches in a consistent pattern'
- * @considered ChipButton
+ * @upstream none
+ * @lacks a group of colour swatch buttons with a selected ring; ChipButton has no swatch
+ * @considered ChipButton, ColorPicker
  */
 
 import type { ReactNode } from 'react';

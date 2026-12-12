@@ -1,8 +1,8 @@
 /**
  * @fork
- * @upstream Badge
- * @lacks 'a focusable badge that displays a custom tone color (not in Badge palette) with keyboard-accessible tooltip'
- * @considered Badge
+ * @upstream none
+ * @lacks Badge.title is a plain tooltip and this meter needs a Tooltip with structured rows around a focusable badge, with a custom aria-label
+ * @considered Badge, Tooltip
  */
 
 import type { ReactNode } from 'react';

@@ -1,8 +1,8 @@
 /**
  * @fork
- * @upstream ColorPicker
- * @lacks a swatch grid with arrow key navigation roving tab stop, focus ring on selected swatch, hover tint on unselected swatches, inline color circles and checked icon, crossed ban icon for none
- * @considered RadioGroup, Icon, ButtonAction, IconButton
+ * @upstream none
+ * @lacks a row of colour swatch buttons with arrow-key selection; ColorPicker has no swatch row
+ * @considered ColorPicker
  */
 import React, { useId } from 'react';
 import { Icon, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';

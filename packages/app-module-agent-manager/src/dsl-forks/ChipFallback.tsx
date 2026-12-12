@@ -1,7 +1,7 @@
 /**
  * @fork
- * @upstream Badge
- * @lacks 'a badge that accepts any React element as an icon (not just icon names), and displays the purple hue variant (not in the Badge palette)'
+ * @upstream none
+ * @lacks Badge.icon takes a name only (this chip needs an element icon) and Badge.label takes text only (the chip holds nodes)
  * @considered Badge
  */
 
