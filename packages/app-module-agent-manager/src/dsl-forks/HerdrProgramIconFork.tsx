@@ -1,6 +1,6 @@
 /**
  * @fork
- * @upstream Icon, Tooltip
+ * @upstream none
  * @lacks dsl-ui asterisk icon (not in icon list); native span elements for icon wrapper and sr-only label; lucide-react SquareTerminal
  * @considered Icon, Tooltip
  */

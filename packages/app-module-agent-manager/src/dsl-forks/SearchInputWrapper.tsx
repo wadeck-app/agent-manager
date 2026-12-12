@@ -1,6 +1,6 @@
 /**
  * @fork
- * @upstream Icon, VerticalStack
+ * @upstream none
  * @lacks native divs with Tailwind for search field wrapper and scrollable picker panel
  * @considered Icon, VerticalStack
  */

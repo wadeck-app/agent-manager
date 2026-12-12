@@ -1,6 +1,6 @@
 /**
  * @fork
- * @upstream IconButton (with dynamic warning tint)
+ * @upstream none
  * @lacks a way to conditionally render different icons from dsl-ui Icon names, and no native element styling is allowed in business code (the warning text color and optional warning icon)
  * @considered IconButton, Icon
  */
