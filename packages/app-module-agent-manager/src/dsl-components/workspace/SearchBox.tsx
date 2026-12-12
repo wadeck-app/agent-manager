@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { IconButton, VerticalStack } from '@wadeck-app/dsl-ui';
+import { Banner, IconButton, SearchBar, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { OPEN_SEARCH_EVENT, type OpenSearchEvent } from '../ui/hooks.js';
-import { SearchBoxField } from '../../dsl-forks/SearchBoxField.js';
 
 export interface SearchBoxProps {
   text: string;
@@ -67,19 +66,29 @@ export function SearchBox({ text, onText, shown, total, problems, onMove, onEnte
   }
   return (
     <VerticalStack gap="gap-1">
-      <SearchBoxField
-        ref={fieldRef}
-        text={text}
-        onText={onText}
-        shown={shown}
-        total={total}
-        problems={problems}
-        onKeyDown={onKeyDown}
-        onBlur={() => setOpened(false)}
-        problemsId={problemsId}
-        compact={compact}
-        placeholder={compact ? 'Search agents' : 'Search agents (press /)'}
-      />
+      <Tooltip fill content="Search by name, folder, path or last activity. Filters: state:done, project:shop, !state:idle. Press / to focus.">
+        <SearchBar
+          inputRef={fieldRef}
+          size="sm"
+          width={compact ? 'full' : 'lg'}
+          debounceMs={0}
+          value={text}
+          onChange={onText}
+          ariaLabel="Search agents"
+          ariaDescribedBy={problems.length > 0 ? problemsId : undefined}
+          invalid={problems.length > 0}
+          counter={text !== '' ? `${shown} of ${total}` : undefined}
+          data={{ 'agent-search': true, 'surface-level': 2 }}
+          onKeyDown={onKeyDown}
+          onBlur={() => setOpened(false)}
+          placeholder={compact ? 'Search agents' : 'Search agents (press /)'}
+        />
+      </Tooltip>
+      {problems.length > 0 ? (
+        <VerticalStack id={problemsId}>
+          <Banner variant="warning">{problems.join('. ')}</Banner>
+        </VerticalStack>
+      ) : null}
     </VerticalStack>
   );
 }

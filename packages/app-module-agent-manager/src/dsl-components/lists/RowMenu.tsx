@@ -1,7 +1,6 @@
-import { HorizontalStack, Icon, type ContextMenuItem } from '@wadeck-app/dsl-ui';
+import { ContextMenu, HorizontalStack, Icon, type ContextMenuItem } from '@wadeck-app/dsl-ui';
 import { useEffect } from 'react';
 import type { AgentRow } from '../data/types.js';
-import { RowMenuAnchor } from '../../dsl-forks/RowMenuAnchor.js';
 
 /** What the menu of a row can do; an absent function removes its item (a list without custom groups has no Move). */
 export interface RowMenuActions {
@@ -50,6 +49,17 @@ export function RowMenu({ session, anchor, onClose, actions }: { session: AgentR
   const items = sections.flatMap((section, index): ContextMenuItem[] => (index === 0 ? section : [{ label: '', separator: true, onClick: () => undefined }, ...section]));
 
   return (
-    <RowMenuAnchor anchor={anchor} displayName={session.displayName} onClose={onClose} items={items} />
+    <ContextMenu
+      open
+      onOpenChange={(open) => {
+        if (!open) {
+          onClose();
+        }
+      }}
+      side="bottom"
+      align="start"
+      items={items}
+      anchorPoint={anchor}
+    />
   );
 }

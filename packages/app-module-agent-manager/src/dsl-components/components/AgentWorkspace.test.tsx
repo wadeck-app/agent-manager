@@ -1,6 +1,7 @@
 import { UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState, type ReactNode } from 'react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { statusFixture } from '../detail/composer/fixtures.js';
 import { failureText } from '../data/http.js';
@@ -329,14 +330,16 @@ describe('the workspace split', () => {
 // The layout menu is ONE icon button with a fixed name; this opens it and picks a layout.
 const LAYOUT_BUTTON = 'List layout and view options';
 // The layout menu is ONE fixed icon: the current layout is the checked item inside its popup (opened, read, closed again).
+// The layouts are the rows of the "Layout" group of the popup: buttons, the current one carries aria-current.
+const layoutRow = (name: string): HTMLElement => within(screen.getByRole('group', { name: 'Layout' })).getByRole('button', { name: new RegExp('^' + name) });
 const expectLayout = (name: string): void => {
   fireEvent.click(screen.getByRole('button', { name: LAYOUT_BUTTON }));
-  expect(screen.getByRole('radio', { name: new RegExp('^' + name) })).toHaveAttribute('aria-checked', 'true');
+  expect(layoutRow(name)).toHaveAttribute('aria-current', 'true');
   fireEvent.keyDown(document, { key: 'Escape' });
 };
 const pickMode = (name: string): void => {
   fireEvent.click(screen.getByRole('button', { name: LAYOUT_BUTTON }));
-  fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${name}`) }));
+  fireEvent.click(layoutRow(name));
 };
 
 describe('the listing mode', () => {
@@ -362,7 +365,7 @@ describe('the listing mode', () => {
     expect(screen.getByRole('listbox', { name: 'Agents' })).toBeInTheDocument();
   });
 
-  it('is ONE icon button with a menu of the four modes, moved with the arrow keys and picked with Enter', () => {
+  it('is ONE icon button with a menu of the four modes, moved with the arrow keys and picked with Enter', async () => {
     stubFetch();
     render(
       <Page initial={{ mode: 'tree' }}>
@@ -370,11 +373,13 @@ describe('the listing mode', () => {
       </Page>,
     );
     expect(screen.queryByRole('radiogroup', { name: 'Listing mode' })).toBeNull();
-    expect(screen.queryByRole('radio', { name: 'Tree' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Layout' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: LAYOUT_BUTTON }));
-    expect(within(screen.getByRole('group', { name: 'Layout' })).getAllByRole('radio')).toHaveLength(4);
+    expect(within(screen.getByRole('group', { name: 'Layout' })).getAllByRole('button')).toHaveLength(4);
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
-    fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+    // The arrows only move the focus (the row is a button): Enter on the focused button is its click.
+    expect(document.activeElement).toHaveAccessibleName(/^Groups/);
+    await userEvent.keyboard('{Enter}');
     expect(screen.getByTestId('mode').textContent).toBe('groups');
     expectLayout('Groups');
   });
@@ -434,7 +439,7 @@ describe('the search, in every mode', () => {
         <AgentWorkspace sessions={SHOPS} />
       </Page>,
     );
-    fireEvent.change(screen.getByRole('textbox', { name: 'Search agents' }), { target: { value: 'doc' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search agents' }), { target: { value: 'doc' } });
     expect(screen.getByText('1 of 3')).toBeInTheDocument();
     expect(within(screen.getByRole(role === 'tree' ? 'tree' : 'listbox')).getAllByRole(role === 'tree' ? 'treeitem' : 'option').filter((item) => item.hasAttribute('data-session-id'))).toHaveLength(1);
     expect(container.querySelectorAll('[data-match]').length).toBeGreaterThan(0);
@@ -447,7 +452,7 @@ describe('the search, in every mode', () => {
         <AgentWorkspace sessions={SHOPS} />
       </Page>,
     );
-    fireEvent.change(screen.getByRole('textbox', { name: 'Search agents' }), { target: { value: 'api' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search agents' }), { target: { value: 'api' } });
     const folders = screen.getAllByRole('treeitem').filter((item) => !item.hasAttribute('data-session-id'));
     expect(folders).toHaveLength(1);
     expect(folders[0]).toHaveTextContent('api');
@@ -460,7 +465,7 @@ describe('the search, in every mode', () => {
         <AgentWorkspace sessions={SHOPS} />
       </Page>,
     );
-    fireEvent.change(screen.getByRole('textbox', { name: 'Search agents' }), { target: { value: 'state:working' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search agents' }), { target: { value: 'state:working' } });
     expect(screen.getAllByRole('group')).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Working, 1' })).toBeInTheDocument();
   });
@@ -472,7 +477,7 @@ describe('the search, in every mode', () => {
         <AgentWorkspace sessions={SHOPS} />
       </Page>,
     );
-    fireEvent.change(screen.getByRole('textbox', { name: 'Search agents' }), { target: { value: 'README' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search agents' }), { target: { value: 'README' } });
     expect(screen.getByText('1 of 3')).toBeInTheDocument();
   });
 
@@ -483,7 +488,7 @@ describe('the search, in every mode', () => {
         <AgentWorkspace sessions={SHOPS} />
       </Page>,
     );
-    const box = screen.getByRole('textbox', { name: 'Search agents' });
+    const box = screen.getByRole('searchbox', { name: 'Search agents' });
     fireEvent.change(box, { target: { value: 'zzzz' } });
     expect(screen.getByText("No agent matches 'zzzz'")).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Clear the search' }));
@@ -502,7 +507,7 @@ describe('the search, in every mode', () => {
     await act(async () => {
       fireEvent.keyDown(document.body, { key: '/' });
     });
-    const box = screen.getByRole('textbox', { name: 'Search agents' });
+    const box = screen.getByRole('searchbox', { name: 'Search agents' });
     expect(box).toHaveFocus();
     await act(async () => {
       fireEvent.keyDown(box, { key: 'ArrowDown' });
@@ -592,7 +597,7 @@ describe('the search box walks the data, not the DOM', () => {
       fireEvent.click(screen.getAllByRole('treeitem').find((item) => item.textContent?.includes('docs') === true && !item.hasAttribute('data-session-id'))!);
     });
     expect(screen.queryByText('docs-writer')).toBeNull();
-    const box = screen.getByRole('textbox', { name: 'Search agents' });
+    const box = screen.getByRole('searchbox', { name: 'Search agents' });
     await act(async () => {
       fireEvent.change(box, { target: { value: 'README' } });
     });
@@ -618,7 +623,7 @@ describe('the search box walks the data, not the DOM', () => {
         <AgentWorkspace sessions={FOLDERS} />
       </Page>,
     );
-    const box = screen.getByRole('textbox', { name: 'Search agents' });
+    const box = screen.getByRole('searchbox', { name: 'Search agents' });
     box.focus();
     fireEvent.change(box, { target: { value: 'shop' } });
     expect(screen.getByTestId('url').textContent).toBe('');
@@ -634,7 +639,7 @@ describe('the search box walks the data, not the DOM', () => {
         <AgentWorkspace sessions={FOLDERS} />
       </Page>,
     );
-    const box = screen.getByRole('textbox', { name: 'Search agents' });
+    const box = screen.getByRole('searchbox', { name: 'Search agents' });
     fireEvent.change(box, { target: { value: 'shop' } });
     fireEvent.keyDown(box, { key: 'Enter' });
     await expectNoticeDetails(/cannot take the focus because the session cannot receive messages/);
@@ -647,7 +652,7 @@ describe('the search box walks the data, not the DOM', () => {
         <AgentWorkspace sessions={FOLDERS} />
       </Page>,
     );
-    const box = screen.getByRole('textbox', { name: 'Search agents' });
+    const box = screen.getByRole('searchbox', { name: 'Search agents' });
     fireEvent.change(box, { target: { value: 'README' } });
     fireEvent.keyDown(box, { key: 'Enter' });
     await expectNoticeDetails(/2 agents match, none in the list you are looking at/);

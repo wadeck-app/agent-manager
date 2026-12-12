@@ -1,14 +1,13 @@
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { useFolderRecent, useFolderSearch } from '../data/useFolders.js';
 import { readFavorites, saveFavorites, samePath, toggleFavorite, type FolderPick } from '../logic/folderPicker.js';
-import { Banner, Text } from '@wadeck-app/dsl-ui';
+import { Banner, FieldText, Icon, Text } from '@wadeck-app/dsl-ui';
 import { EmptyLine } from './EmptyLine.js';
 import { FailedLine } from './FailedLine.js';
 import { LoadingLine } from './LoadingLine.js';
 import { SmartRow } from './SmartRow.js';
 import { buildKnown, itemOf as knownItem, type SmartItem } from './smartListModel.js';
 import { SearchPanelAndField } from '../../dsl-forks/SearchResultsPanel.js';
-import { SmartListSearchField } from '../../dsl-forks/SmartListSearchField.js';
 import { SmartListContainer } from '../../dsl-forks/SmartListContainer.js';
 import { SmartListItems } from '../../dsl-forks/SmartListItems.js';
 
@@ -107,8 +106,15 @@ export function FolderSmartList({ value, onPick, disabled }: SmartListProps) {
   const warnings = [...(recent.state.status === 'ready' ? recent.state.value.warnings : []), ...(search?.status === 'ready' ? search.value.warnings : [])];
 
   const searchField = (
-    <SmartListSearchField
+    <FieldText
       id={searchId}
+      label="Search the known projects"
+      hideLabel
+      size="sm"
+      icon={<Icon name="search" size="sm" />}
+      placeholder="Search your projects"
+      spellCheck={false}
+      autoComplete="off"
       value={query}
       disabled={disabled}
       onChange={setQuery}

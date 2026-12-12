@@ -23,7 +23,6 @@ import { usePagePrefs } from './usePagePrefs.js';
 import { usePageShortcuts } from './usePageShortcuts.js';
 import { useSearchNavigation } from './useSearchNavigation.js';
 import { useSeenWhenOpen, useSessionActions } from './useSessionActions.js';
-import { DetailReserve } from '../../dsl-forks/DetailReserve.js';
 
 export { SEEN_AFTER_MS } from './useSessionActions.js';
 export { emptyHint } from './ListColumn.js';
@@ -195,7 +194,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
             }
             detail={
               // The reply box stays above the floating batch popup while sessions are selected (BatchPopup publishes the room). Only the detail pane: the list footer never moves.
-              <DetailReserve>
+              <VerticalStack fill paddingBottom="reserve" gap="gap-0" data-detail-reserve="">
                 <DetailPane
                   selected={selected}
                   selectedId={selectedId}
@@ -213,7 +212,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
                   onOpenSource={select}
                   onLocateAnchor={locateAnchor}
                 />
-              </DetailReserve>
+              </VerticalStack>
             }
             detailOpen={selectedId !== undefined}
           />

@@ -1,11 +1,10 @@
-import { Banner, ButtonAction, FieldText, FormScope, HorizontalStack, Icon, Text, VerticalStack } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, ColorPicker, FieldText, FormScope, HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useId, useState } from 'react';
-import { checkGroupName, GROUP_COLORS, type CustomGroupDto, type GroupColor } from '../shared.js';
+import { checkGroupName, type CustomGroupDto, type GroupColor } from '../shared.js';
 import { stepGroupIds } from '../logic/customGroups.js';
-import { GROUP_LOOK } from '../ui/groupLook.js';
+import { GROUP_COLOR_OPTIONS, NO_GROUP_COLOR, pickedGroupColor } from '../ui/groupLook.js';
 import { AppDialog } from '../ui/AppDialog.js';
 import type { GroupsApi } from './common.js';
-import { GroupColorPickerOption } from '../../dsl-forks/GroupColorPickerOption.js';
 
 /**
  * The actions of a group, all reachable with the keyboard: rename, color, move up or down among the groups, delete (two steps: it says what happens to the
@@ -62,25 +61,7 @@ export function GroupDialog({ group, memberCount, groups, onClose }: { group: Cu
         <VerticalStack gap="gap-4">
           <FieldText label="Name" data-autofocus="" value={name} onChange={setName} error={checked.ok ? undefined : checked.text} />
 
-          <VerticalStack gap="gap-1.5">
-            <Text text="Color" size="sm" weight="semibold" />
-            <HorizontalStack wrap gap="gap-1.5" role="group" ariaLabel="Color">
-              {([null, ...GROUP_COLORS] as (GroupColor | null)[]).map((option) => {
-                const look = GROUP_LOOK[option ?? 'none'];
-                const selected = option === color;
-                return (
-                  <GroupColorPickerOption
-                    key={option ?? 'none'}
-                    selected={selected}
-                    onClick={() => setColor(option)}
-                    dotClassName={look.dot}
-                    label={look.label}
-                    icon={selected ? <Icon name="check" size="sm" invisible={false} aria-hidden="true" /> : undefined}
-                  />
-                );
-              })}
-            </HorizontalStack>
-          </VerticalStack>
+          <ColorPicker radio labels label="Color" value={color ?? NO_GROUP_COLOR} options={GROUP_COLOR_OPTIONS} onChange={(picked) => setColor(pickedGroupColor(picked))} />
 
           <VerticalStack gap="gap-1.5">
             <Text text={`Position: ${position + 1} of ${groups.groups.length}`} size="sm" weight="semibold" />

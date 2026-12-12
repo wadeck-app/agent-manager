@@ -265,11 +265,9 @@ describe('CustomList', () => {
       const panel = screen.getByRole('dialog', { name: 'Settings of the group Group a' });
       fireEvent.click(within(panel).getByRole('radio', { name: 'By urgency' }));
       expect(api.update).toHaveBeenLastCalledWith('a', { sort: 'urgency' });
-      const headerColorSection = Array.from(panel.querySelectorAll('div')).find((div) => div.textContent?.includes('Header color'));
-      fireEvent.click(within(headerColorSection!).getByRole('button', { name: 'Red' }));
+      fireEvent.click(within(within(panel).getByRole('radiogroup', { name: 'Header color' })).getByRole('radio', { name: 'Red' }));
       expect(api.update).toHaveBeenLastCalledWith('a', { color: 'red' });
-      const bodyColorSection = Array.from(panel.querySelectorAll('div')).find((div) => div.textContent?.includes('Body color'));
-      fireEvent.click(within(bodyColorSection!).getByRole('button', { name: 'Blue' }));
+      fireEvent.click(within(within(panel).getByRole('radiogroup', { name: 'Body color' })).getByRole('radio', { name: 'Blue' }));
       expect(api.update).toHaveBeenLastCalledWith('a', { bodyColor: 'blue' });
       fireEvent.change(within(panel).getByLabelText('Name'), { target: { value: 'Focus' } });
       fireEvent.click(within(panel).getByRole('button', { name: 'Rename' }));

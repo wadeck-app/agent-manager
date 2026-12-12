@@ -22,7 +22,7 @@ import { useRowMenu } from './useRowMenu.js';
 import { SubagentRows } from './SubagentRows.js';
 import { useCustomDnd } from './useCustomDnd.js';
 import { moveMemberByKey, reorderHeaderByKey, useRefocus } from './useGroupKeys.js';
-import { CustomListHints } from '../../dsl-forks/CustomListHints.js';
+import { Banner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 
 type Anchor = { x: number; y: number };
 
@@ -154,7 +154,13 @@ export function CustomList({ sessions: shown, selectedId, onSelect, now, query, 
   const dialogGroup = dialogFor === undefined ? undefined : groups?.groups.find((group) => group.id === dialogFor);
   return (
     <>
-      <CustomListHints dropHint={dnd.hint} hasGroups={hasGroups || groups === undefined}>
+      <VerticalStack as="div" fill>
+        {dnd.hint !== '' && <Banner variant="warning" overlay data={{ 'drop-hint': true }}>{dnd.hint}</Banner>}
+        {!(hasGroups || groups === undefined) && (
+          <VerticalStack padding="md" gap="gap-0">
+            <Text text="No custom group yet: all the agents are below, ungrouped. Use New group in the toolbar to make one." tone="muted" size="sm" />
+          </VerticalStack>
+        )}
         <ListScroll label="Agents by custom group" role="tree" onKeyDown={onKeyDown}>
           {visibleSections.map((section, index) => (
             <CustomGroupBlock
@@ -169,7 +175,7 @@ export function CustomList({ sessions: shown, selectedId, onSelect, now, query, 
             />
           ))}
         </ListScroll>
-      </CustomListHints>
+      </VerticalStack>
       {groups !== undefined && movingSession !== undefined ? <MoveToGroupDialog session={movingSession} groups={groups} onClose={() => setMoving(undefined)} /> : null}
       {groups !== undefined && dialogGroup !== undefined ? <GroupDialog group={dialogGroup} memberCount={shown.filter((row) => row.customGroupId === dialogGroup.id).length} groups={groups} onClose={() => setDialogFor(undefined)} /> : null}
       {groups !== undefined && config !== undefined && configGroup !== undefined ? (

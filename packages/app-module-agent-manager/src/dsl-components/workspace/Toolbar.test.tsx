@@ -77,10 +77,17 @@ describe('Toolbar notices button', () => {
 describe('Toolbar search box', () => {
   it('is a flex box and the counter and the clear button live inside it, over the field', () => {
     show({ search: { text: 'zz', onText: vi.fn(), shown: 0, total: 39, problems: [], onMove: vi.fn(), onEnter: vi.fn() } });
-    const field = screen.getByRole('textbox', { name: 'Search agents' });
+    const field = screen.getByRole('searchbox', { name: 'Search agents' });
     const box = field.closest('.relative');
     expect(box).toContainElement(screen.getByText('0 of 39'));
-    expect(box).toContainElement(screen.getByRole('button', { name: 'Clear the search box' }));
+    expect(box).toContainElement(screen.getByRole('button', { name: 'Clear search' }));
+  });
+});
+
+describe('Toolbar search box shortcut hook', () => {
+  it('marks the input itself with data-agent-search, the field the / shortcut focuses', () => {
+    show({ search: { text: '', onText: vi.fn(), shown: 1, total: 1, problems: [], onMove: vi.fn(), onEnter: vi.fn() } });
+    expect(document.querySelector('[data-agent-search]')).toBe(screen.getByRole('searchbox', { name: 'Search agents' }));
   });
 });
 
@@ -98,18 +105,18 @@ describe('Toolbar search box on a narrow screen', () => {
   it('hides the field behind one icon button that opens it, focused, and folds it back on Escape', async () => {
     const user = userEvent.setup();
     show(NARROW);
-    expect(screen.queryByRole('textbox', { name: 'Search agents' })).toBeNull();
+    expect(screen.queryByRole('searchbox', { name: 'Search agents' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Search agents' }));
-    const field = screen.getByRole('textbox', { name: 'Search agents' });
+    const field = screen.getByRole('searchbox', { name: 'Search agents' });
     expect(field).toHaveFocus();
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('textbox', { name: 'Search agents' })).toBeNull();
+    expect(screen.queryByRole('searchbox', { name: 'Search agents' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Search agents' })).toBeInTheDocument();
   });
 
   it('keeps the field visible while a text is typed, so a filter never hides', () => {
     show({ search: { ...NARROW.search, text: 'zz' } });
-    expect(screen.getByRole('textbox', { name: 'Search agents' })).toHaveValue('zz');
+    expect(screen.getByRole('searchbox', { name: 'Search agents' })).toHaveValue('zz');
   });
 
   it('opens from the / shortcut (focusSearch) and reports that it handled it', () => {
@@ -119,7 +126,7 @@ describe('Toolbar search box on a narrow screen', () => {
       handled = focusSearch();
     });
     expect(handled).toBe(true);
-    expect(screen.getByRole('textbox', { name: 'Search agents' })).toHaveFocus();
+    expect(screen.getByRole('searchbox', { name: 'Search agents' })).toHaveFocus();
   });
 
   it('keeps the title for screen readers and shows only icon buttons (the selection toggle too, with a selection), the rest being in ONE overflow menu', () => {
@@ -175,13 +182,13 @@ describe('Toolbar header placement (settled: the breadcrumb row)', () => {
     expect(screen.getByTestId('page')).not.toContainElement(heading);
     const row = heading.closest('[data-toolbar]') as HTMLElement;
     expect(row.getAttribute('data-placement')).toBe('in-trail');
-    expect(screen.getByRole('textbox', { name: 'Search agents' })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Search agents' })).toBeInTheDocument();
   });
 
   it('keeps the controls alive (the search field takes typing)', async () => {
     const onText = vi.fn();
     render(inTrail({ search: { text: '', onText, shown: 3, total: 3, problems: [], onMove: vi.fn(), onEnter: vi.fn() } }));
-    await userEvent.type(screen.getByRole('textbox', { name: 'Search agents' }), 'a');
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search agents' }), 'a');
     expect(onText).toHaveBeenCalledWith('a');
   });
 });

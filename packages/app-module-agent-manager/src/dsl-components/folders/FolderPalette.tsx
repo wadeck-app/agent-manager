@@ -1,4 +1,4 @@
-import { Banner, VerticalStack } from '@wadeck-app/dsl-ui';
+import { Banner, FieldText, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { useFolderLists, useFolderRecent, useFolderRoots, useFolderSearch } from '../data/useFolders.js';
 import { completed, pickOf, samePath, splitTyped, startingWith, type FolderPick } from '../logic/folderPicker.js';
@@ -9,7 +9,6 @@ import { FailedLine } from './FailedLine.js';
 import { FolderGlyph } from './FolderGlyph.js';
 import { ListCaption } from './ListCaption.js';
 import { LoadingLine } from './LoadingLine.js';
-import { BareInput } from '../../dsl-forks/BareInput.js';
 import { PalettePanelFork } from '../../dsl-forks/PalettePanelFork.js';
 import { PaletteOptionName } from '../../dsl-forks/PaletteOptionName.js';
 import { PaletteOptionPath } from '../../dsl-forks/PaletteOptionPath.js';
@@ -150,25 +149,23 @@ export function FolderPalette({ inputId, value, onChange, onPick, disabled, inva
 
   return (
     <VerticalStack gap="gap-1.5" data-folder-picker="palette">
-      <BareInput
+      <FieldText
         id={inputId}
-        data-autofocus=""
-        type="text"
-        role="combobox"
-        aria-expanded="true"
-        aria-controls={listboxId}
-        aria-autocomplete="list"
-        aria-activedescendant={activeId}
+        label="Folder"
+        hideLabel
+        mono
+        data={{ autofocus: true }}
+        combobox={{ expanded: true, controls: listboxId, activeDescendant: activeId, autocomplete: 'list' }}
         value={value}
-        onChange={(event) => {
-          onChange(event.target.value);
+        onChange={(next) => {
+          onChange(next);
           setActive(-1);
         }}
         onKeyDown={onKeyDown}
         disabled={disabled}
         spellCheck={false}
         autoComplete="off"
-        aria-invalid={invalid}
+        invalid={invalid}
         placeholder={placeholder}
       />
       <PalettePanelFork>

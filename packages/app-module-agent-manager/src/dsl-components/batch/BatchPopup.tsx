@@ -12,7 +12,7 @@ export const DOCK_TAB = 12;
 /** Distance from the window bottom with no dock: the dock's own `bottom-6`. */
 const FLOOR = 24;
 /** The detail pane lifts its bottom row (the reply box) by this much while the popup is shown: `Workspace` pads the detail pane with it (never the list footer). */
-export const RESERVE_VAR = '--batch-popup-reserve';
+export const RESERVE_VAR = '--dsl-bottom-reserve';
 /** Left edge of the content area: the same inset the A/B dock uses, so the popup is never centred under the side menu. */
 const INSET_LEFT = 'var(--ab-dock-inset-left, var(--app-shell-menu-width, 0px))';
 /** AbDock publishes no height or variable: its frame is found by this test id (dsl-ui `AbDock`); it is absent outside the dev server, which is normal. */

@@ -1,4 +1,4 @@
-import { useAbTest, useRegisterAbTests, VerticalStack } from '@wadeck-app/dsl-ui';
+import { FieldText, useAbTest, useRegisterAbTests, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { ReactNode } from 'react';
 import { DEFAULT_FOLDER_PICKER, FOLDER_PICKER_VARIANTS, type FolderPickerVariant } from '../logic/folderVariants.js';
 import type { FolderPick } from '../logic/folderPicker.js';
@@ -7,7 +7,6 @@ import { FolderExplorer } from './FolderExplorer.js';
 import { FolderPalette } from './FolderPalette.js';
 import { FolderSmartList } from './FolderSmartList.js';
 import { FolderTree } from './FolderTree.js';
-import { FolderField } from '../../dsl-forks/FolderField.js';
 
 export interface FolderPickerProps {
   /** The id of the Folder input (the label of the field points at it). */
@@ -57,18 +56,19 @@ export function FolderPicker({ inputId, value, onChange, onPick, disabled, inval
   const helper = helpers[variant];
   return (
     <VerticalStack gap="gap-1.5">
-      <FolderField
+      <FieldText
         id={inputId}
-        data-autofocus=""
-        type="text"
+        label="Folder"
+        hideLabel
+        mono
+        data={{ autofocus: true }}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={onChange}
         disabled={disabled}
         spellCheck={false}
         autoComplete="off"
-        aria-invalid={invalid}
-        placeholder={placeholder}
         invalid={invalid}
+        placeholder={placeholder}
       />
       {helper}
     </VerticalStack>
