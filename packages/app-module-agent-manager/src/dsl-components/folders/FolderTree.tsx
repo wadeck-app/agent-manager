@@ -10,6 +10,7 @@ import { TreeRowView } from './TreeRowView.js';
 import { buildRows, keyActions, rootEntriesOf, type FolderRow } from './treeModel.js';
 import { FieldText, Icon, VerticalStack } from '@wadeck-app/dsl-ui';
 import { PickerPanelWrapper } from '../../dsl-forks/SearchInputWrapper.js';
+import { TreeKeyboardList } from '../../dsl-forks/TreeKeyboardList.js';
 
 export interface TreeProps {
   /** The text of the Folder field: the row of that folder is highlighted. */
@@ -127,11 +128,11 @@ export function FolderTree({ value, onPick, disabled }: TreeProps) {
         {roots.state.status === 'failed' ? <FailedLine text={roots.state.text} onRetry={roots.retry} /> : null}
         {roots.state.status === 'ready' && rootEntries.length === 0 ? <EmptyLine>Nothing to browse yet. Type the path in the Folder field, or add a folder with: agent-manager launch-roots add &lt;path&gt;</EmptyLine> : null}
         {rows.length > 0 ? (
-          <ul ref={box} role="tree" aria-label="Folders" onKeyDown={onKeyDown}>
+          <TreeKeyboardList listRef={box} ariaLabel="Folders" onKeyDown={onKeyDown}>
             {rows.map((row) => (
               <TreeRowView key={row.kind === 'folder' ? row.path : row.key} row={row} value={value} disabled={disabled} current={current} onChoose={choose} onActivate={setActive} onRetry={reload} />
             ))}
-          </ul>
+          </TreeKeyboardList>
         ) : null}
       </PickerPanelWrapper>
     </VerticalStack>
