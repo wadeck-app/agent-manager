@@ -18,7 +18,9 @@ function sources(dir: string): string[] {
 }
 
 const files = sources(ROOT).map((path) => ({ path, text: readFileSync(path, 'utf8') }));
-const usesOf = (icon: string): string[] => files.filter((file) => new RegExp(`<${icon}\\b`).test(file.text)).map((file) => file.path.slice(ROOT.length + 1).replaceAll('\\', '/'));
+// A lucide element (`<ShieldCheck`) or the same icon by its dsl-ui name (`name="shield-check"`).
+const iconName = (icon: string): string => icon.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
+const usesOf = (icon: string): string[] => files.filter((file) => new RegExp(`<${icon}\\b|(?:name|icon)="${iconName(icon)}"`).test(file.text)).map((file) => file.path.slice(ROOT.length + 1).replaceAll('\\', '/'));
 
 describe('one icon per concept', () => {
   it('the crossed shield is not used: a bypass is a ShieldCheck, removing one a ShieldMinus', () => {

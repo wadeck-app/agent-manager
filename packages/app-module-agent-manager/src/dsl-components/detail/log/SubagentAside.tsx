@@ -1,6 +1,5 @@
-import { IconButton } from '@wadeck-app/dsl-ui';
-import { Bot, Hourglass, PanelRightClose, PanelRightOpen, ShieldAlert, ShieldCheck, TriangleAlert, X } from 'lucide-react';
-import { AUTO_ML_FROM_PX, type BackgroundTasksState, recentChipLabel, recentChipRows, recentChipTooltip, Tooltip, useMediaQuery, useMinWidth, useNow, type AgentRow } from '../deps.js';
+import { Banner, Divider, HorizontalStack, Icon, IconButton, ScrollArea, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
+import { AUTO_ML_FROM_PX, type BackgroundTasksState, recentChipLabel, recentChipRows, recentChipTooltip, useMediaQuery, useMinWidth, useNow, type AgentRow } from '../deps.js';
 import { PermissionsPanel } from '../permissions/PermissionsPanel.js';
 import type { SessionGrantsFeed } from '../permissions/useSessionGrants.js';
 import { BackgroundTasks, backgroundLabel } from './BackgroundTasks.js';
@@ -8,12 +7,12 @@ import { CountChips } from './CountChips.js';
 import { RailCountButton } from './RailCountButton.js';
 import { RailTabButton } from './RailTabButton.js';
 import { countNeedingEye, STATUS_LOOK } from './subagentModel.js';
+import { SubagentStatusIcon } from './SubagentStatusIcon.js';
 import { SubagentsTitle } from './SubagentsTitle.js';
 import { SubagentsView, type SubagentsViewProps } from './SubagentsView.js';
 import type { LocatePhase } from './useLocateCall.js';
 
 const COLLAPSED_ASIDE = 'flex min-h-0 w-am-hit shrink-0 flex-col items-center gap-2 border-l border-border py-1';
-const PROBLEM_ALERT = 'flex items-start gap-1.5 border-b border-warning bg-warning-bg px-3 py-1.5 text-xs text-warning-text';
 
 /** The two tabs of the right rail. */
 export type RailTab = 'subagents' | 'permissions';
@@ -86,15 +85,15 @@ export function SubagentAside({ collapsed, onCollapsed, problem, onDismissProble
   };
   if (collapsed) {
     const selected = view.selectedId === undefined ? undefined : view.items.find((item) => item.dto.agentId === view.selectedId);
-    const look = selected === undefined ? undefined : STATUS_LOOK[selected.status];
-    const SelectedIcon = look?.icon;
-    const selectedName = selected === undefined ? '' : `Selected: ${selected.title}, ${look?.label.toLowerCase() ?? ''}, ${phaseWords(view.phase)}`;
+    const selectedName = selected === undefined ? '' : `Selected: ${selected.title}, ${STATUS_LOOK[selected.status].label.toLowerCase()}, ${phaseWords(view.phase)}`;
     return (
+      // Left on purpose (the shell of the rail, see the report): the landmark `aside`, its width and its border have no dsl-ui form.
       <aside aria-label={ariaLabel} className={COLLAPSED_ASIDE}>
-        <IconButton aria-label={tab === 'permissions' ? `Show the permissions panel (${permissionsLabel})` : `Show the sub-agents panel (${total})`} aria-expanded={false} onClick={() => onCollapsed(false)} icon={<PanelRightOpen aria-hidden="true" className="h-4 w-4" />} />
+        <IconButton aria-label={tab === 'permissions' ? `Show the permissions panel (${permissionsLabel})` : `Show the sub-agents panel (${total})`} aria-expanded={false} onClick={() => onCollapsed(false)} icon="arrow-left" />
         <Tooltip content={total} side="left" describe={false}>
+          {/* Left on purpose: an image holding the icon with its number BELOW it (one accessible name); no dsl-ui component draws a count under an icon. */}
           <span role="img" aria-label={total} className="flex flex-col items-center gap-1 text-xs text-muted">
-            <Bot aria-hidden="true" className="h-am-icon-sm w-am-icon-sm" />
+            <Icon name="bot" tone="muted" />
             <span aria-hidden="true" className="tabular-nums text-content">
               {counts.total}
             </span>
@@ -102,19 +101,13 @@ export function SubagentAside({ collapsed, onCollapsed, problem, onDismissProble
         </Tooltip>
         <CountChips counts={counts} vertical />
         {backgroundCount > 0 ? (
-          <RailCountButton
-            label={`${backgroundLabel(backgroundCount)}. Open the sub-agents panel`}
-            count={backgroundCount}
-            icon={<Hourglass className="h-am-icon-sm w-am-icon-sm" />}
-            tip={backgroundLabel(backgroundCount)}
-            onClick={openSubagents}
-            dataAttr="data-rail-background"
-          />
+          <RailCountButton label={`${backgroundLabel(backgroundCount)}. Open the sub-agents panel`} count={backgroundCount} icon="clock" tip={backgroundLabel(backgroundCount)} onClick={openSubagents} dataAttr="data-rail-background" />
         ) : null}
-        {SelectedIcon !== undefined && look !== undefined ? (
+        {selected !== undefined ? (
           <Tooltip content={selectedName} side="left" describe={false}>
-            <span role="img" aria-label={selectedName} className={`inline-flex rounded-full border-2 border-primary p-0.5 ${look.text}`}>
-              <SelectedIcon aria-hidden="true" className={`h-am-icon-sm w-am-icon-sm ${look.iconClass}`} />
+            {/* Left on purpose: the ring that marks the selected sub-agent around its status icon. */}
+            <span role="img" aria-label={selectedName} className="inline-flex rounded-full border-2 border-primary p-0.5">
+              <SubagentStatusIcon status={selected.status} />
             </span>
           </Tooltip>
         ) : null}
@@ -122,60 +115,69 @@ export function SubagentAside({ collapsed, onCollapsed, problem, onDismissProble
           <RailCountButton
             label={`${blockedLabel} in the last 30 min. Open the Permissions tab`}
             count={blocks.recent.total}
-            icon={<ShieldAlert className="h-am-icon-sm w-am-icon-sm text-warning-text" />}
+            icon="shield-alert"
+            tone="warning"
             tip={recentChipTooltip(blocks)}
             rows={recentChipRows(blocks)}
             onClick={openPermissions}
             dataAttr="data-rail-blocked"
           />
         ) : null}
-        <RailCountButton label={permissionsLabel} count={bypasses} icon={<ShieldCheck className="h-am-icon-sm w-am-icon-sm" />} tip={permissionsLabel} onClick={openPermissions} dataAttr="data-rail-permissions" />
+        <RailCountButton label={permissionsLabel} count={bypasses} icon="shield-check" tip={permissionsLabel} onClick={openPermissions} dataAttr="data-rail-permissions" />
         {problem !== '' ? (
           <Tooltip content={problem} side="left" describe={false}>
-            <span role="img" aria-label={problem} className="text-warning-text">
-              <TriangleAlert aria-hidden="true" className="h-am-icon-sm w-am-icon-sm" />
-            </span>
+            <Icon name="triangle-alert" tone="warning" label={problem} />
           </Tooltip>
         ) : null}
       </aside>
     );
   }
   return (
+    // Left on purpose (the shell of the rail, see the report): the landmark `aside`, its three widths, its border and the floating phone layout have no dsl-ui form.
     <aside aria-label={ariaLabel} className={`flex min-h-0 shrink-0 flex-col border-l border-border ${phone ? 'absolute inset-y-0 right-0 z-10 w-[min(20rem,92%)] bg-surface shadow-lg' : wide ? ASIDE_WIDTH.wide : ASIDE_WIDTH.narrow}`}>
-      <div className="flex shrink-0 items-center justify-between gap-1 border-b border-border pl-3">
-        <h3 className="min-w-0 flex-1">
+      <HorizontalStack justify="justify-between" align="items-center" gap="gap-1" paddingX="sm" itemSizes={['flex', 'auto', 'auto']}>
+        {/* Left on purpose: a heading element, no dsl-ui component draws one around an icon and chips. */}
+        <h3>
           {tab === 'subagents' ? (
             <SubagentsTitle counts={counts} icon={false} />
           ) : (
-            <span className="flex items-center gap-2 text-xs font-medium text-content">
-              <ShieldCheck aria-hidden="true" className="h-am-icon-sm w-am-icon-sm shrink-0 text-muted" />
-              Permissions
-            </span>
+            <HorizontalStack as="span" gap="gap-2" align="items-center">
+              <Icon name="shield-check" tone="muted" />
+              <Text text="Permissions" size="xs" weight="medium" />
+            </HorizontalStack>
           )}
         </h3>
-        <div role="group" aria-label="Panel tabs" className="flex shrink-0 items-center">
+        <HorizontalStack role="group" ariaLabel="Panel tabs" gap="gap-0">
           <RailTabButton active={tab === 'subagents'} label={`Sub-agents tab: ${total}`} icon="bot" onClick={() => onTab('subagents')} />
           {/* The badge is read after the label ("..., 2"): with bypasses the label does not repeat the number. */}
           <RailTabButton active={tab === 'permissions'} label={bypasses === undefined || bypasses === 0 ? permissionsLabel : 'Permissions: active bypasses'} icon="shield-check" badge={bypasses} onClick={() => onTab('permissions')} />
-        </div>
-        <IconButton aria-label={tab === 'permissions' ? 'Collapse the permissions panel' : 'Collapse the sub-agents panel'} aria-expanded onClick={() => onCollapsed(true)} icon={<PanelRightClose aria-hidden="true" className="h-4 w-4" />} />
-      </div>
+        </HorizontalStack>
+        <IconButton aria-label={tab === 'permissions' ? 'Collapse the permissions panel' : 'Collapse the sub-agents panel'} aria-expanded onClick={() => onCollapsed(true)} icon="arrow-right" />
+      </HorizontalStack>
+      <Divider />
       {problem !== '' ? (
-        <div role="alert" className={PROBLEM_ALERT}>
-          <p className="min-w-0 flex-1">{problem}</p>
-          <IconButton size="icon-xs" aria-label="Dismiss the note about the panel settings" onClick={onDismissProblem} icon={<X aria-hidden="true" className="h-3 w-3" />} />
-        </div>
+        <VerticalStack padding="sm">
+          <Banner variant="warning" announce="alert" action={<IconButton size="icon-xs" aria-label="Dismiss the note about the panel settings" onClick={onDismissProblem} icon="x" />}>
+            {problem}
+          </Banner>
+        </VerticalStack>
       ) : null}
-      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
+      <ScrollArea fill>
         {tab === 'permissions' ? (
           <PermissionsPanel session={session} feed={grants} />
         ) : (
           <>
-            {view.items.length === 0 ? <p className="px-3 py-3 text-xs text-muted">{view.note === '' ? 'This session has no sub-agents.' : view.note}</p> : <SubagentsView {...view} />}
+            {view.items.length === 0 ? (
+              <VerticalStack paddingX="md" paddingY="md">
+                <Text text={view.note === '' ? 'This session has no sub-agents.' : view.note} size="xs" tone="muted" />
+              </VerticalStack>
+            ) : (
+              <SubagentsView {...view} />
+            )}
             {background === undefined ? null : <BackgroundTasks state={background} />}
           </>
         )}
-      </div>
+      </ScrollArea>
     </aside>
   );
 }

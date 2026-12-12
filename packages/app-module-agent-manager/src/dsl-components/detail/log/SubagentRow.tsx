@@ -1,11 +1,11 @@
-import { CircleAlert, LoaderCircle, Target } from 'lucide-react';
-import { RowButton, FOCUS_RING } from '../deps.js';
+import { HorizontalStack, Icon, ListRow, Text, VerticalStack } from '@wadeck-app/dsl-ui';
+import { SubagentStatusIcon, STATUS_ICON } from './SubagentStatusIcon.js';
 import { SubagentTip } from './SubagentTip.js';
 import type { LocatePhase } from './useLocateCall.js';
 import { elapsedMs, endedText, formatElapsed, idleText, lastActivityText, STATUS_LOOK, type SubagentItem } from './subagentModel.js';
 
-/** Left padding per nesting level (written in full for Tailwind). */
-const INDENT = ['pl-2', 'pl-5', 'pl-8', 'pl-11'] as const;
+/** Indent per nesting level (a step of the dsl-ui spacing scale, the deepest levels share the last one). */
+const INDENT = [undefined, 3, 6, 8] as const;
 
 export interface SubagentRowProps {
   item: SubagentItem;
@@ -19,16 +19,16 @@ export interface SubagentRowProps {
 }
 
 /** The words that say what the click did, on the selected row: persistent, next to the row, not a toast. */
-function locateWords(phase: LocatePhase): { text: string; tone: string; busy: boolean } | undefined {
+function locateWords(phase: LocatePhase): { text: string; tone: 'muted' | 'info' | 'warning' | 'danger'; icon: string; busy: boolean } | undefined {
   switch (phase) {
     case 'searching':
-      return { text: 'Looking for the call...', tone: 'text-muted', busy: true };
+      return { text: 'Looking for the call...', tone: 'muted', icon: 'loader-circle', busy: true };
     case 'found':
-      return { text: 'Showing the call', tone: 'text-primary', busy: false };
+      return { text: 'Showing the call', tone: 'info', icon: 'eye', busy: false };
     case 'missing':
-      return { text: 'Call not found', tone: 'text-warning-text', busy: false };
+      return { text: 'Call not found', tone: 'warning', icon: 'circle-alert', busy: false };
     case 'error':
-      return { text: 'Search failed', tone: 'text-danger-text', busy: false };
+      return { text: 'Search failed', tone: 'danger', icon: 'circle-alert', busy: false };
     case 'idle':
       return undefined;
   }
@@ -37,45 +37,42 @@ function locateWords(phase: LocatePhase): { text: string; tone: string; busy: bo
 /** One sub-agent: status icon (shape and colour), name, type and model, time worked (live while it runs). Clicking selects it and shows the call that started it in the log. */
 export function SubagentRow({ item, now, selected, locate, onSelect, nested = false }: SubagentRowProps) {
   const look = STATUS_LOOK[item.status];
-  const Icon = look.icon;
   const elapsed = elapsedMs(item, now);
   const words = selected ? locateWords(locate) : undefined;
   const { dto } = item;
   const detail = [dto.agentType, dto.model].filter(Boolean).join(' - ');
+  const indent = nested ? INDENT[Math.min(item.depth, INDENT.length - 1)] : undefined;
+  const statusTone = STATUS_ICON[item.status].tone;
   return (
-    <li>
+    <VerticalStack as="li" {...(indent === undefined ? {} : { indent })}>
       <SubagentTip item={item} now={now}>
-      <RowButton
-        type="button"
-        data-tip-fill=""
-        aria-pressed={selected}
-        onClick={() => onSelect(dto.agentId)}
-        className={`flex w-full min-w-0 items-start gap-2 rounded border-l-2 py-1.5 pr-2 text-left text-sm ${nested ? INDENT[Math.min(item.depth, INDENT.length - 1)] : 'pl-2'} ${selected ? 'border-primary bg-primary-light' : 'border-transparent hover:bg-muted-bg'} ${FOCUS_RING}`}
-      >
-        <Icon aria-hidden="true" className={`mt-0.5 h-am-icon w-am-icon shrink-0 ${look.text} ${look.iconClass}`} />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-baseline gap-2">
-            <span className="min-w-0 flex-1 truncate font-medium text-content">{item.title}</span>
-            {elapsed !== undefined ? <span className="shrink-0 text-xs tabular-nums text-muted">{item.status === 'idle' || item.status === 'failed' ? `ran ${formatElapsed(elapsed)}` : formatElapsed(elapsed)}</span> : null}
-          </span>
-          <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
-            <span className={look.text}>{look.label}</span>
-            {item.status === 'active' && dto.lastActivityAt !== undefined ? <span className="whitespace-nowrap">{lastActivityText(dto.lastActivityAt, now)}</span> : null}
-            {item.status === 'unknown' && dto.readError !== undefined ? <span className="min-w-0 break-words">{dto.readError}</span> : null}
-            {item.status === 'failed' && dto.failureReason !== undefined ? <span className="min-w-0 break-words">{dto.failureReason}</span> : null}
-            {item.status === 'failed' && (dto.endedAt ?? dto.lastActivityAt) !== undefined ? <span className="whitespace-nowrap">{endedText(dto.endedAt ?? dto.lastActivityAt ?? now, now)}</span> : null}
-            {item.status === 'idle' && dto.lastActivityAt !== undefined ? <span className="min-w-0 break-words">{idleText(dto.lastActivityAt, now)}</span> : null}
-            {detail !== '' ? <span className="min-w-0 break-words">{detail}</span> : null}
-          </span>
-          {words !== undefined ? (
-            <span className={`mt-0.5 flex items-center gap-1 text-xs font-medium ${words.tone}`}>
-              {words.busy ? <LoaderCircle aria-hidden="true" className="h-am-icon-sm w-am-icon-sm shrink-0 animate-spin motion-reduce:animate-none" /> : locate === 'found' ? <Target aria-hidden="true" className="h-am-icon-sm w-am-icon-sm shrink-0" /> : <CircleAlert aria-hidden="true" className="h-am-icon-sm w-am-icon-sm shrink-0" />}
-              {words.text}
-            </span>
-          ) : null}
-        </span>
-      </RowButton>
+        <ListRow selected={selected} onClick={() => onSelect(dto.agentId)}>
+          <HorizontalStack gap="gap-2" align="items-start" itemSizes={['auto', 'flex']}>
+            <SubagentStatusIcon status={item.status} />
+            <VerticalStack gap="gap-0.5">
+              <HorizontalStack gap="gap-2" align="items-baseline" itemSizes={['flex', 'auto']}>
+                <Text text={item.title} weight="medium" truncate />
+                {elapsed !== undefined ? <Text text={item.status === 'idle' || item.status === 'failed' ? `ran ${formatElapsed(elapsed)}` : formatElapsed(elapsed)} size="xs" tone="muted" tabular wrap="never" /> : null}
+              </HorizontalStack>
+              <HorizontalStack wrap gapX="gap-1.5" align="items-center">
+                <Text text={look.label} size="xs" tone={statusTone} />
+                {item.status === 'active' && dto.lastActivityAt !== undefined ? <Text text={lastActivityText(dto.lastActivityAt, now)} size="xs" tone="muted" wrap="never" /> : null}
+                {item.status === 'unknown' && dto.readError !== undefined ? <Text text={dto.readError} size="xs" tone="muted" wrap="words" /> : null}
+                {item.status === 'failed' && dto.failureReason !== undefined ? <Text text={dto.failureReason} size="xs" tone="muted" wrap="words" /> : null}
+                {item.status === 'failed' && (dto.endedAt ?? dto.lastActivityAt) !== undefined ? <Text text={endedText(dto.endedAt ?? dto.lastActivityAt ?? now, now)} size="xs" tone="muted" wrap="never" /> : null}
+                {item.status === 'idle' && dto.lastActivityAt !== undefined ? <Text text={idleText(dto.lastActivityAt, now)} size="xs" tone="muted" wrap="words" /> : null}
+                {detail !== '' ? <Text text={detail} size="xs" tone="muted" wrap="words" /> : null}
+              </HorizontalStack>
+              {words !== undefined ? (
+                <HorizontalStack gap="gap-1" align="items-center">
+                  <Icon name={words.icon} tone={words.tone} spin={words.busy} />
+                  <Text text={words.text} size="xs" weight="medium" tone={words.tone} />
+                </HorizontalStack>
+              ) : null}
+            </VerticalStack>
+          </HorizontalStack>
+        </ListRow>
       </SubagentTip>
-    </li>
+    </VerticalStack>
   );
 }
