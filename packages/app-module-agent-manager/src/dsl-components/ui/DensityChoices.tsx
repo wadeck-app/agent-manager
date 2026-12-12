@@ -1,4 +1,5 @@
-import { DENSITY_LABEL, DENSITY_SETTINGS, dismissDensityProblem, setDensity, useDensity, useDensityProblem, useDensitySetting, type Density, type DensitySetting } from './density.js';
+import { DENSITY_LABEL, DENSITY_SETTINGS, dismissDensityProblem, setDensity, useDensity, useDensityProblem, useDensitySetting, type DensitySetting } from './density.js';
+import type { Density } from '../../commons/densityScale.js';
 import { autoHint, densityHint } from './densityScale.js';
 import { IconButton, RadioGroup, Text, HorizontalStack } from '@wadeck-app/dsl-ui';
 

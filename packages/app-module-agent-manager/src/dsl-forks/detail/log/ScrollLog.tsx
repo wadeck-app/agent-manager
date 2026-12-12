@@ -5,8 +5,12 @@
  * @considered ScrollArea, LogPane
  */
 
-import { forwardRef, type ReactNode, type UIEvent } from 'react';
+import { forwardRef, type CSSProperties, type ReactNode, type UIEvent } from 'react';
+import { LOG_REPOINT } from '../../../commons/densityScale.js';
 import { FOCUS_RING } from '../../../commons/uiUtils.js';
+
+// The type steps of the log: each page variable reads its log counterpart set by the scope wrapper (commons/scopeVars.ts).
+const LOG_STYLE = { fontFamily: 'var(--am-log-font)', ...LOG_REPOINT } as CSSProperties;
 
 export interface ScrollLogProps {
   children: ReactNode;
@@ -18,7 +22,7 @@ export interface ScrollLogProps {
 export const ScrollLog = forwardRef<HTMLDivElement, ScrollLogProps>(({ children, onScroll, ariaLabel, bottomButton }, ref) => {
   return (
     <div className="relative min-h-0 flex-1">
-      <div ref={ref} onScroll={onScroll} role="log" aria-label={ariaLabel} aria-live="off" tabIndex={0} data-surface-level="2" className={`am-log-font absolute inset-0 flex flex-col overflow-y-auto px-4 py-3 ${FOCUS_RING}`}>
+      <div ref={ref} onScroll={onScroll} role="log" aria-label={ariaLabel} aria-live="off" tabIndex={0} data-surface-level="2" style={LOG_STYLE} className={`am-log-font absolute inset-0 flex flex-col overflow-y-auto px-4 py-3 ${FOCUS_RING}`}>
         {children}
       </div>
       {bottomButton ? <div className="absolute bottom-3 left-1/2 -translate-x-1/2 shadow-lg">{bottomButton}</div> : null}

@@ -1,108 +1,8 @@
 /* The module's stylesheet. The shell already has Tailwind's base layer and the dsl-ui palette, so no `@tailwind base` and no palette here:
-   only the utilities the components and the views use. */
+   only the utilities the components and the views use. What is DATA is not here: the scope wrapper (`display: contents`, the page font family), the density scale (s/m/ml/l), the log type steps, the log font family, the row
+   tints and the muted tint are inline custom properties set by dsl-forks/ScopeFork.tsx from the tables of commons/densityScale.ts and commons/scopeVars.ts (custom properties inherit through `display: contents`, and a portal has its own wrapper). */
 @tailwind components;
 @tailwind utilities;
-
-/* The scope wrapper (ui/Scope.tsx): no box of its own, so layout is exactly as if it were not there. Not a utility, so not scoped. */
-.agents-scope {
-  display: contents;
-}
-
-/* The colours of the rows (logic/herdrRow.ts): the tint of a row that needs you and of one that finished unseen (every list mode), and the open row of the Herdr rows of the A/B question ui-tree-density (gold outline and gradient, the Herdr values: tint 20 % red, 12 % blue; gradient 30 % fading to 2 %). A flagged row uses the hue-orange token. Change them here. */
-.agents-scope {
-  --am-herdr-needs-bg: color-mix(in srgb, var(--color-hue-red-text, #b91c1c) 20%, transparent);
-  --am-herdr-unseen-bg: color-mix(in srgb, var(--color-primary, #2563eb) 12%, transparent);
-  --am-herdr-flag-bg: var(--color-hue-orange-bg);
-  --am-herdr-needs-ring: var(--color-hue-red-text);
-  --am-herdr-flag-ring: var(--color-hue-orange-text);
-  --am-herdr-unseen-ring: var(--color-primary);
-  --am-herdr-active-edge: #d4a017;
-  --am-herdr-active-bg: linear-gradient(90deg, rgb(212 160 23 / 0.30), rgb(212 160 23 / 0.02));
-}
-
-/* Muted text ON a tinted surface (a chip on bg-muted-bg, a selected row, a red card): the plain muted token is 4.34:1 on the light grey chip and 4.0:1 on the dark ones, under the 4.5:1 of WCAG AA. A mix of the two existing tokens (muted toward content), so it follows the theme. Class: text-muted-tint. */
-.agents-scope {
-  --am-muted-tint: color-mix(in srgb, var(--color-muted) 78%, var(--color-content));
-}
-
-/* The density scale (ui/density.ts; the numbers are ui/densityScale.ts, checked against this file by build/scopedCss.test.ts): one set of variables per setting, read by the type steps and the `am-*` tokens of tailwind.config.ts. Custom properties
-   inherit through `display: contents`, so every element under the wrapper (and a portal, which has its own wrapper) sees them. M is the default. */
-.agents-scope,
-.agents-scope[data-density='m'] {
-  --am-fs-xs: 13px;
-  --am-lh-xs: 18px;
-  --am-fs-sm: 15px;
-  --am-lh-sm: 22px;
-  --am-fs-base: 16px;
-  --am-lh-base: 24px;
-  --am-fs-mono: 14px;
-  --am-lh-mono: 21px;
-  --am-lh-log: 1.55;
-  --am-icon: 20px;
-  --am-icon-sm: 16px;
-  --am-dot: 10px;
-  --am-hit: 36px;
-  --am-row: 52px;
-  --am-aside: 340px;
-  --am-log-max: 1152px;
-}
-
-.agents-scope[data-density='s'] {
-  --am-fs-xs: 12px;
-  --am-lh-xs: 16px;
-  --am-fs-sm: 14px;
-  --am-lh-sm: 20px;
-  --am-fs-base: 16px;
-  --am-lh-base: 24px;
-  --am-fs-mono: 13px;
-  --am-lh-mono: 19px;
-  --am-lh-log: 1.5;
-  --am-icon: 18px;
-  --am-icon-sm: 14px;
-  --am-dot: 8px;
-  --am-hit: 32px;
-  --am-row: 44px;
-  --am-aside: 300px;
-  --am-log-max: 1100px;
-}
-
-.agents-scope[data-density='l'] {
-  --am-fs-xs: 14px;
-  --am-lh-xs: 20px;
-  --am-fs-sm: 17px;
-  --am-lh-sm: 25px;
-  --am-fs-base: 18px;
-  --am-lh-base: 27px;
-  --am-fs-mono: 16px;
-  --am-lh-mono: 24px;
-  --am-lh-log: 1.6;
-  --am-icon: 24px;
-  --am-icon-sm: 18px;
-  --am-dot: 12px;
-  --am-hit: 40px;
-  --am-row: 60px;
-  --am-aside: 460px;
-  --am-log-max: 1400px;
-}
-
-.agents-scope[data-density='ml'] {
-  --am-fs-xs: 13px;
-  --am-lh-xs: 19px;
-  --am-fs-sm: 16px;
-  --am-lh-sm: 23px;
-  --am-fs-base: 17px;
-  --am-lh-base: 25px;
-  --am-fs-mono: 15px;
-  --am-lh-mono: 22px;
-  --am-lh-log: 1.55;
-  --am-icon: 22px;
-  --am-icon-sm: 17px;
-  --am-dot: 11px;
-  --am-hit: 38px;
-  --am-row: 56px;
-  --am-aside: 400px;
-  --am-log-max: 1260px;
-}
 
 /* The toolbar height scale of dsl-ui (22 px = border + py-0.5 + a 16 px text-xs line; 26 px = py-1): the controls that use it (ButtonAction xs and sm, CompactSelect sm, SearchBar sm, ChipButton, RefreshButton) keep the 16 px line of the library. Without this rule the density step of `.text-xs` (line height 18 px at M) makes every one of them 2 px taller (24 and 28 px), and an icon button (a fixed 22 or 26 px) sits 2 px under its neighbours. Only the line height of these boxes: the font size still follows the density. */
 .agents-scope :is(button, select, input).text-xs:is(.py-0\.5, .py-1) {
@@ -111,7 +11,7 @@
 
 /* The font of the page is Geist, the font of the Herdr panel (the A/B question of the font was settled on 2026-11-25: Geist). The file is served by the backend (backend/fonts/fontRoutes.ts: the CSP allows only same-origin fonts and `package` ships no asset folder),
    from the geist package 1.9.2 (SIL OFL 1.1, src/backend/fonts/THIRD_PARTY_NOTICES.md). @font-face cannot be scoped by a selector: the family name is prefixed `AM` so no other module meets it. `font-display: swap` shows the fallback
-   stack at once; a font that fails to load leaves the fallback stack, never invisible text. Code, ids and paths keep the app monospace font. Bump the version in the file name with the package. */
+   stack at once; a font that fails to load leaves the fallback stack, never invisible text. Code, ids and paths keep the app monospace font. Bump the version in the file name with the package. The family stack is PAGE_FONT_FAMILY (commons/scopeVars.ts). */
 @font-face {
   font-family: 'AM Geist';
   src: url('/api/modules/agent-manager/fonts/geist-1.9.2.woff2') format('woff2');
@@ -120,11 +20,7 @@
   font-display: swap;
 }
 
-.agents-scope {
-  font-family: 'AM Geist', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-}
-
-/* The font of the SESSION LOG (the scroller of detail/log/LogViewerBody.tsx, class `am-log-font`: messages, thinking, tool calls and their output, hooks, code blocks) is JetBrains Mono, requested 2026-11-26. The left list, the header, the toolbar,
+/* The font of the SESSION LOG (the scroller of detail/log/ScrollLog.tsx, class `am-log-font`: messages, thinking, tool calls and their output, hooks, code blocks) is JetBrains Mono, requested 2026-11-26. The left list, the header, the toolbar,
    dialogs and the composer keep Geist: the class is on the log container only (a test checks it). Files: the latin subset of the npm package @fontsource/jetbrains-mono 5.3.0 (SIL OFL 1.1, src/backend/fonts/THIRD_PARTY_NOTICES.md), served by
    backend/fonts/fontRoutes.ts. Weights 400, 500, 700 and the 400 italic (thinking): 600 maps to the 700 file. A glyph outside the latin subset falls to the next family of the stack. */
 @font-face {
@@ -168,74 +64,23 @@ html .top-shell-bar:has([data-toolbar]) {
   --color-muted: var(--color-on-surface-muted-1);
 }
 
-/* The family comes through a variable, so one edit changes the log font. `.font-mono` inside the log (inline code, tool output) follows it: elsewhere it keeps the app monospace font. The log text is wider than Geist (a monospace
-   cell is 0.6 em), so the log type steps are set again under the class, one step down from the page scale of the same density (the page never changes): body 13 px with a 1.6 line height at M, 12 px (S), 14 px (ML), 15 px (L). Long lines still wrap:
-   the rows carry `break-words` and `whitespace-pre-wrap`, nothing here changes that. */
-.agents-scope {
-  --am-log-font: 'AM JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-
-.agents-scope .am-log-font,
+/* `.font-mono` inside the log (inline code, tool output) follows the log family (LOG_FONT_FAMILY, the variable `--am-log-font` of the wrapper): elsewhere it keeps the app monospace font. The scroller itself gets the family and the log type steps inline (ScrollLog.tsx). Long lines still wrap: the rows carry `break-words` and `whitespace-pre-wrap`. */
 .agents-scope .am-log-font .font-mono {
   font-family: var(--am-log-font);
 }
 
-.agents-scope .am-log-font,
-.agents-scope[data-density='m'] .am-log-font {
-  --am-fs-xs: 12px;
-  --am-lh-xs: 18px;
-  --am-fs-sm: 13px;
-  --am-lh-sm: 21px;
-  --am-fs-mono: 13px;
-  --am-lh-mono: 20px;
-  --am-lh-log: 1.6;
-}
-
-.agents-scope[data-density='s'] .am-log-font {
-  --am-fs-xs: 12px;
-  --am-lh-xs: 17px;
-  --am-fs-sm: 12px;
-  --am-lh-sm: 19px;
-  --am-fs-mono: 12px;
-  --am-lh-mono: 18px;
-  --am-lh-log: 1.6;
-}
-
-.agents-scope[data-density='ml'] .am-log-font {
-  --am-fs-xs: 12px;
-  --am-lh-xs: 18px;
-  --am-fs-sm: 14px;
-  --am-lh-sm: 22px;
-  --am-fs-mono: 14px;
-  --am-lh-mono: 21px;
-  --am-lh-log: 1.6;
-}
-
-.agents-scope[data-density='l'] .am-log-font {
-  --am-fs-xs: 13px;
-  --am-lh-xs: 19px;
-  --am-fs-sm: 15px;
-  --am-lh-sm: 24px;
-  --am-fs-mono: 15px;
-  --am-lh-mono: 23px;
-  --am-lh-log: 1.6;
-}
-
-/* The row menu is the library ContextMenu, whose panel is portaled to the body: outside .agents-scope, so no scoped utility and no module font reaches it, and the CSP (style-src 'self') forbids an inline style element. This is the ONE rule of the sheet that is not under the scope: it targets only a menu that holds one of our icons (data-am-menu, set by lists/RowMenu.tsx), never another module's menu. It says what ui/popupSurface.ts says (popupSurface.test.ts compares them). The two-part selector beats the equal-specificity utilities (bg-surface, shadow-lg) of the shell sheet whatever the order of the sheets. */
-[data-radix-popper-content-wrapper] [data-testid='context-menu-content']:has([data-am-menu]) {
+/* The row menu is the library ContextMenu, whose panel is portaled to the body: outside .agents-scope, so no scoped utility and no module font reaches it, and the CSP (style-src 'self') forbids an inline style element. This is the ONE rule of the sheet that is not under the scope: it targets only a menu that holds one of our icons (data-am-menu, set by lists/RowMenu.tsx), never another module's menu. The small popovers of the module (the library Popover, portaled too; a panel that holds data-am-popover, set by ui/PanelPopover.tsx) share the surface: the second selector of the first rule. It says what ui/popupSurface.ts says (popupSurface.test.ts compares them). The two-part selector beats the equal-specificity utilities (bg-surface, shadow-lg) of the shell sheet whatever the order of the sheets. */
+[data-radix-popper-content-wrapper] [data-testid='context-menu-content']:has([data-am-menu]),
+[data-radix-popper-content-wrapper] [data-testid='popover-content']:has([data-am-popover]) {
   border-color: color-mix(in srgb, var(--color-border) 40%, var(--color-muted));
   background-color: color-mix(in srgb, var(--color-surface) 50%, var(--color-muted-bg));
   box-shadow: 0 12px 32px -4px rgb(0 0 0 / 0.28), 0 2px 6px rgb(0 0 0 / 0.14);
+}
+
+[data-radix-popper-content-wrapper] [data-testid='context-menu-content']:has([data-am-menu]) {
   font-family: 'AM Geist', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
 [data-radix-popper-content-wrapper] [data-testid='context-menu-content']:has([data-am-menu]) [role='separator'] {
   border-color: color-mix(in srgb, var(--color-border) 60%, var(--color-muted));
-}
-
-/* The small popovers of the module are the library Popover, portaled to the body like the row menu above: the same surface, through the same kind of rule (a panel that holds data-am-popover, set by ui/PanelPopover.tsx). The library panel keeps its own p-4 off (padded=false) and the module panel inside carries its padding. */
-[data-radix-popper-content-wrapper] [data-testid='popover-content']:has([data-am-popover]) {
-  border-color: color-mix(in srgb, var(--color-border) 40%, var(--color-muted));
-  background-color: color-mix(in srgb, var(--color-surface) 50%, var(--color-muted-bg));
-  box-shadow: 0 12px 32px -4px rgb(0 0 0 / 0.28), 0 2px 6px rgb(0 0 0 / 0.14);
 }

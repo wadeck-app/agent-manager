@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ModuleContext } from '@wadeck-app/app-core-sdk';
 import { FONT_FILES, registerFontRoutes } from './fontRoutes.js';
+import { LOG_FONT_FAMILY, PAGE_FONT_FAMILY, scopeVariables } from '../../commons/scopeVars.js';
 
 function serve(file: string) {
   let handler: ((req: unknown, reply: unknown) => unknown) | undefined;
@@ -63,7 +64,9 @@ describe('the stylesheet', () => {
     const urls = [...css.matchAll(/url\('\/api\/modules\/agent-manager\/fonts\/([^']+)'\)/g)].map((m) => m[1]);
     expect(urls.sort()).toEqual(Object.keys(FONT_FILES).sort());
     expect(css.match(/font-display: swap;/g)).toHaveLength(Object.keys(FONT_FILES).length);
-    expect(css).toMatch(/\.agents-scope \{\s*font-family: 'AM Geist', ui-sans-serif/);
+    expect(PAGE_FONT_FAMILY).toMatch(/^'AM Geist', ui-sans-serif/);
+    // The portaled row menu is outside the wrapper, so its CSS rule repeats the page stack: the two cannot drift apart.
+    expect(css).toContain(`font-family: ${PAGE_FONT_FAMILY};`);
     expect(css).not.toContain('Geist Mono');
   });
 
@@ -72,11 +75,11 @@ describe('the stylesheet', () => {
       const face = new RegExp(`font-family: 'AM JetBrains Mono';\\s+src: url\\('[^']+'\\) format\\('woff2'\\);\\s+font-weight: ${weight};\\s+font-style: ${style};`);
       expect(css, `@font-face ${weight} ${style}`).toMatch(face);
     }
-    expect(css).toContain("--am-log-font: 'AM JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;");
-    expect(css).toMatch(/\.agents-scope \.am-log-font,\s*\.agents-scope \.am-log-font \.font-mono \{\s*font-family: var\(--am-log-font\);/);
-    // The wrapper rule of the page font never mentions the log font.
-    const wrapper = css.match(/\.agents-scope \{\s*font-family:[^}]*\}/)?.[0] ?? '';
-    expect(wrapper).not.toContain('JetBrains');
+    expect(LOG_FONT_FAMILY).toBe("'AM JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace");
+    expect(scopeVariables('m')['--am-log-font']).toBe(LOG_FONT_FAMILY);
+    expect(css).toMatch(/\.agents-scope \.am-log-font \.font-mono \{\s*font-family: var\(--am-log-font\);/);
+    // The page font of the wrapper never mentions the log font.
+    expect(PAGE_FONT_FAMILY).not.toContain('JetBrains');
   });
 
   it('puts the class on the session log container only: no other component carries it', () => {

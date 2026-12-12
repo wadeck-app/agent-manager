@@ -32,7 +32,8 @@ describe('the popup surface', () => {
 
   it('the rule of styles/agents.css for the portaled library menu uses the same values', () => {
     const css = fs.readFileSync(path.join(import.meta.dirname, '..', 'styles', 'agents.css'), 'utf8');
-    const rule = css.slice(css.indexOf("[data-testid='context-menu-content']:has([data-am-menu]) {"));
+    // The first rule of the menu is shared with the popover (a selector list); the divider rule follows it.
+    const rule = css.slice(css.indexOf("[data-testid='context-menu-content']:has([data-am-menu]),"));
     for (const value of [POPUP_BORDER, POPUP_BG, POPUP_SHADOW, POPUP_DIVIDER]) {
       expect(rule).toContain(value);
     }

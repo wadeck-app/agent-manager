@@ -1,10 +1,5 @@
 import { useSyncExternalStore } from 'react';
-
-/**
- * The scale the page is drawn with: the CSS variables of one of these (styles/agents.css, `.agents-scope[data-density=...]`). `ml` ("Medium plus") sits between
- * M and L: the jump from 15 to 17 px text is too big for a window that is a little too wide for M and not wide enough for L.
- */
-export type Density = 's' | 'm' | 'ml' | 'l';
+import type { Density } from '../../commons/densityScale.js';
 
 /** What the user can choose: one scale, or `auto` (the scale follows the width of the window). */
 export type DensitySetting = 'auto' | 's' | 'm' | 'l';
