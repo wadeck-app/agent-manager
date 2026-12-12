@@ -18,7 +18,7 @@ export function ToolInput({ call }: { call: ToolCall }) {
     return (
       <VerticalStack gap="gap-1">
         <Text text="Input (shortened)" tone="muted" size="xs" />
-        <CodeBlock text={`${preview}…`} wrap copyable={false} maxHeight="15rem" ariaLabel="Tool input" />
+        <CodeBlock text={`${preview}...`} wrap copyable={false} maxHeight="15rem" ariaLabel="Tool input" />
         <ShortenedNote state={state} what="input" />
       </VerticalStack>
     );

@@ -2,7 +2,7 @@ import { ButtonAction, ColorPicker, HorizontalStack, RadioGroup, Text, VerticalS
 import React from 'react';
 import { useRowLookControl } from '../lists/RowLookContext.js';
 import { ACTIVE_BACKGROUND_LABEL, DEFAULT_ROW_LOOK, HUE_LABEL } from '../logic/rowLook.js';
-import { ACTIVE_BACKGROUNDS, HIGHLIGHT_COLORS, STATE_HUES, hueSolid, type HighlightColor, type RowLook, type StateTint } from '../../commons/rowLookVars.js';
+import { ACTIVE_BACKGROUNDS, HIGHLIGHT_COLORS, STATE_HUES, hueSolid, type HighlightColor, type RowLook, type StateTint } from '@/commons/rowLookVars.js';
 import { POPUP_SECTION } from '../ui/popupSurface.js';
 import { OptionToggle } from './OptionToggle.js';
 

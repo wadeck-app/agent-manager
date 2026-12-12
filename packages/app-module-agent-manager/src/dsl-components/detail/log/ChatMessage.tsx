@@ -5,12 +5,12 @@ import { ClampedBody } from './ClampedBody.js';
 import { PLAIN_LABEL, type ChatLayout } from './chatLayouts.js';
 import { MessageLead } from './MessageLead.js';
 import { SendMeta } from './SendMeta.js';
-import { SendHeaderLine } from '../../../dsl-forks/detail/log/SendHeaderLine.js';
+import { SendHeaderLine } from '@/dsl-forks/detail/log/SendHeaderLine.js';
 import { ThreadButton } from './ThreadButton.js';
 import { TimeLabel } from './TimeLabel.js';
 import type { RowModel } from './rowModel.js';
-import { ChatMessageRow } from '../../../dsl-forks/ChatMessageRow.js';
-import { ChatMessageToolbar } from '../../../dsl-forks/ChatMessageToolbar.js';
+import { ChatMessageRow } from '@/dsl-forks/ChatMessageRow.js';
+import { ChatMessageToolbar } from '@/dsl-forks/ChatMessageToolbar.js';
 
 export interface ChatMessageProps {
   model: RowModel & { role: 'user' | 'assistant' };

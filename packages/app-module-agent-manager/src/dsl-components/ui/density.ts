@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { Density } from '../../commons/densityScale.js';
+import type { Density } from '@/commons/densityScale.js';
 
 /** What the user can choose: one scale, or `auto` (the scale follows the width of the window). */
 export type DensitySetting = 'auto' | 's' | 'm' | 'l';

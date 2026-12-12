@@ -5,7 +5,7 @@ import { agentId } from '../logic/states.js';
 import { visibleSessionIds } from '../workspace/usePageShortcuts.js';
 import { useRowLook } from './RowLookContext.js';
 import { useSelection } from './selection.js';
-import { OptionShellRow } from '../../dsl-forks/OptionShellRow.js';
+import { OptionShellRow } from '@/dsl-forks/OptionShellRow.js';
 import { RowCheckbox } from './RowCheckbox.js';
 
 export interface OptionShellProps {

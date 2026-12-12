@@ -4,7 +4,7 @@ import { AttachButton } from './AttachButton.js';
 import { TransportPicker } from './TransportPicker.js';
 import { BoltToggle } from './BoltToggle.js';
 import { IconButton, HorizontalStack, FieldTextarea } from '@wadeck-app/dsl-ui';
-import { ComposerDropZone } from '../../../dsl-forks/ComposerTextarea.js';
+import { ComposerDropZone } from '@/dsl-forks/ComposerTextarea.js';
 
 export interface ComposerFieldProps {
   field: React.RefObject<HTMLTextAreaElement | null>;

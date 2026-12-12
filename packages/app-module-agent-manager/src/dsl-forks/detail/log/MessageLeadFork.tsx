@@ -4,7 +4,7 @@
  * @lacks a component that is visually rendered but hidden from screen readers with custom tone styling applied via classes; Text has visuallyHidden but that hides from the screen, not from readers, and Icon requires a registered icon name
  * @considered Text, Icon
  */
-import { chatClassesOf, type ChatLayoutId } from '../../../commons/chatLayoutClasses.js';
+import { chatClassesOf, type ChatLayoutId } from '@/commons/chatLayoutClasses.js';
 
 export function MessageLeadFork({ prefix, layout, role }: { prefix: string; layout: ChatLayoutId; role: 'user' | 'assistant' }) {
   return (

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Collapsible, Icon, Text } from '@wadeck-app/dsl-ui';
-import { ExpandMark } from '../../../dsl-forks/ExpandMark.js';
+import { ExpandMark } from '@/dsl-forks/ExpandMark.js';
 import type { RowModel } from './rowModel.js';
 import { TimeLabel } from './TimeLabel.js';
 import { TooltipLines } from './TooltipLines.js';

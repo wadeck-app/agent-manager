@@ -11,6 +11,8 @@ export interface ListLayoutPanelForkProps {
   children: ReactNode;
 }
 
+const PANEL_CLASS = 'flex max-h-[calc(100vh-12rem)] w-[calc(100vw-1rem)] flex-col overflow-y-auto p-1 sm:w-80';
+
 export function ListLayoutPanelFork({ children }: ListLayoutPanelForkProps) {
-  return <div className="flex max-h-[calc(100vh-12rem)] w-[calc(100vw-1rem)] flex-col overflow-y-auto p-1 sm:w-80">{children}</div>;
+  return <div className={PANEL_CLASS}>{children}</div>;
 }

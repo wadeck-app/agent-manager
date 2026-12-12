@@ -6,9 +6,11 @@
  */
 import { Icon } from '@wadeck-app/dsl-ui';
 
+const FALLBACK_CLASS = 'flex h-14 w-20 items-center justify-center rounded border border-border bg-muted-bg text-muted';
+
 export function ThumbFallback({ imageName }: { imageName: string }) {
   return (
-    <span role="img" aria-label={imageName} className="flex h-14 w-20 items-center justify-center rounded border border-border bg-muted-bg text-muted">
+    <span role="img" aria-label={imageName} className={FALLBACK_CLASS}>
       <Icon name="image-off" aria-hidden="true" size="sm" />
     </span>
   );

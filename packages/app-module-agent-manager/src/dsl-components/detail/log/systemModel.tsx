@@ -1,7 +1,7 @@
 import { Collapsible, HorizontalStack, Icon, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { ReactNode } from 'react';
 import type { LogEntry } from '../deps.js';
-import { ExpandMark } from '../../../dsl-forks/ExpandMark.js';
+import { ExpandMark } from '@/dsl-forks/ExpandMark.js';
 import { formatDuration } from './format.js';
 import type { Row, SystemEntry } from './grouping.js';
 import type { OpenContext, RowModel } from './rowModel.js';

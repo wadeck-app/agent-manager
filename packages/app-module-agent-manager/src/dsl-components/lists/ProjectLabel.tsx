@@ -6,7 +6,7 @@ import { Highlight } from './Highlight.js';
 import { useRowLook } from './RowLookContext.js';
 import { InlineSecondary } from './RowSecondary.js';
 import { RowTip } from './RowTip.js';
-import { ProjectLabelFork } from '../../dsl-forks/ProjectLabelFork.js';
+import { ProjectLabelFork } from '@/dsl-forks/ProjectLabelFork.js';
 
 /**
  * Folder in bold, session name muted: the herdr reading order. Long text is cut with an ellipsis and the full text is in the tooltip. The two are separated by

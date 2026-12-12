@@ -6,9 +6,9 @@ import { FailedLine } from './FailedLine.js';
 import { FolderGlyph } from './FolderGlyph.js';
 import { LoadingLine } from './LoadingLine.js';
 import { TruncatedLine } from './TruncatedLine.js';
-import { TreeRow } from '../../dsl-forks/TreeRow.js';
-import { TreeRowStatusLine } from '../../dsl-forks/TreeRowStatusLine.js';
-import { TruncatedName } from '../../dsl-forks/TruncatedName.js';
+import { TreeRow } from '@/dsl-forks/TreeRow.js';
+import { TreeRowStatusLine } from '@/dsl-forks/TreeRowStatusLine.js';
+import { TruncatedName } from '@/dsl-forks/TruncatedName.js';
 import type { FolderRow, TreeRow as TreeRowModel } from './treeModel.js';
 
 interface TreeRowViewProps {

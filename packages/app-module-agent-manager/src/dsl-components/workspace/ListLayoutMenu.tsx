@@ -6,7 +6,7 @@ import { PanelPopover } from '../ui/PanelPopover.js';
 import { OptionToggle } from './OptionToggle.js';
 import { ChatLayoutChoices } from '../ui/ChatLayoutChoices.js';
 import { RowLookSection } from './RowLookSection.js';
-import { ListLayoutPanelFork } from '../../dsl-forks/ListLayoutPanelFork.js';
+import { ListLayoutPanelFork } from '@/dsl-forks/ListLayoutPanelFork.js';
 
 const MODE_ICON: Record<ModeId, string> = { tree: 'list', groups: 'layout-list', inbox: 'list', custom: 'layout-grid' };
 

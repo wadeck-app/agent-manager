@@ -1,8 +1,8 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import { Badge } from '@wadeck-app/dsl-ui';
-import { ChipFallback, type ChipVariant, type ChipSize } from '../../dsl-forks/ChipFallback.js';
+import { ChipFallback, type ChipVariant, type ChipSize } from '@/dsl-forks/ChipFallback.js';
 
-export type { ChipVariant, ChipSize } from '../../dsl-forks/ChipFallback.js';
+export type { ChipVariant, ChipSize } from '@/dsl-forks/ChipFallback.js';
 
 /** Maps Chip variants to Badge variants. */
 function mapToBadgeVariant(variant: ChipVariant): 'default' | 'info' | 'warning' | 'danger' | 'success' | null {

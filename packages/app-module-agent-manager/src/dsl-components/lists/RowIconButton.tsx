@@ -36,7 +36,7 @@ export function RowIconButton({ label, icon, size = 'sm', onClick, disabled, 'ar
       data-row-menu-column={dataRowMenuColumn}
       onClick={(event) => {
         event.stopPropagation();
-        onClick(event as any);
+        onClick(event);
       }}
     />
   );

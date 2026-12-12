@@ -1,6 +1,6 @@
 import { Scope, Text } from '../deps.js';
 import type { SessionCostDto } from '../deps.js';
-import { StatusTokenCounts } from '../../../dsl-forks/StatusTokenCounts.js';
+import { StatusTokenCounts } from '@/dsl-forks/StatusTokenCounts.js';
 import { costEstimateNote, sessionCostLines } from './costText.js';
 import { formatTokens, groupDigits } from './format.js';
 

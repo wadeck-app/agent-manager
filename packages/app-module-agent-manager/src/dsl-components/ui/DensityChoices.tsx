@@ -1,5 +1,5 @@
 import { DENSITY_LABEL, DENSITY_SETTINGS, dismissDensityProblem, setDensity, useDensity, useDensityProblem, useDensitySetting, type DensitySetting } from './density.js';
-import type { Density } from '../../commons/densityScale.js';
+import type { Density } from '@/commons/densityScale.js';
 import { autoHint, densityHint } from './densityScale.js';
 import { IconButton, RadioGroup, Text, HorizontalStack } from '@wadeck-app/dsl-ui';
 
@@ -36,7 +36,9 @@ export function DensityChoices() {
       ) : null}
       <RadioGroup options={radioOptions} value={setting} onChange={(value) => {
           const next = DENSITY_SETTINGS.find((setting) => setting === value);
-          if (next === undefined) throw new Error(`DensityChoices: RadioGroup returned "${value}", not one of ${DENSITY_SETTINGS.join(', ')}`);
+          if (next === undefined) {
+            throw new Error(`DensityChoices: RadioGroup returned "${value}", not one of ${DENSITY_SETTINGS.join(', ')}`);
+          }
           setDensity(next);
         }} label="Text size" hideLabel orientation="vertical" />
     </>

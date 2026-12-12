@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ModuleContext } from '@wadeck-app/app-core-sdk';
 import { FONT_FILES, registerFontRoutes } from './fontRoutes.js';
-import { LOG_FONT_FAMILY, PAGE_FONT_FAMILY, scopeVariables } from '../../commons/scopeVars.js';
+import { LOG_FONT_FAMILY, PAGE_FONT_FAMILY, scopeVariables } from '@/commons/scopeVars.js';
 
 function serve(file: string) {
   let handler: ((req: unknown, reply: unknown) => unknown) | undefined;

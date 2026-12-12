@@ -5,7 +5,7 @@ import { SORT_LABEL } from '../logic/customMode.js';
 import { FloatingPanel } from '../ui/FloatingPanel.js';
 import type { GroupsApi } from './common.js';
 import { GroupSwatches } from './GroupSwatches.js';
-import { GroupConfigPanelContent } from '../../dsl-forks/GroupConfigPanelContent.js';
+import { GroupConfigPanelContent } from '@/dsl-forks/GroupConfigPanelContent.js';
 
 /**
  * The settings of one group of the Custom mode (the folder-cog button of its header): rename, the order of its agents, the header color and the body color.

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StateLight } from '../../dsl-forks/StateLight.js';
+import { StateLight } from '@/dsl-forks/StateLight.js';
 import { herdrLight } from '../logic/herdrRow.js';
 import type { AgentState } from '../logic/states.js';
 import { StatusIcon } from '../ui/StatusIcon.js';

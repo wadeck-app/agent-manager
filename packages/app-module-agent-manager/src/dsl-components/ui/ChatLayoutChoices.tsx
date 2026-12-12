@@ -21,7 +21,9 @@ export function ChatLayoutChoices({ name }: { name: string }) {
       value={layout}
       onChange={(value) => {
         const next = CHAT_LAYOUT_IDS.find((id) => id === value);
-        if (next === undefined) throw new Error(`ChatLayoutChoices: RadioGroup returned "${value}", not one of ${CHAT_LAYOUT_IDS.join(', ')}`);
+        if (next === undefined) {
+          throw new Error(`ChatLayoutChoices: RadioGroup returned "${value}", not one of ${CHAT_LAYOUT_IDS.join(', ')}`);
+        }
         setLayout(next);
       }}
       label="Chat layout"

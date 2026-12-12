@@ -1,5 +1,5 @@
 import type { ChipVariant } from './Chip.js';
-import { STATE_EDGE } from '../../commons/groupHeaderLook.js';
+import { STATE_EDGE } from '@/commons/groupHeaderLook.js';
 import { STATE_LABEL, type AgentState, type GroupId } from '../logic/states.js';
 
 /**

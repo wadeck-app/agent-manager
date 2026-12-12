@@ -6,14 +6,14 @@ import { GROUP_LOOK } from '../ui/groupLook.js';
 import { GroupHeaderName } from '../ui/groupHeaderLook.js';
 import { StatusColumn } from '../ui/StatusColumn.js';
 import { useUiVariant } from '../ui/UiVariants.js';
-import { DropBar } from '../../dsl-forks/DropBar.js';
+import { DropBar } from '@/dsl-forks/DropBar.js';
 import { RollupLight } from './RollupLight.js';
 import { GroupDot } from './GroupDot.js';
 import { GroupSelectBox } from './GroupSelectBox.js';
 import type { GroupDnd } from './useGroupDnd.js';
 import { toggleKey } from './useGroupKeys.js';
 import { RowIconButton } from './RowIconButton.js';
-import { CustomGroupSectionFork } from '../../dsl-forks/CustomGroupSectionFork.js';
+import { CustomGroupSectionFork } from '@/dsl-forks/CustomGroupSectionFork.js';
 
 export interface CustomGroupSectionProps {
   section: GroupSection;

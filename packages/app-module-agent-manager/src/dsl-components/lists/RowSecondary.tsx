@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { SrComma } from './SrComma.js';
-import { InlineSecondaryFork } from '../../dsl-forks/InlineSecondaryFork.js';
+import { InlineSecondaryFork } from '@/dsl-forks/InlineSecondaryFork.js';
 
 /**
  * What separates the name of a row from its secondary text (the folder or the agent type). Settled (user decision 2026-11-27, the look "A Colour and space" of

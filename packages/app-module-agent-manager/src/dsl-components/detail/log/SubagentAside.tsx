@@ -2,10 +2,10 @@ import { Banner, Divider, HorizontalStack, Icon, IconButton, ScrollArea, Text, T
 import { AUTO_ML_FROM_PX, type BackgroundTasksState, recentChipLabel, recentChipRows, recentChipTooltip, useMediaQuery, useMinWidth, useNow, type AgentRow } from '../deps.js';
 import { PermissionsPanel } from '../permissions/PermissionsPanel.js';
 import type { SessionGrantsFeed } from '../permissions/useSessionGrants.js';
-import { AsidePanelShell } from '../../../dsl-forks/AsidePanelShell.js';
-import { CollapsedAsideRail } from '../../../dsl-forks/CollapsedAsideRail.js';
-import { IconCounter } from '../../../dsl-forks/IconCounter.js';
-import { SelectedAgentRing } from '../../../dsl-forks/SelectedAgentRing.js';
+import { AsidePanelShell } from '@/dsl-forks/AsidePanelShell.js';
+import { CollapsedAsideRail } from '@/dsl-forks/CollapsedAsideRail.js';
+import { IconCounter } from '@/dsl-forks/IconCounter.js';
+import { SelectedAgentRing } from '@/dsl-forks/SelectedAgentRing.js';
 import { BackgroundTasks, backgroundLabel } from './BackgroundTasks.js';
 import { CountChips } from './CountChips.js';
 import { RailCountButton } from './RailCountButton.js';

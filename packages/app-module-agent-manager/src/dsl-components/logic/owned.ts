@@ -1,6 +1,6 @@
 import type { AgentState, OwnedExitDto, OwnedHostKind, OwnedSessionDto, OwnedStateDto, SessionRowDto } from '../shared.js';
 import { endedBannerText } from './exitText.js';
-export { HOST_LABEL, HOST_MEANING } from '../../commons/hostLabels.js';
+export { HOST_LABEL, HOST_MEANING } from '@/commons/hostLabels.js';
 
 /** The tool of a row that runs OpenCode or Codex (#189), undefined for Claude Code. Such a row has no fork, hand over, permission mode, YOLO or remote approval. */
 export function toolOf(session: { tool?: SessionRowDto['tool'] }): SessionRowDto['tool'] {

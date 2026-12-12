@@ -1,4 +1,4 @@
-import { SendStateLabelFork } from '../../../dsl-forks/SendStateLabelFork.js';
+import { SendStateLabelFork } from '@/dsl-forks/SendStateLabelFork.js';
 import { deliveryTextClass, deliveryWords } from './deliveryState.js';
 import { LABEL_WORD, type SendStatus } from './SendStatus.js';
 

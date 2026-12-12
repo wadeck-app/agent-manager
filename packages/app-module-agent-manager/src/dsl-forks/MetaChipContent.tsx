@@ -15,13 +15,15 @@ const TONE_CLASS: Record<string, string> = {
   warn: 'text-warning-text',
 };
 
+const CHIP_CLASS = 'inline-flex items-center gap-1 whitespace-nowrap rounded bg-muted-bg px-1 text-xs tabular-nums text-muted-tint';
+
 export interface MetaChipContentProps {
   chip: MetaChip;
 }
 
 export function MetaChipContent({ chip }: MetaChipContentProps) {
   return (
-    <span role="img" aria-label={chip.label} data-chip={chip.id} className="inline-flex items-center gap-1 whitespace-nowrap rounded bg-muted-bg px-1 text-xs tabular-nums text-muted-tint">
+    <span role="img" aria-label={chip.label} data-chip={chip.id} className={CHIP_CLASS}>
       {chip.parts.map((part, index) => (
         <span key={index} aria-hidden="true" className={part.tone === undefined ? undefined : TONE_CLASS[part.tone]}>
           {part.text}

@@ -6,7 +6,9 @@ import { lastResultNotice } from '../logic/lastResultNotice.js';
 import { noticeRowProps } from '../logic/notices.js';
 import type { OwnedSessionDto } from '../shared.js';
 import { RESUME_TEXT } from './ownedTexts.js';
-import { StderrTailDisplay, ToolNoteLinkError, ToolNoteText } from '../../dsl-forks/StderrTailDisplay.js';
+import { StderrTailDisplay } from '@/dsl-forks/StderrTailDisplay.js';
+import { ToolNoteLinkError } from '@/dsl-forks/ToolNoteLinkError.js';
+import { ToolNoteText } from '@/dsl-forks/ToolNoteText.js';
 
 interface OwnedNoticesProps {
   session: AgentRow;

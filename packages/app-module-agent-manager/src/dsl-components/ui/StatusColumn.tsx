@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StatusColumnFork } from '../../dsl-forks/StatusColumnFork.js';
+import { StatusColumnFork } from '@/dsl-forks/StatusColumnFork.js';
 
 /**
  * The fixed column on the right of the Herdr rows and of every group header (the state light of a row, the settings or state icon of a header): 28 px wide (the size of a row icon button), the

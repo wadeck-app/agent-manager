@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { RowLookProvider, useRowLookControl } from '../lists/RowLookContext.js';
 import { DEFAULT_ROW_LOOK } from '../logic/rowLook.js';
-import { type RowLook } from '../../commons/rowLookVars.js';
+import { type RowLook } from '@/commons/rowLookVars.js';
 import { DEFAULT_VIEW_OPTIONS } from '../logic/viewOptions.js';
 import { ListLayoutMenu } from './ListLayoutMenu.js';
 

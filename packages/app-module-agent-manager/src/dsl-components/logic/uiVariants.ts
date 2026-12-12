@@ -2,7 +2,7 @@
  * The design choices of the page. Every A/B question is settled (the hand-over icon, look A; the depth step, 8%; the delivery state of a message you sent,
  * plain text, D67) and fixed in its component or in the stylesheet. What remains is the group header look, read through `useUiVariant` (ui/UiVariants.tsx).
  */
-import type { GroupHeaderVariant } from '../../commons/variants.js';
+import type { GroupHeaderVariant } from '@/commons/variants.js';
 
 export interface UiVariantValues {
   /** Settled (user decision 2026-11-26: the Herdr look), not a dock question. */

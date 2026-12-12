@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { SHORTCUTS } from '../logic/shortcuts.js';
 import { Card, HorizontalStack, IconButton, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import { KeyboardShortcutsPanel, KeyboardKey } from '../../dsl-forks/KeyboardShortcutsPanel.js';
+import { KeyboardShortcutsPanel, KeyboardKey } from '@/dsl-forks/KeyboardShortcutsPanel.js';
 
 export interface ShortcutsHelpProps {
   /** Controlled by the page: the `?` key opens it. */

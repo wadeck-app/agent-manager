@@ -3,7 +3,7 @@ import { firstLine } from './format.js';
 import { summariseGroup, type Row, type ToolCall } from './grouping.js';
 import { MetaChips } from './MetaChips.js';
 import type { OpenContext, RowModel } from './rowModelTypes.js';
-import { LOG_META } from '../../../commons/logRowStyles.js';
+import { LOG_META } from '@/commons/logRowStyles.js';
 import { ToolBody, durationText } from './ToolBody.js';
 import { ToolStatusIcon } from './ToolStatusIcon.js';
 import { callChips, groupChips, groupTooltip, toolLabel } from './toolChips.js';

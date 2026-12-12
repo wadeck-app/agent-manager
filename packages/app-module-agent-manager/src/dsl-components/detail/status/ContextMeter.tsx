@@ -1,7 +1,7 @@
 import { Tooltip } from '../deps.js';
 import type { SessionStatusDto } from '../deps.js';
 import { contextTone, formatTokens } from './format.js';
-import { ContextMeterDisplay } from '../../../dsl-forks/ContextMeterDisplay.js';
+import { ContextMeterDisplay } from '@/dsl-forks/ContextMeterDisplay.js';
 
 /**
  * How close the session is to its AUTO-COMPACT, as a bare percentage (no icon, no bar, no "~"): the context size over the point where Claude Code compacts,

@@ -1,7 +1,7 @@
 import { Tooltip, Text } from '@wadeck-app/dsl-ui';
-import type { GroupHeaderVariant } from '../../commons/variants.js';
-import { GROUP_STATE_EDGE, groupHeaderBox, groupHeaderCount, extractToneFromClass } from '../../commons/groupHeaderLook.js';
-import { GroupHeaderNamePill } from '../../dsl-forks/GroupHeaderNamePill.js';
+import type { GroupHeaderVariant } from '@/commons/variants.js';
+import { GROUP_STATE_EDGE, groupHeaderBox, groupHeaderCount, extractToneFromClass } from '@/commons/groupHeaderLook.js';
+import { GroupHeaderNamePill } from '@/dsl-forks/GroupHeaderNamePill.js';
 
 // Re-export for compatibility
 export { GROUP_STATE_EDGE, groupHeaderBox, groupHeaderCount };

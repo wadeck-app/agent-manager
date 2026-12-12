@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { FloatingPanelFork } from '../../dsl-forks/FloatingPanelFork.js';
+import { FloatingPanelFork } from '@/dsl-forks/FloatingPanelFork.js';
 
 /**
  * A small panel at a point of the window (a context menu, a settings popover): fixed, so a scrolling list does not clip it, and kept inside the window.

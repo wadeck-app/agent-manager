@@ -1,7 +1,7 @@
 import { Banner, ButtonAction, type BannerVariant } from '@wadeck-app/dsl-ui';
 import { useState, type ReactNode } from 'react';
 import { prose } from '../logic/prose.js';
-import { FoldedTextFork } from '../../dsl-forks/FoldedTextFork.js';
+import { FoldedTextFork } from '@/dsl-forks/FoldedTextFork.js';
 
 /** A text longer than this is folded to two lines behind "Show more". */
 export const FOLD_AT = 150;

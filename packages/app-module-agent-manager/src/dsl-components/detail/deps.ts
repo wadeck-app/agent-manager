@@ -1,5 +1,5 @@
 // What the detail pane folders (log, composer) take from the rest of the UI: one re-export, so they import it from one level up
-// (the violations rule ts/no-deep-relative forbids '../../').
+// (one barrel for the folders of the detail pane; the layers import each other through the `@/` alias).
 export type { DeliveryUi, EntryLimits, EntryResponse, LogEntry, LogLimits, LocateOk, LocateResponse, LogOk, LogResponse, LogTruncation, ReplyMessageDto, ReplyOk, ReplyRequest, ReplyResponse, ReplyDefaultTransportSetResponse, ReplyMarkerMode, ReplyStatusOk, ReplyStatusResponse, ReplyTransportSetResponse, TransportStatusDto, SessionRowDto, SessionStatusDto, SessionCostDto, CostDto, ModelDto, BypassDto, SubagentDto } from '../shared.js';
 export { plural } from '../shared.js';
 export { failureText, requestJson } from '../data/http.js';
@@ -23,7 +23,7 @@ export { StackedBanner } from '../ui/StackedBanner.js';
 export type { ActionResult } from '../ui/actionResult.js';
 export { PendingButton } from '../ui/PendingButton.js';
 export { AppDialog } from '../ui/AppDialog.js';
-export { FOCUS_RING } from '../../commons/uiUtils.js';
+export { FOCUS_RING } from '@/commons/uiUtils.js';
 export { useMediaQuery, useMinWidth, useNow, WIDE_SCREEN_PX } from '../ui/hooks.js';
 export { AUTO_ML_FROM_PX } from '../ui/density.js';
 export { Tooltip, HorizontalStack, Icon, Text, VerticalStack, Card, Notice } from '@wadeck-app/dsl-ui';

@@ -1,7 +1,7 @@
 import { plural } from '../deps.js';
 import { formatBytes, formatDuration } from './format.js';
 import type { ToolCall } from './grouping.js';
-import type { ChipTone, ChipPart, MetaChip } from '../../../commons/metaChipTypes.js';
+import type { ChipTone, ChipPart, MetaChip } from '@/commons/metaChipTypes.js';
 
 export type { ChipTone, ChipPart, MetaChip };
 

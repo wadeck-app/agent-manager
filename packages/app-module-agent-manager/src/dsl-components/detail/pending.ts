@@ -2,9 +2,9 @@ import { useSyncExternalStore } from 'react';
 import type { AttachedImage } from './composer/types.js';
 import type { ReplyMessageDto } from './deps.js';
 import { getErrorMessage } from '../logic/errorText.js';
-import type { PendingMessage } from '../../commons/pendingMessageTypes.js';
+import type { PendingMessage } from '@/commons/pendingMessageTypes.js';
 
-export type { PendingMessage } from '../../commons/pendingMessageTypes.js';
+export type { PendingMessage } from '@/commons/pendingMessageTypes.js';
 
 /** How long a message that is not echoed stays in the timeline as pending before it is forgotten (the audit still lists it). */
 export const PENDING_EXPIRY_MS = 10 * 60_000;

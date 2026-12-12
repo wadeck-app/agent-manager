@@ -6,7 +6,7 @@ import { GroupHeaderName, groupHeaderBox } from '../ui/groupHeaderLook.js';
 import { GROUP_LOOK } from '../ui/groupLook.js';
 import { GroupSelectBox } from './GroupSelectBox.js';
 import { RollupLight } from './RollupLight.js';
-import { FolderNodeRow as FolderNodeRowFork } from '../../dsl-forks/FolderNodeRow.js';
+import { FolderNodeRow as FolderNodeRowFork } from '@/dsl-forks/FolderNodeRow.js';
 
 interface FolderNodeRowProps {
   node: FolderNode;

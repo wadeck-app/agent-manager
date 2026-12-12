@@ -3,7 +3,7 @@ import type { MarkState } from './deliveryState.js';
 import { firstLine } from './format.js';
 import { PendingActions } from './PendingActions.js';
 import type { RowModel } from './rowModelTypes.js';
-import { PendingMessageBody } from '../../../dsl-forks/detail/log/PendingMessageBody.js';
+import { PendingMessageBody } from '@/dsl-forks/detail/log/PendingMessageBody.js';
 
 /** What a pending message is shown as: sending, delivered, seen, a problem, or (nothing in the transcript after UNCONFIRMED_AFTER_MS) not confirmed. */
 export function pendingMark(message: PendingMessage, now: number): { state: MarkState; reason: string; hint: string } {

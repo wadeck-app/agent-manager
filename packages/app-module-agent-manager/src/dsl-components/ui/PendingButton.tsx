@@ -2,7 +2,7 @@ import { ButtonAction } from '@wadeck-app/dsl-ui';
 import type { ReactNode } from 'react';
 import type { ActionOutcome } from './actionResult.js';
 import { usePendingAction } from './usePendingAction.js';
-import { PendingButtonFork } from '../../dsl-forks/PendingButtonFork.js';
+import { PendingButtonFork } from '@/dsl-forks/PendingButtonFork.js';
 
 /**
  * A button that runs `onAction` and answers: busy (spinner, disabled, aria-busy) while it runs, then the time and the result ("Checked 12:00:01: still failing:

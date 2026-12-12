@@ -1,5 +1,5 @@
 import type { GlyphState, GlyphTarget } from './handOverShapes.js';
-import { HandOverIconSvg } from '../../dsl-forks/HandOverIconSvg.js';
+import { HandOverIconSvg } from '@/dsl-forks/HandOverIconSvg.js';
 
 export type { GlyphState, GlyphTarget };
 

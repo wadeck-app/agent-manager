@@ -1,5 +1,5 @@
 import { Icon, Tooltip } from '../deps.js';
-import { RoleChipDisplay } from '../../../dsl-forks/detail/RoleChipDisplay.js';
+import { RoleChipDisplay } from '@/dsl-forks/detail/RoleChipDisplay.js';
 
 const ERROR_PREFIX = '!role-err:';
 

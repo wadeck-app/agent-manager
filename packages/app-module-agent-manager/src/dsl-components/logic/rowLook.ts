@@ -8,7 +8,7 @@ import {
   type RowLook,
   type StateHue,
   type StateTint,
-} from '../../commons/rowLookVars.js';
+} from '@/commons/rowLookVars.js';
 
 /*
  * The look of the state of a row of the agents list (the Herdr "colors" menu, the keys keep the names of the Herdr WAgents mod): the background of the rows that

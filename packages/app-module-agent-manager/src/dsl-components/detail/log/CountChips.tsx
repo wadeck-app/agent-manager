@@ -1,6 +1,6 @@
 import { HorizontalStack, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { STATUS_LOOK, type SubagentCounts } from './subagentModel.js';
-import { StatusChip } from '../../../dsl-forks/StatusChip.js';
+import { StatusChip } from '@/dsl-forks/StatusChip.js';
 
 /**
  * The count of each status as icon and number (the status icon is the label: shape and colour), for the header of the panel; `vertical` stacks them for the

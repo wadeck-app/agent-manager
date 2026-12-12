@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CountBadgeFork, type CountTone } from '../../dsl-forks/CountBadgeFork.js';
+import { CountBadgeFork, type CountTone } from '@/dsl-forks/CountBadgeFork.js';
 
 export type { CountTone };
 

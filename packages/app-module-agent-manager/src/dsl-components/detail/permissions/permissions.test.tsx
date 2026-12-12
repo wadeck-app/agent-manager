@@ -3,11 +3,11 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 // violations-suppress: ts/no-deep-relative test fixtures of the logic folder
-import { overview } from '../../logic/permissionsFixtures.js';
+import { overview } from '@/dsl-components/logic/permissionsFixtures.js';
 import { permissionsOf, row } from '../deps.js';
 import type { CliGrantDto, GrantDto, SessionGrantsDto } from '../deps.js';
 // violations-suppress: ts/no-deep-relative test fixtures of the owned folder
-import { stubFetch } from '../../owned/testFetch.js';
+import { stubFetch } from '@/dsl-components/owned/testFetch.js';
 import { SubagentAside, type RailTab } from '../log/SubagentAside.js';
 import { PermissionsPanel } from './PermissionsPanel.js';
 import type { CliGrantsState, SessionGrantsFeed } from './useSessionGrants.js';

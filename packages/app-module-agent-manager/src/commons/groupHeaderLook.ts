@@ -48,8 +48,12 @@ export function groupHeaderCount(variant: GroupHeaderVariant): string {
 
 /** Extract dsl-ui tone from a Tailwind text color class, if possible. Otherwise undefined. */
 export function extractToneFromClass(textClass: string): 'muted' | 'default' | undefined {
-  if (textClass.includes('text-muted')) return 'muted';
-  if (textClass.includes('text-content')) return 'default';
+  if (textClass.includes('text-muted')) {
+    return 'muted';
+  }
+  if (textClass.includes('text-content')) {
+    return 'default';
+  }
   // Other text-* classes (text-hue-*, text-danger, etc.) cannot be expressed as dsl-ui tones
   return undefined;
 }

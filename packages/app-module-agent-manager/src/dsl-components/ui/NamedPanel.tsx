@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { NamedPanelFork } from '../../dsl-forks/NamedPanelFork.js';
+import { NamedPanelFork } from '@/dsl-forks/NamedPanelFork.js';
 
 /** Marks a library Popover panel as one of the module: styles/agents.css gives it the module popup surface (see ui/popupSurface.ts). */
 export const PANEL_MARK = 'data-am-popover';

@@ -2,14 +2,14 @@ import { Fragment, useEffect, useMemo, useState, type KeyboardEvent } from 'reac
 import type { AgentRow } from '../data/types.js';
 import { customSections, UNGROUPED_ID, type DropContext } from '../logic/customMode.js';
 import { herdrTint, stateRing, stateTint } from '../logic/herdrRow.js';
-import { STATE_TINT_UNDERLAY } from '../../commons/herdrRowClasses.js';
+import { STATE_TINT_UNDERLAY } from '@/commons/herdrRowClasses.js';
 import { isTypingTarget } from '../logic/nav.js';
 import { agentId } from '../logic/states.js';
 import { tabbableId, useListKeys } from '../ui/hooks.js';
 import { BODY_LOOK } from '../ui/groupLook.js';
 import type { ListProps } from './common.js';
 import { CustomGroupBlock } from './CustomGroupBlock.js';
-import { DropBar } from '../../dsl-forks/DropBar.js';
+import { DropBar } from '@/dsl-forks/DropBar.js';
 import { EmptyNote } from './EmptyNote.js';
 import { GroupConfigPanel } from './GroupConfigPanel.js';
 import { GroupDialog } from './GroupDialog.js';

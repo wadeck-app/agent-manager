@@ -1,4 +1,4 @@
-import { reencodeWithCanvas, type Reencode } from '../../../commons/canvasReencode.js';
+import { reencodeWithCanvas, type Reencode } from '@/commons/canvasReencode.js';
 import { getErrorMessage } from '../deps.js';
 import { formatBytes } from './limits.js';
 import type { AttachedImage } from './types.js';

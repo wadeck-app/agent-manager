@@ -1,7 +1,7 @@
 import { Tooltip } from '@wadeck-app/dsl-ui';
 import { useSelection } from '../lists/selection.js';
 import { groupCheck } from '../logic/selection.js';
-import { SelectAllIcon } from '../../dsl-forks/SelectAllIcon.js';
+import { SelectAllIcon } from '@/dsl-forks/SelectAllIcon.js';
 
 /**
  * Select all, in the toolbar, in the selection mode only: a labelled button, never a second checkbox next to the mode toggle (two boxes side by side read as

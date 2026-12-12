@@ -3,23 +3,12 @@ import { useState } from 'react';
 import { CategoryList } from './CategoryList.js';
 import { PAGE_ROWS, ShowMoreToggle } from './ShowMoreToggle.js';
 import { folderName } from '../logic/folderPicker.js';
-import { remainingText } from '../logic/guardrails.js';
 import type { SessionBlocksDto } from '../shared.js';
 import { Empty } from './Empty.js';
+import { RefusedCell } from './RefusedCell.js';
 import { SessionCell } from './SessionCell.js';
 
 type BlockedRow = { key: string; item: SessionBlocksDto; now: number };
-
-/** The three-way sentence of the refused bypass requests: timed out, some refused, none. */
-function RefusedCell({ item, now }: { item: SessionBlocksDto; now: number }) {
-  if (item.timeoutUntil !== null) {
-    return <Text text={`Timed out for ${remainingText(item.timeoutUntil - now)} after ${item.refusedCount} refused requests`} tone="warning" />;
-  }
-  if (item.refusedCount > 0) {
-    return <Text text={`${item.refusedCount} refused (3 start a 30 min timeout)`} />;
-  }
-  return <Text text="none refused" tone="muted" />;
-}
 
 const COLUMNS: TableColumn<BlockedRow>[] = [
   { key: 'session', label: 'Session', render: (row) => <SessionCell sessionId={row.item.sessionId} name={row.item.sessionName} /> },

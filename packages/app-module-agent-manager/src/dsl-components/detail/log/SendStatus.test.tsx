@@ -7,7 +7,7 @@ import { CHAT_LAYOUTS, type ChatLayout } from './chatLayouts.js';
 import type { MarkState } from './deliveryState.js';
 import { describePending, describeRow, type RowModel } from './rowModel.js';
 import { LABEL_WORD, PRIORITY_WORD, type SendStatus } from './SendStatus.js';
-import { PRIORITY_SLOT, SEND_LINE, STATE_SLOT } from '../../../commons/sendStatusClasses.js';
+import { PRIORITY_SLOT, SEND_LINE, STATE_SLOT } from '@/commons/sendStatusClasses.js';
 
 const STATES: MarkState[] = ['sending', 'delivered', 'seen', 'failed', 'unconfirmed'];
 

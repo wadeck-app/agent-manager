@@ -16,7 +16,7 @@ import { TreeList } from '../lists/TreeList.js';
 import { OwnedStateChip } from '../owned/OwnedStateChip.js';
 import { stubFetch } from '../owned/testFetch.js';
 import { Scope } from './Scope.js';
-import { PAGE_FONT_FAMILY } from '../../commons/scopeVars.js';
+import { PAGE_FONT_FAMILY } from '@/commons/scopeVars.js';
 import { UiVariantsContext } from './UiVariants.js';
 
 afterEach(() => vi.unstubAllGlobals());

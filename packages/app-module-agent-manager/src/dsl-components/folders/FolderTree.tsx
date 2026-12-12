@@ -9,8 +9,8 @@ import { RootsNote } from './RootsNote.js';
 import { TreeRowView } from './TreeRowView.js';
 import { buildRows, keyActions, rootEntriesOf, type FolderRow } from './treeModel.js';
 import { FieldText, Icon, VerticalStack } from '@wadeck-app/dsl-ui';
-import { PickerPanelWrapper } from '../../dsl-forks/SearchInputWrapper.js';
-import { TreeKeyboardList } from '../../dsl-forks/TreeKeyboardList.js';
+import { PickerPanelWrapper } from '@/dsl-forks/PickerPanelWrapper.js';
+import { TreeKeyboardList } from '@/dsl-forks/TreeKeyboardList.js';
 
 export interface TreeProps {
   /** The text of the Folder field: the row of that folder is highlighted. */

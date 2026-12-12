@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CardsDockFork } from '../../dsl-forks/CardsDockFork';
+import { CardsDockFork } from '@/dsl-forks/CardsDockFork';
 
 /**
  * The permission cards between the log and the reply box. They hold at most half of the detail panel (a card that is taller scrolls inside, keeping its header and its buttons in view), and they shrink before the log does

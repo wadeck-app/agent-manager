@@ -1,6 +1,6 @@
 import { STATUS_ORDER, describeCounts, type SubagentCounts, type SubagentStatus } from './subagentModel.js';
-import { STATUS_LOOK } from '../../../commons/subagentStatusLook.js';
-import { ProgressBar } from '../../../dsl-forks/ProgressBar.js';
+import { STATUS_LOOK } from '@/commons/subagentStatusLook.js';
+import { ProgressBar } from '@/dsl-forks/ProgressBar.js';
 
 /** Segments of a bar. Order: running, failed, idle, finished. Not colour alone: the numbers are written next to it. */
 export function SubagentProgress({ counts, slim = false }: { counts: SubagentCounts; slim?: boolean }) {

@@ -2,7 +2,8 @@ import { CompactSelect, IconButton, ButtonAction, VerticalStack, Text } from '@w
 import { DensityChoices } from '../ui/DensityChoices.js';
 import { ShortcutsHelp } from '../ui/ShortcutsHelp.js';
 import { PanelPopover } from '../ui/PanelPopover.js';
-import { MoreMenuStructure, MoreMenuSection } from '../../dsl-forks/MoreMenuStructure.js';
+import { MoreMenuStructure } from '@/dsl-forks/MoreMenuStructure.js';
+import { MoreMenuSection } from '@/dsl-forks/MoreMenuSection.js';
 import { useState } from 'react';
 
 export interface MoreMenuProps {

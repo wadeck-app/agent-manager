@@ -1,1 +1,1 @@
-export { ListScroll } from '../../dsl-forks/ListScroll.js';
+export { ListScroll } from '@/dsl-forks/ListScroll.js';

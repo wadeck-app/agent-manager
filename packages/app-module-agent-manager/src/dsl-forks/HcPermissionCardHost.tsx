@@ -5,8 +5,8 @@
  * @considered Card, VerticalStack
  */
 
-import { Check } from 'lucide-react';
 import { type ReactNode } from 'react';
+
 
 export interface HcPermissionCardHostProps {
   /** Whether the card body should be visible */
@@ -36,17 +36,5 @@ export function HcPermissionCardHost({ hasBody, hasPrompt, feedbackContent, prom
       {feedbackContent}
       {promptContent}
     </section>
-  );
-}
-
-/**
- * Renders the feedback status with the check icon and green color.
- */
-export function HcPermissionFeedback({ text }: { text: string }) {
-  return (
-    <p role="status" className="flex items-center gap-1.5 text-sm text-content">
-      <Check aria-hidden="true" className="h-am-icon-sm w-am-icon-sm shrink-0 text-hue-green" />
-      {text}
-    </p>
   );
 }

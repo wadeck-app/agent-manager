@@ -17,6 +17,7 @@ export interface HandOverIconSvgProps {
 /** The SVG wrapper for the hand-over icon with optional className for sizing. */
 export function HandOverIconSvg({ state, target, className = 'h-4 w-4' }: HandOverIconSvgProps) {
   return (
+    // violations-suppress: react/no-inline-svg the hand-over glyph is a drawing of this module that dsl-ui has no icon for, see the @fork block above
     <svg
       data-handover-glyph="window"
       data-handover-state={state}

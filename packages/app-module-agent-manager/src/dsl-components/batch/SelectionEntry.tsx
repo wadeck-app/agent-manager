@@ -1,7 +1,7 @@
 import { HorizontalStack, IconButton, Tooltip } from '@wadeck-app/dsl-ui';
 import { useSelection } from '../lists/selection.js';
 import { SelectAllBox } from './SelectAllBox.js';
-import { SelectAllSlotFork } from '../../dsl-forks/SelectAllSlotFork.js';
+import { SelectAllSlotFork } from '@/dsl-forks/SelectAllSlotFork.js';
 
 const MODE_NAME = 'Selection mode';
 

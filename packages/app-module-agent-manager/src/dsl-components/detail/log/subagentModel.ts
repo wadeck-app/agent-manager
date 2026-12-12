@@ -1,9 +1,9 @@
 import type { SubagentDto } from '../deps.js';
 import type { TimelineOrder } from './subagentTypes.js';
-import type { SubagentStatus } from '../../../commons/subagentStatusLook.js';
-import { STATUS_LOOK, STATUS_ORDER } from '../../../commons/subagentStatusLook.js';
+import type { SubagentStatus } from '@/commons/subagentStatusLook.js';
+import { STATUS_LOOK, STATUS_ORDER } from '@/commons/subagentStatusLook.js';
 
-export type { SubagentStatus } from '../../../commons/subagentStatusLook.js';
+export type { SubagentStatus } from '@/commons/subagentStatusLook.js';
 
 export interface SubagentItem {
   dto: SubagentDto;

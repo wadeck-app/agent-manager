@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { RowLookWrapper } from '../../dsl-forks/RowLookWrapper.js';
+import { RowLookWrapper } from '@/dsl-forks/RowLookWrapper.js';
 import { DEFAULT_ROW_LOOK } from '../logic/rowLook.js';
-import type { RowLook } from '../../commons/rowLookVars.js';
+import type { RowLook } from '@/commons/rowLookVars.js';
 
 interface RowLookControl {
   look: RowLook;

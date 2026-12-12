@@ -18,6 +18,8 @@ export default {
     '**/dsl-components/style.css',
   ],
   rules: {
+    // YOLO is the real name of the permission mode shown to the user (OwnedModeSelect badge), not shouted text
+    'shared/no-uppercase-literal': { allowedAcronyms: ['YOLO'] },
     // src/dsl-components/index.ts is the dsl-lib entry the app-core SDK requires by name (module-authoring.md, "dsl-lib"): it cannot be renamed
     'ts/no-barrel-index': { $exclude: ['**/src/dsl-components/index.ts'] },
     // test fixtures render a bare button or input to drive a component under test (a click target, a text box): they are not product UI, the rule is about what ships

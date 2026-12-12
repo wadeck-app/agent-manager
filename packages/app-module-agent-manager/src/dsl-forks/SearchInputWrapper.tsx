@@ -6,7 +6,7 @@
  */
 
 import { type ReactNode } from 'react';
-import { PICKER_PANEL } from '../commons/uiUtils.js';
+
 
 export interface SearchInputWrapperProps {
   children: ReactNode;
@@ -17,20 +17,6 @@ export interface SearchInputWrapperProps {
 export function SearchInputWrapper({ children, className }: SearchInputWrapperProps) {
   return (
     <div className={className || 'relative'}>
-      {children}
-    </div>
-  );
-}
-
-export interface PickerPanelProps {
-  children: ReactNode;
-  className?: string;
-}
-
-/** Scrollable container for the folder picker list with fixed height. */
-export function PickerPanelWrapper({ children, className }: PickerPanelProps) {
-  return (
-    <div className={className || PICKER_PANEL}>
       {children}
     </div>
   );

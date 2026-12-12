@@ -7,7 +7,7 @@ import type { ViewOptions } from '../logic/viewOptions.js';
 import { DensityControl } from '../ui/DensityControl.js';
 import { ShortcutsHelp } from '../ui/ShortcutsHelp.js';
 import { Scope } from '../ui/Scope.js';
-import { ResponsiveVisibility } from '../../dsl-forks/ResponsiveVisibility.js';
+import { ResponsiveVisibility } from '@/dsl-forks/ResponsiveVisibility.js';
 import { ListLayoutMenu } from './ListLayoutMenu.js';
 import { MoreMenu } from './MoreMenu.js';
 import { SearchBox, type SearchBoxProps } from './SearchBox.js';

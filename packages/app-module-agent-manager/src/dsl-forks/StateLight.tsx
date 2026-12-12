@@ -12,6 +12,8 @@ export interface StateLightProps {
 	kind: 'dot' | 'ring' | 'pill';
 }
 
+const PILL_CLASS = 'inline-flex h-3.5 w-3.5 items-center justify-center rounded bg-hue-red-bg text-[10.5px] font-bold leading-none text-hue-red';
+
 export function StateLight({ kind }: StateLightProps): ReactNode {
 	if (kind === 'dot') {
 		return <span aria-hidden="true" className="inline-block h-[7px] w-[7px] rounded-full bg-hue-blue" />;
@@ -20,10 +22,7 @@ export function StateLight({ kind }: StateLightProps): ReactNode {
 		return <span aria-hidden="true" className="inline-block h-[7px] w-[7px] rounded-full border-[1.5px] border-muted" />;
 	}
 	return (
-		<span
-			aria-hidden="true"
-			className="inline-flex h-3.5 w-3.5 items-center justify-center rounded bg-hue-red-bg text-[10.5px] font-bold leading-none text-hue-red"
-		>
+		<span aria-hidden="true" className={PILL_CLASS}>
 			!
 		</span>
 	);

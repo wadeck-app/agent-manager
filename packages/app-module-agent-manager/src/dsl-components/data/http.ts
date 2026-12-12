@@ -2,7 +2,7 @@ import { appFetcher } from '@wadeck-app/app-core-sdk/shell';
 import { getErrorMessage } from '../logic/errorText.js';
 import { CSRF_HEADER, CSRF_PATH, isSensitiveRequest } from '../shared.js';
 // violations-suppress: ts/no-deep-relative the module has no path alias; commons/ is shared by the backend and the page
-import { unmarkMessage } from '../../commons/errorMarks.js';
+import { unmarkMessage } from '@/commons/errorMarks.js';
 
 /** Where the routes of this module live (relative: the shell and the module share an origin). */
 export const API_BASE = '/api/modules/agent-manager';

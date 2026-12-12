@@ -41,7 +41,7 @@ export const FloatingActionBar = forwardRef<HTMLDivElement, FloatingActionBarPro
 
     // @formatter:off
     const barClassName = `pointer-events-auto flex max-w-full flex-wrap items-center gap-1.5 rounded-2xl px-3 py-1.5 transition-all duration-200 ease-out ${shown ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`;
-    const surfaceClass = 'bg-zinc-50 shadow-lg dark:bg-zinc-900 dark:shadow-xl dark:shadow-black/40';
+    const surfaceClass = 'bg-surface shadow-lg dark:shadow-xl dark:shadow-black/40';
     // @formatter:on
 
     return createPortal(

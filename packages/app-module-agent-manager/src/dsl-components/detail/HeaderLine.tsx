@@ -1,9 +1,9 @@
 import { CopyButton, HorizontalStack, Icon, Text, Tooltip } from '@wadeck-app/dsl-ui';
 import type { ReactNode } from 'react';
 import type { AgentRow, SessionStatusDto } from './deps.js';
-import { HeaderLineRow } from '../../dsl-forks/HeaderLineRow.js';
-import { HeaderSecondRow } from '../../dsl-forks/HeaderSecondRow.js';
-import { MoreChipDisplay } from '../../dsl-forks/MoreChipDisplay.js';
+import { HeaderLineRow } from '@/dsl-forks/HeaderLineRow.js';
+import { HeaderSecondRow } from '@/dsl-forks/HeaderSecondRow.js';
+import { MoreChipDisplay } from '@/dsl-forks/MoreChipDisplay.js';
 import { shortenPath } from '../logic/shortenPath.js';
 import { STATE_MEANING } from '../logic/states.js';
 import { describeTimeInState, timeInState } from '../logic/time.js';

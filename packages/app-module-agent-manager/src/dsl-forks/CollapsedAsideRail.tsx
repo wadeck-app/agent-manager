@@ -12,9 +12,11 @@ export interface CollapsedAsideRailProps {
 	ariaLabel: string;
 }
 
+const RAIL_CLASS = 'flex min-h-0 w-am-hit shrink-0 flex-col items-center gap-2 border-l border-border py-1';
+
 export function CollapsedAsideRail({ children, ariaLabel }: CollapsedAsideRailProps) {
 	return (
-		<aside aria-label={ariaLabel} className="flex min-h-0 w-am-hit shrink-0 flex-col items-center gap-2 border-l border-border py-1">
+		<aside aria-label={ariaLabel} className={RAIL_CLASS}>
 			{children}
 		</aside>
 	);

@@ -3,7 +3,7 @@ import { CODEX_SANDBOX_OPTIONS, PERMISSION_MODE_OPTIONS, TOOL_CHOICES, TOOL_GUAR
 import { joinHint, modelNote } from '../logic/modelChoices.js';
 import type { useModels } from '../data/useModels.js';
 import { YoloWarning } from './YoloWarning.js';
-import { ResponsiveGrid } from '../../dsl-forks/ResponsiveGrid.js';
+import { ResponsiveGrid } from '@/dsl-forks/ResponsiveGrid.js';
 
 interface ToolFieldsProps {
   prefs: LaunchPrefs;

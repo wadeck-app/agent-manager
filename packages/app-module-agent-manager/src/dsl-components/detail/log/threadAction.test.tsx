@@ -4,9 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LogResponse } from '../deps.js';
 import { row } from '../deps.js';
 // violations-suppress: ts/no-deep-relative test helper of the module, not exported through deps.ts (it imports vitest)
-import { ownedDto } from '../../logic/fixtures.js';
+import { ownedDto } from '@/dsl-components/logic/fixtures.js';
 // violations-suppress: ts/no-deep-relative test helper of the module, not exported through deps.ts (it imports vitest)
-import { stubFetch } from '../../owned/testFetch.js';
+import { stubFetch } from '@/dsl-components/owned/testFetch.js';
 import { resetPending } from '../pending.js';
 import { answer, assistantText, toolCall, userPrompt } from './entryFixtures.js';
 import { LogViewer } from './LogViewer.js';

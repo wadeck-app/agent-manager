@@ -1,5 +1,5 @@
 import type { AgentRow } from '../data/types.js';
-import { HerdrProgramIconFork } from '../../dsl-forks/HerdrProgramIconFork.js';
+import { HerdrProgramIconFork } from '@/dsl-forks/HerdrProgramIconFork.js';
 import { harnessChip } from '../detail/status/harness.js';
 import { HOST_LABEL } from '../logic/owned.js';
 

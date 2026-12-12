@@ -1,5 +1,5 @@
 import { matchPositions } from '../logic/fuzzy.js';
-import { HighlightFork } from '../../dsl-forks/HighlightFork.js';
+import { HighlightFork } from '@/dsl-forks/HighlightFork.js';
 
 /**
  * The text with the letters of the search words in bold and the primary colour (a text attribute, not a colour alone: the weight shows without it).

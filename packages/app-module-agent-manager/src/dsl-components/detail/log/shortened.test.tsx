@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EntryResponse, LogEntry, LogResponse } from '../deps.js';
 import { row } from '../deps.js';
 // violations-suppress: ts/no-deep-relative the provider of the setting is not exported through deps.ts (test-only use)
-import { ChatLayoutProvider } from '../../ui/ChatLayoutContext.js';
+import { ChatLayoutProvider } from '@/dsl-components/ui/ChatLayoutContext.js';
 import { resetPending } from '../pending.js';
 import { ChatFrame } from './ChatFrame.js';
 import { answer, assistantText, toolCall, userPrompt } from './entryFixtures.js';
@@ -13,7 +13,7 @@ import { describeEntry } from './rowModel.js';
 import { ShortenedText, type TextEntry } from './ShortenedText.js';
 import { LIMITS_OF_ENTRY } from './shortenedFixtures.js';
 
-const ELLIPSIS = String.fromCharCode(0x2026);
+const ELLIPSIS = '...';
 const session = row({ displayName: 'shop-owner' });
 
 const json = (body: unknown, status = 200): Response => ({ ok: status < 400, status, json: async () => body }) as unknown as Response;

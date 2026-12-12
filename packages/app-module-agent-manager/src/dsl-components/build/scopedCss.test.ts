@@ -6,8 +6,8 @@ import postcss, { type AtRule, type Container, type Rule } from 'postcss';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildCss } from './build-css.js';
 import { SRC_DIR } from './paths.js';
-import { DENSITY_SCALE, LOG_REPOINT, SCALE_VARIABLES, scaleCss } from '../../commons/densityScale.js';
-import { scopeVariables } from '../../commons/scopeVars.js';
+import { DENSITY_SCALE, LOG_REPOINT, SCALE_VARIABLES, scaleCss } from '@/commons/densityScale.js';
+import { scopeVariables } from '@/commons/scopeVars.js';
 
 /**
  * The shell loads the stylesheet of every module, each a full Tailwind build: an unscoped `.hidden{display:none}` of a later module beats our

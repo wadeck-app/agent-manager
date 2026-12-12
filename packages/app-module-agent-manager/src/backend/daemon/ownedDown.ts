@@ -1,7 +1,7 @@
 import { defaultConfigDir, getErrorMessage } from '@wadeck-app/agent-manager-core';
 import { ownedStatePath, readOwnedState } from '@wadeck-app/agent-manager-core/launch';
 // violations-suppress: ts/no-deep-relative the module's own commons/ contract, one level above this subfolder
-import type { ApiError, OwnedDown } from '../../commons/api.js';
+import type { ApiError, OwnedDown } from '@/commons/api.js';
 import { START_COMMAND } from './daemonApi.js';
 
 /** What GET /sessions says about owned sessions whose daemon cannot be asked; both texts are empty when there is nothing to say. */

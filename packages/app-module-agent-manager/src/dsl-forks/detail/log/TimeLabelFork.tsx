@@ -4,7 +4,7 @@
  * @lacks a time element trigger with semantic datetime attributes and monospace tabular styling for a row timestamp
  * @considered Tooltip, Text
  */
-import { LOG_META } from '../../../commons/logRowStyles.js';
+import { LOG_META } from '@/commons/logRowStyles.js';
 
 export interface TimeLabelForkProps {
   timestamp: number;

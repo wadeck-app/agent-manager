@@ -1,6 +1,6 @@
 import { ButtonAction, Icon, HorizontalStack, VerticalStack, useAbTest, useRegisterAbTests, Text } from '@wadeck-app/dsl-ui';
 import { ThreadDialog, useBackgroundTasks, useChatLayout, useMediaQuery, useMinWidth, useNow } from '../deps.js';
-import { ScrollLog } from '../../../dsl-forks/detail/log/ScrollLog.js';
+import { ScrollLog } from '@/dsl-forks/detail/log/ScrollLog.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CHAT_LAYOUTS } from './chatLayouts.js';
 import { settlePending, useDelivery, usePending } from '../pending.js';

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ImageCanvas } from '../../../dsl-forks/detail/ImageCanvas.js';
-import { ThumbFallback } from '../../../dsl-forks/detail/ThumbFallback.js';
+import { ImageCanvas } from '@/dsl-forks/detail/ImageCanvas.js';
+import { ThumbFallback } from '@/dsl-forks/detail/ThumbFallback.js';
 import type { AttachedImage } from './types.js';
 
 const WIDTH = 80;

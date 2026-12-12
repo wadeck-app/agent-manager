@@ -6,7 +6,8 @@ import type { HcPermissionDecisionResponse, HcPermissionPromptDto } from '../sha
 import { StackedBanner } from '../ui/StackedBanner.js';
 import { HcPermissionPrompt } from './HcPermissionPrompt.js';
 import { useHcPermission } from './useHcPermission.js';
-import { HcPermissionCardHost, HcPermissionFeedback } from '../../dsl-forks/HcPermissionCardHost.js';
+import { HcPermissionCardHost } from '@/dsl-forks/HcPermissionCardHost.js';
+import { HcPermissionFeedback } from '@/dsl-forks/HcPermissionFeedback.js';
 
 /** How long the answer of the last decision stays on screen. */
 export const HC_FEEDBACK_MS = 8000;

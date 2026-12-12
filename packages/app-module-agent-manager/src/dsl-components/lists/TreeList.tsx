@@ -14,7 +14,7 @@ import { useTreeOpenState } from './useTreeOpenState.js';
 import { RollupLight } from './RollupLight.js';
 import { HerdrRowBody } from './HerdrRowBody.js';
 import { CustomGroupSection } from './CustomGroupSection.js';
-import { DropBar } from '../../dsl-forks/DropBar.js';
+import { DropBar } from '@/dsl-forks/DropBar.js';
 import { GroupDialog } from './GroupDialog.js';
 import { GroupSelectBox } from './GroupSelectBox.js';
 import { ListScroll } from './ListScroll.js';
@@ -25,7 +25,7 @@ import { useGroupDnd } from './useGroupDnd.js';
 import { moveMemberByKey, reorderHeaderByKey, toggleKey, useRefocus } from './useGroupKeys.js';
 import { useRowLook } from './RowLookContext.js';
 import { useRowMenu } from './useRowMenu.js';
-import { UngroupedSection } from '../../dsl-forks/UngroupedSection.js';
+import { UngroupedSection } from '@/dsl-forks/UngroupedSection.js';
 
 /**
  * The agents as a tree. Option `grouping`: `workspace` puts the working directories (folders) as parents, each showing the worst state of its agents; `none`

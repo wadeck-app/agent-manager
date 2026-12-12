@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useDensity } from './density.js';
-import { ScopeFork } from '../../dsl-forks/ScopeFork.js';
+import { ScopeFork } from '@/dsl-forks/ScopeFork.js';
 
 /**
  * The class every utility of the module's stylesheet is scoped under (build-css.ts sets Tailwind's `important: '.agents-scope'`, so each rule reads

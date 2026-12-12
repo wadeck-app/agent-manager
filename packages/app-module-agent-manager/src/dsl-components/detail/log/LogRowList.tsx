@@ -3,7 +3,9 @@ import type { PendingMessage } from '../pending.js';
 import { RowFrame } from './frames.js';
 import type { Row } from './grouping.js';
 import { describePending, type OpenContext, type RowModel } from './rowModel.js';
-import { LogRowListWrapper, LogRowWrapper, PendingRowWrapper } from '../../../dsl-forks/detail/log/LogRowListWrappers.js';
+import { LogRowListWrapper } from '@/dsl-forks/detail/log/LogRowListWrappers.js';
+import { LogRowWrapper } from '@/dsl-forks/detail/log/LogRowWrapper.js';
+import { PendingRowWrapper } from '@/dsl-forks/detail/log/PendingRowWrapper.js';
 
 interface LogRowListProps {
   rows: readonly Row[];

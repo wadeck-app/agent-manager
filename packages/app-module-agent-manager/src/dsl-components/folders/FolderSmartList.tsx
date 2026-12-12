@@ -7,7 +7,7 @@ import { FailedLine } from './FailedLine.js';
 import { LoadingLine } from './LoadingLine.js';
 import { SmartRow } from './SmartRow.js';
 import { buildKnown, itemOf as knownItem, type SmartItem } from './smartListModel.js';
-import { SearchPanelAndField } from '../../dsl-forks/SearchResultsPanel.js';
+import { SearchPanelAndField } from '@/dsl-forks/SearchResultsPanel.js';
 
 export interface SmartListProps {
   value: string;

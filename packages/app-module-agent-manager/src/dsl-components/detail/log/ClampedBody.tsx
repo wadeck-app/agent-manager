@@ -1,7 +1,7 @@
 import { ButtonAction, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ClampContainer } from '../../../dsl-forks/detail/ClampContainer.js';
-import { ClampFooterPlaceholder } from '../../../dsl-forks/detail/ClampFooterPlaceholder.js';
+import { ClampContainer } from '@/dsl-forks/detail/ClampContainer.js';
+import { ClampFooterPlaceholder } from '@/dsl-forks/detail/ClampFooterPlaceholder.js';
 import { ClampFooterContext } from './ClampFooterContext.js';
 
 /**

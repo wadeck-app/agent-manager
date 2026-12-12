@@ -10,6 +10,10 @@ export interface ChatMessageToolbarProps {
   children: ReactNode;
 }
 
+// @formatter:off
+const TOOLBAR_CLASS = "group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:static [@media(hover:none)]:justify-end [@media(hover:none)]:border-0 [@media(hover:none)]:bg-transparent [@media(hover:none)]:opacity-100";
+// @formatter:on
+
 export function ChatMessageToolbar({ children }: ChatMessageToolbarProps) {
   return (
     <div
@@ -29,7 +33,7 @@ export function ChatMessageToolbar({ children }: ChatMessageToolbarProps) {
         paddingRight: 4,
         opacity: 0,
       }}
-      className="group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:static [@media(hover:none)]:justify-end [@media(hover:none)]:border-0 [@media(hover:none)]:bg-transparent [@media(hover:none)]:opacity-100"
+      className={TOOLBAR_CLASS}
     >
       {children}
     </div>
