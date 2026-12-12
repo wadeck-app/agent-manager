@@ -142,13 +142,13 @@ describe('selecting sessions in the list', () => {
 
   it('the select-all box of a folder selects its sessions, shows indeterminate for some, and unselects them', () => {
     const { container } = render(<Page sessions={[a, b, c, d]} />);
-    const shop = screen.getByRole('checkbox', { name: 'Select all 3 sessions of shop' }) as HTMLInputElement;
+    const shop = screen.getByRole('checkbox', { name: 'Select all 3 sessions of shop' });
     fireEvent.click(shop);
     expect(selectedIds()).toBe(ids(a, b, c));
-    expect(shop.checked).toBe(true);
+    expect(shop).toBeChecked();
     fireEvent.click(within(rowOf(container, b)).getByRole('checkbox'));
-    expect(shop.indeterminate).toBe(true);
-    expect(shop.checked).toBe(false);
+    expect(shop).toBePartiallyChecked();
+    expect(shop).not.toBeChecked();
     fireEvent.click(shop);
     expect(selectedIds()).toBe(ids(a, b, c));
     fireEvent.click(shop);
@@ -181,7 +181,7 @@ describe('selecting sessions in the list', () => {
     const { container } = render(<Page sessions={[a, b]} />);
     await user.click(within(rowOf(container, a)).getByRole('checkbox', { name: 'Select a-one' }));
     expect(selectedIds()).toBe(ids(a));
-    expect(document.activeElement?.tagName).toBe('INPUT');
+    expect(document.activeElement).toHaveAttribute('role', 'checkbox');
     await user.keyboard('{Escape}');
     expect(selectedIds()).toBe('');
   });
