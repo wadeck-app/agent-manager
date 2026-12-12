@@ -1,4 +1,4 @@
-import { HeaderActionsProvider, HeaderActionsSlot } from '@wadeck-app/dsl-ui';
+import { HeaderActionsProvider, HeaderActionsSlot, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { ReactNode } from 'react';
 
 /**
@@ -9,9 +9,9 @@ export function TrailSlot({ children }: { children: ReactNode }) {
   return (
     <HeaderActionsProvider>
       {children}
-      <header data-testid="trail-slot">
+      <VerticalStack as="header" data-testid="trail-slot">
         <HeaderActionsSlot />
-      </header>
+      </VerticalStack>
     </HeaderActionsProvider>
   );
 }

@@ -4,7 +4,6 @@ import { PERMISSION_MODE_OPTIONS, isRiskyMode, type ChoiceOption } from '../logi
 import { joinHint, modelNote, modelOptionsFor } from '../logic/modelChoices.js';
 import { YoloWarning } from './YoloWarning.js';
 import { modelModeSummary } from '../logic/modelMode.js';
-import { TIP_FILL } from '../ui/tipWrap.js';
 
 export interface ModelModeOptionsProps {
   model: string;
@@ -31,7 +30,7 @@ export function ModelModeOptions({ model, mode, onModel, onMode, known, changed,
   // The older versions valid for the provider of the daemon, or the reason there are none (said in the tooltip).
   const models = useModels();
   return (
-    <Tooltip className={TIP_FILL} content={joinHint(hint, modelNote(models))} data-model-mode-options="" data-tip-fill="">
+    <Tooltip fill content={joinHint(hint, modelNote(models))} data-model-mode-options="" data-tip-fill="">
       <Collapsible title={modelModeSummary({ known, changed })}>
         <HorizontalStack gap="gap-3" wrap>
           <FieldSelect label="Model" value={model} onChange={onModel} options={withValue(modelOptionsFor(models), model)} disabled={busy} />

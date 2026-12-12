@@ -77,9 +77,8 @@ export function DetailHeader({ session, now, busy, onBack, onTogglePin, onMarkSe
   // The key differs from the one of OwnedBar below (the lower-cased session id): two siblings with one key make React duplicate one of them in the DOM.
   const forkDialog = forkFor === forkId ? <ForkDialog key={`fork-${forkId}`} session={session} onClose={() => setForkFor(undefined)} onForked={onForked} /> : null;
   // The one-line header: everything on one line, the actions at its right; only what has something to say gets a line under it (a fork or thread origin, a warning, a reason).
-  // Missing: native <header> element and complementary role not supported by VerticalStack; left native header + wrapped VerticalStack
   return (
-    <header data-header-layout="line">
+    <VerticalStack as="header" data-header-layout="line">
       <VerticalStack gap="gap-1" padding="md" ariaLabel="Session details" data-header-layout="">
         <HorizontalStack gap="gap-2" wrap align="items-center">
           <HorizontalStack as="div" data-back-button="">
@@ -110,6 +109,6 @@ export function DetailHeader({ session, now, busy, onBack, onTogglePin, onMarkSe
         {reasonLine}
         {forkDialog}
       </VerticalStack>
-    </header>
+    </VerticalStack>
   );
 }
