@@ -31,7 +31,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^4.7.0",
-    "@wadeck-app/app-core-cli": "^2026.12.11-333-c600d85d",
+    "@wadeck-app/app-core-cli": "latest",
     "@wadeck-app/app-core-sdk": "latest",
     "@wadeck-app/dsl-renderer": "^2026.12.12-544-eaec9310",
     "@wadeck-app/dsl-ui": "^2026.12.12-559-f373b733",
