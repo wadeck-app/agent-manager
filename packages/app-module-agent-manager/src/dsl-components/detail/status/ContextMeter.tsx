@@ -1,6 +1,5 @@
 import { Tooltip } from '../deps.js';
 import type { SessionStatusDto } from '../deps.js';
-import { CHIP } from './chipStyle.js';
 import { contextTone, formatTokens } from './format.js';
 import { ContextMeterDisplay } from '../../../dsl-forks/ContextMeterDisplay.js';
 
@@ -22,7 +21,7 @@ export function ContextMeter({ context }: { context: NonNullable<SessionStatusDt
   ];
   return (
     <Tooltip rows={rows} maxWidth="md">
-      <ContextMeterDisplay ariaLabel={`Context ${context.value}% of the way to auto-compact, ${tone.label}`} chipClass={CHIP} toneClass={tone.text}>
+      <ContextMeterDisplay ariaLabel={`Context ${context.value}% of the way to auto-compact, ${tone.label}`} toneClass={tone.text}>
         {context.value}%
       </ContextMeterDisplay>
     </Tooltip>

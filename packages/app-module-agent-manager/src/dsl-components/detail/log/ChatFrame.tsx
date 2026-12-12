@@ -1,7 +1,6 @@
 import { useChatLayout, VerticalStack, HorizontalStack, Card } from '../deps.js';
 import { ChatMessage } from './ChatMessage.js';
 import { CHAT_LAYOUTS } from './chatLayouts.js';
-import { HIGHLIGHT } from './frameStyles.js';
 import type { FrameProps } from './frameTypes.js';
 import { RowHeader } from './RowHeader.js';
 import type { RowModel } from './rowModel.js';
@@ -16,9 +15,8 @@ export function ChatFrame({ model, open, onToggle, context, now, highlighted, on
   const expandable = model.expandable;
   const bodyOpen = !expandable || open;
   const body = bodyOpen && model.body !== null ? model.body(context) : null;
-  const ring = highlighted ? HIGHLIGHT : '';
   if (isMessage(model)) {
-    return <ChatMessage model={model} layout={layout} body={body} now={now} ring={ring} {...(onThread === undefined ? {} : { onThread })} />;
+    return <ChatMessage model={model} layout={layout} body={body} now={now} highlighted={highlighted} {...(onThread === undefined ? {} : { onThread })} />;
   }
   return (
     <VerticalStack gap="gap-1" data-frame-container="">

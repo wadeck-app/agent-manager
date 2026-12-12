@@ -23,7 +23,7 @@ function draw(state: MarkState, layout: ChatLayout = CHAT_LAYOUTS.rule, priority
     ...(priority === 'none' ? {} : { priority }),
     ...(state === 'failed' || state === 'unconfirmed' ? { actions: <button type="button">Dismiss</button> } : {}),
   };
-  return render(<ChatMessage model={sentModel(status)} layout={layout} body={<p>the text of the message</p>} now={5_000} ring="" />);
+  return render(<ChatMessage model={sentModel(status)} layout={layout} body={<p>the text of the message</p>} now={5_000} highlighted={false} />);
 }
 
 /**
@@ -151,7 +151,7 @@ describe('the pending row and its transcript copy (measured in the browser: 50.8
   });
 
   it('the header line of a sent message is as high as one that holds the thread button (the button appearing moved the text down by 8 px)', () => {
-    const { container } = render(<ChatMessage model={sentModel({ state: 'delivered', reason: '', hint: '' })} layout={CHAT_LAYOUTS.rule} body={<p>text</p>} now={0} ring="" />);
+    const { container } = render(<ChatMessage model={sentModel({ state: 'delivered', reason: '', hint: '' })} layout={CHAT_LAYOUTS.rule} body={<p>text</p>} now={0} highlighted={false} />);
     // The header line of a sent message is its own line (min-height of a line with the thread button) holding the name and the delivery state.
     const line = container.querySelector('[data-send-line]') as HTMLElement;
     expect(line).toBeTruthy();
@@ -165,7 +165,7 @@ describe('the header of a sent message is the same in every state (browser check
   const okMessage: PendingMessage = { ...failedMessage, messageId: 'm-o', state: 'delivered', error: undefined };
 
   function drawPending(message: PendingMessage) {
-    return render(<ChatMessage model={describePending(message, 3_000) as RowModel & { role: 'user' }} layout={CHAT_LAYOUTS.rule} body={<p>text</p>} now={5_000} ring="" />);
+    return render(<ChatMessage model={describePending(message, 3_000) as RowModel & { role: 'user' }} layout={CHAT_LAYOUTS.rule} body={<p>text</p>} now={5_000} highlighted={false} />);
   }
 
   it('the sender name has the same look for a failed message as for the others (it was "You" in normal case next to "YOU, VIA WEB")', () => {

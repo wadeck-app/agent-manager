@@ -1,5 +1,6 @@
 import { useCallback, useRef } from 'react';
-import { prepareImage, type Reencode, reencodeWithCanvas } from './imagePipeline.js';
+import { prepareImage } from './imagePipeline.js';
+import { reencodeWithCanvas, type Reencode } from '../../../commons/canvasReencode.js';
 import { imageBudget } from './limits.js';
 import type { AttachedImage, ComposerLimits } from './types.js';
 

@@ -18,8 +18,8 @@ export interface ChatMessageProps {
   /** The content of the message (markdown, text, marks): the same for every layout. */
   body: ReactNode;
   now: number;
-  /** The highlight ring of a located row. */
-  ring: string;
+  /** Whether the row is the located one (the fork draws the ring). */
+  highlighted: boolean;
   onThread?: (anchor: Extract<ThreadAnchor, { kind: 'ok' }>) => void;
 }
 
@@ -27,7 +27,7 @@ export interface ChatMessageProps {
  * One message of the conversation (yours or the agent): the container, the sender, the age, the marks, the thread action and the body, as the layout says. The
  * same parts and actions for every layout; the layout only moves them (see chatLayouts.ts).
  */
-export function ChatMessage({ model, layout, body, now, ring, onThread }: ChatMessageProps) {
+export function ChatMessage({ model, layout, body, now, highlighted, onThread }: ChatMessageProps) {
   const role = model.role;
   const chatLayout = useChatLayout();
   const style = layout[role];
@@ -85,7 +85,7 @@ export function ChatMessage({ model, layout, body, now, ring, onThread }: ChatMe
     </>
   );
   const toneClass = interrupted ? layout.interrupt : style.tone;
-  const cardClass = `${style.card} ${toneClass} ${model.tone === 'muted' ? 'opacity-80' : ''} ${ring}`;
+  const cardClass = `${style.card} ${toneClass} ${model.tone === 'muted' ? 'opacity-80' : ''}`;
   const rowClass = `${layout.column} ${style.outer}`;
   // An agent message is surface level 3 (dsl-ui): pass to Card and VerticalStack for the data attribute (both spread data-* props).
   const surfaceProps = role === 'assistant' ? { 'data-surface-level': 3 } : {};
@@ -101,7 +101,7 @@ export function ChatMessage({ model, layout, body, now, ring, onThread }: ChatMe
     </>
   );
 
-  const card = <Card className={cardClass}>{cardChildren}</Card>;
+  const card = <Card className={cardClass} data-chat-card="">{cardChildren}</Card>;
 
-  return <ChatMessageRow role={role} rowClass={rowClass} surfaceProps={surfaceProps}>{card}</ChatMessageRow>;
+  return <ChatMessageRow role={role} highlighted={highlighted} rowClass={rowClass} surfaceProps={surfaceProps}>{card}</ChatMessageRow>;
 }

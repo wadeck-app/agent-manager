@@ -11,7 +11,6 @@ import { Chip } from '../ui/Chip.js';
 import { STATE_LOOK, STATE_VARIANT } from '../ui/stateLook.js';
 import { StatusIcon } from '../ui/StatusIcon.js';
 import { BypassChips } from './status/BypassChips.js';
-import { CHIP } from './status/chipStyle.js';
 import { ContextMeter } from './status/ContextMeter.js';
 import { DurationChip } from './status/DurationChip.js';
 import { formatSpan, formatTokens } from './status/format.js';
@@ -129,7 +128,7 @@ export function HeaderLine({ session, status, now }: { session: AgentRow; status
   const moreChip =
     gone.length === 0 ? null : (
       <Tooltip rows={goneEntries.map((entry) => ({ label: rowLabel(entry.label), value: entry.value }))} maxWidth="sm" describe={false}>
-        <MoreChipDisplay chipClass={CHIP} ariaLabel={`${gone.length} more: ${goneEntries.map((entry) => `${entry.label} ${entry.value}`).join(', ')}`}>
+        <MoreChipDisplay ariaLabel={`${gone.length} more: ${goneEntries.map((entry) => `${entry.label} ${entry.value}`).join(', ')}`}>
           +{gone.length}
         </MoreChipDisplay>
       </Tooltip>

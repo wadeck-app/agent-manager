@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { prepareImage, type Reencode } from './imagePipeline.js';
+import { prepareImage } from './imagePipeline.js';
+import type { Reencode } from '../../../commons/canvasReencode.js';
 
 const file = (size: number, type = 'image/png', name = 'shot.png'): File => new File([new Uint8Array(size)], name, { type });
 
