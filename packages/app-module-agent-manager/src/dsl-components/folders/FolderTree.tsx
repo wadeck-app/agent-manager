@@ -1,17 +1,15 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useFolderLists, useFolderRoots } from '../data/useFolders.js';
 import { pickOf, type FolderPick } from '../logic/folderPicker.js';
 import type { FolderEntryDto } from '../shared.js';
-import { FOCUS_RING } from '../ui/focusRing.js';
 import { EmptyLine } from './EmptyLine.js';
 import { FailedLine } from './FailedLine.js';
 import { LoadingLine } from './LoadingLine.js';
 import { RootsNote } from './RootsNote.js';
 import { TreeRowView } from './TreeRowView.js';
 import { buildRows, keyActions, rootEntriesOf, type FolderRow } from './treeModel.js';
-import { BareInput, SEARCH_ICON } from '../ui/BareInput.js';
-import { Icon, VerticalStack } from '@wadeck-app/dsl-ui';
-import { SearchInputWrapper, PickerPanelWrapper } from '../../dsl-forks/SearchInputWrapper.js';
+import { FieldText, Icon, VerticalStack } from '@wadeck-app/dsl-ui';
+import { PickerPanelWrapper } from '../../dsl-forks/SearchInputWrapper.js';
 
 export interface TreeProps {
   /** The text of the Folder field: the row of that folder is highlighted. */
@@ -33,7 +31,6 @@ export function FolderTree({ value, onPick, disabled }: TreeProps) {
   const [active, setActive] = useState<string | undefined>(undefined);
   const focusAfter = useRef(false);
   const box = useRef<HTMLUListElement>(null);
-  const filterId = useId();
 
   const rootEntries: FolderEntryDto[] = useMemo(
     () => (roots.state.status === 'ready' ? rootEntriesOf(roots.state.value.roots) : []),
@@ -107,27 +104,24 @@ export function FolderTree({ value, onPick, disabled }: TreeProps) {
   return (
     <VerticalStack gap="gap-1.5" data-folder-picker="tree">
       <RootsNote note={roots.state.status === 'ready' ? roots.state.value.note : ''} />
-      <SearchInputWrapper>
-        <Icon name="search" invisible size="sm" />
-        <BareInput
-          id={filterId}
-          aria-label="Filter the folders"
-          type="text"
-          value={filter}
-          disabled={disabled}
-          onChange={(event) => setFilter(event.target.value)}
-          onKeyDown={(event) => {
-            // Enter in a filter must not submit the dialog (it would launch).
-            if (event.key === 'Enter') {
-              event.preventDefault();
-            }
-          }}
-          placeholder="Filter the open folders"
-          autoComplete="off"
-          spellCheck={false}
-          className={`w-full rounded border border-border bg-surface py-1 pl-7 pr-2 text-sm text-content placeholder:text-muted ${FOCUS_RING}`}
-        />
-      </SearchInputWrapper>
+      <FieldText
+        label="Filter the folders"
+        hideLabel
+        size="sm"
+        icon={<Icon name="search" size="sm" aria-hidden="true" />}
+        value={filter}
+        onChange={setFilter}
+        disabled={disabled}
+        onKeyDown={(event) => {
+          // Enter in a filter must not submit the dialog (it would launch).
+          if (event.key === 'Enter') {
+            event.preventDefault();
+          }
+        }}
+        placeholder="Filter the open folders"
+        autoComplete="off"
+        spellCheck={false}
+      />
       <PickerPanelWrapper>
         {roots.state.status === 'loading' ? <LoadingLine what="Reading the folders you can browse..." /> : null}
         {roots.state.status === 'failed' ? <FailedLine text={roots.state.text} onRetry={roots.retry} /> : null}

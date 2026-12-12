@@ -17,7 +17,7 @@ function mapToBadgeVariant(variant: ChipVariant): 'default' | 'info' | 'warning'
   return map[variant];
 }
 
-export interface ChipProps extends HTMLAttributes<HTMLSpanElement> {
+export interface ChipProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'className'> {
   variant?: ChipVariant;
   /** `sm` (default): 20 px. `xs`: 16 px, for a label inside a row of text. */
   size?: ChipSize;
@@ -27,7 +27,7 @@ export interface ChipProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 /** A small label of a fact or a state: host, state, program. One component so that every chip has the same height, padding and weight. */
-export function Chip({ variant = 'neutral', size = 'sm', icon, className, children, ...rest }: ChipProps) {
+export function Chip({ variant = 'neutral', size = 'sm', icon, children, ...rest }: ChipProps) {
   const badgeVariant = mapToBadgeVariant(variant);
   const isStringIcon = typeof icon === 'string';
   // Badge draws a text label only (a node would be written as "[object Object]"): a chip holding a node stays on the fallback.
@@ -54,5 +54,5 @@ export function Chip({ variant = 'neutral', size = 'sm', icon, className, childr
   }
 
   // Fallback for 'purple' variant (Badge has no identity hue mapping) or ReactNode icons (Badge expects string names only)
-  return <ChipFallback variant={variant} size={size} icon={icon} className={className} {...rest}>{children}</ChipFallback>;
+  return <ChipFallback variant={variant} size={size} icon={icon} {...rest}>{children}</ChipFallback>;
 }

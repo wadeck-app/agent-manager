@@ -22,7 +22,7 @@ describe('Chip', () => {
 
   it('shows an optional icon as decoration, and lets the caller add attributes and a class', () => {
     render(
-      <Chip variant="danger" icon={<svg data-testid="ic" />} data-x="1" className="extra">
+      <Chip variant="danger" icon={<svg data-testid="ic" />} data-x="1">
         Needs you
       </Chip>,
     );
