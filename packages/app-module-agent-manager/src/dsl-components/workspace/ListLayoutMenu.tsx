@@ -71,7 +71,7 @@ export function ListLayoutMenu({ mode, onMode, options, onOptions }: ListLayoutM
                 return (
                   <ListRow key={id} current={active} onClick={() => pick(id)}>
                     <Icon name={MODE_ICON[id]} size="sm" tone="muted" />
-                    <VerticalStack gap="gap-0">
+                    <VerticalStack gap="gap-0" breakWords>
                       <Text text={MODE_LABEL[id]} size="sm" weight={active ? 'medium' : undefined} block />
                       <Text text={MODE_HINT[id]} size="xs" tone="muted" block />
                     </VerticalStack>

@@ -69,7 +69,7 @@ export function TransportPicker({ sessionId, status, onChanged, onOpenChange }: 
       aria-label={`Transport: ${selected.transportId}`}
       aria-expanded={open}
       icon={iconName}
-      size="icon-sm"
+      size="icon"
     />
   );
 

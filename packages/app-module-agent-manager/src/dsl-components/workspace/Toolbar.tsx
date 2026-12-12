@@ -66,10 +66,10 @@ export function Toolbar({ count, hiddenDead, show, onShow, mode, onMode, options
   );
   const contentRow = (
     <>
-      <Text heading={1} text="Agents" />
+      <Text heading={1} wrap="never" text="Agents" />
       {selectableIds === undefined ? null : <SelectionEntry ids={selectableIds} />}
       <Tooltip content={shortCount ? countText : undefined} describe={false}>
-        <Text text={shortCount ? String(count) : countText} />
+        <Text wrap="never" text={shortCount ? String(count) : countText} />
       </Tooltip>
       <ListLayoutMenu mode={mode} onMode={onMode} options={options} onOptions={onOptions} />
       <SearchBox {...search} />

@@ -34,7 +34,7 @@ export function SmartRow({ item, terms, selected, isPinned, disabled, onPick, on
           <Text text={item.missing ? 'no longer exists' : dir} tone="muted" size="xs" truncate />
         </ListRow>
       </Tooltip>
-      <IconButton size="icon-sm" variant={isPinned ? 'neutral' : 'ghost'} icon="star" aria-label={isPinned ? `Unpin ${item.name}` : `Pin ${item.name}`} aria-pressed={isPinned} disabled={disabled} onClick={() => onPin(item.path)} />
+      <IconButton size="icon-sm" variant={isPinned ? 'neutral' : 'ghost'} icon="pin" aria-label={isPinned ? `Unpin ${item.name}` : `Pin ${item.name}`} aria-pressed={isPinned} disabled={disabled} onClick={() => onPin(item.path)} />
     </HorizontalStack>
   );
 }

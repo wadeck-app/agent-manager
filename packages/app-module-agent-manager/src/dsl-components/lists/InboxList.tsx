@@ -83,7 +83,7 @@ export function InboxList({ sessions, selectedId, onSelect, now, query, searchin
                   <OptionShell key={id} session={session} selected={id === selectedId} tabbable={id === tabbable} onSelect={onSelect} multiline look={herdrLook(session.state, session.flagged, session.unread, rowLook)} {...(rowMenu.available ? { onMenu: (anchor: { x: number; y: number }) => rowMenu.open(session, anchor) } : {})}>
                     <HorizontalStack gap="gap-2.5" align="items-start">
                       <StateIconTip session={session} />
-                      <VerticalStack gap="gap-1" fill>
+                      <VerticalStack gap="gap-1" fill breakWords>
                         {/* One line, never wrapping: name (takes the room), marks as icons, then the age and the "..." button in their fixed columns, so the ages and the buttons of all the rows are vertical axes. */}
                         <HorizontalStack gap="gap-2" align="items-center">
                           <ProjectLabel session={session} selected={id === selectedId} terms={query.terms} line={line} />
@@ -94,7 +94,7 @@ export function InboxList({ sessions, selectedId, onSelect, now, query, searchin
                           ) : null}
                         </HorizontalStack>
                         {line !== '' ? (
-                          <Tooltip content={line} describe={false}>
+                          <Tooltip fill content={line} describe={false}>
                             {/* Highlight keeps search terms visible but Tooltip + Text combo cannot render JSX in text; left with Highlight for now */}
                             <Highlight text={line} terms={query.terms} />
                           </Tooltip>
