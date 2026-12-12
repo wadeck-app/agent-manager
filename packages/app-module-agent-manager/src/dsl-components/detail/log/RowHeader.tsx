@@ -1,20 +1,39 @@
+import type { ReactNode } from 'react';
+import { Collapsible, Icon, Text } from '@wadeck-app/dsl-ui';
+import { ExpandMark } from '../../../dsl-forks/ExpandMark.js';
 import type { RowModel } from './rowModel.js';
-import { RowHeader as RowHeaderFork } from '../../../dsl-forks/detail/log/RowHeader.js';
+import { TimeLabel } from './TimeLabel.js';
 import { TooltipLines } from './TooltipLines.js';
 
-/** The clickable title line of a row. A row with nothing to open is a static line with a faint chevron in the same slot, and its summary is shown whole (it wraps). */
-export function RowHeader({ model, expandable, open, onToggle }: { model: RowModel; expandable: boolean; open: boolean; onToggle: () => void }) {
+const TONE = { normal: 'default', muted: 'muted', error: 'danger' } as const;
+
+/**
+ * One row of the log: the clickable title line (chevron, icon, label, summary) with the time beside it, and the body under it.
+ * A row with nothing to open is a static line with a faint chevron in the same slot, and its summary is shown whole (it wraps).
+ */
+export function RowHeader({ model, expandable, open, onToggle, now, body }: { model: RowModel; expandable: boolean; open: boolean; onToggle: () => void; now: number; body: ReactNode }) {
+  const header = (
+    <>
+      <Icon name={model.icon} size="sm" />
+      <Text text={model.label} size="sm" weight="medium" tone={TONE[model.tone]} />
+      {open ? null : <Text text={model.summary} mono tone="muted" truncate={expandable} />}
+      {model.trailing ?? null}
+    </>
+  );
   return (
-    <RowHeaderFork
+    <Collapsible
+      bare
+      wrap
+      padding="none"
+      header={header}
+      marker={<ExpandMark open={open} enabled={expandable} />}
       expandable={expandable}
-      open={open}
-      onToggle={onToggle}
-      tooltip={model.tooltip === undefined ? undefined : <TooltipLines text={model.tooltip} />}
-      icon={model.icon}
-      label={model.label}
-      summary={model.summary}
-      tone={model.tone}
-      trailing={model.trailing}
-    />
+      open={open && expandable}
+      onOpenChange={onToggle}
+      {...(expandable && model.tooltip !== undefined ? { tooltip: <TooltipLines text={model.tooltip} /> } : {})}
+      trailing={<TimeLabel timestamp={model.timestamp} now={now} />}
+    >
+      {body}
+    </Collapsible>
   );
 }

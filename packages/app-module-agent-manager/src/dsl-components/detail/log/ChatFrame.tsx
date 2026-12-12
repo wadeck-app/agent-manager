@@ -1,10 +1,9 @@
-import { useChatLayout, VerticalStack, HorizontalStack, Card } from '../deps.js';
+import { useChatLayout, VerticalStack, Card } from '../deps.js';
 import { ChatMessage } from './ChatMessage.js';
 import { CHAT_LAYOUTS } from './chatLayouts.js';
 import type { FrameProps } from './frameTypes.js';
 import { RowHeader } from './RowHeader.js';
 import type { RowModel } from './rowModel.js';
-import { TimeLabel } from './TimeLabel.js';
 
 function isMessage(model: RowModel): model is RowModel & { role: 'user' | 'assistant' } {
   return model.role === 'user' || model.role === 'assistant';
@@ -20,11 +19,14 @@ export function ChatFrame({ model, open, onToggle, context, now, highlighted, on
   }
   return (
     <VerticalStack gap="gap-1" data-frame-container="">
-      <HorizontalStack gap="gap-2" itemSizes={['flex', undefined]}>
-        <RowHeader model={model} expandable={expandable} open={open} onToggle={() => onToggle(model.key)} />
-        <TimeLabel timestamp={model.timestamp} now={now} />
-      </HorizontalStack>
-      {open && expandable && body !== null ? <Card border padding="sm">{body}</Card> : null}
+      <RowHeader
+        model={model}
+        expandable={expandable}
+        open={open}
+        onToggle={() => onToggle(model.key)}
+        now={now}
+        body={open && expandable && body !== null ? <Card border padding="sm">{body}</Card> : null}
+      />
     </VerticalStack>
   );
 }

@@ -234,6 +234,7 @@ describe('the one-line system row', () => {
     await screen.findByText('run the tests');
     const strip = screen.getByRole('button', { name: /^System(?!:)/ });
     expect(strip).toHaveAccessibleName(expect.stringContaining('PreToolUse:Bash failed'));
-    expect(strip.outerHTML).toMatch(/hue-red/);
+    // The label takes the danger tone of dsl-ui Text.
+    expect(strip.outerHTML).toMatch(/text-danger/);
   });
 });
