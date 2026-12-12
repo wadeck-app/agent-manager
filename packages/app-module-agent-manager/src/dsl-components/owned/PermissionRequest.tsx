@@ -24,9 +24,7 @@ export function PermissionRequest({ request, total, inFlight, onDecide }: Permis
     <VerticalStack data-permission-request={request.requestId} gap="gap-1.5">
       <HorizontalStack wrap align="items-center" gapX="gap-2" gapY="gap-0.5">
         <Icon name="shield-alert" aria-hidden="true" tone="danger" />
-        <h3 role="heading">
-          <Text text={`Permission request: ${title}`} size="sm" weight="semibold" block={false} />
-        </h3>
+        <Text text={`Permission request: ${title}`} size="sm" weight="semibold" heading={3} />
         {title !== request.toolName ? <Text text={request.toolName} size="xs" tone="muted" /> : null}
         {total > 1 ? <Badge label={`1 of ${total}`} variant="danger" /> : null}
       </HorizontalStack>

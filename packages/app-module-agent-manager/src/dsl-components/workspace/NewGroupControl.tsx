@@ -1,5 +1,5 @@
-import { ButtonAction, Dialog, FieldText, HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import { useState } from 'react';
+import { ButtonAction, Dialog, FieldText, FormScope, HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
+import { useId, useState } from 'react';
 import { checkGroupName } from '../shared.js';
 
 /**
@@ -8,6 +8,7 @@ import { checkGroupName } from '../shared.js';
  * said in the popup; a refusal of the server is shown by the page, and the popup stays so the name can be corrected.
  */
 export function NewGroupControl({ onCreate }: { onCreate: (name: string) => Promise<boolean> }) {
+  const formId = useId();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [problem, setProblem] = useState('');
@@ -59,7 +60,7 @@ export function NewGroupControl({ onCreate }: { onCreate: (name: string) => Prom
           </HorizontalStack>
         }
       >
-        <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <FormScope id={formId} onSubmit={submit}>
           <VerticalStack gap="gap-2" padding="sm">
             <FieldText
               label="Name of the new group"
@@ -76,7 +77,7 @@ export function NewGroupControl({ onCreate }: { onCreate: (name: string) => Prom
               <Text text={problem} tone="danger" size="sm" />
             ) : null}
           </VerticalStack>
-        </form>
+        </FormScope>
       </Dialog>
     </>
   );
