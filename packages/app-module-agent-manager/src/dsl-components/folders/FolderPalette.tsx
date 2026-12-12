@@ -1,4 +1,4 @@
-import { Banner, FieldText, VerticalStack } from '@wadeck-app/dsl-ui';
+import { Banner, FieldText, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { useFolderLists, useFolderRecent, useFolderRoots, useFolderSearch } from '../data/useFolders.js';
 import { completed, pickOf, samePath, splitTyped, startingWith, type FolderPick } from '../logic/folderPicker.js';
@@ -10,12 +10,7 @@ import { FolderGlyph } from './FolderGlyph.js';
 import { ListCaption } from './ListCaption.js';
 import { LoadingLine } from './LoadingLine.js';
 import { PalettePanelFork } from '../../dsl-forks/PalettePanelFork.js';
-import { PaletteOptionName } from '../../dsl-forks/PaletteOptionName.js';
-import { PaletteOptionPath } from '../../dsl-forks/PaletteOptionPath.js';
 import { PaletteOptionRow } from '../../dsl-forks/PaletteOptionRow.js';
-import { PaletteInstruction } from '../../dsl-forks/PaletteInstruction.js';
-import { PaletteKindGroup } from '../../dsl-forks/PaletteKindGroup.js';
-import { PaletteNoticeWrapper } from '../../dsl-forks/PaletteNoticeWrapper.js';
 
 export interface PaletteProps {
   inputId: string;
@@ -169,19 +164,21 @@ export function FolderPalette({ inputId, value, onChange, onPick, disabled, inva
         placeholder={placeholder}
       />
       <PalettePanelFork>
-        <PaletteInstruction />
+        <VerticalStack paddingX="sm" gap="gap-0">
+          <Text text="Type a path. Up and Down choose, Tab completes the next folder, Enter picks the highlighted one." tone="muted" size="xs" block />
+        </VerticalStack>
         {notice?.tone === 'loading' ? <LoadingLine what={notice.text} /> : null}
         {notice?.tone === 'info' ? (
-          <PaletteNoticeWrapper>
+          <VerticalStack padding="sm" gap="gap-0">
             <Banner variant="info">{notice.text} The path is used as typed.</Banner>
-          </PaletteNoticeWrapper>
+          </VerticalStack>
         ) : null}
         {notice?.tone === 'error' ? <FailedLine text={notice.text} onRetry={typed === undefined ? undefined : () => reload(typed.dir)} /> : null}
         {notice === undefined && options.length === 0 ? <EmptyLine>{typed === undefined && word === undefined ? 'No recent folder or root yet. Type the absolute path of the folder.' : typed !== undefined && typed.partial === '' ? 'No subfolder here. The path is used as typed.' : 'Nothing matches. The path is used as typed.'}</EmptyLine> : null}
         <VerticalStack id={listboxId} role="listbox" ariaLabel="Folder suggestions" gap="gap-0">
           {kinds.map((kind) => (
             // One column: each tooltip wrapper is a block of its own, never two rows side by side.
-            <PaletteKindGroup key={kind} ariaLabel={CAPTION[kind]}>
+            <VerticalStack key={kind} role="group" ariaLabel={CAPTION[kind]} gap="gap-0">
               <ListCaption>{CAPTION[kind]}</ListCaption>
               {options.map((option, index) =>
                 option.kind !== kind ? null : (
@@ -194,15 +191,15 @@ export function FolderPalette({ inputId, value, onChange, onPick, disabled, inva
                     tooltipContent={option.path}
                   >
                     <FolderGlyph entry={{ hasGit: option.hasGit, isLink: false }} />
-                    <PaletteOptionName>
+                    <Text text="" weight="medium" wrap="never">
                       <Highlight text={option.kind === 'root' ? option.path : option.name} terms={option.kind === 'root' ? undefined : terms} />
-                    </PaletteOptionName>
+                    </Text>
                     <BranchBadge branch={option.branch} />
-                    {option.kind === 'recent' || option.kind === 'project' ? <PaletteOptionPath path={option.path} /> : null}
+                    {option.kind === 'recent' || option.kind === 'project' ? <Text text={option.path} tone="muted" size="xs" truncate /> : null}
                   </PaletteOptionRow>
                 ),
               )}
-            </PaletteKindGroup>
+            </VerticalStack>
           ))}
         </VerticalStack>
       </PalettePanelFork>

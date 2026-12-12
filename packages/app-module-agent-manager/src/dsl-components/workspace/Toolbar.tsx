@@ -8,7 +8,6 @@ import { DensityControl } from '../ui/DensityControl.js';
 import { ShortcutsHelp } from '../ui/ShortcutsHelp.js';
 import { Scope } from '../ui/Scope.js';
 import { ResponsiveVisibility } from '../../dsl-forks/ResponsiveVisibility.js';
-import { NoticesSlot } from '../../dsl-forks/NoticesSlot.js';
 import { ListLayoutMenu } from './ListLayoutMenu.js';
 import { MoreMenu } from './MoreMenu.js';
 import { SearchBox, type SearchBoxProps } from './SearchBox.js';
@@ -56,7 +55,7 @@ export function Toolbar({ count, hiddenDead, show, onShow, mode, onMode, options
       <ListLayoutMenu mode={mode} onMode={onMode} options={options} onOptions={onOptions} />
       <SearchBox {...search} compact />
       {/* Empty (and so hidden) while no notice is active: no extra gap in the row. */}
-      <NoticesSlot>{notices}</NoticesSlot>
+      <HorizontalStack gap="gap-0" data-notices-slot="">{notices}</HorizontalStack>
       <MoreMenu countText={countText} show={show} onShow={onShow} helpOpen={helpOpen} onHelpOpenChange={onHelpOpenChange} />
     </>
   );
@@ -77,7 +76,7 @@ export function Toolbar({ count, hiddenDead, show, onShow, mode, onMode, options
       {/* The actions sit in the library row (one gap for all of them, wrapping whole on a narrow screen); ml-auto pushes the row to the right edge. */}
       <HorizontalStack gap="gap-2" justify="justify-end" wrap data-actions="">
         {/* Empty (and so hidden) while no notice is active: no extra gap in the row. */}
-        <NoticesSlot>{notices}</NoticesSlot>
+        <HorizontalStack gap="gap-0" data-notices-slot="">{notices}</HorizontalStack>
         <CompactSelect
           ariaLabel="Sessions to show"
           size="sm"

@@ -1,10 +1,9 @@
-import { Badge, DataTable, Text, Tooltip, type TableColumn } from '@wadeck-app/dsl-ui';
+import { Badge, DataTable, Link, Text, Tooltip, type TableColumn } from '@wadeck-app/dsl-ui';
 import { PAGE_BASE } from '../data/http.js';
 import { clockText } from '../logic/guardrails.js';
 import type { SessionRowDto } from '../shared.js';
 import { STATE_MEANING } from '../logic/states.js';
 import { StateChip } from '../ui/StateChip.js';
-import { SessionLinkCell } from '../../dsl-forks/SessionLinkCell.js';
 
 export interface SessionsTableProps {
   /** `$sources.sessions.sessions`: the rows of the page source (the page owns the poll). Absent while the first answer is awaited. */
@@ -29,7 +28,7 @@ const COLUMNS: TableColumn<SessionTableRow>[] = [
     nowrap: true,
     render: (data) => (
       <Tooltip content={`${data.row.displayName} (${data.row.sessionId})`} describe={false}>
-        <SessionLinkCell displayName={data.row.displayName} sessionId={data.row.sessionId} pageBase={PAGE_BASE} />
+        <Link href={`${PAGE_BASE}/agents?session=${encodeURIComponent(data.row.sessionId)}`} label={data.row.displayName} />
       </Tooltip>
     ),
   },

@@ -1,15 +1,13 @@
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { useFolderRecent, useFolderSearch } from '../data/useFolders.js';
 import { readFavorites, saveFavorites, samePath, toggleFavorite, type FolderPick } from '../logic/folderPicker.js';
-import { Banner, FieldText, Icon, Text } from '@wadeck-app/dsl-ui';
+import { Banner, FieldText, Icon, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { EmptyLine } from './EmptyLine.js';
 import { FailedLine } from './FailedLine.js';
 import { LoadingLine } from './LoadingLine.js';
 import { SmartRow } from './SmartRow.js';
 import { buildKnown, itemOf as knownItem, type SmartItem } from './smartListModel.js';
 import { SearchPanelAndField } from '../../dsl-forks/SearchResultsPanel.js';
-import { SmartListContainer } from '../../dsl-forks/SmartListContainer.js';
-import { SmartListItems } from '../../dsl-forks/SmartListItems.js';
 
 export interface SmartListProps {
   value: string;
@@ -123,7 +121,7 @@ export function FolderSmartList({ value, onPick, disabled }: SmartListProps) {
   );
 
   return (
-    <SmartListContainer>
+    <VerticalStack gap="gap-1.5" data-folder-picker="smart">
       <SearchPanelAndField searchFieldChildren={searchField} onKeyDown={onRowKeys}>
         {searching ? (
           <>
@@ -133,7 +131,7 @@ export function FolderSmartList({ value, onPick, disabled }: SmartListProps) {
               <EmptyLine>No known project matches &quot;{query.trim()}&quot;. Type the full path in the Folder field, or add the folder that holds your projects with: agent-manager launch-roots add &lt;path&gt;</EmptyLine>
             ) : null}
             {search.status === 'ready' && search.value.results.length > 0 ? (
-              <SmartListItems label="Search results">{search.value.results.map((result) => renderItem(itemOf(result.path), terms))}</SmartListItems>
+              <VerticalStack as="ul" ariaLabel="Search results" gap="gap-0">{search.value.results.map((result) => renderItem(itemOf(result.path), terms))}</VerticalStack>
             ) : null}
             {search.status === 'ready' && search.value.truncated ? (
               <Text text="More folders match: type more of the name to narrow the list." tone="muted" size="xs" data-truncated="" />
@@ -142,12 +140,12 @@ export function FolderSmartList({ value, onPick, disabled }: SmartListProps) {
         ) : (
           <>
             {pinnedItems.length > 0 ? (
-              <SmartListItems label="Pinned folders">{pinnedItems.map((item) => renderItem(item, undefined))}</SmartListItems>
+              <VerticalStack as="ul" ariaLabel="Pinned folders" gap="gap-0">{pinnedItems.map((item) => renderItem(item, undefined))}</VerticalStack>
             ) : null}
             {recent.state.status === 'loading' ? <LoadingLine what="Reading your recent folders..." /> : null}
             {recent.state.status === 'failed' ? <FailedLine text={recent.state.text} onRetry={recent.retry} /> : null}
             {recentItems.length > 0 ? (
-              <SmartListItems label="Recent folders">{recentItems.map((item) => renderItem(item, undefined))}</SmartListItems>
+              <VerticalStack as="ul" ariaLabel="Recent folders" gap="gap-0">{recentItems.map((item) => renderItem(item, undefined))}</VerticalStack>
             ) : null}
             {recent.state.status === 'ready' && pinnedItems.length === 0 && recentItems.length === 0 ? (
               <EmptyLine>No recent folder yet. Type to search your projects, or type the path in the Folder field. The star pins a folder here.</EmptyLine>
@@ -161,6 +159,6 @@ export function FolderSmartList({ value, onPick, disabled }: SmartListProps) {
           {warning}
         </Banner>
       ))}
-    </SmartListContainer>
+    </VerticalStack>
   );
 }

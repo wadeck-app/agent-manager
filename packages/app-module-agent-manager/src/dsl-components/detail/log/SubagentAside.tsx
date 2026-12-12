@@ -5,7 +5,6 @@ import type { SessionGrantsFeed } from '../permissions/useSessionGrants.js';
 import { AsidePanelShell } from '../../../dsl-forks/AsidePanelShell.js';
 import { CollapsedAsideRail } from '../../../dsl-forks/CollapsedAsideRail.js';
 import { IconCounter } from '../../../dsl-forks/IconCounter.js';
-import { PanelTitle } from '../../../dsl-forks/PanelTitle.js';
 import { SelectedAgentRing } from '../../../dsl-forks/SelectedAgentRing.js';
 import { BackgroundTasks, backgroundLabel } from './BackgroundTasks.js';
 import { CountChips } from './CountChips.js';
@@ -129,7 +128,7 @@ export function SubagentAside({ collapsed, onCollapsed, problem, onDismissProble
   return (
     <AsidePanelShell ariaLabel={ariaLabel} phone={phone} wide={wide}>
       <HorizontalStack justify="justify-between" align="items-center" gap="gap-1" paddingX="sm" itemSizes={['flex', 'auto', 'auto']}>
-        <PanelTitle>
+        <Text heading={3} text="">
           {tab === 'subagents' ? (
             <SubagentsTitle counts={counts} icon={false} />
           ) : (
@@ -138,7 +137,7 @@ export function SubagentAside({ collapsed, onCollapsed, problem, onDismissProble
               <Text text="Permissions" size="xs" weight="medium" />
             </HorizontalStack>
           )}
-        </PanelTitle>
+        </Text>
         <HorizontalStack role="group" ariaLabel="Panel tabs" gap="gap-0">
           <RailTabButton active={tab === 'subagents'} label={`Sub-agents tab: ${total}`} icon="bot" onClick={() => onTab('subagents')} />
           {/* The badge is read after the label ("..., 2"): with bypasses the label does not repeat the number. */}
