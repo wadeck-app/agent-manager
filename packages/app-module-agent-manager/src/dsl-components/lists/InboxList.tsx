@@ -4,7 +4,6 @@ import { firstNonEmptyTab, INBOX_TABS, nextNeedingYou, parseTab, tabCounts, tabS
 import { herdrLook } from '../logic/herdrRow.js';
 import { agentId } from '../logic/states.js';
 import { tabbableId, useListKeys } from '../ui/hooks.js';
-import { RowButton } from '../../dsl-forks/RowButton.js';
 import { detailLine, type ListProps } from './common.js';
 import { useRowLook } from './RowLookContext.js';
 import { EmptyNote } from './EmptyNote.js';
