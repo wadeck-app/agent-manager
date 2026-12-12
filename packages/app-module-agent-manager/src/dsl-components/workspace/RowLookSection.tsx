@@ -1,11 +1,10 @@
-import { ButtonAction, HorizontalStack, RadioGroup, Text, VerticalStack } from '@wadeck-app/dsl-ui';
+import { ButtonAction, ColorPicker, HorizontalStack, RadioGroup, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import React from 'react';
 import { useRowLookControl } from '../lists/RowLookContext.js';
 import { ACTIVE_BACKGROUND_LABEL, DEFAULT_ROW_LOOK, HUE_LABEL } from '../logic/rowLook.js';
 import { ACTIVE_BACKGROUNDS, HIGHLIGHT_COLORS, STATE_HUES, hueSolid, type HighlightColor, type RowLook, type StateTint } from '../../commons/rowLookVars.js';
 import { POPUP_SECTION } from '../ui/popupSurface.js';
 import { OptionToggle } from './OptionToggle.js';
-import { SwatchGroup } from '../../dsl-forks/SwatchGroup.js';
 
 const TINT_OPTIONS: readonly StateTint[] = ['off', ...STATE_HUES];
 
@@ -21,8 +20,26 @@ export function RowLookSection() {
   const tintColorOf = (option: StateTint): string | undefined => (option === 'off' ? undefined : hueSolid(option));
   const highlightNameOf = (option: HighlightColor): string => HUE_LABEL[option];
   const highlightColorOf = (option: HighlightColor): string => hueSolid(option);
+  // The swatch row: a radiogroup of the hues of the theme; the option without a colour is the crossed circle.
+  const swatches = <T extends string>(options: readonly T[], nameOf: (option: T) => string, colorOf: (option: T) => string | undefined) =>
+    options.map((option) => {
+      const color = colorOf(option);
+      return color === undefined ? { value: option, label: nameOf(option), none: true } : { value: option, label: nameOf(option), color };
+    });
+  const pickTint = (field: 'needs' | 'flag' | 'unread', picked: string): void => {
+    const option = TINT_OPTIONS.find((candidate) => candidate === picked);
+    if (option !== undefined) {
+      patch({ [field]: option });
+    }
+  };
+  const pickHighlight = (field: 'focusColor' | 'gradientColor', picked: string): void => {
+    const option = HIGHLIGHT_COLORS.find((candidate) => candidate === picked);
+    if (option !== undefined) {
+      patch({ [field]: option });
+    }
+  };
   const tintGroup = (label: string, field: 'needs' | 'flag' | 'unread') => (
-    <SwatchGroup<StateTint> label={label} value={look[field]} options={TINT_OPTIONS} nameOf={tintNameOf} colorOf={tintColorOf} onPick={(option) => patch({ [field]: option })} />
+    <ColorPicker radio label={label} value={look[field]} options={swatches(TINT_OPTIONS, tintNameOf, tintColorOf)} onChange={(picked) => pickTint(field, picked)} />
   );
   return (
     <VerticalStack data-section="rows" gap="gap-2" padding="sm">
@@ -46,8 +63,8 @@ export function RowLookSection() {
         />
         <OptionToggle checked={look.focusBar} onToggle={(focusBar: boolean) => patch({ focusBar })} label="Bar on the left" hint="A 3 px bar on the left edge, with any background" />
         <OptionToggle checked={look.focusOutline} onToggle={(focusOutline: boolean) => patch({ focusOutline })} label="Outline" hint="A thin outline around the row, with any background" />
-        <SwatchGroup<HighlightColor> label="Highlight color (bar, outline, fill)" value={look.focusColor} options={HIGHLIGHT_COLORS} nameOf={highlightNameOf} colorOf={highlightColorOf} onPick={(focusColor) => patch({ focusColor })} />
-        <SwatchGroup<HighlightColor> label="Gradient color" value={look.gradientColor} options={HIGHLIGHT_COLORS} nameOf={highlightNameOf} colorOf={highlightColorOf} onPick={(gradientColor) => patch({ gradientColor })} />
+        <ColorPicker radio label="Highlight color (bar, outline, fill)" value={look.focusColor} options={swatches(HIGHLIGHT_COLORS, highlightNameOf, highlightColorOf)} onChange={(picked) => pickHighlight('focusColor', picked)} />
+        <ColorPicker radio label="Gradient color" value={look.gradientColor} options={swatches(HIGHLIGHT_COLORS, highlightNameOf, highlightColorOf)} onChange={(picked) => pickHighlight('gradientColor', picked)} />
       </VerticalStack>
       <VerticalStack gap="gap-2" padding="sm">
         <Text text="Names" size="xs" weight="medium" tone="muted" />
