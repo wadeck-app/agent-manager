@@ -13,12 +13,12 @@ import { ProjectLabelFork } from '../../dsl-forks/ProjectLabelFork.js';
  * colour and a gap only (lists/RowSecondary.tsx).
  * `terms` (the free words of a search) light up the letters that matched.
  */
-export function ProjectLabel({ session, selected, className = '', terms, line = '' }: { session: AgentRow; selected: boolean; className?: string; terms?: readonly string[]; line?: string }) {
+export function ProjectLabel({ session, selected, terms, line = '' }: { session: AgentRow; selected: boolean; terms?: readonly string[]; line?: string }) {
   const strong = nameClasses(useRowLook(), selected, isQuietRow(session, selected), 'strong');
   const name = sessionName(session);
   return (
     <RowTip session={session} line={line}>
-      <ProjectLabelFork className={className} strong={strong} session={session} name={name} terms={terms} />
+      <ProjectLabelFork strong={strong} session={session} name={name} terms={terms} />
     </RowTip>
   );
 }

@@ -7,7 +7,6 @@ export interface HandOverIconProps {
   state: GlyphState;
   /** The host the session goes to. */
   target: GlyphTarget;
-  className?: string;
 }
 
 /*
@@ -17,6 +16,6 @@ export interface HandOverIconProps {
  */
 
 /** The icon of the hand-over button, 16 px by default. Decorative: the button carries the name. */
-export function HandOverIcon({ state, target, className }: HandOverIconProps) {
-  return <HandOverIconSvg state={state} target={target} className={className} />;
+export function HandOverIcon({ state, target }: HandOverIconProps) {
+  return <HandOverIconSvg state={state} target={target} />;
 }
