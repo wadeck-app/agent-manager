@@ -1,8 +1,7 @@
-import { ImageOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { ImageCanvas } from '../../../dsl-forks/detail/ImageCanvas.js';
+import { ThumbFallback } from '../../../dsl-forks/detail/ThumbFallback.js';
 import type { AttachedImage } from './types.js';
-
-const THUMB_PLACEHOLDER = 'flex h-14 w-20 items-center justify-center rounded border border-border bg-muted-bg text-muted';
 
 const WIDTH = 80;
 const HEIGHT = 56;
@@ -56,11 +55,7 @@ export function Thumb({ image }: { image: AttachedImage }) {
   }, [image.dataBase64, image.mime]);
 
   if (failed) {
-    return (
-      <span role="img" aria-label={image.name} className={THUMB_PLACEHOLDER}>
-        <ImageOff aria-hidden="true" className="h-am-icon w-am-icon" />
-      </span>
-    );
+    return <ThumbFallback imageName={image.name} />;
   }
-  return <canvas ref={canvas} role="img" aria-label={image.name} width={WIDTH} height={HEIGHT} className="h-14 w-20 rounded border border-border bg-muted-bg" />;
+  return <ImageCanvas ref={canvas} imageName={image.name} width={WIDTH} height={HEIGHT} />;
 }

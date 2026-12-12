@@ -1,4 +1,4 @@
-import { Banner, Tooltip } from '@wadeck-app/dsl-ui';
+import { Banner, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { useFolderLists, useFolderRecent, useFolderRoots, useFolderSearch } from '../data/useFolders.js';
 import { completed, pickOf, samePath, splitTyped, startingWith, type FolderPick } from '../logic/folderPicker.js';
@@ -9,9 +9,14 @@ import { FailedLine } from './FailedLine.js';
 import { FolderGlyph } from './FolderGlyph.js';
 import { ListCaption } from './ListCaption.js';
 import { LoadingLine } from './LoadingLine.js';
-import { PICKER_PANEL, PICKER_ROW, PICKER_ROW_SELECTED } from './folderParts.js';
 import { BareInput } from '../ui/BareInput.js';
-import { TIP_FILL } from '../ui/tipWrap.js';
+import { PalettePanelFork } from '../../dsl-forks/PalettePanelFork.js';
+import { PaletteOptionName } from '../../dsl-forks/PaletteOptionName.js';
+import { PaletteOptionPath } from '../../dsl-forks/PaletteOptionPath.js';
+import { PaletteOptionRow } from '../../dsl-forks/PaletteOptionRow.js';
+import { PaletteInstruction } from '../../dsl-forks/PaletteInstruction.js';
+import { PaletteKindGroup } from '../../dsl-forks/PaletteKindGroup.js';
+import { PaletteNoticeWrapper } from '../../dsl-forks/PaletteNoticeWrapper.js';
 
 export interface PaletteProps {
   inputId: string;
@@ -22,7 +27,6 @@ export interface PaletteProps {
   disabled: boolean;
   invalid: boolean;
   placeholder: string;
-  className: string;
 }
 
 interface Option {
@@ -44,7 +48,7 @@ const RECENT_SHOWN = 6;
  * separator for the next segment, Enter picks the highlighted one. Without any highlighted folder, Enter launches as in every variant. A word without a
  * separator searches the known projects. A path outside the browsable folders is still accepted as typed: it is checked when the session is launched.
  */
-export function FolderPalette({ inputId, value, onChange, onPick, disabled, invalid, placeholder, className }: PaletteProps) {
+export function FolderPalette({ inputId, value, onChange, onPick, disabled, invalid, placeholder }: PaletteProps) {
   const roots = useFolderRoots();
   const recent = useFolderRecent();
   const { lists, ensure, reload } = useFolderLists();
@@ -145,7 +149,7 @@ export function FolderPalette({ inputId, value, onChange, onPick, disabled, inva
   const listboxId = `${inputId}-options`;
 
   return (
-    <div className="flex flex-col gap-1.5" data-folder-picker="palette">
+    <VerticalStack gap="gap-1.5" data-folder-picker="palette">
       <BareInput
         id={inputId}
         data-autofocus=""
@@ -166,50 +170,45 @@ export function FolderPalette({ inputId, value, onChange, onPick, disabled, inva
         autoComplete="off"
         aria-invalid={invalid}
         placeholder={placeholder}
-        className={className}
       />
-      <div className={PICKER_PANEL}>
-        <p className="px-2 py-1 text-xs text-muted">Type a path. Up and Down choose, Tab completes the next folder, Enter picks the highlighted one.</p>
+      <PalettePanelFork>
+        <PaletteInstruction />
         {notice?.tone === 'loading' ? <LoadingLine what={notice.text} /> : null}
         {notice?.tone === 'info' ? (
-          <div className="p-1">
+          <PaletteNoticeWrapper>
             <Banner variant="info">{notice.text} The path is used as typed.</Banner>
-          </div>
+          </PaletteNoticeWrapper>
         ) : null}
         {notice?.tone === 'error' ? <FailedLine text={notice.text} onRetry={typed === undefined ? undefined : () => reload(typed.dir)} /> : null}
         {notice === undefined && options.length === 0 ? <EmptyLine>{typed === undefined && word === undefined ? 'No recent folder or root yet. Type the absolute path of the folder.' : typed !== undefined && typed.partial === '' ? 'No subfolder here. The path is used as typed.' : 'Nothing matches. The path is used as typed.'}</EmptyLine> : null}
         <div id={listboxId} role="listbox" aria-label="Folder suggestions">
           {kinds.map((kind) => (
             // One column: each tooltip wrapper is a block of its own, never two rows side by side.
-            <div key={kind} role="group" aria-label={CAPTION[kind]} className="flex flex-col">
+            <PaletteKindGroup key={kind} ariaLabel={CAPTION[kind]}>
               <ListCaption>{CAPTION[kind]}</ListCaption>
               {options.map((option, index) =>
                 option.kind !== kind ? null : (
-                  <Tooltip className={TIP_FILL} key={option.id} content={option.path}>
-                    <div
-                      data-tip-fill=""
-                      id={`${inputId}-option-${index}`}
-                      role="option"
-                      aria-selected={index === current}
-                      // The input keeps the focus: a click picks without taking it away.
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => (disabled ? undefined : choose(option))}
-                      className={`${PICKER_ROW} cursor-pointer ${index === current ? PICKER_ROW_SELECTED : ''}`}
-                    >
-                      <FolderGlyph entry={{ hasGit: option.hasGit, isLink: false }} />
-                      <span className="shrink-0 font-medium">
-                        <Highlight text={option.kind === 'root' ? option.path : option.name} terms={option.kind === 'root' ? undefined : terms} />
-                      </span>
-                      <BranchBadge branch={option.branch} />
-                      {option.kind === 'recent' || option.kind === 'project' ? <span className="min-w-0 truncate text-xs text-muted">{option.path}</span> : null}
-                    </div>
-                  </Tooltip>
+                  <PaletteOptionRow
+                    key={option.id}
+                    id={`${inputId}-option-${index}`}
+                    selected={index === current}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => (disabled ? undefined : choose(option))}
+                    tooltipContent={option.path}
+                  >
+                    <FolderGlyph entry={{ hasGit: option.hasGit, isLink: false }} />
+                    <PaletteOptionName>
+                      <Highlight text={option.kind === 'root' ? option.path : option.name} terms={option.kind === 'root' ? undefined : terms} />
+                    </PaletteOptionName>
+                    <BranchBadge branch={option.branch} />
+                    {option.kind === 'recent' || option.kind === 'project' ? <PaletteOptionPath path={option.path} /> : null}
+                  </PaletteOptionRow>
                 ),
               )}
-            </div>
+            </PaletteKindGroup>
           ))}
         </div>
-      </div>
-    </div>
+      </PalettePanelFork>
+    </VerticalStack>
   );
 }

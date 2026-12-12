@@ -379,7 +379,7 @@ describe('the listing mode', () => {
     expect(screen.queryByRole('radiogroup', { name: 'Listing mode' })).toBeNull();
     expect(screen.queryByRole('radio', { name: 'Tree' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: LAYOUT_BUTTON }));
-    expect(within(screen.getByRole('radiogroup', { name: 'Layout' })).getAllByRole('radio')).toHaveLength(4);
+    expect(within(screen.getByRole('group', { name: 'Layout' })).getAllByRole('radio')).toHaveLength(4);
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
     fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
     expect(screen.getByTestId('mode').textContent).toBe('groups');
@@ -506,14 +506,20 @@ describe('the search, in every mode', () => {
         <AgentWorkspace sessions={SHOPS} />
       </Page>,
     );
-    fireEvent.keyDown(document.body, { key: '/' });
+    await act(async () => {
+      fireEvent.keyDown(document.body, { key: '/' });
+    });
     const box = screen.getByRole('textbox', { name: 'Search agents' });
     expect(box).toHaveFocus();
-    fireEvent.keyDown(box, { key: 'ArrowDown' });
+    await act(async () => {
+      fireEvent.keyDown(box, { key: 'ArrowDown' });
+    });
     expect(screen.getByTestId('url').textContent).not.toBe('');
     const composerShown = await screen.findByRole('textbox', { name: /^Message to / });
-    fireEvent.keyDown(box, { key: 'Enter' });
-    expect(composerShown).toHaveFocus();
+    await act(async () => {
+      fireEvent.keyDown(box, { key: 'Enter' });
+    });
+    await waitFor(() => expect(composerShown).toHaveFocus());
     box.focus();
     fireEvent.change(box, { target: { value: 'abc' } });
     fireEvent.keyDown(box, { key: 'Escape' });
@@ -589,16 +595,24 @@ describe('the search box walks the data, not the DOM', () => {
       </Page>,
     );
     // Close the docs folder by hand: its sessions leave the list.
-    fireEvent.click(screen.getAllByRole('treeitem').find((item) => item.textContent?.includes('docs') === true && !item.hasAttribute('data-session-id'))!);
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('treeitem').find((item) => item.textContent?.includes('docs') === true && !item.hasAttribute('data-session-id'))!);
+    });
     expect(screen.queryByText('docs-writer')).toBeNull();
     const box = screen.getByRole('textbox', { name: 'Search agents' });
-    fireEvent.change(box, { target: { value: 'README' } });
+    await act(async () => {
+      fireEvent.change(box, { target: { value: 'README' } });
+    });
     expect(screen.getByText('2 of 3')).toBeInTheDocument();
     // Both matches are listed (the highlight splits the name, so the rows are counted) and the arrows reach both.
     expect(screen.getAllByRole('treeitem').filter((item) => item.hasAttribute('data-session-id'))).toHaveLength(2);
-    fireEvent.keyDown(box, { key: 'ArrowDown' });
+    await act(async () => {
+      fireEvent.keyDown(box, { key: 'ArrowDown' });
+    });
     const first = screen.getByTestId('url').textContent;
-    fireEvent.keyDown(box, { key: 'ArrowDown' });
+    await act(async () => {
+      fireEvent.keyDown(box, { key: 'ArrowDown' });
+    });
     const second = screen.getByTestId('url').textContent;
     expect(first).not.toBe('');
     expect(second).not.toBe(first);

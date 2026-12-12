@@ -1,16 +1,14 @@
-import { IconButton, RadioGroup } from '@wadeck-app/dsl-ui';
-import { Check, FolderKanban, Inbox, LayoutList, LayoutPanelLeft, ListTree, type LucideIcon } from 'lucide-react';
+import { IconButton, RadioGroup, Text, VerticalStack, HorizontalStack } from '@wadeck-app/dsl-ui';
 import { useState, type KeyboardEvent } from 'react';
 import { MODE_LABEL, MODES, type ModeId } from '../shared.js';
 import type { TreeExpansion, TreeGrouping, ViewOptions } from '../logic/viewOptions.js';
-import { POPUP_SECTION } from '../ui/popupSurface.js';
 import { PanelPopover } from '../ui/PanelPopover.js';
 import { OptionToggle } from './OptionToggle.js';
-import { RowButton } from '../ui/RowButton.js';
 import { ChatLayoutChoices } from '../ui/ChatLayoutChoices.js';
 import { RowLookSection } from './RowLookSection.js';
+import { ModeRadioItem } from '../../dsl-forks/ModeRadioItem.js';
 
-const MODE_ICON: Record<ModeId, LucideIcon> = { tree: ListTree, groups: LayoutList, inbox: Inbox, custom: FolderKanban };
+const MODE_ICON: Record<ModeId, string> = { tree: 'list', groups: 'layout-list', inbox: 'list', custom: 'layout-grid' };
 
 const MODE_HINT: Record<ModeId, string> = {
   tree: 'Agents under their working directory, sub-agents nested',
@@ -20,9 +18,7 @@ const MODE_HINT: Record<ModeId, string> = {
 };
 
 // Narrow screens: spans the window; from sm: 20 rem, the popover keeps it inside the window.
-const PANEL = 'flex max-h-[calc(100vh-12rem)] w-[calc(100vw-1rem)] flex-col overflow-y-auto p-1 sm:w-80';
-
-const CHECKED_ITEM = '[role="radio"][aria-checked="true"]';
+const PANEL_CLASS = 'flex max-h-[calc(100vh-12rem)] w-[calc(100vw-1rem)] flex-col overflow-y-auto p-1 sm:w-80';
 
 export interface ListLayoutMenuProps {
   mode: ModeId;
@@ -86,51 +82,37 @@ export function ListLayoutMenu({ mode, onMode, options, onOptions }: ListLayoutM
           setOpen(true);
         }
       }}
-      icon={<LayoutPanelLeft aria-hidden="true" className="h-4 w-4" />}
+      icon="layout-list"
     />
   );
 
   return (
-    <div className="relative flex shrink-0">
-      <PanelPopover trigger={trigger} open={open} onOpenChange={setOpen} label="List layout and view options" focusOnOpen={CHECKED_ITEM} className={PANEL}>
-        <p data-section-title="" className="px-2 pb-1 pt-1.5 text-xs font-semibold text-muted">
-          Layout
-        </p>
-        <div role="radiogroup" aria-label="Layout" className="flex flex-col gap-0.5">
-          {MODES.map((id) => {
-            const Icon = MODE_ICON[id];
-            const active = id === mode;
-            return (
-              <RowButton
-                key={id}
-                id={`agents-mode-${id}`}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                tabIndex={active ? 0 : -1}
-                onClick={() => pick(id)}
-                onKeyDown={(event) => onItemKeyDown(event, id)}
-                className={`flex w-full items-start gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-muted-bg ${active ? 'bg-muted-bg' : ''}`}
-              >
-                <Icon aria-hidden="true" className="mt-0.5 h-am-icon-sm w-am-icon-sm shrink-0" />
-                <span className="min-w-0 flex-1">
-                  <span data-mode-name="" className={`block ${active ? 'font-medium' : ''} text-content`}>
-                    {MODE_LABEL[id]}
-                  </span>
-                  <span data-mode-hint="" className="block text-xs text-muted-tint">
-                    {MODE_HINT[id]}
-                  </span>
-                </span>
-                {active ? <Check aria-hidden="true" className="mt-0.5 h-am-icon-sm w-am-icon-sm shrink-0 text-primary" /> : null}
-              </RowButton>
-            );
-          })}
-        </div>
-        <div data-section="view" className={`mt-1.5 flex flex-col gap-2 ${POPUP_SECTION} pt-1`}>
-          <p data-section-title="" className="px-2 pb-0 pt-1.5 text-xs font-semibold text-muted">
-            View
-          </p>
-          <p className="px-2 text-xs text-muted">Options of the {MODE_LABEL[mode]} layout</p>
+    <HorizontalStack>
+      <PanelPopover trigger={trigger} open={open} onOpenChange={setOpen} label="List layout and view options" focusOnOpen='[role="radio"][aria-checked="true"]' className={PANEL_CLASS}>
+        <VerticalStack gap="gap-0.5">
+          <Text text="Layout" tone="muted" size="xs" weight="semibold" data={{ 'section-title': 'true' }} />
+          <VerticalStack role="group" ariaLabel="Layout" gap="gap-0.5">
+            {MODES.map((id) => {
+              const iconName = MODE_ICON[id];
+              const active = id === mode;
+              return (
+                <ModeRadioItem
+                  key={id}
+                  id={`agents-mode-${id}`}
+                  iconName={iconName}
+                  name={MODE_LABEL[id]}
+                  hint={MODE_HINT[id]}
+                  active={active}
+                  onClick={() => pick(id)}
+                  onKeyDown={(event) => onItemKeyDown(event, id)}
+                />
+              );
+            })}
+          </VerticalStack>
+        </VerticalStack>
+        <VerticalStack gap="gap-2" data-section="view">
+          <Text text="View" tone="muted" size="xs" weight="semibold" data={{ 'section-title': 'true' }} />
+          <Text text={`Options of the ${MODE_LABEL[mode]} layout`} tone="muted" size="xs" />
           {mode === 'tree' ? (
             <>
               <RadioGroup
@@ -167,20 +149,18 @@ export function ListLayoutMenu({ mode, onMode, options, onOptions }: ListLayoutM
           {mode === 'groups' ? (
             <OptionToggle checked={options.groups.preview} onToggle={(preview) => onOptions({ ...options, groups: { preview } })} label="Show the last activity" hint="A second line with why it needs you or what it did last" />
           ) : null}
-          {mode === 'custom' ? <p className="px-2 pb-1 text-xs text-muted">The order and the colors are set per group, with the Group settings button of its header.</p> : null}
+          {mode === 'custom' ? <Text text="The order and the colors are set per group, with the Group settings button of its header." tone="muted" size="xs" /> : null}
           {mode === 'inbox' ? (
             <OptionToggle checked={options.inbox.autoNext} onToggle={(autoNext) => onOptions({ ...options, inbox: { autoNext } })} label="Open the next agent after a reply" hint="When the agent you are on stops needing you, the next one that does opens by itself" />
           ) : null}
-        </div>
-        <div data-section="chat" className={`mt-1.5 flex flex-col gap-1 ${POPUP_SECTION} pt-1`}>
-          <p data-section-title="" className="px-2 pb-0 pt-1.5 text-xs font-semibold text-muted">
-            Chat
-          </p>
-          <p className="px-2 text-xs text-muted">How the messages of the conversation are drawn in the log of the open agent.</p>
+        </VerticalStack>
+        <VerticalStack gap="gap-1" data-section="chat">
+          <Text text="Chat" tone="muted" size="xs" weight="semibold" data={{ 'section-title': 'true' }} />
+          <Text text="How the messages of the conversation are drawn in the log of the open agent." tone="muted" size="xs" />
           <ChatLayoutChoices name="list-chat-layout" />
-        </div>
+        </VerticalStack>
         <RowLookSection />
       </PanelPopover>
-    </div>
+    </HorizontalStack>
   );
 }

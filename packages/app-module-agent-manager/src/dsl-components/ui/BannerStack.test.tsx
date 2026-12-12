@@ -13,7 +13,7 @@ function page(retry = vi.fn()) {
     <BannerStackProvider>
       <StackedBanner id="a" variant="info" text={WAITS} />
       <StackedBanner id="b" variant="warning" text={SOCKET} action={{ label: 'Retry', onClick: retry }} />
-      <BannerStackSlot className="slot" />
+      <BannerStackSlot />
     </BannerStackProvider>,
   );
   return retry;
@@ -58,7 +58,7 @@ describe('BannerStack: one banner for every message of the pane', () => {
     const { unmount } = render(
       <BannerStackProvider>
         <StackedBanner id="a" variant="warning" text="the transport is off" />
-        <BannerStackSlot className="slot" />
+        <BannerStackSlot />
       </BannerStackProvider>,
     );
     expect(screen.getByRole('status')).toHaveTextContent('The transport is off');
@@ -67,7 +67,7 @@ describe('BannerStack: one banner for every message of the pane', () => {
     render(
       <BannerStackProvider>
         <StackedBanner id="a" variant="warning" text={SOCKET} />
-        <BannerStackSlot className="slot" />
+        <BannerStackSlot />
       </BannerStackProvider>,
     );
     expect(screen.getByRole('button', { name: 'Show more' })).toBeInTheDocument();
@@ -77,12 +77,12 @@ describe('BannerStack: one banner for every message of the pane', () => {
     const { rerender } = render(
       <BannerStackProvider>
         <StackedBanner id="a" variant="warning" text="the transport is off" />
-        <BannerStackSlot className="slot" />
+        <BannerStackSlot />
       </BannerStackProvider>,
     );
     rerender(
       <BannerStackProvider>
-        <BannerStackSlot className="slot" />
+        <BannerStackSlot />
       </BannerStackProvider>,
     );
     expect(document.querySelector('[data-banner-stack]')).toBeNull();

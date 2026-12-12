@@ -1,4 +1,4 @@
-import { Banner, ButtonAction, FieldText } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, FieldText, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useEffect, useRef, useState } from 'react';
 import { failureText, requestJson } from '../data/http.js';
 import { ADOPT_POLL_MS, adoptViewOf, confirmsStop } from '../logic/adoptExternal.js';
@@ -119,15 +119,21 @@ export function AdoptDialog({ target, onAdopted, onClose }: AdoptDialogProps) {
   if (done !== undefined) {
     return (
       <AppDialog title="Session adopted" onClose={onClose} size="narrow" actions={<ButtonAction variant="primary" label="Close" onClick={onClose} autoFocus />}>
-        <div className="flex flex-col gap-4">
-          <div data-adopt-done="" className="flex flex-col gap-2 text-sm text-content">
-            <p>The session now runs as a Web session: same session id, same conversation. You can answer it in this page.</p>
-            {done.from === 'hc' ? <p>Its herdr-core terminal was ended by the adoption.</p> : null}
-            {done.from === 'bg' ? <p>The background session was stopped with claude stop.</p> : null}
-            {done.from === 'other-terminal' ? <p>The process that ran it in another terminal was ended by pid.</p> : null}
-            {done.notes.length > 0 ? <ul className="list-disc pl-5">{done.notes.map((note) => <li key={note}>{prose(note)}</li>)}</ul> : null}
-          </div>
-        </div>
+        <VerticalStack gap="gap-4" data-adopt-done="">
+          <Text text="The session now runs as a Web session: same session id, same conversation. You can answer it in this page." size="sm" />
+          {done.from === 'hc' ? <Text text="Its herdr-core terminal was ended by the adoption." size="sm" /> : null}
+          {done.from === 'bg' ? <Text text="The background session was stopped with claude stop." size="sm" /> : null}
+          {done.from === 'other-terminal' ? <Text text="The process that ran it in another terminal was ended by pid." size="sm" /> : null}
+          {done.notes.length > 0 ? (
+            <VerticalStack gap="gap-1" as="ul">
+              {done.notes.map((note) => (
+                <li key={note}>
+                  <Text text={prose(note)} size="sm" />
+                </li>
+              ))}
+            </VerticalStack>
+          ) : null}
+        </VerticalStack>
       </AppDialog>
     );
   }
@@ -156,38 +162,42 @@ export function AdoptDialog({ target, onAdopted, onClose }: AdoptDialogProps) {
         </>
       }
     >
-      <div className="flex flex-col gap-4" data-adopt-dialog="">
-        <div className="flex flex-col gap-2 text-sm text-content">
-          {look.kind === 'loading' ? <p role="status">Looking at the session...</p> : null}
+      <VerticalStack gap="gap-4" data-adopt-dialog="">
+        <VerticalStack gap="gap-2">
+          {look.kind === 'loading' ? <Text text="Looking at the session..." size="sm" live /> : null}
           {look.kind === 'failed' ? (
-            <p role="alert" className="rounded border border-danger bg-danger-bg px-3 py-2 text-danger-text">
+            <Banner variant="danger">
               {look.text} The page asks again every {ADOPT_POLL_MS / 1000} seconds.
-            </p>
+            </Banner>
           ) : null}
-          {view?.lines.map((line) => <p key={line}>{prose(line)}</p>)}
-          {view?.kind === 'waiting' ? <p role="status" data-adopt-waiting="" className="text-muted">Waiting for the process to exit...</p> : null}
+          {view?.lines.map((line) => (
+            <Text key={line} text={prose(line)} size="sm" />
+          ))}
+          {view?.kind === 'waiting' ? <Text text="Waiting for the process to exit..." size="sm" tone="muted" live data-adopt-waiting="" /> : null}
           {view !== undefined && view.reasons.length > 0 && serverReasons === '' ? <ReasonList reasons={view.reasons} /> : null}
-          {serverReasons === '' ? null : <p data-adopt-server-reasons="">{prose(serverReasons)}</p>}
+          {serverReasons === '' ? null : <Text text={prose(serverReasons)} size="sm" data-adopt-server-reasons="" />}
           {stop === undefined ? null : (
-            <section data-adopt-stop="" aria-label={stop.label} className="mt-2 flex flex-col gap-2 rounded border border-danger px-3 py-3">
-              <p className="font-medium text-danger-text">Or end the process from here (danger)</p>
-              {stop.lines.map((line) => <p key={line}>{prose(line)}</p>)}
+            <VerticalStack gap="gap-2" padding="md" data-adopt-stop="" as="section" ariaLabel={stop.label}>
+              <Text text="Or end the process from here (danger)" size="sm" weight="semibold" tone="danger" />
+              {stop.lines.map((line) => (
+                <Text key={line} text={prose(line)} size="sm" />
+              ))}
               {stop.available ? (
                 <FieldText label={stop.fieldLabel} value={typed} onChange={setTyped} disabled={sending} autoComplete="off" />
               ) : (
                 <Banner variant="warning">{`${stop.label} is not offered: ${stop.reason}`}</Banner>
               )}
-              {stop.available && stopForce ? <p data-adopt-stop-server-reasons="">The daemon found something running: confirm again to end it anyway.</p> : null}
-            </section>
+              {stop.available && stopForce ? <Text text="The daemon found something running: confirm again to end it anyway." size="sm" data-adopt-stop-server-reasons="" /> : null}
+            </VerticalStack>
           )}
-          {view !== undefined && view.canConfirm ? <p className="text-xs text-muted">agent-manager checks again when you confirm: if the session changed meanwhile, you see the new list instead.</p> : null}
-        </div>
+          {view !== undefined && view.canConfirm ? <Text text="agent-manager checks again when you confirm: if the session changed meanwhile, you see the new list instead." size="xs" tone="muted" /> : null}
+        </VerticalStack>
         {error === '' ? null : (
-          <p role="alert" className="rounded border border-danger bg-danger-bg px-3 py-2 text-sm text-danger-text">
+          <Banner variant="danger">
             {error}
-          </p>
+          </Banner>
         )}
-      </div>
+      </VerticalStack>
     </AppDialog>
   );
 }

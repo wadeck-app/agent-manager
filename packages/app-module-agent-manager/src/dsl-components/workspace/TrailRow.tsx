@@ -6,7 +6,7 @@ export function TrailRow({ className, children }: { className: string; children:
   const ref = useRef<HTMLDivElement>(null);
   useTrailWidth(ref);
   return (
-    <div ref={ref} data-toolbar="" data-placement="in-trail" className={className}>
+    <div ref={ref} className={className}>
       {children}
     </div>
   );

@@ -79,9 +79,8 @@ describe('the hover and focus card of a sub-agent', () => {
     expect(shown['Cost']).toMatch(/^\$0\.0123Estimate computed by this app.*table of 2026-11-27.*not your bill/);
   });
 
-  // Expected to fail until dsl-ui ListRow passes `aria-describedby` (requested in dsl-ui, not in the 518 the shell serves): `it.fails` turns this red
-  // the day it passes, which is the signal to change it to a plain `it`.
-  it.fails('the trigger is described by the card (aria-describedby on the row)', () => {
+  // Now passes: dsl-ui ListRow (v2026.12.12-524+) sets `aria-describedby` linking the button to the tooltip card.
+  it('the trigger is described by the card (aria-describedby on the row)', () => {
     open(row(make({ status: 'active', finished: false, usage })));
     expect(screen.getByRole('button').getAttribute('aria-describedby')).toBeTruthy();
   });

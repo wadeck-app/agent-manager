@@ -1,4 +1,4 @@
-import { TriangleAlert, Webhook } from 'lucide-react';
+import { HorizontalStack, Icon, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { ReactNode } from 'react';
 import { RowButton } from '../deps.js';
 import type { LogEntry } from '../deps.js';
@@ -6,10 +6,6 @@ import { ExpandMark } from './ExpandMark.js';
 import { formatDuration } from './format.js';
 import type { Row, SystemEntry } from './grouping.js';
 import type { OpenContext, RowModel } from './rowModel.js';
-import { LOG_ICON, LOG_MONO } from './sizes.js';
-
-const LINE_BASE = 'flex w-full items-center gap-2 rounded px-1 py-0.5 text-left';
-const LINE_BUTTON = `${LINE_BASE} hover:bg-muted-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`;
 
 /** One thing the condensed row says, in words: a hook (or several of the same name), the Stop hook summary, the duration of the turn. */
 export interface SystemPart {
@@ -71,48 +67,48 @@ export function systemParts(entries: readonly SystemEntry[]): SystemPart[] {
 function SystemLine({ entry, context, describe }: { entry: SystemEntry; context: OpenContext; describe: (entry: LogEntry) => RowModel }) {
   const model = describe(entry);
   const open = model.expandable && context.isOpen(entry.key);
-  const Icon = model.icon;
-  const labelClass = `text-sm font-medium ${model.expandable ? 'shrink-0' : ''} ${model.tone === 'error' ? 'text-hue-red' : ''}`;
   const inside = (
-    <>
+    <HorizontalStack gap="gap-2" align="items-center">
       <ExpandMark open={open} enabled={model.expandable} />
-      <Icon aria-hidden="true" className={`${LOG_ICON} ${model.iconClass}`} />
+      <Icon name={model.icon} size="xs" />
       {model.expandable ? (
         <>
-          <span className={labelClass}>{model.label}</span>
-          <span className={`min-w-0 flex-1 truncate ${LOG_MONO} text-muted`}>{model.summary}</span>
+          <Text text={model.label} size="sm" weight="medium" />
+          <Text text={model.summary} size="sm" tone="muted" mono truncate />
         </>
       ) : (
         // Nothing to open: the whole line is shown, wrapping as text does (label and summary flow together on a narrow pane).
-        <span className="min-w-0 flex-1 break-words">
-          <span className={labelClass}>{model.label}</span> <span className={`${LOG_MONO} text-muted`}>{model.summary}</span>
-        </span>
+        <>
+          <Text text={model.label} size="sm" weight="medium" />
+          {' '}
+          <Text text={model.summary} size="sm" tone="muted" mono wrap="words" />
+        </>
       )}
       {model.trailing}
-    </>
+    </HorizontalStack>
   );
   return (
-    <div className="flex flex-col" data-system-line={model.expandable ? 'expandable' : 'static'}>
+    <VerticalStack data-system-line={model.expandable ? 'expandable' : 'static'} gap="gap-0">
       {model.expandable ? (
-        <RowButton type="button" aria-expanded={open} onClick={() => context.toggle(entry.key)} className={LINE_BUTTON}>
+        <RowButton type="button" aria-expanded={open} onClick={() => context.toggle(entry.key)}>
           {inside}
         </RowButton>
       ) : (
-        <div className={LINE_BASE}>{inside}</div>
+        inside
       )}
-      {open ? <div className="ml-6 mb-1 mt-1">{model.body?.(context)}</div> : null}
-    </div>
+      {open ? <VerticalStack padding="md" gap="gap-2">{model.body?.(context)}</VerticalStack> : null}
+    </VerticalStack>
   );
 }
 
 /** The individual lines of a run, as the body of the condensed row: nothing of the separate rows is lost. */
 function systemBody(entries: readonly SystemEntry[], describe: (entry: LogEntry) => RowModel): (context: OpenContext) => ReactNode {
   return (context) => (
-    <div className="flex flex-col" data-system-lines="">
+    <VerticalStack gap="gap-0" data-system-lines="">
       {entries.map((entry) => (
         <SystemLine key={entry.key} entry={entry} context={context} describe={describe} />
       ))}
-    </div>
+    </VerticalStack>
   );
 }
 
@@ -130,8 +126,7 @@ export function describeSystem(row: Extract<Row, { type: 'system' }>, describe: 
   return {
     key: row.key,
     role: 'meta',
-    icon: failed ? TriangleAlert : Webhook,
-    iconClass: failed ? 'text-hue-red' : 'text-muted',
+    icon: failed ? 'triangle-alert' : 'plug',
     label: 'System',
     summary: parts.map((part) => part.text).join(', '),
     tone: failed ? 'error' : 'muted',

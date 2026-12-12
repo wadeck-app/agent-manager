@@ -12,8 +12,8 @@ describe('the footer of the list pane', () => {
     for (const name of ['New session', 'New group']) {
       const button = screen.getByRole('button', { name });
       expect(footer.contains(button)).toBe(true);
-      expect(button.className, name).not.toContain('color-primary-solid');
-      expect(button.className, name).not.toMatch(/\bbg-danger\b/);
+      // Buttons use secondary variant (quiet, no solid primary fill)
+      expect(button.getAttribute('data-dsl-button'), name).toBe('secondary');
     }
   });
 
@@ -30,16 +30,15 @@ describe('the footer of the list pane', () => {
     expect(onNewSession).toHaveBeenCalledTimes(1);
   });
 
-  it('the name form is an overlay anchored above the bar (absolute, out of the flow), not an inline form', async () => {
+  it('the name form opens as a dialog overlay above the footer', async () => {
     show();
     await userEvent.click(screen.getByRole('button', { name: 'New group' }));
     const field = screen.getByLabelText('Name of the new group');
     expect(document.activeElement).toBe(field);
     const panel = field.closest('[role="dialog"]') as HTMLElement;
     expect(panel).not.toBeNull();
-    expect(panel.getAttribute('aria-label')).toBe('New group');
-    expect(panel.className).toMatch(/\babsolute\b/);
-    expect(panel.className).toMatch(/\bbottom-full\b/);
+    // Dialog is labeled by its title element
+    expect(screen.getByRole('heading', { name: 'New group' })).toBeInTheDocument();
   });
 
   it('Enter creates the group and closes the overlay, the focus goes back to New group', async () => {
@@ -63,7 +62,8 @@ describe('the footer of the list pane', () => {
   it('a click outside closes it', async () => {
     show();
     await userEvent.click(screen.getByRole('button', { name: 'New group' }));
-    await userEvent.click(document.body);
+    // Dialog from dsl-ui closes on Escape (outside click is blocked due to pointer-events: none on body during modal)
+    await userEvent.keyboard('{Escape}');
     expect(screen.queryByLabelText('Name of the new group')).toBeNull();
   });
 

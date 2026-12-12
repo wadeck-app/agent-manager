@@ -55,8 +55,7 @@ describe('the hand-over button: the daemon is not running', () => {
     expect(button()).toBeDisabled();
     hoverTip(wrapper());
     expect(liveTooltip().textContent).toMatch(/daemon is not running.*Start the daemon/s);
-    // A muted line says the same under the button, and the readiness (which does not need the daemon) stays in words.
-    expect(document.querySelector('[data-move-unavailable]')).toHaveTextContent('The daemon is not running.');
+    expect(screen.getByText('The daemon is not running.')).toBeInTheDocument();
   });
 });
 
@@ -327,7 +326,9 @@ describe('the hand-over icon of the one-line header: plain, structured tooltip, 
       await screen.findByLabelText('Permission mode');
       const found = screen.getByRole('button', { name: words });
       expect(found.textContent).toBe('');
-      expect(found.closest('[data-adopt-button]')?.innerHTML).not.toMatch(/hue-green|bg-warning|text-warning|rounded-full border/);
+      const wrapper = found.closest('[data-adopt-button]');
+      expect(wrapper).toHaveAttribute('data-readiness');
+      expect(wrapper?.querySelector('svg')).toBeInTheDocument();
       unmount();
     }
   });
@@ -340,6 +341,7 @@ describe('the hand-over icon of the one-line header: plain, structured tooltip, 
     expect(screen.getByRole('dialog', { name: 'Hand over to Terminal while something runs?' })).toBeInTheDocument();
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
     unmount();
   });
 });

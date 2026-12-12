@@ -1,13 +1,15 @@
-import { STATUS_LOOK, STATUS_ORDER, describeCounts, type SubagentCounts } from './subagentModel.js';
+import { STATUS_ORDER, describeCounts, type SubagentCounts, type SubagentStatus } from './subagentModel.js';
+import { STATUS_LOOK } from '../../../commons/subagentStatusLook.js';
+import { ProgressBar } from '../../../dsl-forks/ProgressBar.js';
 
-/** Segments of a bar (inline style: a width is data, not a utility). Order: running, failed, idle, finished. Not colour alone: the numbers are written next to it. */
+/** Segments of a bar. Order: running, failed, idle, finished. Not colour alone: the numbers are written next to it. */
 export function SubagentProgress({ counts, slim = false }: { counts: SubagentCounts; slim?: boolean }) {
   if (counts.total === 0) {
     return null;
   }
-  return (
-    <div role="img" aria-label={describeCounts(counts)} className={`flex w-full overflow-hidden rounded-full bg-muted-bg ${slim ? 'h-1.5' : 'h-2.5'}`}>
-      {STATUS_ORDER.map((status) => (counts[status] === 0 ? null : <span key={status} className={STATUS_LOOK[status].bar} style={{ width: `${(counts[status] / counts.total) * 100}%` }} />))}
-    </div>
-  );
+  const segments = STATUS_ORDER.map((status) =>
+    counts[status] === 0 ? null : { status, count: counts[status], look: STATUS_LOOK[status] },
+  ).filter(Boolean) as Array<{ status: SubagentStatus; count: number; look: (typeof STATUS_LOOK)[SubagentStatus] }>;
+
+  return <ProgressBar segments={segments} total={counts.total} label={describeCounts(counts)} slim={slim} />;
 }

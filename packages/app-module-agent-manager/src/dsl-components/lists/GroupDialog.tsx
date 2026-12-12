@@ -1,5 +1,4 @@
-import { ButtonAction, FieldText } from '@wadeck-app/dsl-ui';
-import { ArrowDown, ArrowUp, Check, Trash2 } from 'lucide-react';
+import { Banner, ButtonAction, FieldText, HorizontalStack, Icon, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useId, useState } from 'react';
 import { checkGroupName, GROUP_COLORS, type CustomGroupDto, type GroupColor } from '../shared.js';
 import { stepGroupIds } from '../logic/customGroups.js';
@@ -45,73 +44,71 @@ export function GroupDialog({ group, memberCount, groups, onClose }: { group: Cu
       size="narrow"
       onClose={onClose}
       actions={
-        <>
-          {!confirming ? <ButtonAction variant="danger-outline" icon={<Trash2 aria-hidden="true" className="h-4 w-4" />} label="Delete group" onClick={() => setConfirming(true)} /> : null}
-          <span className="flex-1" />
-          <ButtonAction variant="secondary" label="Cancel" onClick={onClose} />
-          <ButtonAction variant="primary" type="submit" form={formId} label="Save" disabled={!checked.ok} />
-        </>
+        <HorizontalStack justify={!confirming ? 'justify-between' : 'justify-end'} gap="gap-2" align="items-center">
+          {!confirming ? <ButtonAction variant="danger-outline" icon="trash" label="Delete group" onClick={() => setConfirming(true)} /> : null}
+          <HorizontalStack gap="gap-2">
+            <ButtonAction variant="secondary" label="Cancel" onClick={onClose} />
+            <ButtonAction variant="primary" type="submit" form={formId} label="Save" disabled={!checked.ok} />
+          </HorizontalStack>
+        </HorizontalStack>
       }
     >
       <form
         id={formId}
-        className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           save();
         }}
       >
-        <FieldText label="Name" data-autofocus="" value={name} onChange={setName} error={checked.ok ? undefined : checked.text} />
+        <VerticalStack gap="gap-4">
+          <FieldText label="Name" data-autofocus="" value={name} onChange={setName} error={checked.ok ? undefined : checked.text} />
 
-        <div className="flex flex-col gap-1.5">
-          <span id="group-color-label" className="text-sm font-medium text-content">
-            Color
-          </span>
-          <div role="radiogroup" aria-labelledby="group-color-label" className="flex flex-wrap gap-1.5">
-            {([null, ...GROUP_COLORS] as (GroupColor | null)[]).map((option) => {
-              const look = GROUP_LOOK[option ?? 'none'];
-              const selected = option === color;
-              return (
-                <RowButton key={option ?? 'none'} type="button" role="radio" aria-checked={selected} onClick={() => setColor(option)} className={`inline-flex h-am-hit items-center gap-1.5 rounded border px-2 text-sm text-content ${selected ? 'border-primary bg-primary-light' : 'border-border hover:bg-muted-bg'}`}>
-                  <span aria-hidden="true" className={`inline-block h-am-dot w-am-dot rounded-full ${look.dot}`} />
-                  {look.label}
-                  {selected ? <Check aria-hidden="true" className="h-am-icon-sm w-am-icon-sm" /> : null}
-                </RowButton>
-              );
-            })}
-          </div>
-        </div>
+          <VerticalStack gap="gap-1.5">
+            <Text text="Color" size="sm" weight="semibold" />
+            <HorizontalStack wrap gap="gap-1.5" role="group" ariaLabel="Color">
+              {([null, ...GROUP_COLORS] as (GroupColor | null)[]).map((option) => {
+                const look = GROUP_LOOK[option ?? 'none'];
+                const selected = option === color;
+                return (
+                  <RowButton key={option ?? 'none'} type="button" role="radio" aria-checked={selected} onClick={() => setColor(option)} className={`inline-flex h-am-hit items-center gap-1.5 rounded border px-2 text-sm text-content ${selected ? 'border-primary bg-primary-light' : 'border-border hover:bg-muted-bg'}`}>
+                    <span aria-hidden="true" className={`inline-block h-am-dot w-am-dot rounded-full ${look.dot}`} />
+                    {look.label}
+                    {selected ? <Icon name="check" size="sm" invisible={false} aria-hidden="true" /> : null}
+                  </RowButton>
+                );
+              })}
+            </HorizontalStack>
+          </VerticalStack>
 
-        <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium text-content">
-            Position: {position + 1} of {groups.groups.length}
-          </span>
-          <div className="flex gap-2">
-            <ButtonAction variant="secondary" size="sm" disabled={up === undefined} onClick={() => up !== undefined && groups.reorder(up)} icon={<ArrowUp aria-hidden="true" className="h-4 w-4" />} label="Move up" />
-            <ButtonAction variant="secondary" size="sm" disabled={down === undefined} onClick={() => down !== undefined && groups.reorder(down)} icon={<ArrowDown aria-hidden="true" className="h-4 w-4" />} label="Move down" />
-          </div>
-        </div>
+          <VerticalStack gap="gap-1.5">
+            <Text text={`Position: ${position + 1} of ${groups.groups.length}`} size="sm" weight="semibold" />
+            <HorizontalStack gap="gap-2">
+              <ButtonAction variant="secondary" size="sm" disabled={up === undefined} onClick={() => up !== undefined && groups.reorder(up)} icon="arrow-up" label="Move up" />
+              <ButtonAction variant="secondary" size="sm" disabled={down === undefined} onClick={() => down !== undefined && groups.reorder(down)} icon="arrow-down" label="Move down" />
+            </HorizontalStack>
+          </VerticalStack>
 
-        {confirming ? (
-          <div role="alert" className="flex flex-col gap-2 rounded border border-danger p-3 text-sm text-content">
-            <p>
-              {memberCount === 0 ? 'Delete this empty group?' : `Delete this group? Its ${memberCount} ${memberCount === 1 ? 'agent becomes' : 'agents become'} ungrouped; no agent is stopped.`}
-            </p>
-            <div className="flex gap-2">
-              <ButtonAction
-                variant="danger"
-                size="sm"
-                icon={<Trash2 aria-hidden="true" className="h-4 w-4" />}
-                label="Delete the group"
-                onClick={() => {
-                  groups.remove(group.id);
-                  onClose();
-                }}
-              />
-              <ButtonAction variant="secondary" size="sm" label="Keep it" onClick={() => setConfirming(false)} />
-            </div>
-          </div>
-        ) : null}
+          {confirming ? (
+            <Banner variant="danger" announce="alert">
+              <VerticalStack gap="gap-2">
+                <Text text={memberCount === 0 ? 'Delete this empty group?' : `Delete this group? Its ${memberCount} ${memberCount === 1 ? 'agent becomes' : 'agents become'} ungrouped; no agent is stopped.`} />
+                <HorizontalStack gap="gap-2">
+                  <ButtonAction
+                    variant="danger"
+                    size="sm"
+                    icon="trash"
+                    label="Delete the group"
+                    onClick={() => {
+                      groups.remove(group.id);
+                      onClose();
+                    }}
+                  />
+                  <ButtonAction variant="secondary" size="sm" label="Keep it" onClick={() => setConfirming(false)} />
+                </HorizontalStack>
+              </VerticalStack>
+            </Banner>
+          ) : null}
+        </VerticalStack>
       </form>
     </AppDialog>
   );

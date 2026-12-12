@@ -159,7 +159,7 @@ describe('CustomList', () => {
       for (const bar of Array.from(container.querySelectorAll<HTMLElement>('[data-drop-indicator]'))) {
         expect(bar.className).toContain('absolute');
       }
-      // The hint of a refused drop floats over the list.
+      // The hint of a refused drop floats over the list: it takes no room in the flow.
       drag('dragOver', rowOf(container, a2));
       const hint = container.ownerDocument.querySelector<HTMLElement>('[data-drop-hint]');
       expect(hint).not.toBeNull();
@@ -273,9 +273,11 @@ describe('CustomList', () => {
       const panel = screen.getByRole('dialog', { name: 'Settings of the group Group a' });
       fireEvent.click(within(panel).getByRole('radio', { name: 'By urgency' }));
       expect(api.update).toHaveBeenLastCalledWith('a', { sort: 'urgency' });
-      fireEvent.click(within(within(panel).getByRole('radiogroup', { name: 'Header color' })).getByRole('radio', { name: 'Red' }));
+      const headerColorSection = Array.from(panel.querySelectorAll('div')).find((div) => div.textContent?.includes('Header color'));
+      fireEvent.click(within(headerColorSection!).getByRole('button', { name: 'Red' }));
       expect(api.update).toHaveBeenLastCalledWith('a', { color: 'red' });
-      fireEvent.click(within(within(panel).getByRole('radiogroup', { name: 'Body color' })).getByRole('radio', { name: 'Blue' }));
+      const bodyColorSection = Array.from(panel.querySelectorAll('div')).find((div) => div.textContent?.includes('Body color'));
+      fireEvent.click(within(bodyColorSection!).getByRole('button', { name: 'Blue' }));
       expect(api.update).toHaveBeenLastCalledWith('a', { bodyColor: 'blue' });
       fireEvent.change(within(panel).getByLabelText('Name'), { target: { value: 'Focus' } });
       fireEvent.click(within(panel).getByRole('button', { name: 'Rename' }));
@@ -335,7 +337,7 @@ describe('CustomList', () => {
       const flagged = row({ displayName: 'flagged-one', customGroupId: 'a', customGroupOrder: 5, flagged: true });
       const unread = row({ displayName: 'unread-one', customGroupId: 'a', customGroupOrder: 6, state: 'idle', unread: true });
       const { container } = render(<Custom sessions={[flagged, unread]} api={fakeApi(groups())} marks={marks()} />);
-      expect(within(rowOf(container, flagged)).getByText('Flagged')).toBeInTheDocument();
+      expect(within(rowOf(container, flagged)).getByRole('img', { name: 'Flagged' })).toBeInTheDocument();
       expect(rowOf(container, unread).querySelector('[data-herdr-light="dot"]')).not.toBeNull();
     });
 

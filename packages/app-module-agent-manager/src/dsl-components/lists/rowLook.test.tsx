@@ -59,7 +59,7 @@ describe('the row look: the names of the rows, in every layout', () => {
         const names = [open, quiet, unread].map((session) => nameOf(container, session).className);
         for (const classes of names) {
           expect(classes).toContain('text-content');
-          expect(classes).not.toContain('text-muted-tint');
+          expect(classes).not.toContain('text-muted');
         }
         expect(names[0]).toBe(names[1]);
       });
@@ -85,7 +85,7 @@ describe('the row look: the names of the rows, in every layout', () => {
 
       it('dimIdle greys the name of a quiet agent only (not the open one, not the one marked unread)', () => {
         const { container } = show(List, options, { ...DEFAULT_ROW_LOOK, dimIdle: true });
-        expect(nameOf(container, quiet).className).toContain('text-muted-tint');
+        expect(nameOf(container, quiet).className).toContain('text-muted');
         expect(nameOf(container, open).className).toContain('text-content');
         expect(nameOf(container, unread).className).toContain('text-content');
       });

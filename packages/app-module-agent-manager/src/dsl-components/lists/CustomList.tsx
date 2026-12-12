@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import type { AgentRow } from '../data/types.js';
 import { customSections, UNGROUPED_ID, type DropContext } from '../logic/customMode.js';
-import { HERDR_ROW_BOX, herdrTint, STATE_TINT_UNDERLAY, stateRing, stateTint } from '../logic/herdrRow.js';
+import { herdrTint, STATE_TINT_UNDERLAY, stateRing, stateTint } from '../logic/herdrRow.js';
 import { isTypingTarget } from '../logic/nav.js';
 import { agentId } from '../logic/states.js';
 import { tabbableId, useListKeys } from '../ui/hooks.js';
@@ -21,8 +21,7 @@ import { useRowMenu } from './useRowMenu.js';
 import { SubagentRows } from './SubagentRows.js';
 import { useCustomDnd } from './useCustomDnd.js';
 import { moveMemberByKey, reorderHeaderByKey, useRefocus } from './useGroupKeys.js';
-
-const DROP_HINT = 'absolute inset-x-0 top-0 z-20 border-b border-warning bg-warning-bg px-3 py-1.5 text-xs text-warning-text shadow-md';
+import { CustomListHints } from '../../dsl-forks/CustomListHints.js';
 
 type Anchor = { x: number; y: number };
 
@@ -132,7 +131,8 @@ export function CustomList({ sessions: shown, selectedId, onSelect, now, query, 
             tabbable={id === tabbable}
             onSelect={onSelect}
             look={{ selected: `${tint ?? ''} ${stateTint(session.state, session.flagged, session.unread, rowLook) === undefined ? bodyClass : ''} ${underlay}`, idle: base === '' ? 'hover:bg-muted-bg' : `${base} ${underlay} ${bodyClass === '' ? '' : (stateRing(session.state, session.flagged, session.unread, rowLook) ?? '')} hover:brightness-95` }}
-            className={`group relative ${HERDR_ROW_BOX} ${dragged ? 'opacity-50' : ''}`}
+            herdrBox={true}
+          dragged={dragged}
             expanded={hasChildren ? open : undefined}
             rowProps={dnd.row(id, groupId)}
             {...(rowMenu.available ? { onMenu: (anchor: Anchor) => rowMenu.open(session, anchor) } : {})}
@@ -153,31 +153,22 @@ export function CustomList({ sessions: shown, selectedId, onSelect, now, query, 
   const dialogGroup = dialogFor === undefined ? undefined : groups?.groups.find((group) => group.id === dialogFor);
   return (
     <>
-      {/* The hint floats over the top of the list: put in the flow it pushed every row down while it showed (a drag moves nothing on the page). */}
-      <div className="relative flex min-h-0 flex-1 flex-col">
-      {dnd.hint !== '' ? (
-        <p role="status" data-drop-hint="" className={DROP_HINT}>
-          {dnd.hint}
-        </p>
-      ) : null}
-      <ListScroll label="Agents by custom group" role="tree" onKeyDown={onKeyDown}>
-        {!hasGroups && groups !== undefined ? (
-          <p className="border-b border-border px-3 py-3 text-sm text-muted">No custom group yet: all the agents are below, ungrouped. Use New group in the toolbar to make one.</p>
-        ) : null}
-        {visibleSections.map((section, index) => (
-          <CustomGroupBlock
-            key={section.id}
-            section={section}
-            open={isOpen(section.id)}
-            tabbable={visibleIds.length === 0 && index === 0}
-            dnd={dnd}
-            onToggle={(open) => toggle(section.id, open)}
-            onConfig={section.group === null || groups === undefined ? undefined : (anchor) => setConfig({ id: section.id, anchor })}
-            renderRow={(session) => renderRow(session, section.group?.id ?? null, section.group?.bodyColor == null ? '' : BODY_LOOK[section.group.bodyColor])}
-          />
-        ))}
-      </ListScroll>
-      </div>
+      <CustomListHints dropHint={dnd.hint} hasGroups={hasGroups || groups === undefined}>
+        <ListScroll label="Agents by custom group" role="tree" onKeyDown={onKeyDown}>
+          {visibleSections.map((section, index) => (
+            <CustomGroupBlock
+              key={section.id}
+              section={section}
+              open={isOpen(section.id)}
+              tabbable={visibleIds.length === 0 && index === 0}
+              dnd={dnd}
+              onToggle={(open) => toggle(section.id, open)}
+              onConfig={section.group === null || groups === undefined ? undefined : (anchor) => setConfig({ id: section.id, anchor })}
+              renderRow={(session) => renderRow(session, section.group?.id ?? null, section.group?.bodyColor == null ? '' : BODY_LOOK[section.group.bodyColor])}
+            />
+          ))}
+        </ListScroll>
+      </CustomListHints>
       {groups !== undefined && movingSession !== undefined ? <MoveToGroupDialog session={movingSession} groups={groups} onClose={() => setMoving(undefined)} /> : null}
       {groups !== undefined && dialogGroup !== undefined ? <GroupDialog group={dialogGroup} memberCount={shown.filter((row) => row.customGroupId === dialogGroup.id).length} groups={groups} onClose={() => setDialogFor(undefined)} /> : null}
       {groups !== undefined && config !== undefined && configGroup !== undefined ? (

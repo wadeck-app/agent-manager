@@ -1,5 +1,4 @@
 import { render } from '@testing-library/react';
-import { Layers } from 'lucide-react';
 import { describe, expect, it } from 'vitest';
 import { RowHeader } from './RowHeader.js';
 import { TimeLabel } from './TimeLabel.js';
@@ -8,8 +7,7 @@ import type { RowModel } from './rowModel.js';
 const model: RowModel = {
   key: 'g',
   role: 'tool',
-  icon: Layers,
-  iconClass: '',
+  icon: 'layers',
   label: '2 tool calls',
   summary: 'Bash, Bash',
   tone: 'normal',

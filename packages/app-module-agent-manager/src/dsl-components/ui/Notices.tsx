@@ -1,21 +1,11 @@
-import { ButtonAction, IconButton, NoticeList, NoticeRow } from '@wadeck-app/dsl-ui';
-import { TriangleAlert } from 'lucide-react';
+import { Banner, ButtonAction, HorizontalStack, IconButton, NoticeList, NoticeRow, ScrollArea, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useCallback, useMemo, useState } from 'react';
 import { dismissNotice, isDismissed, noticeRowProps, readDismissed, restoreNotices, worstTone, type NoticeItem, type StoreResult } from '../logic/notices.js';
 import { plural } from '../shared.js';
 import { CountBadge, type CountTone } from './CountBadge.js';
 import { PanelPopover } from './PanelPopover.js';
 
-const NOTICES_ALERT = 'm-2 rounded border border-warning bg-warning-bg px-2 py-1 text-xs text-warning-text';
-
-/** Colour of the icon and of the count badge, by the worst severity of the active notices. */
-const BUTTON_TONE: Record<'error' | 'warning' | 'info', string> = {
-  error: 'text-danger-text',
-  warning: 'text-warning-text',
-  info: 'text-info-text',
-};
-
-/** The corner badge by severity: tinted token pair, a border of the severity, and a ring in the surface colour that separates it from the icon under it. */
+/** Colour of the count badge, by the worst severity of the active notices. */
 const BADGE_TONE: Record<'error' | 'warning' | 'info', CountTone> = { error: 'danger', warning: 'warning', info: 'info' };
 
 /** One or two digits fit the 16 px badge; above 9 it reads "9+" (the button name keeps the real number). */
@@ -24,7 +14,7 @@ const badgeText = (count: number): string => (count > 9 ? '9+' : String(count));
 /** The panel width: 520 px, or the window minus a 12 px margin each side. */
 const PANEL_WIDTH = 'w-[min(520px,calc(100vw-1.5rem))]';
 
-const notRemembered =(result: StoreResult): string => (result.stored ? '' : result.reason);
+const notRemembered = (result: StoreResult): string => (result.stored ? '' : result.reason);
 
 /**
  * The notices of a page behind ONE icon button (a warning triangle with a count), shown only while at least one notice is active. The panel under it lists
@@ -66,20 +56,12 @@ export function NoticesButton({ items }: { items: readonly NoticeItem[] }) {
       variant={open ? 'neutral' : 'ghost'}
       aria-label={count}
       aria-expanded={open}
-      className={`relative ${BUTTON_TONE[tone]}`}
-      icon={
-        <>
-          <TriangleAlert aria-hidden="true" className="h-4 w-4" />
-          {/* On the top right corner, mostly outside the icon-xs button so it never covers the triangle (the toolbar has room above and beside it, nothing clips it). */}
-          <CountBadge data-notice-count="" aria-hidden="true" tone={BADGE_TONE[tone]} className="pointer-events-none absolute -right-2 -top-2 ring-2 ring-surface">
-            {badgeText(visible.length)}
-          </CountBadge>
-        </>
-      }
+      icon="triangle-alert"
+      badge={badgeText(visible.length)}
     />
   );
   return (
-    <div data-notices="" className="relative flex">
+    <VerticalStack data-notices="" as="div">
       {/* An overlay out of the flow, anchored under the button and right-aligned to it; the popover keeps it inside the window. */}
       <PanelPopover
         trigger={trigger}
@@ -91,44 +73,44 @@ export function NoticesButton({ items }: { items: readonly NoticeItem[] }) {
         focusable
         className={`flex max-h-[70vh] ${PANEL_WIDTH} flex-col overflow-hidden text-content`}
       >
-        {initial.problem !== '' ? (
-          <p role="alert" className={NOTICES_ALERT}>
-            {`Dismissals not read: ${initial.problem}.`}
-          </p>
-        ) : null}
-        {problem !== '' ? (
-          <p role="alert" className={NOTICES_ALERT}>
-            {`Not remembered: this browser refuses to store the dismissal (${problem}). The notice comes back after a reload.`}
-          </p>
-        ) : null}
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <NoticeList ariaLabel="Notices">
-            {visible.map((item) => (
-              <NoticeRow key={item.key} {...noticeRowProps(item, dismiss)} />
-            ))}
-          </NoticeList>
-        </div>
-        {hidden > 0 || visible.length > 1 ? (
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-2 py-1.5">
-            {hidden > 0 ? (
-              <ButtonAction
-                variant="secondary"
-                size="sm"
-                label={`Restore ${hidden} dismissed`}
-                onClick={() => {
-                  remember(restoreNotices());
-                  setDismissed([]);
-                }}
-              />
-            ) : null}
-            {visible.length > 1 ? <ButtonAction variant="secondary" size="sm" label="Dismiss all" onClick={() => visible.forEach(dismiss)} /> : null}
-          </div>
-        ) : null}
+        <VerticalStack gap="gap-0">
+          {initial.problem !== '' ? (
+            <Banner variant="warning" announce="alert">
+              {`Dismissals not read: ${initial.problem}.`}
+            </Banner>
+          ) : null}
+          {problem !== '' ? (
+            <Banner variant="warning" announce="alert">
+              {`Not remembered: this browser refuses to store the dismissal (${problem}). The notice comes back after a reload.`}
+            </Banner>
+          ) : null}
+          <ScrollArea axis="vertical" ariaLabel="Notices" fill={true} className="flex-1">
+            <NoticeList ariaLabel="Notices">
+              {visible.map((item) => (
+                <NoticeRow key={item.key} {...noticeRowProps(item, dismiss)} />
+              ))}
+            </NoticeList>
+          </ScrollArea>
+          {hidden > 0 || visible.length > 1 ? (
+            <HorizontalStack justify="justify-end" wrap gap="gap-2" padding="sm">
+              {hidden > 0 ? (
+                <ButtonAction
+                  variant="secondary"
+                  size="sm"
+                  label={`Restore ${hidden} dismissed`}
+                  onClick={() => {
+                    remember(restoreNotices());
+                    setDismissed([]);
+                  }}
+                />
+              ) : null}
+              {visible.length > 1 ? <ButtonAction variant="secondary" size="sm" label="Dismiss all" onClick={() => visible.forEach(dismiss)} /> : null}
+            </HorizontalStack>
+          ) : null}
+        </VerticalStack>
       </PanelPopover>
-      {/* Announced without opening the panel: an error assertively, the rest politely. */}
-      <span role={tone === 'error' ? 'alert' : 'status'} className="sr-only">
-        {count}
-      </span>
-    </div>
+      {/* Announced without opening the panel as a polite status region, or assertive (alert) when there is an error. */}
+      <Text text={count} visuallyHidden live={tone === 'error' ? 'assertive' : true} />
+    </VerticalStack>
   );
 }

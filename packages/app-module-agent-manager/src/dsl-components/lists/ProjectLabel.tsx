@@ -1,3 +1,4 @@
+import { HorizontalStack, Text } from '@wadeck-app/dsl-ui';
 import type { AgentRow } from '../data/types.js';
 import { sessionName } from './common.js';
 import { isQuietRow, nameClasses } from '../logic/rowLook.js';

@@ -66,8 +66,9 @@ describe('Fork dialog: a discovered session', () => {
     const { onForked, onClose } = open(row({ sessionId: SOURCE, displayName: 'shop', model: { id: 'anthropic.claude-haiku-4-5-20251001-v1:0', displayName: 'Haiku 4.5', known: true } }));
     expect(screen.getByLabelText('Name')).toHaveValue('fork of shop');
     // The row shows Haiku 4.5, which is not a value the dialog may send on its own: the family is a tooltip hint, the model stays on the default.
-    expect(screen.getByRole('button', { name: 'Model and mode: Claude Code default' })).toBeInTheDocument();
-    hoverTip(document.querySelector('[data-model-mode-options]') as HTMLElement);
+    const optionsButton = screen.getByRole('button', { name: 'Model and mode: Claude Code default' });
+    expect(optionsButton).toBeInTheDocument();
+    hoverTip(optionsButton);
     expect(liveTooltip().textContent).toMatch(/shows Haiku 4.5: pick haiku/);
     await openOptions();
     expect(screen.getByLabelText('Model')).toHaveValue('');

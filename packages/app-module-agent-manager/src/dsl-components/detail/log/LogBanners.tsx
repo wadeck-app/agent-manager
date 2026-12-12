@@ -1,7 +1,5 @@
-import { RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Banner, PendingButton } from '../deps.js';
-import { LOG_META } from './sizes.js';
+import { Banner, PendingButton, Text, VerticalStack } from '../deps.js';
 import type { useLog } from './useLog.js';
 
 interface LogBannersProps {
@@ -20,20 +18,21 @@ interface LogBannersProps {
 export function LogBanners({ subagentsNote, anchorNote, problem, loaded, onRetry, children }: LogBannersProps) {
   return (
     <>
-      {subagentsNote !== undefined ? <p className={`border-b border-border px-3 py-1.5 ${LOG_META} text-warning-text`}>{subagentsNote}</p> : null}
+      {subagentsNote !== undefined ? <p className={`border-b border-border px-3 py-1.5 text-xs text-warning-text`}>{subagentsNote}</p> : null}
       {anchorNote !== undefined ? (
-        <div className="px-3 pt-2">
+        <VerticalStack paddingX="md" paddingTop="md">
           <Banner variant={anchorNote.variant}>{anchorNote.text}</Banner>
-        </div>
+        </VerticalStack>
       ) : null}
       {children}
       {problem !== undefined ? (
-        <div className="px-3 pt-2">
-          <Banner variant="danger" action={<PendingButton icon={<RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />} label="Retry" onAction={onRetry} />}>
-            <span className="font-medium">{problem.source === 'older' ? 'Older entries could not be loaded. ' : loaded ? 'The log could not be refreshed, the entries below are the last ones received. ' : 'The log could not be loaded. '}</span>
-            {problem.message} {problem.hint}
+        <VerticalStack paddingX="md" paddingTop="md">
+          <Banner variant="danger" action={<PendingButton icon="refresh-cw" label="Retry" onAction={onRetry} />}>
+            <Text text={problem.source === 'older' ? 'Older entries could not be loaded. ' : loaded ? 'The log could not be refreshed, the entries below are the last ones received. ' : 'The log could not be loaded. '} weight="medium">
+              <Text text={`${problem.message} ${problem.hint}`} />
+            </Text>
           </Banner>
-        </div>
+        </VerticalStack>
       ) : null}
     </>
   );

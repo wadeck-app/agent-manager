@@ -140,7 +140,7 @@ describe('adopting a session that runs in another terminal', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Exit the session first' });
     expect(within(dialog).getByText(/never ends a process it does not own/)).toBeInTheDocument();
     expect(within(dialog).getByText(/Ctrl\+C twice/)).toBeInTheDocument();
-    expect(dialog.querySelector("[data-adopt-waiting]")).not.toBeNull();
+    expect(within(dialog).getByText('Waiting for the process to exit...')).toBeInTheDocument();
     const confirm = within(dialog).getByRole('button', { name: 'Waiting for the process to exit' });
     expect(confirm).toBeDisabled();
     expect(calls.some((call) => call.method === 'POST')).toBe(false);

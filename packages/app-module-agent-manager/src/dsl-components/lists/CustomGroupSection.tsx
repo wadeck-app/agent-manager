@@ -1,11 +1,9 @@
-import { Tooltip } from '@wadeck-app/dsl-ui';
-import { ChevronDown, ChevronRight, Pencil } from 'lucide-react';
+import { HorizontalStack, Icon, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { KeyboardEvent, ReactNode } from 'react';
 import type { AgentRow } from '../data/types.js';
 import type { GroupSection } from '../logic/customGroups.js';
-import { FOCUS_RING } from '../ui/focusRing.js';
 import { GROUP_LOOK } from '../ui/groupLook.js';
-import { GroupHeaderName, groupHeaderBox, groupHeaderCount } from '../ui/groupHeaderLook.js';
+import { GroupHeaderName } from '../ui/groupHeaderLook.js';
 import { StatusColumn } from '../ui/StatusColumn.js';
 import { useUiVariant } from '../ui/UiVariants.js';
 import { DropBar } from './DropBar.js';
@@ -15,6 +13,7 @@ import { GroupSelectBox } from './GroupSelectBox.js';
 import type { GroupDnd } from './useGroupDnd.js';
 import { toggleKey } from './useGroupKeys.js';
 import { RowIconButton } from './RowIconButton.js';
+import { CustomGroupSectionFork } from '../../dsl-forks/CustomGroupSectionFork.js';
 
 export interface CustomGroupSectionProps {
   section: GroupSection;
@@ -35,9 +34,7 @@ export function CustomGroupSection({ section, open, tabbable, dnd, onToggle, onE
   const { group, sessions, rollup } = section;
   const headerStyle = useUiVariant('groupHeader');
   const look = GROUP_LOOK[group.color ?? 'none'];
-  // The three looks of the A/B question ui-group-header; classes written in full.
-  const headerLook = groupHeaderBox(headerStyle, look.edge);
-  const Chevron = open ? ChevronDown : ChevronRight;
+  const chevronName = open ? 'chevron-down' : 'chevron-right';
   const edge = dnd.over?.kind === 'header' && dnd.over.id === group.id ? (dnd.over.after ? 'after' : 'before') : undefined;
   const into = dnd.over?.kind === 'section' && dnd.over.id === group.id;
   const dragged = dnd.dragging?.kind === 'group' && dnd.dragging.id === group.id;
@@ -54,48 +51,48 @@ export function CustomGroupSection({ section, open, tabbable, dnd, onToggle, onE
       onEdit();
     }
   };
-  return (
-    <div role="none" data-custom-group={group.id} {...dnd.section(group)} className={into ? 'ring-2 ring-inset ring-primary' : ''}>
-      <div
-        role="treeitem"
-        aria-level={1}
-        aria-expanded={open}
-        aria-selected={false}
-        data-nav-item=""
-        data-group-id={group.id}
-        tabIndex={tabbable ? 0 : -1}
-        onClick={() => onToggle(!open)}
-        onKeyDown={onKeyDown}
-        {...dnd.header(group)}
-        className={`group relative flex cursor-pointer items-center gap-1.5 hover:bg-muted-bg ${headerLook} ${dragged ? 'opacity-50' : ''} ${FOCUS_RING} focus-visible:ring-inset`}
-      >
-        <DropBar edge={edge} />
-        {/* Selection mode only: the first item of the header, at the x of the boxes of the rows. */}
-        <GroupSelectBox ids={sessions.map((session) => session.sessionId.toLowerCase())} name={group.name} />
-        <Chevron aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-muted" />
-        <GroupDot color={group.color} />
-        <GroupHeaderName variant={headerStyle} text={group.name} textClass={look.text} />
-        <span className={groupHeaderCount(headerStyle)}>{sessions.length}</span>
-        <span className="ml-auto flex shrink-0 items-center gap-1">
+
+  const headerContent = (
+    <HorizontalStack gap="gap-1.5" align="items-center">
+      <DropBar edge={edge} />
+      {/* Selection mode only: the first item of the header, at the x of the boxes of the rows. */}
+      <GroupSelectBox ids={sessions.map((session) => session.sessionId.toLowerCase())} name={group.name} />
+      <Icon name={chevronName} size="sm" />
+      <GroupDot color={group.color} />
+      <GroupHeaderName variant={headerStyle} text={group.name} textClass={look.text} />
+      <Text text={sessions.length.toString()} />
+      <HorizontalStack gap="gap-1" align="items-center" justify="justify-end" as="span">
+        <StatusColumn>
           <Tooltip content="Edit the group: name, color, order, delete (E)" side="left">
-            <RowIconButton label={`Edit the group ${group.name}`} onClick={() => onEdit()} icon={<Pencil aria-hidden="true" className="h-am-icon-sm w-am-icon-sm" />} />
+            <RowIconButton label={`Edit the group ${group.name}`} onClick={() => onEdit()} icon={<Icon name="pencil" />} />
           </Tooltip>
-          {rollup !== undefined ? (
-            <RollupLight state={rollup} subject="group" />
-          ) : (
-            <StatusColumn>{null}</StatusColumn>
-          )}
-        </span>
-      </div>
-      {open ? (
-        <div role="group" aria-label={group.name}>
-          {sessions.length === 0 ? (
-            <p className="px-8 py-2 text-xs text-muted">Empty group. Drag an agent here, or press M on an agent and choose this group.</p>
-          ) : (
-            sessions.map((session) => renderRow(session))
-          )}
-        </div>
-      ) : null}
-    </div>
+        </StatusColumn>
+        {rollup !== undefined ? (
+          <RollupLight state={rollup} subject="group" />
+        ) : null}
+      </HorizontalStack>
+    </HorizontalStack>
+  );
+
+  const bodyContent = sessions.length === 0
+    ? <Text text="Empty group. Drag an agent here, or press M on an agent and choose this group." tone="muted" size="xs" />
+    : sessions.map((session) => renderRow(session));
+
+  return (
+    <CustomGroupSectionFork
+      groupId={group.id}
+      groupName={group.name}
+      tabbable={tabbable}
+      into={into}
+      open={open}
+      headerContent={headerContent}
+      bodyContent={bodyContent}
+      hasEmptyState={sessions.length === 0}
+      onKeyDown={onKeyDown}
+      onHeaderClick={() => onToggle(!open)}
+      dndSectionProps={dnd.section(group)}
+      dndHeaderProps={dnd.header(group)}
+      dndEmptyProps={dnd.section(group)}
+    />
   );
 }

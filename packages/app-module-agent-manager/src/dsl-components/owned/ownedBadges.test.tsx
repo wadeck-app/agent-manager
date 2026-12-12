@@ -51,13 +51,17 @@ describe.each([
     expect(plain.querySelector('[data-host-badge]')).toBeNull();
     expect(plain.querySelector('[data-owned-state]')).toBeNull();
     const web = rowOf('name-web');
-    expect(web.querySelector('[data-host-badge="stream-json"]')).toHaveTextContent('Web');
+    const webBadge = web.querySelector('[data-host-badge="stream-json"]');
+    expect(webBadge).toHaveAttribute('aria-label');
+    expect(webBadge?.getAttribute('aria-label')).toMatch(/^Web:/);
     // Running is the spinner state icon of the row already: no second chip in the list.
     expect(web.querySelector('[data-owned-state]')).toBeNull();
-    expect(rowOf('name-term').querySelector('[data-host-badge="hc"]')).toHaveTextContent('Terminal');
-    expect(within(rowOf('name-perm')).getByText('Waiting for permission (2)')).toBeInTheDocument();
+    const termBadge = rowOf('name-term').querySelector('[data-host-badge="hc"]');
+    expect(termBadge).toHaveAttribute('aria-label');
+    expect(termBadge?.getAttribute('aria-label')).toMatch(/^Terminal:/);
+    expect(within(rowOf('name-perm')).getByRole('img', { name: 'Waiting for permission (2)' })).toBeInTheDocument();
     const starting = rowOf('name-new');
-    expect(within(starting).getByText('Starting...')).toBeInTheDocument();
+    expect(within(starting).getByRole('img', { name: 'Starting...' })).toBeInTheDocument();
     expect(starting).toHaveTextContent('Starting... no transcript yet');
   });
 });
@@ -92,7 +96,7 @@ describe('the Herdr row of the Tree', () => {
 describe('the interrupted row in the Inbox list', () => {
   it('shows the Interrupted chip (the row is kept in the alive list)', () => {
     draw(InboxList, [ownedRow({ folder: 'cut', displayName: 'name-cut', state: 'ended', alive: false, ownedState: 'interrupted' })]);
-    expect(within(rowOf('name-cut')).getByText('Interrupted')).toBeInTheDocument();
+    expect(within(rowOf('name-cut')).getByRole('img', { name: /^Interrupted/ })).toBeInTheDocument();
   });
 });
 

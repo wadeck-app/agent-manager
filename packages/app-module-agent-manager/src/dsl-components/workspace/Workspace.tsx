@@ -1,4 +1,4 @@
-import { SplitPane, UrlParamContext, useFillContentArea, useUrlParam } from '@wadeck-app/dsl-ui';
+import { SplitPane, UrlParamContext, useFillContentArea, useUrlParam, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { NewSessionDialog } from '../launch/NewSessionDialog.js';
 import { closeLaunchUrl, launchUrlOpen } from '../logic/launchUrl.js';
@@ -145,7 +145,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
 
   return (
     <WorkspaceProviders existingIds={existingIds} daemonDown={ownedError?.code === 'daemon-not-running'} onAdopted={launched} liveThreads={liveThreads} rowLook={prefs.rowLook} onRowLook={prefs.changeRowLook} chatLayout={prefs.chatLayout} onChatLayout={prefs.changeChatLayout}>
-      <div ref={root} data-agent-workspace="" data-surface-level="1" className="flex min-h-0 flex-col">
+      <VerticalStack fill elementRef={root} data-agent-workspace="" data-surface-level="1">
         <Toolbar
           count={rows.length}
           hiddenDead={hiddenDead}
@@ -163,7 +163,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
           selectableIds={nav.orderedIds()}
         />
         {launchUrlOpen(newParam) ? <NewSessionDialog ownedError={ownedError} ownedErrorText={ownedErrorText} onClose={closeLaunch} onLaunched={launched} /> : null}
-        <div className="min-h-0 flex-1">
+        <VerticalStack fill>
           <SplitPane
             // The key of the first library-less version: users keep the width they chose.
             storageKey="agent-manager.listWidth.v2"
@@ -171,7 +171,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
             list={
               <>
                 {/* The list (or its loading and empty states) takes the room, the footer keeps its own line under it. */}
-                <div className="flex min-h-0 flex-1 flex-col">
+                <VerticalStack fill>
                   <ListColumn
                     mode={mode}
                     loading={loading}
@@ -187,7 +187,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
                     onPinMany={actions.pinMany}
                     onSeenMany={actions.seenMany}
                   />
-                </div>
+                </VerticalStack>
                 {/* QA5 F5, checked and kept: New group only where the custom groups are drawn. Groups and Inbox list states (Needs you, Done...) computed from the rows and receive no `groups` api (see the List props above), so a group created from there would not show until the user switched mode. */}
                 <ListFooter onNewSession={() => setNewParam('1')} {...(withGroups ? { onNewGroup: async (name: string) => (await grouped.api.create(name)) !== undefined } : {})} />
               </>
@@ -216,8 +216,8 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
             }
             detailOpen={selectedId !== undefined}
           />
-        </div>
-      </div>
+        </VerticalStack>
+      </VerticalStack>
     </WorkspaceProviders>
   );
 }

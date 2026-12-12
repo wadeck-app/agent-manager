@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Text } from '@wadeck-app/dsl-ui';
 import { SrComma } from './SrComma.js';
 
 /**
@@ -10,6 +11,7 @@ import { SrComma } from './SrComma.js';
 /**
  * The wrap box of an inline secondary text in a one-line row: the least room it needs to be worth drawing (when less is left next to the name, the box wraps
  * out of the clipped line and the name keeps everything).
+ * Note: G - Text minWidth needs to be added to dsl-ui to replace this constant.
  */
 export const SECONDARY_BOX = 'min-w-[7ch] basis-[7ch]';
 

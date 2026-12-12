@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState, type KeyboardEvent } from 'react';
 import { partitionByGroup } from '../logic/customGroups.js';
-import { HERDR_ROW_BOX, herdrTint } from '../logic/herdrRow.js';
+import { herdrTint } from '../logic/herdrRow.js';
 import { isTypingTarget } from '../logic/nav.js';
 import { agentId } from '../logic/states.js';
 import { buildTree, flatByUrgency, quietFolders, type FolderNode } from '../logic/tree.js';
@@ -25,7 +25,7 @@ import { useGroupDnd } from './useGroupDnd.js';
 import { moveMemberByKey, reorderHeaderByKey, toggleKey, useRefocus } from './useGroupKeys.js';
 import { useRowLook } from './RowLookContext.js';
 import { useRowMenu } from './useRowMenu.js';
-import { TIP_FIT } from '../ui/tipWrap.js';
+import { UngroupedSection } from '../../dsl-forks/UngroupedSection.js';
 
 /**
  * The agents as a tree. Option `grouping`: `workspace` puts the working directories (folders) as parents, each showing the worst state of its agents; `none`
@@ -121,7 +121,8 @@ export function TreeList({ sessions: shown, selectedId, onSelect, now, query, se
           tabbable={id === tabbable}
           onSelect={onSelect}
           look={{ selected: tint ?? '', idle: idleTint === undefined ? 'hover:bg-muted-bg' : `${idleTint} hover:brightness-95` }}
-          className={`group relative ${HERDR_ROW_BOX} ${dragged ? 'opacity-50' : ''}`}
+          herdrBox={true}
+          dragged={dragged}
           expanded={hasChildren ? open : undefined}
           rowProps={dnd.row(id, session.customGroupId, members)}
           {...(rowMenu.available ? { onMenu: (anchor: { x: number; y: number }) => rowMenu.open(session, anchor) } : {})}
@@ -200,14 +201,15 @@ export function TreeList({ sessions: shown, selectedId, onSelect, now, query, se
     <>
       <ListScroll label="Agents by group" role="tree" onKeyDown={onKeyDown}>
         {groupRows}
-        <div role="group" aria-label="Ungrouped" data-ungrouped="" {...dnd.ungrouped()} className={`min-h-am-hit ${ungroupedOver ? 'ring-2 ring-inset ring-primary' : ''}`}>
-          <p className="border-t border-border px-3 pb-1 pt-3 text-xs font-medium text-muted">{grouping === 'none' ? 'Ungrouped' : 'Ungrouped, by workspace'}</p>
-          {sessions.length === 0 ? (
-            <p className="px-3 py-2 text-xs text-muted">{searching ? 'No ungrouped agent matches.' : 'Every agent is in a group. Drop one here to take it out of its group.'}</p>
-          ) : (
-            automatic
-          )}
-        </div>
+        <UngroupedSection
+          grouping={grouping}
+          searching={searching}
+          isEmpty={sessions.length === 0}
+          isOver={ungroupedOver}
+          dndProps={dnd.ungrouped()}
+        >
+          {automatic}
+        </UngroupedSection>
       </ListScroll>
       {dialogs}
     </>

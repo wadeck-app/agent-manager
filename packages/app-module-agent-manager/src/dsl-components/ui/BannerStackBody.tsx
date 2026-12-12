@@ -1,9 +1,7 @@
-import { ButtonAction } from '@wadeck-app/dsl-ui';
+import { ButtonAction, HorizontalStack, VerticalStack, Text } from '@wadeck-app/dsl-ui';
 import { prose } from '../logic/prose.js';
 import { Banner } from '@wadeck-app/dsl-ui';
 import { headlineOf, type StackedItem } from './bannerStackKit.js';
-
-const TOGGLE = 'shrink-0 self-start';
 
 /** The one banner: the worst variant, the title of the first message and the count of the others, or every message whole when it is open. */
 export function BannerStackBody({ entries, first, open, onToggle, run }: { entries: [string, StackedItem][]; first: [string, StackedItem]; open: boolean; onToggle: () => void; run: (id: string) => void }) {
@@ -18,40 +16,34 @@ export function BannerStackBody({ entries, first, open, onToggle, run }: { entri
     <Banner
       variant={variant}
       action={
-        <>
+        <HorizontalStack gap="gap-2">
           {foldable ? (
-            <span className={TOGGLE}>
-              <ButtonAction variant="link" underline="always" size="xs" ariaExpanded={open} onClick={onToggle} label={open ? 'Show less' : more > 0 ? `Show all ${entries.length}` : 'Show more'} />
-            </span>
+            <ButtonAction variant="link" underline="always" size="xs" ariaExpanded={open} onClick={onToggle} label={open ? 'Show less' : more > 0 ? `Show all ${entries.length}` : 'Show more'} />
           ) : null}
           {open ? null : action(firstId, firstItem)}
-        </>
+        </HorizontalStack>
       }
     >
       {open ? (
-        <ul className="flex flex-col gap-1.5">
+        <VerticalStack as="ul" gap="gap-1.5">
           {entries.map(([id, item]) => (
-            <li key={id} data-stacked-item={item.variant} className="flex flex-wrap items-start gap-x-2">
-              <span className="min-w-[10rem] flex-1">{prose(item.text)}</span>
+            <HorizontalStack key={id} as="li" gap="gap-2" wrap={true} align="items-start" data-stacked-item={item.variant}>
+              <Text text={prose(item.text)} />
               {action(id, item)}
               {item.line === undefined ? null : (
-                <span data-action-result="" className="block w-full text-xs">
-                  {item.line}
-                </span>
+                <Text text={item.line} size="xs" block data-action-result="" />
               )}
-            </li>
+            </HorizontalStack>
           ))}
-        </ul>
+        </VerticalStack>
       ) : (
-        <span data-folded="true">
-          {title}
-          {more > 0 ? <span className="ml-1 whitespace-nowrap font-semibold">{`and ${more} more`}</span> : null}
+        <VerticalStack gap="gap-1.5" data-folded="true">
+          <Text text={title} />
+          {more > 0 ? <Text text={`and ${more} more`} weight="semibold" /> : null}
           {firstItem.line === undefined ? null : (
-            <span data-action-result="" className="block text-xs">
-              {firstItem.line}
-            </span>
+            <Text text={firstItem.line} size="xs" block data-action-result="" />
           )}
-        </span>
+        </VerticalStack>
       )}
     </Banner>
   );

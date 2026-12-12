@@ -76,8 +76,16 @@ describe('HcPermissionCard: what is shown', () => {
     const big = Array.from({ length: 40 }, (_, index) => `line ${index} of a long script`).join('\n');
     stubFetch({ [GET]: shown({ body: big }) });
     render(<HcPermissionCard session={waitingRow()} />);
-    await screen.findByRole('button', { name: /Show all \(40 lines/ });
-    expect((document.querySelector('[data-permission-input] pre') as HTMLElement).textContent).toBe(big);
+    const toggle = await screen.findByRole('button', { name: /Show all \(40 lines/ });
+    const block = document.querySelector('[data-permission-input] pre') as HTMLElement;
+    // CodeBlock with maxLines={3} renders only the first 3 lines initially.
+    expect(block.textContent).toContain('line 0 of a long script');
+    expect(block.textContent).toContain('line 1 of a long script');
+    expect(block.textContent).toContain('line 2 of a long script');
+    expect(block.textContent).not.toContain('line 3 of a long script');
+    // After opening, the full text is rendered and kept.
+    await userEvent.click(toggle);
+    expect(block.textContent).toBe(big);
   });
 
   it('shows the whole command, including lines that look like frame rules', async () => {

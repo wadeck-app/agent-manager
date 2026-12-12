@@ -1,4 +1,4 @@
-import { useAbTest, useRegisterAbTests } from '@wadeck-app/dsl-ui';
+import { useAbTest, useRegisterAbTests, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { ReactNode } from 'react';
 import { DEFAULT_FOLDER_PICKER, FOLDER_PICKER_VARIANTS, type FolderPickerVariant } from '../logic/folderVariants.js';
 import type { FolderPick } from '../logic/folderPicker.js';
@@ -47,9 +47,9 @@ export function FolderPicker({ inputId, value, onChange, onPick, disabled, inval
 
   if (variant === 'palette') {
     return (
-      <div className="flex flex-col gap-1.5">
-        <FolderPalette inputId={inputId} value={value} onChange={onChange} onPick={onPick} disabled={disabled} invalid={invalid} placeholder={placeholder} className={fieldClass} />
-      </div>
+      <VerticalStack gap="gap-1.5">
+        <FolderPalette inputId={inputId} value={value} onChange={onChange} onPick={onPick} disabled={disabled} invalid={invalid} placeholder={placeholder} />
+      </VerticalStack>
     );
   }
   // The four variants that sit under a plain Folder field (the palette is the field itself). A table, so that a variant added to the type is a compile error here.
@@ -61,7 +61,7 @@ export function FolderPicker({ inputId, value, onChange, onPick, disabled, inval
   };
   const helper = helpers[variant];
   return (
-    <div className="flex flex-col gap-1.5">
+    <VerticalStack gap="gap-1.5">
       <BareInput
         id={inputId}
         data-autofocus=""
@@ -76,6 +76,6 @@ export function FolderPicker({ inputId, value, onChange, onPick, disabled, inval
         className={fieldClass}
       />
       {helper}
-    </div>
+    </VerticalStack>
   );
 }

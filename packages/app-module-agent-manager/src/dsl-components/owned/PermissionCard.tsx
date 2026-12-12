@@ -1,10 +1,9 @@
-import { Check } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { failureText, requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
 import { isLiveWeb } from '../logic/owned.js';
 import type { OwnedDecisionResponse, OwnedPermissionDto } from '../shared.js';
-import { Banner } from '@wadeck-app/dsl-ui';
+import { Banner, HorizontalStack, Icon, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { PermissionRequest } from './PermissionRequest.js';
 import { usePermissions } from './usePermissions.js';
 
@@ -63,25 +62,25 @@ export function PermissionCard({ session }: { session: AgentRow }) {
     return null;
   }
   return (
-    <section aria-label="Permission requests" data-permission-card="" className="flex shrink-0 flex-col gap-1.5 border-t border-hue-red bg-hue-red-bg px-4 py-2">
+    <VerticalStack as="section" role="region" ariaLabel="Permission requests" gap="gap-1.5" data-permission-card="">
       {pollError !== '' ? <Banner variant="danger">{`The permission requests of this session could not be read, so a request may be waiting that you cannot see. ${pollError}`}</Banner> : null}
       {failure !== '' ? <Banner variant="danger">{failure}</Banner> : null}
       {feedback !== '' ? (
-        <p role="status" className="flex items-center gap-1.5 text-sm text-content">
-          <Check aria-hidden="true" className="h-am-icon-sm w-am-icon-sm shrink-0 text-hue-green" />
-          {feedback}
-        </p>
+        <HorizontalStack gap="gap-1.5" align="items-center" role="status">
+          <Icon name="check" tone="success" size="sm" />
+          <Text text={feedback} size="sm" />
+        </HorizontalStack>
       ) : null}
       {current !== undefined ? <PermissionRequest key={current.requestId} request={current} total={waiting.length} inFlight={inFlight} onDecide={(request, decision, message) => void decide(request, decision, message)} /> : null}
       {waiting.length > 1 ? (
-        <ul aria-label="Requests waiting behind this one" className="flex flex-col gap-0.5 text-sm text-muted-tint">
+        <VerticalStack as="ul" gap="gap-0.5" ariaLabel="Requests waiting behind this one">
           {waiting.slice(1).map((request) => (
-            <li key={request.requestId} data-permission-queued={request.requestId} className="truncate">
-              {`Next: ${request.displayName ?? request.toolName}${request.description !== undefined && request.description !== '' ? `, ${request.description}` : ''}`}
-            </li>
+            <VerticalStack key={request.requestId} as="li" data-permission-queued={request.requestId}>
+              <Text text={`Next: ${request.displayName ?? request.toolName}${request.description !== undefined && request.description !== '' ? `, ${request.description}` : ''}`} size="sm" tone="muted" truncate={true} />
+            </VerticalStack>
           ))}
-        </ul>
+        </VerticalStack>
       ) : null}
-    </section>
+    </VerticalStack>
   );
 }

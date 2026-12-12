@@ -1,7 +1,7 @@
+import { PageHeader } from '@wadeck-app/dsl-ui';
 import { guardrailsNoticesOf, registryNotices } from '../logic/notices.js';
 import type { GuardrailsOverviewDto } from '../shared.js';
 import { NoticesButton } from '../ui/Notices.js';
-import { Scope } from '../ui/Scope.js';
 
 export interface PageTitleProps {
   /** The one h1 of the page. */
@@ -27,16 +27,13 @@ export interface PageTitleProps {
 export function PageTitle({ title, subtitle, errorText, unreadableText, guardrails }: PageTitleProps) {
   const items = [...registryNotices({ errorText: errorText ?? '', unreadableText: unreadableText ?? '' }), ...guardrailsNoticesOf(guardrails)];
   return (
-    <Scope>
-      <div className="flex items-start gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1 className="text-base font-semibold leading-none text-content">{title}</h1>
-          {subtitle === undefined || subtitle === '' ? null : <p className="text-sm text-muted">{subtitle}</p>}
-        </div>
-        <div className="ml-auto shrink-0 empty:hidden">
-          <NoticesButton items={items} />
-        </div>
-      </div>
-    </Scope>
+    <PageHeader
+      title={title}
+      subtitle={subtitle}
+      size="sm"
+      level={1}
+      placement="page"
+      headerActions={<NoticesButton items={items} />}
+    />
   );
 }

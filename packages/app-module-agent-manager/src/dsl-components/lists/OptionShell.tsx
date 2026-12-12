@@ -2,11 +2,11 @@ import type { HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode } from 'react
 import type { AgentRow } from '../data/types.js';
 import { stateTint } from '../logic/herdrRow.js';
 import { agentId } from '../logic/states.js';
-import { FOCUS_RING } from '../ui/focusRing.js';
 import { visibleSessionIds } from '../workspace/usePageShortcuts.js';
-import { RowCheckbox } from './RowCheckbox.js';
 import { useRowLook } from './RowLookContext.js';
 import { useSelection } from './selection.js';
+import { OptionShellRow } from '../../dsl-forks/OptionShellRow.js';
+import { RowCheckbox } from './RowCheckbox.js';
 
 export interface OptionShellProps {
   session: AgentRow;
@@ -18,7 +18,6 @@ export interface OptionShellProps {
   level?: number;
   /** A row that can open (sub-agents): its state; undefined for a row that cannot. */
   expanded?: boolean;
-  className?: string;
   /** Replaces the default selected and idle looks (the Herdr rows tint themselves by state). */
   look?: { selected: string; idle: string };
   /** Extra attributes of the row (the drag and drop handlers of the Tree list). */
@@ -27,11 +26,15 @@ export interface OptionShellProps {
   onMenu?: (anchor: { x: number; y: number }) => void;
   /** The row has several lines (Groups, Inbox): in the selection mode its checkbox sits on the first line, with the state icon, instead of the middle of the row. */
   multiline?: boolean;
+  /** The Herdr row box (a 30 px row with side margins) instead of the plain full-width row. */
+  herdrBox?: boolean;
+  /** The row is being dragged: drawn half transparent. */
+  dragged?: boolean;
   children: ReactNode;
 }
 
 /** The selectable row of every list: the option role, roving tabindex, the data the keyboard hook reads, the selection and focus looks. */
-export function OptionShell({ session, selected, tabbable, onSelect, role = 'option', level, expanded, className = '', look, rowProps, onMenu, multiline = false, children }: OptionShellProps) {
+export function OptionShell({ session, selected, tabbable, onSelect, role = 'option', level, expanded, look, rowProps, onMenu, multiline = false, herdrBox = false, dragged = false, children }: OptionShellProps) {
   const id = agentId(session);
   const selection = useSelection();
   // The open row keeps the primary look; any other row has the tint of its state (needs you, finished and unseen, flagged), the same in every list mode.
@@ -67,23 +70,29 @@ export function OptionShell({ session, selected, tabbable, onSelect, role = 'opt
     }
   };
   return (
-    <div
+    <OptionShellRow
+      id={id}
+      selected={selected}
+      tabbable={tabbable}
       role={role}
-      aria-selected={selected}
-      aria-level={level}
-      aria-expanded={expanded}
-      data-nav-item=""
-      data-session-id={id}
-      data-multi-selected={selection?.isSelected(id) === true ? 'true' : undefined}
-      tabIndex={tabbable ? 0 : -1}
+      level={level}
+      expanded={expanded}
+      tint={tint}
+      look={look}
+      multiline={multiline}
+      herdrBox={herdrBox}
+      dragged={dragged}
+      selected_in_multi={selection?.isSelected(id) === true}
+      selection_mode={selection?.mode === true}
+      display_name={session.displayName}
+      checkbox={<RowCheckbox id={id} name={session.displayName} firstLine={multiline} />}
       onClick={onClick}
-      // A shift click must not select the text between the two rows.
+      onKeyDown={onKeyDown}
       onMouseDown={(event) => {
         if (selection !== null && event.shiftKey) {
           event.preventDefault();
         }
       }}
-      onKeyDown={onKeyDown}
       onContextMenu={(event) => {
         if (onMenu !== undefined) {
           event.preventDefault();
@@ -91,14 +100,9 @@ export function OptionShell({ session, selected, tabbable, onSelect, role = 'opt
           onMenu(event.clientX === 0 && event.clientY === 0 ? { x: box.left + 24, y: box.bottom } : { x: event.clientX, y: event.clientY });
         }
       }}
-      {...rowProps}
-      className={`group relative cursor-pointer text-sm ${look === undefined ? `border-l-2 ${selected ? 'border-primary bg-primary-light' : tint === undefined ? 'border-transparent hover:bg-muted-bg' : `border-transparent ${tint} hover:brightness-95`}` : selected ? look.selected : look.idle} ${FOCUS_RING} focus-visible:ring-inset ${selection?.isSelected(id) === true ? 'ring-2 ring-inset ring-primary' : ''} ${className}`}
+      rowProps={rowProps}
     >
-      {/* One wrapper in both states (the row keeps its DOM when the mode turns on): `contents` takes no room, in the mode it is the line of the checkbox column and the body. */}
-      <div data-row-line="" className={selection?.mode === true ? `flex h-full ${multiline ? 'items-start' : 'items-center'} gap-2` : 'contents'}>
-        <RowCheckbox id={id} name={session.displayName} firstLine={multiline} />
-        <div className={selection?.mode === true ? 'h-full min-w-0 flex-1' : 'contents'}>{children}</div>
-      </div>
-    </div>
+      {children}
+    </OptionShellRow>
   );
 }

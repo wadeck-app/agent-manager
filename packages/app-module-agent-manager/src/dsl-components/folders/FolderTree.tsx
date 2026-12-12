@@ -1,4 +1,3 @@
-import { Search } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useFolderLists, useFolderRoots } from '../data/useFolders.js';
 import { pickOf, type FolderPick } from '../logic/folderPicker.js';
@@ -9,9 +8,10 @@ import { FailedLine } from './FailedLine.js';
 import { LoadingLine } from './LoadingLine.js';
 import { RootsNote } from './RootsNote.js';
 import { TreeRowView } from './TreeRowView.js';
-import { PICKER_PANEL } from './folderParts.js';
 import { buildRows, keyActions, rootEntriesOf, type FolderRow } from './treeModel.js';
 import { BareInput, SEARCH_ICON } from '../ui/BareInput.js';
+import { Icon, VerticalStack } from '@wadeck-app/dsl-ui';
+import { SearchInputWrapper, PickerPanelWrapper } from '../../dsl-forks/SearchInputWrapper.js';
 
 export interface TreeProps {
   /** The text of the Folder field: the row of that folder is highlighted. */
@@ -105,15 +105,13 @@ export function FolderTree({ value, onPick, disabled }: TreeProps) {
   };
 
   return (
-    <div className="flex flex-col gap-1.5" data-folder-picker="tree">
+    <VerticalStack gap="gap-1.5" data-folder-picker="tree">
       <RootsNote note={roots.state.status === 'ready' ? roots.state.value.note : ''} />
-      <div className="relative">
-        <label htmlFor={filterId} className="sr-only">
-          Filter the folders
-        </label>
-        <Search aria-hidden="true" className={SEARCH_ICON} />
+      <SearchInputWrapper>
+        <Icon name="search" invisible size="sm" />
         <BareInput
           id={filterId}
+          aria-label="Filter the folders"
           type="text"
           value={filter}
           disabled={disabled}
@@ -129,8 +127,8 @@ export function FolderTree({ value, onPick, disabled }: TreeProps) {
           spellCheck={false}
           className={`w-full rounded border border-border bg-surface py-1 pl-7 pr-2 text-sm text-content placeholder:text-muted ${FOCUS_RING}`}
         />
-      </div>
-      <div className={PICKER_PANEL}>
+      </SearchInputWrapper>
+      <PickerPanelWrapper>
         {roots.state.status === 'loading' ? <LoadingLine what="Reading the folders you can browse..." /> : null}
         {roots.state.status === 'failed' ? <FailedLine text={roots.state.text} onRetry={roots.retry} /> : null}
         {roots.state.status === 'ready' && rootEntries.length === 0 ? <EmptyLine>Nothing to browse yet. Type the path in the Folder field, or add a folder with: agent-manager launch-roots add &lt;path&gt;</EmptyLine> : null}
@@ -141,7 +139,7 @@ export function FolderTree({ value, onPick, disabled }: TreeProps) {
             ))}
           </ul>
         ) : null}
-      </div>
-    </div>
+      </PickerPanelWrapper>
+    </VerticalStack>
   );
 }

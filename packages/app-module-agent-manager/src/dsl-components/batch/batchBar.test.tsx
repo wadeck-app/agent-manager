@@ -198,7 +198,7 @@ describe('the batch send dialog', () => {
     expect(sendButton).toBeDefined();
     await user.click(sendButton as HTMLElement);
     const results = await screen.findByRole('list', { name: 'Results' });
-    expect(document.querySelector('[data-batch-summary]')).toHaveTextContent('1 sent, 1 refused, 1 maybe sent');
+    expect(screen.getByText('1 sent, 1 refused, 1 maybe sent')).toBeInTheDocument();
     expect(within(results).getByText('The session has ended')).toBeInTheDocument();
     expect(screen.getByText(/may have the message/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copy the results' })).toBeInTheDocument();
@@ -232,7 +232,7 @@ describe('the batch send dialog', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /Retry the 1 refused or failed/ })).toHaveAttribute('aria-busy', 'true'));
     expect(screen.getByRole('list', { name: 'Results' })).toBeInTheDocument();
     release();
-    await waitFor(() => expect(document.querySelector('[data-batch-summary]')).toHaveTextContent('1 sent'));
+    await waitFor(() => expect(screen.getByText('1 sent')).toBeInTheDocument());
   });
 
   it('a request that fails before an answer is shown with the PIN or network reason and the form stays, so the same request can be sent again', async () => {

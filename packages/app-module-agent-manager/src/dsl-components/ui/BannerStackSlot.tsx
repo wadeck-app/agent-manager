@@ -3,7 +3,7 @@ import { BannerStackBody } from './BannerStackBody.js';
 import { VARIANT_RANK, ViewContext } from './bannerStackKit.js';
 
 /** Where the one banner is drawn (nothing when no message is registered): put it where it must sit in the layout, below the provider. */
-export function BannerStackSlot({ className }: { className: string }) {
+export function BannerStackSlot() {
   const stack = useContext(ViewContext);
   if (stack === null) {
     return null;
@@ -14,7 +14,7 @@ export function BannerStackSlot({ className }: { className: string }) {
     return null;
   }
   return (
-    <div data-banner-stack="" className={className}>
+    <div data-banner-stack="">
       <BannerStackBody entries={entries} first={first} open={stack.open} onToggle={stack.toggle} run={stack.run} />
     </div>
   );

@@ -1,23 +1,19 @@
-import { ArrowLeft, GitFork, TriangleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { AgentRow } from '../data/types.js';
 import { ForkDialog } from '../launch/ForkDialog.js';
 import { FORK_MEANING, forkBlockedReason } from '../logic/forkForm.js';
 import { threadChipText } from '../logic/threadForm.js';
 import type { OwnedSessionDto } from '../shared.js';
-import { ButtonAction, IconButton, Tooltip } from '@wadeck-app/dsl-ui';
+import { ButtonAction, HorizontalStack, Icon, IconButton, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { BlockedChip } from './BlockedChip.js';
 import { LivenessChip } from './LivenessChip.js';
 import { LogFilterMenu } from './log/LogFilterMenu.js';
 import { AdoptAction } from '../owned/AdoptAction.js';
 import { OwnedBar } from '../owned/OwnedBar.js';
-import { STATE_LOOK } from '../ui/stateLook.js';
 import type { OwnedChange } from '../workspace/useOwnedRows.js';
 import { HeaderActions } from './HeaderActions.js';
 import { HeaderLine } from './HeaderLine.js';
 import { useSessionStatus } from './status/useSessionStatus.js';
-
-const HEADER_BOX = 'flex max-h-[50vh] shrink-0 flex-col gap-1 overflow-x-hidden overflow-y-auto border-b border-border px-4 py-2';
 
 export interface DetailHeaderProps {
   session: AgentRow;
@@ -56,61 +52,64 @@ export function DetailHeader({ session, now, busy, onBack, onTogglePin, onMarkSe
   const actions = <HeaderActions busy={busy} onFork={() => setForkFor(forkId)} forkBlocked={forkBlocked} forkMeaning={FORK_MEANING} pinned={session.pinned} onTogglePin={() => onTogglePin(!session.pinned)} canMarkSeen={canMarkSeen} onMarkSeen={onMarkSeen} />;
   // A permission request of a Web session is already shown by its card under the log: the reason would say the same a third time.
   const reasonLine =
-    session.state === 'needs-you' && session.reason !== '' && !(session.host === 'stream-json' && session.pendingPermissions > 0) ? <p className={`mt-1 text-sm ${STATE_LOOK['needs-you'].text}`}>{session.reason}</p> : null;
+    session.state === 'needs-you' && session.reason !== '' && !(session.host === 'stream-json' && session.pendingPermissions > 0) ? <Text text={session.reason} size="xs" tone="warning" /> : null;
   const originLine =
     session.threadOf !== undefined ? (
-          <p className="mt-0.5 flex min-w-0 items-center gap-2 text-xs text-muted">
-            <span data-thread-of="" className="min-w-0 truncate">
-              {threadChipText(forkedFrom?.name, session.threadOf.quote, session.threadOf.messageId)}
-            </span>
+          <HorizontalStack gap="gap-2" align="items-center" data-thread-of="">
+            <Text text={threadChipText(forkedFrom?.name, session.threadOf.quote, session.threadOf.messageId)} size="xs" tone="muted" truncate />
             {onLocateAnchor !== undefined ? (
               <ButtonAction variant="link" size="xs" label="Go to the message" ariaLabel="Go to the message in the original" onClick={() => onLocateAnchor(session.threadOf!.sessionId, session.threadOf!.messageId)} />
             ) : null}
-          </p>
+          </HorizontalStack>
         ) : forkedFrom === undefined ? null : (
-          <p data-forked-from="" className="mt-0.5 truncate text-xs text-muted">
-            <GitFork aria-hidden="true" className="mr-1 inline h-am-icon-sm w-am-icon-sm align-text-bottom" />
-            forked from{' '}
+          <HorizontalStack gap="gap-1" align="items-center" data-forked-from="">
+            <Icon name="git-fork" size="sm" invisible />
+            <Text text="forked from " />
             {forkedFrom.name === undefined ? (
               <Tooltip content={`${forkedFrom.id}: not in the list (ended or forgotten)`}>
-                <span>{`${forkedFrom.id.slice(0, 8)} (not in the list)`}</span>
+                <Text text={`${forkedFrom.id.slice(0, 8)} (not in the list)`} size="xs" />
               </Tooltip>
             ) : (
               <ButtonAction variant="link" size="xs" label={forkedFrom.name} onClick={() => onOpenSource(forkedFrom.id)} />
             )}
-          </p>
+          </HorizontalStack>
         );
   // The key differs from the one of OwnedBar below (the lower-cased session id): two siblings with one key make React duplicate one of them in the DOM.
-  const forkDialog = forkFor === forkId ? <ForkDialog key={`fork-${forkId}`}session={session} onClose={() => setForkFor(undefined)} onForked={onForked} /> : null;
+  const forkDialog = forkFor === forkId ? <ForkDialog key={`fork-${forkId}`} session={session} onClose={() => setForkFor(undefined)} onForked={onForked} /> : null;
   // The one-line header: everything on one line, the actions at its right; only what has something to say gets a line under it (a fork or thread origin, a warning, a reason).
+  // Missing: native <header> element and complementary role not supported by VerticalStack; left native header + wrapped VerticalStack
   return (
-    <header data-header-layout="line" className={HEADER_BOX}>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="lg:hidden">
-          <IconButton icon={<ArrowLeft aria-hidden="true" className="h-4 w-4" />} aria-label="Back to the list" onClick={onBack} />
-        </span>
-        <HeaderLine session={session} status={status} now={now} />
-        {/* The action icons wrap onto a second row on a narrow screen instead of leaving the viewport. */}
-        <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1">
-          {/* The controls of an owned session are drawn here by its bar (a portal), as icons. */}
-          <span ref={setSlot} className="contents" />
-          <LivenessChip session={session} />
-          <AdoptAction session={session} />
-          <BlockedChip sessionId={session.sessionId} blocks={session.guardrailBlocks} />
-          {actions}
-          <LogFilterMenu sessionId={session.sessionId} />
-        </div>
-      </div>
-      {originLine}
-      {status.statusNote === undefined || status.statusNote === '' ? null : (
-        <p role="status" className="inline-flex items-center gap-1 text-xs text-warning-text">
-          <TriangleAlert aria-hidden="true" className="h-am-icon-sm w-am-icon-sm shrink-0" />
-          {status.statusNote}
-        </p>
-      )}
-      <OwnedBar key={session.sessionId.toLowerCase()} session={session} onChange={onOwnedChange} onForgotten={onForgotten} inline={{ slot }} />
-      {reasonLine}
-      {forkDialog}
+    <header data-header-layout="line">
+      <VerticalStack gap="gap-1" padding="md" ariaLabel="Session details" data-header-layout="">
+        <HorizontalStack gap="gap-2" wrap align="items-center">
+          <HorizontalStack as="div" data-back-button="">
+            <IconButton icon="arrow-left" aria-label="Back to the list" onClick={onBack} />
+          </HorizontalStack>
+          <HeaderLine session={session} status={status} now={now} />
+          {/* The action icons wrap onto a second row on a narrow screen instead of leaving the viewport. */}
+          <HorizontalStack gap="gap-1" align="items-center" justify="justify-end" wrap>
+            {/* The controls of an owned session are drawn here by its bar (a portal), as icons. */}
+            <HorizontalStack as="div" elementRef={setSlot} data-portal-slot="">
+              <></>
+            </HorizontalStack>
+            <LivenessChip session={session} />
+            <AdoptAction session={session} />
+            <BlockedChip sessionId={session.sessionId} blocks={session.guardrailBlocks} />
+            {actions}
+            <LogFilterMenu sessionId={session.sessionId} />
+          </HorizontalStack>
+        </HorizontalStack>
+        {originLine}
+        {status.statusNote === undefined || status.statusNote === '' ? null : (
+          <HorizontalStack as="div" gap="gap-1" align="items-center" data-status-note="">
+            <Icon name="triangle-alert" size="sm" tone="warning" invisible />
+            <Text text={status.statusNote} size="xs" tone="warning" />
+          </HorizontalStack>
+        )}
+        <OwnedBar key={session.sessionId.toLowerCase()} session={session} onChange={onOwnedChange} onForgotten={onForgotten} inline={{ slot }} />
+        {reasonLine}
+        {forkDialog}
+      </VerticalStack>
     </header>
   );
 }

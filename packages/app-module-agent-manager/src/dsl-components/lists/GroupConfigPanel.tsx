@@ -6,6 +6,7 @@ import { SORT_LABEL } from '../logic/customMode.js';
 import { FloatingPanel } from '../ui/FloatingPanel.js';
 import type { GroupsApi } from './common.js';
 import { GroupSwatches } from './GroupSwatches.js';
+import { GroupConfigPanelContent } from '../../dsl-forks/GroupConfigPanelContent.js';
 
 /**
  * The settings of one group of the Custom mode (the folder-cog button of its header): rename, the order of its agents, the header color and the body color.
@@ -22,19 +23,18 @@ export function GroupConfigPanel({ group, anchor, groups, onClose, onMore }: { g
   };
   return (
     <FloatingPanel x={anchor.x} y={anchor.y} width={280} label={`Settings of the group ${group.name}`} onClose={onClose}>
-      <form
-        className="flex flex-col gap-3 p-1"
+      <GroupConfigPanelContent
         onSubmit={(event) => {
           event.preventDefault();
           rename();
         }}
-      >
-        <div className="flex items-end gap-2">
-          <div className="min-w-0 flex-1">
+        nameRowChildren={
+          <>
             <FieldText label="Name" data-autofocus="" value={name} onChange={setName} error={checked.ok ? undefined : checked.text} />
-          </div>
-          <ButtonAction variant="secondary" size="sm" type="submit" label="Rename" disabled={!checked.ok || (checked.ok && checked.name === group.name)} />
-        </div>
+            <ButtonAction variant="secondary" size="sm" type="submit" label="Rename" disabled={!checked.ok || (checked.ok && checked.name === group.name)} />
+          </>
+        }
+      >
         <RadioGroup
           label="Order of the agents"
           value={group.sort}
@@ -49,7 +49,7 @@ export function GroupConfigPanel({ group, anchor, groups, onClose, onMore }: { g
         <GroupSwatches label="Header color" value={group.color} onPick={(color) => groups.update(group.id, { color })} />
         <GroupSwatches label="Body color" value={group.bodyColor} onPick={(bodyColor) => groups.update(group.id, { bodyColor })} />
         <ButtonAction variant="secondary" size="sm" icon={<Settings2 aria-hidden="true" className="h-3.5 w-3.5" />} label="Position, delete..." onClick={onMore} />
-      </form>
+      </GroupConfigPanelContent>
     </FloatingPanel>
   );
 }

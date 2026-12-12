@@ -1,6 +1,5 @@
-import { CircleHelp } from 'lucide-react';
+import { Icon, Tooltip } from '@wadeck-app/dsl-ui';
 import type { AgentRow } from './deps.js';
-import { Tooltip } from './deps.js';
 import { Chip } from '../ui/Chip.js';
 
 /** The text of the chip and of its tooltip: words, never the colour alone. */
@@ -23,7 +22,7 @@ export function LivenessChip({ session }: { session: AgentRow }) {
   const detail = session.livenessDetail ?? 'the process start time could not be compared';
   return (
     <Tooltip side="bottom" rows={[{ label: 'Liveness', value: MEANING }, { label: 'Why', value: detail }]} maxWidth="sm">
-      <Chip variant="warning" tabIndex={0} data-liveness-unproved="" aria-label={`${CHIP_TEXT}: ${detail}`} icon={<CircleHelp className="h-am-icon-sm w-am-icon-sm" />}>
+      <Chip variant="warning" tabIndex={0} data-liveness-unproved="" aria-label={`${CHIP_TEXT}: ${detail}`} icon={<Icon name="circle-help" size="sm" invisible={false} />}>
         {CHIP_TEXT}
       </Chip>
     </Tooltip>

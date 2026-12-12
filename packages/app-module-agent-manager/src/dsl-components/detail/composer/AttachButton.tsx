@@ -1,7 +1,5 @@
 import { IconButton } from '@wadeck-app/dsl-ui';
-import { Paperclip } from 'lucide-react';
 import { useRef } from 'react';
-import { CountBadge } from '../deps.js';
 import { attachCopy } from './composerText.js';
 import { ACCEPTED_MIMES } from './imagePipeline.js';
 
@@ -34,21 +32,12 @@ export function AttachButton({ imageCount, limits, inactive, disabled, onFiles }
       />
       <IconButton
         variant="ghost"
-        className="relative"
         aria-label={copy.name}
         tooltip={copy.tip}
         disabled={disabled}
         onClick={() => picker.current?.click()}
-        icon={
-          <>
-            <Paperclip aria-hidden="true" className="h-4 w-4" />
-            {imageCount > 0 && limits !== undefined ? (
-              <CountBadge aria-hidden="true" className="absolute -right-0.5 -top-0.5">
-                {imageCount}/{limits.maxImages}
-              </CountBadge>
-            ) : null}
-          </>
-        }
+        icon="paperclip"
+        badge={imageCount > 0 && limits !== undefined ? `${imageCount}/${limits.maxImages}` : undefined}
       />
     </>
   );

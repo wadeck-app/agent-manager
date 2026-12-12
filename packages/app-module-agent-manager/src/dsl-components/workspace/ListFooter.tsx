@@ -1,8 +1,5 @@
-import { ButtonAction } from '@wadeck-app/dsl-ui';
-import { Plus } from 'lucide-react';
+import { ButtonAction, HorizontalStack } from '@wadeck-app/dsl-ui';
 import { NewGroupControl } from './NewGroupControl.js';
-
-const FOOTER_CLASS = 'relative flex shrink-0 flex-wrap items-center gap-2 border-t border-border bg-surface px-2 py-1.5';
 
 /**
  * The action bar of the list pane: New session and (Tree and Custom only) New group, always visible under the list (the list scrolls above it, the bar never
@@ -12,9 +9,9 @@ const FOOTER_CLASS = 'relative flex shrink-0 flex-wrap items-center gap-2 border
  */
 export function ListFooter({ onNewSession, onNewGroup }: { onNewSession: () => void; /** Creates a custom group with this name; resolves true when it was created. Absent: no New group button (only the Tree and Custom lists show groups). */ onNewGroup?: (name: string) => Promise<boolean> }) {
   return (
-    <div data-list-footer="" className={FOOTER_CLASS}>
-      <ButtonAction variant="secondary" size="sm" icon={<Plus aria-hidden="true" className="h-3.5 w-3.5" />} label="New session" onClick={onNewSession} />
+    <HorizontalStack data-list-footer="" gap="gap-2" padding="sm" wrap>
+      <ButtonAction variant="secondary" size="sm" icon="plus" label="New session" onClick={onNewSession} />
       {onNewGroup === undefined ? null : <NewGroupControl onCreate={onNewGroup} />}
-    </div>
+    </HorizontalStack>
   );
 }

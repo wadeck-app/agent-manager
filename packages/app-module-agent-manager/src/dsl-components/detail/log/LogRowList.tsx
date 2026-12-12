@@ -3,6 +3,7 @@ import type { PendingMessage } from '../pending.js';
 import { RowFrame } from './frames.js';
 import type { Row } from './grouping.js';
 import { describePending, type OpenContext, type RowModel } from './rowModel.js';
+import { LogRowListWrapper, LogRowWrapper, PendingRowWrapper } from '../../../dsl-forks/detail/log/LogRowListWrappers.js';
 
 interface LogRowListProps {
   rows: readonly Row[];
@@ -38,15 +39,16 @@ function signatureOf(row: Row, open: ReadonlySet<string>, delivery: ReadonlyMap<
 /** The rows of the log, then the messages sent from here that are still waiting for their echo. */
 export function LogRowList({ rows, models, pending, open, onToggle, context, now, delivery, hot, focusRowKey, focusPulse, locatePulse, gap, onThread }: LogRowListProps) {
   return (
-    <div className={`mx-auto flex w-full max-w-am-log flex-col ${gap}`}>
+    <LogRowListWrapper gap={gap}>
       {rows.map((row, index) => (
         // A new key at each "shown" event restarts the pulse animation on the same row.
-        <div
+        <LogRowWrapper
           key={hot.has(row.key) ? `${row.key}:${locatePulse}:${focusPulse}` : row.key}
-          data-row-key={row.key}
-          data-hot={hot.has(row.key) ? 'true' : undefined}
-          data-focus-hot={row.key === focusRowKey && focusPulse > 0 ? 'true' : undefined}
-          className={hot.has(row.key) ? 'animate-am-pulse rounded-lg motion-reduce:animate-none' : undefined}
+          rowKey={row.key}
+          isHot={hot.has(row.key)}
+          isFocusHot={row.key === focusRowKey && focusPulse > 0}
+          locatePulse={locatePulse}
+          focusPulse={focusPulse}
         >
           <RowFrame
             model={models[index]!}
@@ -58,13 +60,13 @@ export function LogRowList({ rows, models, pending, open, onToggle, context, now
             highlighted={hot.has(row.key)}
             {...(onThread === undefined ? {} : { onThread })}
           />
-        </div>
+        </LogRowWrapper>
       ))}
       {pending.map((message) => (
-        <div key={`pending:${message.messageId}`} data-pending="true">
+        <PendingRowWrapper key={`pending:${message.messageId}`}>
           <RowFrame model={describePending(message, now)} sig={[message, Math.floor(now / 30_000)]} open={true} onToggle={onToggle} context={context} now={now} highlighted={false} />
-        </div>
+        </PendingRowWrapper>
       ))}
-    </div>
+    </LogRowListWrapper>
   );
 }

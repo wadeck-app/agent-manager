@@ -45,7 +45,7 @@ interface ListColumnProps {
 export function ListColumn({ mode, loading, rows, shownRows, hiddenDead, searching, searchText, onClearSearch, orderedRows, list, groups, onPinMany, onSeenMany }: ListColumnProps) {
   if (loading) {
     return (
-      <div role="status" aria-label="Loading the sessions" aria-busy="true" className="p-3">
+      <div role="status" aria-label="Loading the sessions" aria-busy="true">
         <Skeleton decorative count={6} height="1.5rem" />
       </div>
     );

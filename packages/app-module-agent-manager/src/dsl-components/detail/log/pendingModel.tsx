@@ -1,10 +1,9 @@
-import { Clock, TriangleAlert } from 'lucide-react';
 import { UNCONFIRMED_AFTER_MS, type PendingMessage } from '../pending.js';
 import type { MarkState } from './deliveryState.js';
 import { firstLine } from './format.js';
 import { PendingActions } from './PendingActions.js';
 import type { RowModel } from './rowModelTypes.js';
-import { LOG_META } from './sizes.js';
+import { PendingMessageBody } from '../../../dsl-forks/detail/log/PendingMessageBody.js';
 
 /** What a pending message is shown as: sending, delivered, seen, a problem, or (nothing in the transcript after UNCONFIRMED_AFTER_MS) not confirmed. */
 export function pendingMark(message: PendingMessage, now: number): { state: MarkState; reason: string; hint: string } {
@@ -25,8 +24,7 @@ export function describePending(message: PendingMessage, now: number): RowModel 
   return {
     key: `pending:${message.messageId}`,
     role: 'user',
-    icon: problem ? TriangleAlert : Clock,
-    iconClass: problem ? 'text-hue-red' : 'text-muted',
+    icon: problem ? 'triangle-alert' : 'clock',
     label: 'You',
     summary: firstLine(message.text) || `${message.imageCount} image(s)`,
     timestamp: message.sentAt,
@@ -40,11 +38,6 @@ export function describePending(message: PendingMessage, now: number): RowModel 
       ...(message.priority === undefined ? {} : { priority: message.priority }),
       ...(mark.state === 'failed' || mark.state === 'unconfirmed' ? { actions: <PendingActions message={message} /> } : {}),
     },
-    body: () => (
-      <div className="flex flex-col gap-1">
-        <p className="whitespace-pre-wrap break-words text-sm leading-am-log">{message.text === '' ? `${message.imageCount} image(s)` : message.text}</p>
-        {problem && message.error !== undefined ? <p className={`${LOG_META} text-hue-red`}>{message.error}</p> : null}
-      </div>
-    ),
+    body: () => <PendingMessageBody message={message} problem={problem} />,
   };
 }

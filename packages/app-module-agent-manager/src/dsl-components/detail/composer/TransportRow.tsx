@@ -1,5 +1,4 @@
-import { ButtonAction, CopyButton } from '@wadeck-app/dsl-ui';
-import { CircleCheck, LoaderCircle, TriangleAlert } from 'lucide-react';
+import { ButtonAction, CopyButton, HorizontalStack, Icon, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { Tooltip } from '../deps.js';
 import type { TransportStatusDto } from '../deps.js';
 import { firstCommand, shortText } from './transportText.js';
@@ -18,8 +17,6 @@ export function transportTip(transport: TransportStatusDto): string {
   return `${delivery} ${transport.reason}${transport.fix === '' ? '' : ` ${transport.fix}`}`;
 }
 
-const ICON = 'h-am-icon-sm w-am-icon-sm shrink-0';
-
 export interface TransportRowProps {
   transport: TransportStatusDto;
   busy: boolean;
@@ -36,42 +33,82 @@ export function TransportRow({ transport, busy, onSession, onDefault }: Transpor
   const probing = transport.probed === false;
   const command = firstCommand(transport.fix);
   const muted = !probing && !available;
+
+  // Determine the status icon and tone
+  let statusIcon: { name: string; label: string; tone?: 'muted' | 'success' | 'warning' | 'danger' | 'default' | 'info' } = { name: 'circle-check', label: 'Available', tone: 'success' };
+  if (probing) {
+    statusIcon = { name: 'loader-circle', label: 'Checking', tone: 'muted' };
+  } else if (!available) {
+    statusIcon = { name: 'triangle-alert', label: 'Not available', tone: 'warning' };
+  }
+
   return (
-    <li data-transport={transportId} data-available={probing ? 'checking' : String(available)} className={`flex flex-col gap-0.5 rounded border px-2 py-1.5 ${selected ? 'border-primary bg-primary-light' : 'border-border'} ${muted ? 'bg-muted-bg/40' : ''}`}>
-      <div className="flex items-center gap-1.5">
-        {probing ? (
-          <LoaderCircle aria-label="Checking" className={`${ICON} animate-spin text-muted motion-reduce:animate-none`} />
-        ) : available ? (
-          <CircleCheck aria-label="Available" className={`${ICON} text-hue-green`} />
-        ) : (
-          <TriangleAlert aria-label="Not available" className={`${ICON} text-warning-text`} />
-        )}
+    <VerticalStack
+      as="li"
+      gap="gap-0.5"
+      padding="md"
+      data-transport={transportId}
+      data-available={probing ? 'checking' : String(available)}
+    >
+      <HorizontalStack gap="gap-1.5" align="items-center" itemSizes={['auto', 'auto', 'flex']}>
+        <Icon name={statusIcon.name} label={statusIcon.label} tone={statusIcon.tone} size="sm" spin={probing} />
+
         <Tooltip content={transportTip(transport)} describe={false}>
-          <span tabIndex={0} className={`text-sm font-medium ${muted ? 'text-muted' : 'text-content'}`}>
-            {transportId}
-          </span>
+          <Text
+            text={transportId}
+            size="sm"
+            weight="medium"
+            tone={muted ? 'muted' : 'default'}
+            focusable={true}
+          />
         </Tooltip>
+
         {available && !probing ? (
-          <span role="group" aria-label={`Use ${transportId}`} className="ml-auto flex gap-1">
-            <ButtonAction variant="secondary" size="sm" disabled={busy || sessionOverride} onClick={() => onSession(transportId)} label="Use here" />
-            <ButtonAction variant="secondary" size="sm" disabled={busy || isDefault} onClick={() => onDefault(transportId)} label="Make default" />
-          </span>
+          <HorizontalStack
+            role="group"
+            ariaLabel={`Use ${transportId}`}
+            gap="gap-1"
+            justify="justify-end"
+          >
+            <ButtonAction
+              variant="secondary"
+              size="sm"
+              disabled={busy || sessionOverride}
+              onClick={() => onSession(transportId)}
+              label="Use here"
+            />
+            <ButtonAction
+              variant="secondary"
+              size="sm"
+              disabled={busy || isDefault}
+              onClick={() => onDefault(transportId)}
+              label="Make default"
+            />
+          </HorizontalStack>
         ) : null}
-      </div>
-      {probing ? <p className="pl-5 text-xs text-muted">Checking...</p> : null}
-      {muted ? <p className="pl-5 text-xs text-warning-text">{shortText(transport.reason)}</p> : null}
+      </HorizontalStack>
+
+      {probing ? <Text text="Checking..." size="xs" tone="muted" /> : null}
+
+      {muted ? <Text text={shortText(transport.reason)} size="xs" tone="warning" /> : null}
+
       {muted && transport.fix !== '' ? (
-        <p className="flex items-center gap-1 pl-5 text-xs text-muted">
+        <HorizontalStack gap="gap-1" align="items-center">
           {command !== undefined ? (
             <>
-              <code className="bg-surface-deeper truncate rounded px-1 font-mono text-am-mono text-content">{command}</code>
-              <CopyButton iconOnly text={command} label={`Copy the command to fix ${transportId}`} />
+              <Text text={command} mono size="xs" tone="default" truncate maxWidth="2xs" />
+              <CopyButton
+                iconOnly
+                text={command}
+                label={`Copy the command to fix ${transportId}`}
+                size="sm"
+              />
             </>
           ) : (
-            <span>{shortText(transport.fix)}</span>
+            <Text text={shortText(transport.fix)} size="xs" tone="muted" />
           )}
-        </p>
+        </HorizontalStack>
       ) : null}
-    </li>
+    </VerticalStack>
   );
 }

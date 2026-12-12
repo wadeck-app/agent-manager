@@ -35,8 +35,8 @@ describe('the "queued-messages" scenario holds each state of a queued message', 
       expect.stringContaining('enqueue (task-notification)'),
       'and rename the helper',
     ]);
-    // The scenarios project runs in node (no DOM): the trailing word is the only child of the span element.
-    const words = [0, 1, 3].map((index) => (models[index]!.trailing as ReactElement<{ children: string }>).props.children);
+    // The trailing word is the text of the dsl-ui Text element.
+    const words = [0, 1, 3].map((index) => (models[index]!.trailing as ReactElement<{ text: string }>).props.text);
     expect(words).toEqual(['read mid-turn', 'started', 'waiting']);
     expect(models[2]!.trailing).toBeUndefined();
   });

@@ -1,2 +1,2 @@
-export const TONE_TEXT = { normal: 'text-content', muted: 'text-muted', error: 'text-hue-red' } as const;
+export { TONE_TEXT } from '../../../commons/logRowStyles.js';
 export const HIGHLIGHT = 'ring-2 ring-primary ring-offset-1 ring-offset-bg';

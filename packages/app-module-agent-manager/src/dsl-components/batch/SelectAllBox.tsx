@@ -1,7 +1,7 @@
-import { ButtonAction, IconButton, Tooltip } from '@wadeck-app/dsl-ui';
-import { CheckCheck, ListX } from 'lucide-react';
+import { Tooltip } from '@wadeck-app/dsl-ui';
 import { useSelection } from '../lists/selection.js';
 import { groupCheck } from '../logic/selection.js';
+import { SelectAllIcon } from '../../dsl-forks/SelectAllIcon.js';
 
 /**
  * Select all, in the toolbar, in the selection mode only: a labelled button, never a second checkbox next to the mode toggle (two boxes side by side read as
@@ -14,14 +14,10 @@ export function SelectAllBox({ ids, iconOnly = false }: { ids: readonly string[]
     return null;
   }
   const all = groupCheck(ids, selection.selected) === 'all';
-  const name = all ? 'Select none' : 'Select all';
-  const icon = all ? <ListX aria-hidden="true" className="h-3.5 w-3.5" /> : <CheckCheck aria-hidden="true" className="h-3.5 w-3.5" />;
   const toggle = () => selection.setMany(ids, !all);
   return (
-    <Tooltip content={all ? `Unselect the ${ids.length} listed sessions` : `Select the ${ids.length} listed sessions`}>
-      <span data-select-all="" className="inline-flex">
-        {iconOnly ? <IconButton size="icon-xs" variant="secondary" aria-label={name} onClick={toggle} icon={icon} /> : <ButtonAction variant="secondary" size="xs" icon={icon} label={name} onClick={toggle} />}
-      </span>
+    <Tooltip content={all ? `Unselect the ${ids.length} listed sessions` : `Select the ${ids.length} listed sessions`} describe={false}>
+      <SelectAllIcon all={all} onClick={toggle} iconOnly={iconOnly} ids={ids} />
     </Tooltip>
   );
 }

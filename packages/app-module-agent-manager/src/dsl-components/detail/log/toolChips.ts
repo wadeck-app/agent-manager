@@ -1,20 +1,9 @@
 import { plural } from '../deps.js';
 import { formatBytes, formatDuration } from './format.js';
 import type { ToolCall } from './grouping.js';
+import type { ChipTone, ChipPart, MetaChip } from '../../../commons/metaChipTypes.js';
 
-/** Colour is for these meanings only: lines added, lines removed, a failure, something worth a look. */
-export type ChipTone = 'add' | 'remove' | 'fail' | 'warn';
-export interface ChipPart {
-  text: string;
-  tone?: ChipTone;
-}
-export interface MetaChip {
-  id: string;
-  /** The visible pieces (tabular numbers, colour only on the signs and failures). */
-  parts: ChipPart[];
-  /** The same in words: the accessible name and the tooltip. */
-  label: string;
-}
+export type { ChipTone, ChipPart, MetaChip };
 
 const part = (text: string, tone?: ChipTone): ChipPart => (tone === undefined ? { text } : { text, tone });
 const plain = (id: string, text: string, label = text): MetaChip => ({ id, parts: [part(text)], label });

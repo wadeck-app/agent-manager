@@ -1,5 +1,4 @@
-import { Banner, ButtonAction, Checkbox, CopyButton, FieldTextarea, Tooltip } from '@wadeck-app/dsl-ui';
-import { CircleAlert, CircleCheck, CircleHelp, CircleX, Clock, LoaderCircle, Send } from 'lucide-react';
+import { Banner, ButtonAction, Card, Checkbox, CopyButton, FieldTextarea, Icon, Text, Tooltip, VerticalStack, HorizontalStack } from '@wadeck-app/dsl-ui';
 import { useMemo, useState } from 'react';
 import { requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
@@ -10,14 +9,12 @@ import { AppDialog } from '../ui/AppDialog.js';
 import { MAX_BATCH_RECIPIENTS, previewText, resultsText, retryableIds, sendBlockText, STATE_WORDS, summaryText } from './batchModel.js';
 import { useRecipientChecks } from './useRecipientChecks.js';
 
-const RECIPIENTS_LIST = 'flex flex-col divide-y divide-border rounded border border-border';
-
-const STATE_ICON: Record<BatchRecipientState, { icon: typeof CircleCheck; tone: string }> = {
-  sent: { icon: CircleCheck, tone: 'text-success-text' },
-  queued: { icon: Clock, tone: 'text-success-text' },
-  refused: { icon: CircleX, tone: 'text-danger-text' },
-  'maybe-sent': { icon: CircleHelp, tone: 'text-warning-text' },
-  failed: { icon: CircleAlert, tone: 'text-danger-text' },
+const STATE_ICON: Record<BatchRecipientState, { name: string; tone: 'success' | 'danger' | 'warning' }> = {
+  sent: { name: 'circle-check', tone: 'success' },
+  queued: { name: 'circle-dot', tone: 'success' },
+  refused: { name: 'circle-x', tone: 'danger' },
+  'maybe-sent': { name: 'circle-help', tone: 'warning' },
+  failed: { name: 'circle-alert', tone: 'danger' },
 };
 
 /** A new id for one send of the batch (a retry of the SAME send reuses it: the server then never messages a recipient twice). */
@@ -111,35 +108,36 @@ export function BatchSendDialog({ rows, onClose }: BatchSendDialogProps) {
           </>
         }
       >
-        <div className="flex flex-col gap-3" data-batch-results="">
-          <p role="status" data-batch-summary="" className="text-sm font-medium text-content">
-            {summaryText(results)}
-          </p>
+        <VerticalStack gap="gap-3" data-batch-results="" role="status">
+          <Text data-batch-summary="" text={summaryText(results)} size="sm" weight="medium" />
           {error === '' ? null : <Banner variant="danger">{error}</Banner>}
           {maybe > 0 ? <Banner variant="warning">{maybe === 1 ? '1 recipient may' : `${maybe} recipients may`} have the message: the connection ended before the answer. Open their logs to check before sending it again, the module never retries them by itself.</Banner> : null}
-          <ul aria-label="Results" className="flex flex-col divide-y divide-border rounded border border-border">
-            {results.map((result) => {
-              const look = STATE_ICON[result.state];
-              const Icon = look.icon;
-              return (
-                <li key={result.id} data-result-state={result.state} className="flex items-start gap-2 px-3 py-2 text-sm">
-                  <Icon aria-hidden="true" className={`mt-0.5 h-am-icon-sm w-am-icon-sm shrink-0 ${look.tone}`} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium text-content">{result.name}</p>
-                    <p className={`text-xs ${look.tone}`}>{STATE_WORDS[result.state]}</p>
-                    {result.reason === '' ? null : <p className="break-words text-xs text-muted">{prose(result.reason)}</p>}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          <Card border padding="none">
+            <VerticalStack as="ul" ariaLabel="Results" divided padding="md">
+              {results.map((result) => {
+                const look = STATE_ICON[result.state];
+                return (
+                  <VerticalStack key={result.id} as="li" role="listitem" data-result-state={result.state} gap="gap-1">
+                    <HorizontalStack gap="gap-2" align="items-start">
+                      <Icon aria-hidden="true" name={look.name} tone={look.tone} />
+                      <VerticalStack gap="gap-0.5" fill>
+                        <Text text={result.name} size="sm" weight="medium" truncate />
+                        <Text text={STATE_WORDS[result.state]} size="xs" tone={look.tone} />
+                        {result.reason === '' ? null : <Text text={prose(result.reason)} size="xs" tone="muted" wrap="words" />}
+                      </VerticalStack>
+                    </HorizontalStack>
+                  </VerticalStack>
+                );
+              })}
+            </VerticalStack>
+          </Card>
           {retrying ? (
-            <p role="status" className="flex items-center gap-2 text-sm text-muted">
-              <LoaderCircle aria-hidden="true" className="h-am-icon-sm w-am-icon-sm animate-spin motion-reduce:animate-none" />
-              Sending again to the refused or failed ones...
-            </p>
+            <HorizontalStack gap="gap-2" role="status">
+              <Icon name="loader-circle" size="sm" tone="muted" spin />
+              <Text text="Sending again to the refused or failed ones..." size="sm" tone="muted" />
+            </HorizontalStack>
           ) : null}
-        </div>
+        </VerticalStack>
       </AppDialog>
     );
   }
@@ -155,52 +153,53 @@ export function BatchSendDialog({ rows, onClose }: BatchSendDialogProps) {
         <>
           <ButtonAction variant="secondary" label="Cancel" disabled={sending} onClick={onClose} />
           <Tooltip content={block === '' ? 'Asks the PIN once for the whole batch' : block}>
-            <span className="inline-flex">
-              <ButtonAction variant="primary" loading={sending} disabled={block !== ''} icon={<Send aria-hidden="true" className="h-4 w-4" />} label={included.length > 0 ? `Send to ${included.length}` : 'Send'} onClick={() => void send(included.map((row) => row.sessionId.toLowerCase()), requestId)} />
-            </span>
+            <ButtonAction variant="primary" loading={sending} disabled={block !== ''} icon="send-horizontal" label={included.length > 0 ? `Send to ${included.length}` : 'Send'} onClick={() => void send(included.map((row) => row.sessionId.toLowerCase()), requestId)} />
           </Tooltip>
         </>
       }
     >
-      <div className="flex flex-col gap-3">
+      <VerticalStack gap="gap-3">
         <FieldTextarea label="Message" value={text} onChange={changeText} rows={5} placeholder="The same text is sent to every ticked session" disabled={sending} />
-        <div>
-          <p className="mb-1 text-sm font-medium text-content">Recipients</p>
-          <ul aria-label="Recipients" className={RECIPIENTS_LIST}>
-            {rows.map((row) => {
-              const id = agentId(row);
-              const eligibility = checks.get(id) ?? { state: 'checking' as const };
-              const ticked = eligibility.state === 'ok' && !unticked.has(id);
-              return (
-                <li key={id} data-recipient={id} data-eligibility={eligibility.state} className="flex items-start gap-2 px-3 py-2 text-sm">
-                  <Checkbox
-                    aria-label={`Send to ${row.displayName}`}
-                    checked={ticked}
-                    disabled={eligibility.state !== 'ok' || sending}
-                    onChange={() => toggleTick(id)}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium text-content">{row.displayName}</p>
-                    {eligibility.state === 'checking' ? <p className="text-xs text-muted">Checking its transport...</p> : null}
-                    {eligibility.state === 'skipped' ? (
-                      <p className="break-words text-xs text-warning-text">
-                        <span className="font-medium">Skipped. </span>
-                        {prose(eligibility.reason)}
-                      </p>
-                    ) : null}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-        <p data-batch-preview="" className="text-sm text-content">
-          {previewText(included.length, skipped)}
-          <span className="text-muted">{` (at most ${MAX_BATCH_RECIPIENTS} per batch)`}</span>
-        </p>
+        <VerticalStack gap="gap-2">
+          <Text text="Recipients" size="sm" weight="medium" block />
+          <Card border padding="none">
+            <VerticalStack as="ul" role="list" ariaLabel="Recipients" divided padding="md">
+              {rows.map((row) => {
+                const id = agentId(row);
+                const eligibility = checks.get(id) ?? { state: 'checking' as const };
+                const ticked = eligibility.state === 'ok' && !unticked.has(id);
+                return (
+                  <VerticalStack key={id} as="li" role="listitem" data-recipient={id} data-eligibility={eligibility.state} gap="gap-1">
+                    <HorizontalStack gap="gap-2" align="items-start">
+                      <Checkbox
+                        aria-label={`Send to ${row.displayName}`}
+                        checked={ticked}
+                        disabled={eligibility.state !== 'ok' || sending}
+                        onChange={() => toggleTick(id)}
+                      />
+                      <VerticalStack gap="gap-0.5" fill>
+                        <Text text={row.displayName} size="sm" weight="medium" truncate />
+                        {eligibility.state === 'checking' ? <Text text="Checking its transport..." size="xs" tone="muted" /> : null}
+                        {eligibility.state === 'skipped' ? (
+                          <VerticalStack gap="gap-0">
+                            <Text text="Skipped." size="xs" weight="medium" tone="warning" />
+                            <Text text={prose(eligibility.reason)} size="xs" tone="warning" wrap="words" />
+                          </VerticalStack>
+                        ) : null}
+                      </VerticalStack>
+                    </HorizontalStack>
+                  </VerticalStack>
+                );
+              })}
+            </VerticalStack>
+          </Card>
+        </VerticalStack>
+        <Text text={previewText(included.length, skipped)} data-batch-preview="" size="sm">
+          <Text text={` (at most ${MAX_BATCH_RECIPIENTS} per batch)`} tone="muted" />
+        </Text>
         {error === '' ? null : <Banner variant="danger">{error}</Banner>}
-        {block === '' || text.trim() === '' ? null : <p className="text-xs text-warning-text">{block}</p>}
-      </div>
+        {block === '' || text.trim() === '' ? null : <Text text={block} size="xs" tone="warning" />}
+      </VerticalStack>
     </AppDialog>
   );
 }

@@ -263,7 +263,7 @@ describe('Composer limits', () => {
     fireEvent.paste(box, { clipboardData: { files: [png(100, 'a.png')], items: [], getData: () => '' } });
     await screen.findByRole('img', { name: 'a.png' });
     expect(screen.getByText('1/2')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Attach images (1 of 2 attached)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Attach images \(1 of 2 attached\)/ })).toBeInTheDocument();
   });
 
   it('keeps a clean wrapper for the transport (the selector of #38 goes there), small, next to the name', async () => {
@@ -291,7 +291,6 @@ describe('Composer limits', () => {
     expect(slots[3]).toContainElement(screen.getByRole('button', { name: 'Send' }));
     expect(box.className).toContain(COMPOSER_ONE_LINE);
     for (const slot of slots) {
-      expect(slot.className).toContain(COMPOSER_ONE_LINE);
       expect(slot.className).toContain('items-center');
       expect(slot.parentElement).toBe(row);
     }

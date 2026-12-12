@@ -1,13 +1,9 @@
-import { ButtonAction } from '@wadeck-app/dsl-ui';
-import { Keyboard, Plug } from 'lucide-react';
+import { ButtonAction, HorizontalStack, IconButton, Notice, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useEffect, useRef, useState } from 'react';
-import { RowButton, FOCUS_RING, Tooltip, failureText, requestJson } from '../deps.js';
+import { failureText, requestJson } from '../deps.js';
 import type { ReplyDefaultTransportSetResponse, ReplyStatusOk, ReplyTransportSetResponse } from '../deps.js';
 import { PanelPopover } from '../deps.js';
 import { TransportRow } from './TransportRow.js';
-
-/** Size of the icons of the field row (transport, interrupt bolt): one token so they always match. */
-export const FIELD_ROW_ICON = 'h-am-icon-sm w-am-icon-sm';
 
 export interface TransportPickerProps {
   sessionId: string;
@@ -38,7 +34,7 @@ export function TransportPicker({ sessionId, status, onChanged, onOpenChange }: 
   if (status === undefined || selected === undefined) {
     return null;
   }
-  const Icon = selected.deliveredAs === 'typed' ? Keyboard : Plug;
+  const iconName = selected.deliveredAs === 'typed' ? 'keyboard' : 'plug';
 
   const change = async (run: () => Promise<{ ok: true } | { ok: false; text: string }>): Promise<void> => {
     setBusy(true);
@@ -69,18 +65,16 @@ export function TransportPicker({ sessionId, status, onChanged, onOpenChange }: 
     });
 
   const trigger = (
-    <RowButton
-      type="button"
+    <IconButton
       aria-label={`Transport: ${selected.transportId}`}
       aria-expanded={open}
-      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-muted hover:bg-muted-bg hover:text-content ${open ? 'bg-muted-bg text-content' : ''} ${FOCUS_RING}`}
-    >
-      <Icon aria-hidden="true" className={FIELD_ROW_ICON} />
-    </RowButton>
+      icon={iconName}
+      size="icon-sm"
+    />
   );
 
   return (
-    <div data-transport-picker="" className="relative">
+    <VerticalStack as="div" data-transport-picker="" gap="gap-0">
       {/* While the popover is open the tooltip would sit on top of it: the button alone then. */}
       <PanelPopover
         trigger={open ? trigger : <Tooltip content={`Sent through the ${selected.transportId} transport: ${selected.deliveredAsText}. Click to change it.`}>{trigger}</Tooltip>}
@@ -90,32 +84,36 @@ export function TransportPicker({ sessionId, status, onChanged, onOpenChange }: 
         focusOnOpen="button:not([disabled])"
         side="top"
         align="end"
-        className="flex w-[26rem] max-w-[92vw] flex-col gap-2 p-2 text-content"
+        className=""
       >
-        <Tooltip content="The setting is kept by the module, the same as the transport command of the CLI.">
-          <p className="px-1 text-xs text-muted">How replies reach this session</p>
-        </Tooltip>
-        {error !== '' ? (
-          <p role="alert" className="rounded border border-danger bg-danger-bg px-2 py-1 text-xs text-danger-text">
-            {error}
-          </p>
-        ) : null}
-        <ul className="flex flex-col gap-1.5">
-          {status.transports.map((transport) => (
-            <TransportRow key={transport.transportId} transport={transport} busy={busy} onSession={(id) => void setSession(id)} onDefault={(id) => void setDefault(id)} />
-          ))}
-        </ul>
-        {/* The place is kept when there is no override (invisible, out of the tab order and of the accessibility tree): the first "Use here" would otherwise add a line, grow the popover and draw it one frame at its old anchor. */}
-        {status.sessionOverrideTransportId !== null ? (
-          <span data-follow-default="" className="self-start">
-            <ButtonAction variant="secondary" size="sm" disabled={busy} onClick={() => void setSession(null)} label={`Follow the default (${status.defaultTransportId})`} />
-          </span>
-        ) : (
-          <span data-follow-default="" aria-hidden="true" className="invisible self-start">
-            <ButtonAction variant="secondary" size="sm" disabled label={`Follow the default (${status.defaultTransportId})`} />
-          </span>
-        )}
+        <VerticalStack gap="gap-2" padding="sm">
+          <Tooltip content="The setting is kept by the module, the same as the transport command of the CLI.">
+            <Text text="How replies reach this session" size="xs" tone="muted" />
+          </Tooltip>
+          {error !== '' ? (
+            <Notice label={error} variant="danger" />
+          ) : null}
+          <VerticalStack as="ul" gap="gap-1.5" role="list">
+            {status.transports.map((transport) => (
+              <TransportRow key={transport.transportId} transport={transport} busy={busy} onSession={(id) => void setSession(id)} onDefault={(id) => void setDefault(id)} />
+            ))}
+          </VerticalStack>
+          {/* The place is kept when there is no override: the first "Use here" would otherwise add a line, grow the popover and draw it one frame at its old anchor. */}
+          <HorizontalStack
+            as="div"
+            data-follow-default=""
+            align="items-start"
+          >
+            <ButtonAction
+              variant="secondary"
+              size="sm"
+              disabled={busy || status.sessionOverrideTransportId === null}
+              onClick={() => void setSession(null)}
+              label={`Follow the default (${status.defaultTransportId})`}
+            />
+          </HorizontalStack>
+        </VerticalStack>
       </PanelPopover>
-    </div>
+    </VerticalStack>
   );
 }

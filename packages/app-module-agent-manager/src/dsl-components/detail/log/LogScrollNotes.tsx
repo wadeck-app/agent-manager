@@ -1,9 +1,7 @@
-import { ButtonAction } from '@wadeck-app/dsl-ui';
-import { ChevronUp, LoaderCircle } from 'lucide-react';
+import { ButtonAction, HorizontalStack, Icon, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { AgentRow } from '../deps.js';
 import { emptyLogText } from './emptyLogText.js';
 import type { LogState } from './logReducer.js';
-import { LOG_ICON, LOG_META } from './sizes.js';
 
 interface LogScrollNotesProps {
   session: AgentRow;
@@ -21,24 +19,26 @@ interface LogScrollNotesProps {
 /** What the top of the log says besides the rows: the older entries button, the start of the transcript, loading, an empty log, entries all hidden by the filters. */
 export function LogScrollNotes({ session, state, failed, loadingOlder, onLoadOlder, pendingCount, rowCount, hiddenTotal }: LogScrollNotesProps) {
   return (
-    <>
+    <VerticalStack gap="gap-2">
       {state.olderCursor !== null ? (
-        <span className="mb-2 flex shrink-0 justify-center">
-          <ButtonAction variant="secondary" size="sm" loading={loadingOlder} icon={<ChevronUp aria-hidden="true" className="h-3.5 w-3.5" />} label={loadingOlder ? 'Loading older entries' : 'Load older entries'} onClick={onLoadOlder} />
-        </span>
+        <HorizontalStack align="items-center" justify="justify-center">
+          <ButtonAction variant="secondary" size="sm" loading={loadingOlder} icon="chevron-up" label={loadingOlder ? 'Loading older entries' : 'Load older entries'} onClick={onLoadOlder} />
+        </HorizontalStack>
       ) : state.loaded && state.entries.length > 0 ? (
-        <p className={`mb-2 text-center ${LOG_META} text-muted`}>Start of the transcript</p>
+        <HorizontalStack justify="justify-center">
+          <Text text="Start of the transcript" tone="muted" size="sm" />
+        </HorizontalStack>
       ) : null}
       {!state.loaded && !failed ? (
-        <p className={`flex items-center justify-center gap-2 py-8 ${LOG_META} text-muted`} role="status">
-          <LoaderCircle aria-hidden="true" className={`${LOG_ICON} animate-spin motion-reduce:animate-none`} />
-          Loading the log
-        </p>
+        <HorizontalStack gap="gap-2" align="items-center" justify="justify-center" padding="lg" role="status">
+          <Icon name="loader-circle" spin label={undefined} />
+          <Text text="Loading the log" tone="muted" size="sm" />
+        </HorizontalStack>
       ) : null}
-      {state.loaded && state.entries.length === 0 && pendingCount === 0 ? <p className="py-8 text-center text-sm text-muted">{emptyLogText(session, state.note)}</p> : null}
+      {state.loaded && state.entries.length === 0 && pendingCount === 0 ? <VerticalStack padding="lg" align="items-center"><Text text={emptyLogText(session, state.note)} tone="muted" size="sm" /></VerticalStack> : null}
       {state.loaded && rowCount === 0 && state.entries.length > 0 && hiddenTotal > 0 && pendingCount === 0 ? (
-        <p className={`py-8 text-center ${LOG_META} text-muted`}>Every loaded entry is hidden by the filters ({hiddenTotal} hidden).</p>
+        <VerticalStack padding="lg" align="items-center"><Text text={`Every loaded entry is hidden by the filters (${hiddenTotal} hidden).`} tone="muted" size="sm" /></VerticalStack>
       ) : null}
-    </>
+    </VerticalStack>
   );
 }

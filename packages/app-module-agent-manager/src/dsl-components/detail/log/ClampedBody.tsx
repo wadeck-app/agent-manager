@@ -1,8 +1,8 @@
-import { ButtonAction } from '@wadeck-app/dsl-ui';
+import { ButtonAction, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ClampContainer } from '../../../dsl-forks/detail/ClampContainer.js';
+import { ClampFooterPlaceholder } from '../../../dsl-forks/detail/ClampFooterPlaceholder.js';
 import { ClampFooterContext } from './ClampFooterContext.js';
-
-const FADE = '[mask-image:linear-gradient(to_bottom,black_70%,transparent)]';
 
 /**
  * A long message cut at `lines` lines with Show more (the layouts that clamp, see chatLayouts.ts). No `lines`: the children as they are, nothing added.
@@ -34,12 +34,12 @@ export function ClampedBody({ lines, children }: { lines: number | undefined; ch
   }
   const cut = overflows && !open;
   return (
-    <div className="flex min-w-0 flex-col items-start gap-1">
-      <div ref={box} data-clamped={cut ? 'true' : undefined} style={open ? undefined : { maxHeight: `${lines}lh` }} className={`w-full min-w-0 overflow-hidden text-sm leading-am-log ${cut ? FADE : ''}`}>
+    <VerticalStack gap="gap-1" align="items-start">
+      <ClampContainer lines={lines} open={open} cut={cut} innerRef={box}>
         <ClampFooterContext.Provider value={slot}>{children}</ClampFooterContext.Provider>
-      </div>
-      <div ref={setFooter} className="empty:hidden" />
+      </ClampContainer>
+      <ClampFooterPlaceholder setRef={setFooter} />
       {overflows ? <ButtonAction variant="link" size="xs" label={open ? 'Show less' : 'Show more'} ariaLabel={open ? 'Show less of this message' : 'Show more of this message'} onClick={() => setOpen(!open)} /> : null}
-    </div>
+    </VerticalStack>
   );
 }

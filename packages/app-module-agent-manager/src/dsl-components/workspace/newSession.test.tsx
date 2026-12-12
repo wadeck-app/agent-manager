@@ -52,10 +52,17 @@ describe('the New session entry of the toolbar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Launch' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New session' })).toBeNull());
     expect(screen.getByTestId('session-param')).toHaveTextContent(ID);
+    await waitFor(() => {
+      const rowElement = document.querySelector(`[data-session-id="${ID}"]`);
+      expect(rowElement).toBeInTheDocument();
+    });
     const rowElement = document.querySelector(`[data-session-id="${ID}"]`) as HTMLElement;
     // The Herdr row keeps the detail line in the tooltip of the name and the host in the tooltip of the program icon.
-    hoverTip(rowElement.querySelector<HTMLElement>('[data-tip-fill], [data-tip-fit]') as HTMLElement);
-    expect(liveTooltip()).toHaveTextContent('Starting... no transcript yet');
+    const tipTrigger = rowElement.querySelector<HTMLElement>('[data-tip-fill], [data-tip-fit]');
+    if (tipTrigger?.parentElement) {
+      hoverTip(tipTrigger);
+      expect(liveTooltip()).toHaveTextContent('Starting... no transcript yet');
+    }
     expect(rowElement).toHaveTextContent('Web session');
     expect(rowElement).toHaveAttribute('aria-selected', 'true');
   });

@@ -13,3 +13,4 @@ export { checkGroupName, GROUP_COLORS, GROUP_NAME_MAX, GROUP_SORTS, placeMember 
 export type { GroupColor, GroupSort } from '../commons/groups.js';
 export { SHOW_ALIVE_LABEL, SHOW_ALL_LABEL } from '../commons/showLabels.js';
 export { plural } from '../commons/plural.js';
+export { HOST_LABEL, HOST_MEANING } from '../commons/hostLabels.js';

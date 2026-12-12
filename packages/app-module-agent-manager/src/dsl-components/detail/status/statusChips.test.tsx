@@ -89,14 +89,21 @@ describe('the status chips of the one-line header', () => {
     expect(within(info).getByLabelText('Running for 2h22m')).toBeInTheDocument();
     expect(within(info).getByLabelText('Role autonomous-worker')).toBeInTheDocument();
     expect(within(info).getByLabelText('Bypass c&p, 1h52m left')).toHaveTextContent('c&p 1h52m');
-    expect(within(info).getByLabelText('Session id 12345678-aaaa-4bbb-8ccc-1234567890ab')).toHaveTextContent('12345678');
+    const sessionIdEl = within(info).getByText('12345678');
+    expect(sessionIdEl).toHaveTextContent('12345678');
+    const descId = sessionIdEl.getAttribute('aria-describedby');
+    expect(descId).toBeTruthy();
+    const description = document.getElementById(descId ?? '')?.textContent ?? '';
+    expect(description).toContain('12345678-aaaa-4bbb-8ccc-1234567890ab');
     expect(within(info).getByText('pid 4242')).toBeInTheDocument();
     // The program is short (CCv2.1.325), its full name is the accessible name and the tooltip.
     expect(within(info).getByLabelText('Claude Code 2.1.325')).toHaveTextContent('CCv2.1.325');
     // No icon on the model, the duration and the session id; the role keeps its icon.
-    for (const label of ['Model Sonnet 5.5', 'Running for 2h22m', 'Session id 12345678-aaaa-4bbb-8ccc-1234567890ab']) {
+    for (const label of ['Model Sonnet 5.5', 'Running for 2h22m']) {
       expect(within(info).getByLabelText(label).querySelector('svg'), label).toBeNull();
     }
+    // The short id shows; the full one is in its tooltip (asserted above).
+    expect(within(info).getByText('12345678')).toBeInTheDocument();
     expect(within(info).getByLabelText('Role autonomous-worker').querySelector('svg')).not.toBeNull();
   });
 

@@ -1,8 +1,7 @@
-import { LoaderCircle } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { Banner, OWNED_ACTION_TEXT, StackedBanner, type OwnedAction } from '../deps.js';
 import type { ComposerBlock } from './composerBlock.js';
-import { ACTION_SPINNER } from './composerLook.js';
+import { OwnedActionBannerFork } from '../../../dsl-forks/OwnedActionBannerFork.js';
 
 interface ComposerBannersProps {
   block: ComposerBlock | undefined;
@@ -31,16 +30,7 @@ export function ComposerBanners({ block, onRetry, problems, notes, action }: Com
           {note}
         </Banner>
       ))}
-      {action === undefined ? null : (
-        <div data-owned-action-banner="" role="status">
-          <Banner variant="info">
-            <span className="flex items-start gap-2">
-              <LoaderCircle aria-hidden="true" className={ACTION_SPINNER} />
-              <span>{OWNED_ACTION_TEXT[action]}</span>
-            </span>
-          </Banner>
-        </div>
-      )}
+      {action === undefined ? null : <OwnedActionBannerFork text={OWNED_ACTION_TEXT[action]} />}
     </>
   );
 }

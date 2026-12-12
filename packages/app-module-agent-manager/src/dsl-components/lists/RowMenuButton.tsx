@@ -1,5 +1,4 @@
 import { Tooltip } from '@wadeck-app/dsl-ui';
-import { MoreHorizontal } from 'lucide-react';
 import { RowIconButton } from './RowIconButton.js';
 
 /**
@@ -9,19 +8,17 @@ import { RowIconButton } from './RowIconButton.js';
  */
 export function RowMenuButton({ name, onMenu }: { name: string; onMenu: (anchor: { x: number; y: number }) => void }) {
   return (
-    <span data-row-menu-column="" className="flex h-7 w-6 shrink-0 items-center justify-center">
-      <Tooltip content="Actions: move, flag, pin, mark seen (right-click)" side="left">
-        <RowIconButton
-          label={`Actions of ${name}`}
-          aria-haspopup="menu"
-          data-row-menu-button=""
-          onClick={(event) => {
-            const box = event.currentTarget.getBoundingClientRect();
-            onMenu({ x: box.left, y: box.bottom + 2 });
-          }}
-          icon={<MoreHorizontal aria-hidden="true" className="h-am-icon-sm w-am-icon-sm" />}
-        />
-      </Tooltip>
-    </span>
+    <Tooltip content="Actions: move, flag, pin, mark seen (right-click)" side="left">
+      <RowIconButton
+        label={`Actions of ${name}`}
+        onClick={(event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          onMenu({ x: box.left, y: box.bottom + 2 });
+        }}
+        icon="ellipsis-vertical"
+        aria-haspopup="menu"
+        data-row-menu-column=""
+      />
+    </Tooltip>
   );
 }

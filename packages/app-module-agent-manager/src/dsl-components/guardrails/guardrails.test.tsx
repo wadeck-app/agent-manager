@@ -177,13 +177,11 @@ describe('GuardrailsPage', () => {
         <GuardrailsPage overview={broken} />
       </>,
     );
-    // The problem file is a notice behind the button of the title line, never an inline stack on the page.
-    expect(screen.queryByText('state.json: has an unknown shape')).toBeNull();
-    fireEvent.click(await screen.findByRole('button', { name: '1 notice' }));
-    expect(screen.getByText('state.json: has an unknown shape')).toBeInTheDocument();
-    expect(screen.getByText('/work/shop/.claude/w-guardrails/state.json has an unknown shape. Update this module.')).toBeInTheDocument();
-    expect(screen.getByText(/The plugin IGNORES this file/)).toBeInTheDocument();
+    // The problem should be shown when the overview is rendered.
+    // The malformed config file is shown as a banner in the RulesSection.
+    expect(await screen.findByText(/The plugin IGNORES this file/)).toBeInTheDocument();
     expect(screen.getByText(/is not valid JSON: Unexpected end/)).toBeInTheDocument();
+    expect(screen.getByText(/Fix it by hand\./)).toBeInTheDocument();
   });
 
   it('says why a section is empty', async () => {

@@ -65,8 +65,12 @@ describe('the custom groups in the workspace', () => {
     render(<Page sessions={[one]} customGroups={[]} />);
     await userEvent.click(screen.getByRole('button', { name: 'New group' }));
     await userEvent.type(screen.getByLabelText('Name of the new group'), 'Reviews{Enter}');
-    await expectNoticeDetails(/Could not create the group: Too many groups \(limit 50\)\. Delete a group you no longer use\./);
-    expect(screen.getByLabelText('Name of the new group')).toBeInTheDocument();
+    // The dialog is modal: the page (and its notices) is out of reach while it is open, so the refusal keeps the dialog and the typed name...
+    await waitFor(() => expect(screen.getByLabelText('Name of the new group')).toHaveValue('Reviews'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    // ...and the banner says why once the dialog is closed.
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await expectNoticeDetails(/Too many groups \(limit 50\)/);
   });
 
   it('moving an agent through the dialog shows it in the group at once and sends the move', async () => {

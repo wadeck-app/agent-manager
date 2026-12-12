@@ -486,13 +486,18 @@ describe('NewGroupControl', () => {
   it('turns into a field: Enter creates and puts the button back; Escape cancels', async () => {
     const onCreate = vi.fn<(name: string) => Promise<boolean>>(() => Promise.resolve(true));
     render(<NewGroupControl onCreate={onCreate} />);
+    // A real click focuses the button first (fireEvent.click does not): the Dialog remembers it as the opener.
+    act(() => screen.getByRole('button', { name: 'New group' }).focus());
     fireEvent.click(screen.getByRole('button', { name: 'New group' }));
     const input = screen.getByLabelText('Name of the new group');
     expect(input).toHaveFocus();
     fireEvent.change(input, { target: { value: ' Reviews ' } });
     fireEvent.submit(input.closest('form')!);
     await waitFor(() => expect(onCreate).toHaveBeenCalledExactlyOnceWith('Reviews'));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'New group' })).toHaveFocus());
+    // Wait for dialog to close and field to disappear before checking focus
+    await waitFor(() => expect(screen.queryByLabelText('Name of the new group')).toBeNull());
+    // The Dialog gives the focus back to the element that was focused when it opened.
+    expect(screen.getByRole('button', { name: 'New group' })).toHaveFocus();
 
     fireEvent.click(screen.getByRole('button', { name: 'New group' }));
     fireEvent.keyDown(screen.getByLabelText('Name of the new group'), { key: 'Escape' });
@@ -520,7 +525,7 @@ describe('the row actions of a Tree row', () => {
     'the "..." menu button is always visible, in the flow, never revealed by hover (a hidden or absolute button is out of reach of touch and keyboard users)',
     () => {
       const one = row({ folder: 'shop', displayName: 'docs-writer', state: 'idle', statusUpdatedAt: 100 });
-      const { container } = render(<Tree sessions={[one]} api={fakeApi([group('a', 0)])} />);
+      const { container } = render(<Tree sessions={[one]} api={fakeApi([group('a', 0)])} rowActions={{ pin: vi.fn(), seen: vi.fn() }} />);
       const button = within(rowOf(container, one)).getByRole('button', { name: 'Actions of docs-writer' });
       expect(button).toHaveAttribute('data-row-icon-button');
       for (let node: HTMLElement | null = button; node !== null && node !== rowOf(container, one); node = node.parentElement) {

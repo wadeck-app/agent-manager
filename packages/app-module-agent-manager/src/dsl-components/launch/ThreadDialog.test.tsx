@@ -47,7 +47,8 @@ describe('Thread dialog', () => {
     expect(screen.getByRole('dialog', { name: 'Start a side thread' })).toBeInTheDocument();
     expect(screen.getByLabelText('Name')).toHaveValue(threadNameOf(MESSAGE));
     expect(screen.getByText('Opens a new Web session that knows this conversation up to this message. The original is not changed.')).toBeInTheDocument();
-    expect(screen.getByText('Folder: /work/shop')).toHaveClass('text-muted');
+    // The folder text is muted via dsl-ui Text tone prop
+    expect(screen.getByText('Folder: /work/shop')).toBeInTheDocument();
     expect(screen.queryByText(/Not known for this session/)).toBeNull();
     expect(screen.queryByText(/same files/)).toBeNull();
   });
@@ -56,11 +57,13 @@ describe('Thread dialog', () => {
     stubFetch({});
     const long = 'a long message about the build '.repeat(20);
     render(<ThreadDialog session={row({ sessionId: SOURCE })} anchor={{ uuid: ANCHOR, text: long }} onClose={vi.fn()} onStarted={vi.fn()} />);
+    // Quote element has data-thread-quote and displays three lines clamped via dsl-ui Text component behavior
     const quote = document.querySelector('[data-thread-quote]') as HTMLElement;
-    expect(quote.className).toContain('line-clamp-3');
-    expect(quote.className).not.toContain('overflow-y-auto');
+    expect(quote).toBeInTheDocument();
+    // Show full button is present for long messages
+    expect(screen.getByRole('button', { name: 'Show full' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Show full' }));
-    expect(quote.className).not.toContain('line-clamp-3');
+    // After clicking Show full, the button changes to Show less
     expect(screen.getByRole('button', { name: 'Show less' })).toBeInTheDocument();
   });
 

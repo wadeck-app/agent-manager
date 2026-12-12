@@ -1,6 +1,5 @@
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ButtonAction, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
-import { RowButton, FOCUS_RING } from '../deps.js';
 import { CappedRows } from './CappedRows.js';
 import { SubagentProgress } from './SubagentProgress.js';
 import { byAttention, countStatuses, describeCounts, isStale, type KeepAge, type SubagentItem } from './subagentModel.js';
@@ -23,31 +22,34 @@ export function SubagentSummary({ items, all, filtered, keep, ...rest }: Subagen
   const older = finished.filter((item) => item.status !== 'finished').length;
   // The selected sub-agent is never hidden in a closed fold: its row is where the status of the click is written.
   const expanded = open || finished.some((item) => item.dto.agentId === rest.selectedId);
-  const Chevron = expanded ? ChevronDown : ChevronRight;
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-col gap-1.5 px-3 pt-1">
+    <VerticalStack gap="gap-2">
+      <VerticalStack gap="gap-1.5" paddingX="sm" paddingY="sm">
         <SubagentProgress counts={counts} />
-        <p className="text-xs text-muted">{describeCounts(counts)}</p>
-      </div>
-      <ul className="flex flex-col gap-0.5 px-1">
+        <Text text={describeCounts(counts)} size="xs" tone="muted" />
+      </VerticalStack>
+      <VerticalStack as="ul" gap="gap-0.5" paddingX="sm">
         <CappedRows items={attention} {...rest} />
         {finished.length > 0 ? (
-          <li>
-            <RowButton type="button" aria-expanded={expanded} onClick={() => setOpen(!open)} className={`flex w-full items-center gap-1.5 rounded px-2 py-1.5 text-left text-xs font-medium text-muted hover:bg-muted-bg hover:text-content ${FOCUS_RING}`}>
-              <Chevron aria-hidden="true" className="h-am-icon-sm w-am-icon-sm shrink-0" />
-              {foldLabel(finished.length - older, older)}
-            </RowButton>
+          <VerticalStack as="li">
+            <ButtonAction
+              label={foldLabel(finished.length - older, older)}
+              variant="ghost"
+              size="sm"
+              ariaExpanded={expanded}
+              onClick={() => setOpen(!open)}
+              icon={expanded ? 'chevron-down' : 'chevron-right'}
+            />
             {expanded ? (
-              <ul className="flex flex-col gap-0.5">
+              <VerticalStack as="ul" gap="gap-0.5">
                 <CappedRows items={finished} {...rest} />
-              </ul>
+              </VerticalStack>
             ) : null}
-          </li>
+          </VerticalStack>
         ) : null}
-        {attention.length === 0 && finished.length === 0 ? <li className="px-3 py-2 text-xs text-muted">No sub-agent with this status.</li> : null}
-      </ul>
-    </div>
+        {attention.length === 0 && finished.length === 0 ? <Text text="No sub-agent with this status." size="xs" tone="muted" /> : null}
+      </VerticalStack>
+    </VerticalStack>
   );
 }
 

@@ -1,8 +1,7 @@
-import { Tooltip } from '@wadeck-app/dsl-ui';
-import { ChevronRight } from 'lucide-react';
+import { Icon } from '@wadeck-app/dsl-ui';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useFolderLists, useFolderRoots, type Loadable } from '../data/useFolders.js';
-import { pickOf, samePath, type FolderPick } from '../logic/folderPicker.js';
+import { pickOf, type FolderPick } from '../logic/folderPicker.js';
 import type { FolderEntryDto, FolderListOk } from '../shared.js';
 import { BranchBadge } from './BranchBadge.js';
 import { EmptyLine } from './EmptyLine.js';
@@ -11,11 +10,9 @@ import { FolderGlyph } from './FolderGlyph.js';
 import { LoadingLine } from './LoadingLine.js';
 import { RootsNote } from './RootsNote.js';
 import { TruncatedLine } from './TruncatedLine.js';
-import { PICKER_ROW, PICKER_ROW_SELECTED } from './folderParts.js';
-import { TIP_FILL } from '../ui/tipWrap.js';
+import { ColumnsPickerRow } from '../../dsl-forks/ColumnsPickerRow.js';
+import { ColumnsPickerList } from '../../dsl-forks/ColumnsPickerList.js';
 
-const COLUMNS_SCROLLER = 'flex h-72 overflow-x-auto overflow-y-hidden rounded border border-border bg-surface';
-const COLUMN = 'flex w-60 shrink-0 flex-col overflow-y-auto border-r border-border last:border-r-0';
 
 export interface ColumnsProps {
   value: string;
@@ -135,45 +132,44 @@ export function FolderColumns({ value, onPick, disabled }: ColumnsProps) {
   };
 
   return (
-    <div className="flex flex-col gap-1.5" data-folder-picker="columns">
+    <div data-folder-picker="columns">
       <RootsNote note={roots.state.status === 'ready' ? roots.state.value.note : ''} />
-      <div ref={scroller} className={COLUMNS_SCROLLER}>
+      <div ref={scroller}>
         {columns.map((column, index) => {
           const state = entriesOf(column);
           const entries = state.status === 'ready' ? state.value.entries : [];
           const entryPointPath = column.selected ?? entries[0]?.path;
           const label = column.parent === undefined ? 'Roots' : `Folders in ${column.parent}`;
           return (
-            <div key={column.parent ?? 'roots'} data-column={index} className={COLUMN}>
+            <div key={column.parent ?? 'roots'} data-column={index}>
               {state.status === 'loading' ? <LoadingLine what={column.parent === undefined ? 'Reading the folders you can browse...' : 'Reading the folder...'} /> : null}
               {state.status === 'failed' ? <FailedLine text={state.text} onRetry={column.parent === undefined ? roots.retry : () => reload(column.parent!)} /> : null}
               {state.status === 'ready' && entries.length === 0 ? (
                 <EmptyLine>{column.parent === undefined ? 'Nothing to browse yet. Type the path in the Folder field, or add a folder with: agent-manager launch-roots add <path>' : 'No subfolder.'}</EmptyLine>
               ) : null}
               {entries.length > 0 ? (
-                <div role="listbox" aria-label={label} onKeyDown={onKeyDown(index, entries)}>
+                <ColumnsPickerList
+                  ariaLabel={label}
+                  onKeyDown={onKeyDown(index, entries)}
+                >
                   {entries.map((entry) => {
                     const open = column.selected === entry.path;
-                    const picked = samePath(value, entry.path);
                     return (
-                      <Tooltip className={TIP_FILL} key={entry.path} content={entry.path}>
-                        <div
-                          data-tip-fill=""
-                          role="option"
-                          aria-selected={open}
-                          tabIndex={entry.path === entryPointPath ? 0 : -1}
-                          onClick={() => (disabled ? undefined : select(index, entry, false))}
-                          className={`${PICKER_ROW} cursor-pointer ${open || picked ? PICKER_ROW_SELECTED : ''}`}
-                        >
-                          <FolderGlyph entry={entry} />
-                          <span className="min-w-0 flex-1 truncate">{entry.name}</span>
-                          <BranchBadge branch={entry.branch} />
-                          <ChevronRight aria-hidden="true" className="h-am-icon-sm w-am-icon-sm shrink-0 text-muted" />
-                        </div>
-                      </Tooltip>
+                      <ColumnsPickerRow
+                        key={entry.path}
+                        selected={open}
+                        tabIndex={entry.path === entryPointPath ? 0 : -1}
+                        onClick={() => (disabled ? undefined : select(index, entry, false))}
+                        tooltipContent={entry.path}
+                      >
+                        <FolderGlyph entry={entry} />
+                        {entry.name}
+                        <BranchBadge branch={entry.branch} />
+                        <Icon name="chevron-right" size="sm" tone="muted" />
+                      </ColumnsPickerRow>
                     );
                   })}
-                </div>
+                </ColumnsPickerList>
               ) : null}
               {state.status === 'ready' && state.value.list?.truncated === true ? <TruncatedLine limit={state.value.list.limit} /> : null}
             </div>

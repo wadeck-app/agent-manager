@@ -6,8 +6,7 @@ import { lastResultNotice } from '../logic/lastResultNotice.js';
 import { noticeRowProps } from '../logic/notices.js';
 import type { OwnedSessionDto } from '../shared.js';
 import { RESUME_TEXT } from './ownedTexts.js';
-
-const STDERR_TAIL = 'mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words font-mono text-am-mono';
+import { StderrTailDisplay, ToolNoteLinkError, ToolNoteText } from '../../dsl-forks/StderrTailDisplay.js';
 
 interface OwnedNoticesProps {
   session: AgentRow;
@@ -51,7 +50,7 @@ export function OwnedNotices({ session, dto, resumable, readError, bg }: OwnedNo
       {session.ownedState === 'exited' && dto?.exit !== undefined ? (
         <Banner variant="info">
           <Text block text={endedBannerText(dto.exit, resumable)} />
-          {dto.exit.stderrTail !== '' ? <pre className={STDERR_TAIL}>{dto.exit.stderrTail}</pre> : null}
+          {dto.exit.stderrTail !== '' ? <StderrTailDisplay stderrTail={dto.exit.stderrTail} /> : null}
         </Banner>
       ) : null}
       {session.ownedState === 'exited' && dto !== undefined && !resumable && dto.note !== undefined && dto.note !== '' ? <Banner variant="info">{dto.note}</Banner> : null}
@@ -59,15 +58,13 @@ export function OwnedNotices({ session, dto, resumable, readError, bg }: OwnedNo
 
       {tool !== undefined && session.toolNote !== undefined && session.toolNote !== '' ? (
         session.toolLink === 'error' ? (
-          <div data-tool-link-error="">
+          <ToolNoteLinkError>
             <Banner variant="warning">
-              <p data-tool-note="">{session.toolNote}</p>
+              <Text text={session.toolNote} />
             </Banner>
-          </div>
+          </ToolNoteLinkError>
         ) : (
-          <p data-tool-note="" className="text-xs text-muted">
-            {session.toolNote}
-          </p>
+          <ToolNoteText>{session.toolNote}</ToolNoteText>
         )
       ) : null}
       {bg && dto?.observeError !== undefined ? <Banner variant="warning">{`The daemon could not read the state of background sessions (claude agents --json), so the state shown may be stale: ${dto.observeError}`}</Banner> : null}

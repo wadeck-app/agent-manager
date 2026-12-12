@@ -1,4 +1,5 @@
-import { chipClass, FOCUS_RING } from '../deps.js';
+import { chipClass } from '../../../commons/chipClasses.js';
+import { FOCUS_RING } from '../deps.js';
 
 /** One look for every chip of the status row: the shared neutral chip, focusable so its tooltip also opens from the keyboard. */
 export const CHIP = `${chipClass('neutral')} ${FOCUS_RING}`;

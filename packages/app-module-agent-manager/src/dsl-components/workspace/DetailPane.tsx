@@ -1,12 +1,10 @@
-import { Banner, ButtonAction } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { AgentDetail } from '../detail/AgentDetail.js';
 import { DetailHeader } from '../detail/DetailHeader.js';
 import { NotListedAdopt } from '../owned/NotListedAdopt.js';
 import { OwnedActionProvider } from '../owned/OwnedAction.js';
 import type { OwnedChange } from './useOwnedRows.js';
 import type { OwnedSessionDto, SessionRowDto } from '../shared.js';
-
-const EMPTY_DETAIL_CLASS = 'flex flex-1 flex-col items-center justify-center gap-1 p-6 text-center text-sm text-muted';
 
 interface DetailPaneProps {
   selected: SessionRowDto | undefined;
@@ -54,27 +52,27 @@ export function DetailPane({ selected, selectedId, loading, rowCount, now, busy,
   }
   if (selectedId !== undefined && !loading) {
     return (
-      <div className="flex flex-1 flex-col items-start gap-3 p-4">
+      <VerticalStack fill gap="gap-3" padding="md">
         <Banner variant="warning">The session {selectedId} is not in the list: it may have ended, or the filter above hides the ended sessions.</Banner>
-        <div className="flex flex-wrap items-center gap-2">
+        <HorizontalStack gap="gap-2" wrap>
           <NotListedAdopt sessionId={selectedId} />
           <ButtonAction variant="secondary" label="Close this session" onClick={onClose} />
-        </div>
-      </div>
+        </HorizontalStack>
+      </VerticalStack>
     );
   }
   if (!loading && rowCount === 0) {
     return (
-      <div className={EMPTY_DETAIL_CLASS}>
-        <p className="font-medium text-content">No agent</p>
-        <p>Its log and a box to reply to it will open here once a session is listed.</p>
-      </div>
+      <VerticalStack fill align="items-center" gap="gap-1" padding="lg">
+        <Text text="No agent" weight="medium" />
+        <Text text="Its log and a box to reply to it will open here once a session is listed." />
+      </VerticalStack>
     );
   }
   return (
-    <div className={EMPTY_DETAIL_CLASS}>
-      <p className="font-medium text-content">Select an agent</p>
-      <p>Its log and a box to reply to it open here. J and K move in the list, Enter goes to the reply box, ? lists the shortcuts.</p>
-    </div>
+    <VerticalStack fill align="items-center" gap="gap-1" padding="lg">
+      <Text text="Select an agent" weight="medium" />
+      <Text text="Its log and a box to reply to it open here. J and K move in the list, Enter goes to the reply box, ? lists the shortcuts." />
+    </VerticalStack>
   );
 }

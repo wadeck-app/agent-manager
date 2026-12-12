@@ -546,7 +546,7 @@ describe('V3 smart list: no section titles (F6)', () => {
     expect(rows[1]).toContain('shop');
     const unpin = screen.getByRole('button', { name: 'Unpin blog' });
     expect(unpin).toHaveAttribute('aria-pressed', 'true');
-    expect(unpin.querySelector('svg')).toHaveClass('fill-current');
-    expect(screen.getByRole('button', { name: 'Pin shop' }).querySelector('svg')).not.toHaveClass('fill-current');
+    expect(unpin).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Pin shop' })).toHaveAttribute('aria-pressed', 'false');
   });
 });

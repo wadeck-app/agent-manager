@@ -1,11 +1,10 @@
 import { Banner, ButtonAction, type BannerVariant } from '@wadeck-app/dsl-ui';
 import { useState, type ReactNode } from 'react';
 import { prose } from '../logic/prose.js';
+import { FoldedTextFork } from '../../dsl-forks/FoldedTextFork.js';
 
 /** A text longer than this is folded to two lines behind "Show more". */
 export const FOLD_AT = 150;
-
-const TOGGLE = 'shrink-0 self-start';
 
 export interface FoldedBannerProps {
   variant: BannerVariant;
@@ -30,22 +29,13 @@ export function FoldedBanner({ variant, text, action, line }: FoldedBannerProps)
       action={
         <>
           {long ? (
-            <span className={TOGGLE}>
-              <ButtonAction variant="link" underline="always" size="xs" ariaExpanded={open} onClick={() => setOpen(!open)} label={open ? 'Show less' : 'Show more'} />
-            </span>
+            <ButtonAction variant="link" underline="always" size="xs" ariaExpanded={open} onClick={() => setOpen(!open)} label={open ? 'Show less' : 'Show more'} />
           ) : null}
           {action}
         </>
       }
     >
-      <span data-folded={long && !open ? 'true' : 'false'} className={long && !open ? 'line-clamp-2' : ''}>
-        {sentence}
-      </span>
-      {line === undefined ? null : (
-        <span data-action-result="" className="mt-0.5 block text-xs">
-          {line}
-        </span>
-      )}
+      <FoldedTextFork text={sentence} foldAt={FOLD_AT} open={open} line={line} />
     </Banner>
   );
 }

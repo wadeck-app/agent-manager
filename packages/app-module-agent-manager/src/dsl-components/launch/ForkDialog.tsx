@@ -1,4 +1,3 @@
-import { GitFork, LoaderCircle } from 'lucide-react';
 import { useId, useState } from 'react';
 import { failureText, requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
@@ -10,7 +9,7 @@ import { useOwnedSession } from '../owned/useOwnedSession.js';
 import { DaemonNotRunning } from './DaemonNotRunning.js';
 import { ModelModeOptions } from './ModelModeOptions.js';
 import type { OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
-import { Banner, ButtonAction, FieldText, Tooltip } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, FieldText, HorizontalStack, Icon, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { AppDialog } from '../ui/AppDialog.js';
 import { TIP_FIT } from '../ui/tipWrap.js';
 
@@ -86,37 +85,38 @@ export function ForkDialog({ session, onClose, onForked }: ForkDialogProps) {
       actions={
         <>
           <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={forking} />
-          <ButtonAction variant="primary" type="submit" form={formId} icon={<GitFork aria-hidden="true" className="h-4 w-4" />} label="Fork" loading={forking} disabled={blocked} />
+          <ButtonAction variant="primary" type="submit" form={formId} icon="git-fork" label="Fork" loading={forking} disabled={blocked} />
         </>
       }
     >
       <form
         id={formId}
-        className="flex flex-col gap-3"
         onSubmit={(event) => {
           event.preventDefault();
           void fork();
         }}
       >
-        <p className="text-sm text-content">{FORK_MEANING}</p>
-        {daemonDown ? <DaemonNotRunning what="fork a session" enables="Fork" /> : null}
-        {recordPending && !daemonDown ? (readError !== '' ? <Banner variant="danger">{`The daemon record of this session could not be read, so Fork stays off: its model and permission mode are not known. ${readError}`}</Banner> : <p role="status" className="text-sm text-muted">Reading the model and permission mode of this session...</p>) : null}
-        {busyWarning !== undefined ? <Banner variant="warning">{busyWarning}</Banner> : null}
+        <VerticalStack gap="gap-3">
+          <Text text={FORK_MEANING} size="sm" />
+          {daemonDown ? <DaemonNotRunning what="fork a session" enables="Fork" /> : null}
+          {recordPending && !daemonDown ? (readError !== '' ? <Banner variant="danger">{`The daemon record of this session could not be read, so Fork stays off: its model and permission mode are not known. ${readError}`}</Banner> : <Text text="Reading the model and permission mode of this session..." size="sm" tone="muted" live />) : null}
+          {busyWarning !== undefined ? <Banner variant="warning">{busyWarning}</Banner> : null}
 
-        <FieldText label="Name" value={name} onChange={setName} disabled={forking} autoComplete="off" error={nameText} />
+          <FieldText label="Name" value={name} onChange={setName} disabled={forking} autoComplete="off" error={nameText} />
 
-        <ModelModeOptions model={model} mode={mode} onModel={setChosenModel} onMode={setChosenMode} known={known} changed={chosenModel !== undefined || chosenMode !== undefined} busy={forking} hint={hint} />
+          <ModelModeOptions model={model} mode={mode} onModel={setChosenModel} onMode={setChosenMode} known={known} changed={chosenModel !== undefined || chosenMode !== undefined} busy={forking} hint={hint} />
 
-        <Tooltip className={TIP_FIT} content={`Folder: ${session.cwd}`} describe={false}>
-          <p data-tip-fit="" className="truncate text-xs text-muted">{`Folder: ${session.cwd}`}</p>
-        </Tooltip>
-        {error !== '' ? <Banner variant="danger">{error}</Banner> : null}
-        {forking ? (
-          <p role="status" className="flex items-center gap-2 text-sm text-muted">
-            <LoaderCircle aria-hidden="true" className="h-am-icon-sm w-am-icon-sm animate-spin motion-reduce:animate-none" />
-            Starting Claude Code on a copy of the conversation...
-          </p>
-        ) : null}
+          <Tooltip className={TIP_FIT} content={`Folder: ${session.cwd}`} describe={false}>
+            <Text text={`Folder: ${session.cwd}`} size="xs" tone="muted" truncate data-tip-fit="true" />
+          </Tooltip>
+          {error !== '' ? <Banner variant="danger">{error}</Banner> : null}
+          {forking ? (
+            <HorizontalStack gap="gap-2" align="items-center">
+              <Icon name="loader-circle" size="sm" spin />
+              <Text text="Starting Claude Code on a copy of the conversation..." size="sm" tone="muted" live />
+            </HorizontalStack>
+          ) : null}
+        </VerticalStack>
       </form>
     </AppDialog>
   );

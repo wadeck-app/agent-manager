@@ -1,5 +1,4 @@
-import { MessageSquareShare } from 'lucide-react';
-import { IconButton } from '@wadeck-app/dsl-ui';
+import { IconButton, HorizontalStack } from '@wadeck-app/dsl-ui';
 import type { ThreadAnchor } from '../deps.js';
 
 export const THREAD_TOOLTIP = 'Start a thread from this message';
@@ -12,15 +11,15 @@ export const THREAD_TOOLTIP = 'Start a thread from this message';
 export function ThreadButton({ anchor, onThread }: { anchor: ThreadAnchor; onThread: (anchor: Extract<ThreadAnchor, { kind: 'ok' }>) => void }) {
   const blocked = anchor.kind === 'blocked';
   return (
-    <span data-thread-action="" className="ml-auto inline-flex shrink-0">
+    <HorizontalStack justify="justify-end" data-thread-action="">
       <IconButton
         size="icon-sm"
         aria-label="Thread"
         tooltip={blocked ? `Thread: ${anchor.reason}` : THREAD_TOOLTIP}
         disabled={blocked}
         onClick={() => anchor.kind === 'ok' && onThread(anchor)}
-        icon={<MessageSquareShare aria-hidden="true" className="h-3.5 w-3.5" />}
+        icon="message-square-share"
       />
-    </span>
+    </HorizontalStack>
   );
 }

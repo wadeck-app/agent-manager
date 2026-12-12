@@ -206,15 +206,22 @@ describe('ShortcutsHelp', () => {
     const button = screen.getByRole('button', { name: 'Keyboard shortcuts' });
     expect(button).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(button);
-    const dialog = screen.getByRole('dialog', { name: 'Keyboard shortcuts' });
-    expect(dialog).toHaveTextContent('Pin or unpin the selected agent');
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    const panelId = button.getAttribute('aria-controls');
+    const panel = panelId ? document.getElementById(panelId) : null;
+    expect(panel).toBeInTheDocument();
+    expect(panel).toHaveTextContent('Pin or unpin the selected agent');
     // Q4: the panel scrolls inside the window and the key column does not let two keycaps run into the text.
-    expect(dialog.className).toContain('overflow-y-auto');
-    expect(dialog.className).toContain('max-h-');
-    expect(dialog.querySelector('dt')?.className).toContain('flex-wrap');
-    expect(dialog.querySelector('kbd')?.className).toContain('whitespace-nowrap');
+    expect(panel?.style.overflow).toBe('auto');
+    expect(panel?.style.maxHeight).toBe('calc(100vh - 9rem)');
+    // Keys render via HorizontalStack with breakWords, kbd elements have nowrap style to prevent line breaks
+    const kbdElements = panel?.querySelectorAll('kbd');
+    expect(kbdElements?.length).toBeGreaterThan(0);
+    kbdElements?.forEach((kbd) => {
+      expect(kbd.style.whiteSpace).toBe('nowrap');
+    });
     fireEvent.keyDown(document.body, { key: 'Escape' });
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(button).toHaveFocus();
   });
 });

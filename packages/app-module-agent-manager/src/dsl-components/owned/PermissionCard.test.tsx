@@ -49,12 +49,15 @@ describe('PermissionCard: what is shown', () => {
     render(<PermissionCard session={waitingRow()} />);
     const toggle = await screen.findByRole('button', { name: /Show all \(40 lines/ });
     const block = document.querySelector('[data-permission-input] pre') as HTMLElement;
-    // The whole text is in the page, folded by the display only.
-    expect(block.textContent).toBe(big);
-    expect(block.className).toContain('line-clamp-3');
+    // CodeBlock with maxLines={3} renders only the first 3 lines initially.
+    expect(block.textContent).toContain('line 0 of a long script');
+    expect(block.textContent).toContain('line 1 of a long script');
+    expect(block.textContent).toContain('line 2 of a long script');
+    expect(block.textContent).not.toContain('line 3 of a long script');
     await userEvent.click(toggle);
     expect(screen.getByRole('button', { name: 'Fold it' })).toHaveAttribute('aria-expanded', 'true');
-    expect(block.className).not.toContain('line-clamp-3');
+    // After opening, the full text is rendered.
+    expect(block.textContent).toBe(big);
   });
 
   it('renders nothing for a session that is not a live Web session, and does not ask', async () => {

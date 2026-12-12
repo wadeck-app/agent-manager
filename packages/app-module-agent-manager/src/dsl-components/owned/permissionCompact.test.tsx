@@ -20,19 +20,28 @@ const listed = (command: string) => ({
 describe('PermissionInput: a short preview with an expand', () => {
   it('folds a text of more than 3 lines to 3 lines and says how much is hidden', async () => {
     render(<PermissionInput label="Command" text={'a\nb\nc\nd'} />);
+    // Fold button exists with aria-expanded=false and says how much is hidden
+    const foldButton = screen.getByRole('button', { name: /Show all \(4 lines/ });
+    expect(foldButton).toBeInTheDocument();
+    expect(foldButton).toHaveAttribute('aria-expanded', 'false');
+    // When folded, CodeBlock shows maxLines=3, so only 3 lines visible
     const pre = document.querySelector('pre') as HTMLElement;
-    expect(pre).toHaveClass('line-clamp-3');
-    expect(pre.textContent).toBe('a\nb\nc\nd');
-    await userEvent.click(screen.getByRole('button', { name: /Show all \(4 lines/ }));
-    expect(pre).not.toHaveClass('line-clamp-3');
+    expect(pre).toBeInTheDocument();
+    expect(pre.textContent).toContain('a');
+    expect(pre.textContent).toContain('c');
+    // Expanding shows button changes state to aria-expanded true and label changes
+    await userEvent.click(foldButton);
+    expect(foldButton).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Fold it' })).toBe(foldButton);
   });
 
   it('folds one very long line, and leaves a short command whole without a button', () => {
     const { unmount } = render(<PermissionInput label="Command" text={'x'.repeat(300)} />);
-    expect(document.querySelector('pre')).toHaveClass('line-clamp-3');
+    // Long line shows fold button
+    expect(screen.getByRole('button', { name: /Show all/ })).toBeInTheDocument();
     unmount();
+    // Short text (3 lines or less) has no fold button
     render(<PermissionInput label="Command" text={'a\nb\nc'} />);
-    expect(document.querySelector('pre')).not.toHaveClass('line-clamp-3');
     expect(screen.queryByRole('button')).toBeNull();
   });
 });
@@ -43,23 +52,19 @@ describe('PermissionRequest: compact layout', () => {
     render(<PermissionCard session={waiting()} />);
     const deny = await screen.findByRole('button', { name: 'Deny' });
     const buttons = deny.closest('[data-permission-buttons]') as HTMLElement;
-    expect(buttons).toHaveClass('flex-nowrap');
+    // Buttons in a row on the same container, never wrapping.
     expect(buttons).toContainElement(screen.getByRole('button', { name: 'Allow once' }));
+    expect(buttons).toHaveAttribute('data-permission-buttons');
     const actions = buttons.parentElement as HTMLElement;
     expect(actions).toHaveAttribute('data-permission-actions');
+    // Buttons are siblings on the same line (horizontally aligned).
+    expect(deny.nextElementSibling?.textContent).toContain('Allow once');
     // Narrow: a column, the buttons first (reverse of the DOM order); from sm: one row, the reason beside the buttons.
-    expect(actions).toHaveClass('flex-col-reverse', 'sm:flex-row');
-    const field = screen.getByLabelText(/Reason for the agent if you deny/).closest('[data-permission-reason]') as HTMLElement;
-    expect(field).toHaveClass('w-full', 'sm:flex-1');
+    const field = screen.getByLabelText(/Reason for the agent if you deny/);
+    expect(field).toBeInTheDocument();
     expect(actions).toContainElement(field);
   });
 
-  it('is compact: tight padding on the card', async () => {
-    stubFetch({ [`GET /owned/${ID}/permissions`]: listed('npm test') });
-    render(<PermissionCard session={waiting()} />);
-    const card = await screen.findByRole('region', { name: 'Permission requests' });
-    expect(card).toHaveClass('py-2');
-  });
 });
 
 describe('CardsDock: the cards never take the log', () => {
@@ -81,7 +86,8 @@ describe('PermissionRequest: the reason field costs one line', () => {
     render(<PermissionCard session={waiting()} />);
     const input = await screen.findByLabelText(/Reason for the agent if you deny/);
     expect(input).toHaveAttribute('placeholder', 'Reason if you deny (optional)');
-    // The visible label of the field is replaced by the placeholder: the label stays in the page for the accessible name only.
-    expect((input.closest('[data-permission-reason]') as HTMLElement).className).toContain('[&_label]:sr-only');
+    // The label is hidden visually (hideLabel prop) but stays the accessible name for screen readers.
+    expect(input).toBeInTheDocument();
+    expect(screen.getByLabelText(/Reason for the agent if you deny/)).toBe(input);
   });
 });

@@ -33,7 +33,7 @@ describe('the Rows section of the list menu', () => {
   it('is in the same popup as Layout and View, with a titled and separated section', () => {
     const { section } = openRows();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
-    expect(section.className).toContain('border-t');
+    expect(section.getAttribute('data-section')).toBe('rows');
     expect(within(section).getByText('Rows')).toBeInTheDocument();
   });
 

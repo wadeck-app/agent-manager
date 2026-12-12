@@ -1,4 +1,4 @@
-import { useChatLayout } from '../deps.js';
+import { useChatLayout, VerticalStack, HorizontalStack, Card } from '../deps.js';
 import { ChatMessage } from './ChatMessage.js';
 import { CHAT_LAYOUTS } from './chatLayouts.js';
 import { HIGHLIGHT } from './frameStyles.js';
@@ -21,14 +21,12 @@ export function ChatFrame({ model, open, onToggle, context, now, highlighted, on
     return <ChatMessage model={model} layout={layout} body={body} now={now} ring={ring} {...(onThread === undefined ? {} : { onThread })} />;
   }
   return (
-    <div className={`${layout.column} rounded border border-transparent px-1 ${ring}`}>
-      <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1">
-          <RowHeader model={model} expandable={expandable} open={open} onToggle={() => onToggle(model.key)} />
-        </div>
+    <VerticalStack gap="gap-1" data-frame-container="">
+      <HorizontalStack gap="gap-2" itemSizes={['flex', undefined]}>
+        <RowHeader model={model} expandable={expandable} open={open} onToggle={() => onToggle(model.key)} />
         <TimeLabel timestamp={model.timestamp} now={now} />
-      </div>
-      {open && expandable && body !== null ? <div className="ml-6 mb-1 rounded border border-border p-2">{body}</div> : null}
-    </div>
+      </HorizontalStack>
+      {open && expandable && body !== null ? <Card border padding="sm">{body}</Card> : null}
+    </VerticalStack>
   );
 }

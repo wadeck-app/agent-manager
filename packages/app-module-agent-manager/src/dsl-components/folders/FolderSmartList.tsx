@@ -1,16 +1,16 @@
-import { Search } from 'lucide-react';
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { useFolderRecent, useFolderSearch } from '../data/useFolders.js';
 import { readFavorites, saveFavorites, samePath, toggleFavorite, type FolderPick } from '../logic/folderPicker.js';
-import { Banner } from '@wadeck-app/dsl-ui';
-import { FOCUS_RING } from '../ui/focusRing.js';
+import { Banner, Text } from '@wadeck-app/dsl-ui';
 import { EmptyLine } from './EmptyLine.js';
 import { FailedLine } from './FailedLine.js';
 import { LoadingLine } from './LoadingLine.js';
-import { FIELD_BOX, PICKER_PANEL } from './folderParts.js';
-import { BareInput, SEARCH_ICON } from '../ui/BareInput.js';
 import { SmartRow } from './SmartRow.js';
 import { buildKnown, itemOf as knownItem, type SmartItem } from './smartListModel.js';
+import { SearchPanelAndField } from '../../dsl-forks/SearchResultsPanel.js';
+import { SmartListSearchField } from '../../dsl-forks/SmartListSearchField.js';
+import { SmartListContainer } from '../../dsl-forks/SmartListContainer.js';
+import { SmartListItems } from '../../dsl-forks/SmartListItems.js';
 
 export interface SmartListProps {
   value: string;
@@ -29,7 +29,6 @@ export function FolderSmartList({ value, onPick, disabled }: SmartListProps) {
   const [note, setNote] = useState(favorites.problem);
   const recent = useFolderRecent();
   const search = useFolderSearch(query.trim() === '' ? undefined : query.trim());
-  const box = useRef<HTMLDivElement>(null);
   const searchId = useId();
   const pinned = favorites.folders;
   const [enterWaits, setEnterWaits] = useState(false);
@@ -59,7 +58,7 @@ export function FolderSmartList({ value, onPick, disabled }: SmartListProps) {
     setNote(saveFavorites(next.folders));
   };
 
-  const rows = (): HTMLElement[] => Array.from(box.current?.querySelectorAll<HTMLElement>('[data-smart-row]') ?? []);
+  const rows = (): HTMLElement[] => Array.from(document.querySelectorAll<HTMLElement>('[data-smart-row]'));
 
   const onRowKeys = (event: KeyboardEvent<HTMLDivElement>): void => {
     const list = rows();
@@ -107,33 +106,19 @@ export function FolderSmartList({ value, onPick, disabled }: SmartListProps) {
   const terms = searching ? query.trim().split(/\s+/) : undefined;
   const warnings = [...(recent.state.status === 'ready' ? recent.state.value.warnings : []), ...(search?.status === 'ready' ? search.value.warnings : [])];
 
+  const searchField = (
+    <SmartListSearchField
+      id={searchId}
+      value={query}
+      disabled={disabled}
+      onChange={setQuery}
+      onKeyDown={onSearchKeys}
+    />
+  );
+
   return (
-    <div className="flex flex-col gap-1.5" data-folder-picker="smart">
-      <div className="relative">
-        <label htmlFor={searchId} className="sr-only">
-          Search the known projects
-        </label>
-        <Search aria-hidden="true" className={SEARCH_ICON} />
-        <BareInput
-          id={searchId}
-          type="text"
-          value={query}
-          disabled={disabled}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={onSearchKeys}
-          placeholder="Search your projects"
-          autoComplete="off"
-          spellCheck={false}
-          className={`${FIELD_BOX} pl-7 pr-2 placeholder:text-muted ${FOCUS_RING}`}
-        />
-      </div>
-      {note !== '' ? <Banner variant="warning">{note}</Banner> : null}
-      {warnings.map((warning) => (
-        <Banner key={warning} variant="warning">
-          {warning}
-        </Banner>
-      ))}
-      <div ref={box} onKeyDown={onRowKeys} className={PICKER_PANEL}>
+    <SmartListContainer>
+      <SearchPanelAndField searchFieldChildren={searchField} onKeyDown={onRowKeys}>
         {searching ? (
           <>
             {search.status === 'loading' ? <LoadingLine what="Searching..." /> : null}
@@ -142,34 +127,34 @@ export function FolderSmartList({ value, onPick, disabled }: SmartListProps) {
               <EmptyLine>No known project matches &quot;{query.trim()}&quot;. Type the full path in the Folder field, or add the folder that holds your projects with: agent-manager launch-roots add &lt;path&gt;</EmptyLine>
             ) : null}
             {search.status === 'ready' && search.value.results.length > 0 ? (
-              <ul aria-label="Search results">{search.value.results.map((result) => renderItem(itemOf(result.path), terms))}</ul>
+              <SmartListItems label="Search results">{search.value.results.map((result) => renderItem(itemOf(result.path), terms))}</SmartListItems>
             ) : null}
             {search.status === 'ready' && search.value.truncated ? (
-              <p role="status" data-truncated="" className="px-2 py-1.5 text-xs text-muted">
-                More folders match: type more of the name to narrow the list.
-              </p>
+              <Text text="More folders match: type more of the name to narrow the list." tone="muted" size="xs" data-truncated="" />
             ) : null}
           </>
         ) : (
           <>
             {pinnedItems.length > 0 ? (
-              <>
-                <ul aria-label="Pinned folders">{pinnedItems.map((item) => renderItem(item, undefined))}</ul>
-              </>
+              <SmartListItems label="Pinned folders">{pinnedItems.map((item) => renderItem(item, undefined))}</SmartListItems>
             ) : null}
             {recent.state.status === 'loading' ? <LoadingLine what="Reading your recent folders..." /> : null}
             {recent.state.status === 'failed' ? <FailedLine text={recent.state.text} onRetry={recent.retry} /> : null}
             {recentItems.length > 0 ? (
-              <>
-                <ul aria-label="Recent folders">{recentItems.map((item) => renderItem(item, undefined))}</ul>
-              </>
+              <SmartListItems label="Recent folders">{recentItems.map((item) => renderItem(item, undefined))}</SmartListItems>
             ) : null}
             {recent.state.status === 'ready' && pinnedItems.length === 0 && recentItems.length === 0 ? (
               <EmptyLine>No recent folder yet. Type to search your projects, or type the path in the Folder field. The star pins a folder here.</EmptyLine>
             ) : null}
           </>
         )}
-      </div>
-    </div>
+      </SearchPanelAndField>
+      {note !== '' ? <Banner variant="warning">{note}</Banner> : null}
+      {warnings.map((warning) => (
+        <Banner key={warning} variant="warning">
+          {warning}
+        </Banner>
+      ))}
+    </SmartListContainer>
   );
 }

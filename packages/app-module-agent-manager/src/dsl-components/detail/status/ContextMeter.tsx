@@ -2,6 +2,7 @@ import { Tooltip } from '../deps.js';
 import type { SessionStatusDto } from '../deps.js';
 import { CHIP } from './chipStyle.js';
 import { contextTone, formatTokens } from './format.js';
+import { ContextMeterDisplay } from '../../../dsl-forks/ContextMeterDisplay.js';
 
 /**
  * How close the session is to its AUTO-COMPACT, as a bare percentage (no icon, no bar, no "~"): the context size over the point where Claude Code compacts,
@@ -21,11 +22,9 @@ export function ContextMeter({ context }: { context: NonNullable<SessionStatusDt
   ];
   return (
     <Tooltip rows={rows} maxWidth="md">
-      <span tabIndex={0} role="img" aria-label={`Context ${context.value}% of the way to auto-compact, ${tone.label}`} className={CHIP}>
-        <span aria-hidden="true" className={`tabular-nums ${tone.text}`}>
-          {context.value}%
-        </span>
-      </span>
+      <ContextMeterDisplay ariaLabel={`Context ${context.value}% of the way to auto-compact, ${tone.label}`} chipClass={CHIP} toneClass={tone.text}>
+        {context.value}%
+      </ContextMeterDisplay>
     </Tooltip>
   );
 }

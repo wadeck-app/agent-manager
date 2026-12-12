@@ -1,14 +1,13 @@
-import { Tooltip } from '@wadeck-app/dsl-ui';
+import { Icon, Tooltip, VerticalStack, HorizontalStack, Text, IconButton, Badge } from '@wadeck-app/dsl-ui';
 import { useId, useMemo } from 'react';
 import { flatten, groupSessions } from '../logic/grouping.js';
 import { HERDR_ROW_BOX_MULTILINE, herdrLook } from '../logic/herdrRow.js';
 import { agentId } from '../logic/states.js';
 import { groupText } from '../ui/stateLook.js';
-import { GROUP_STATE_EDGE, GroupHeaderName, groupHeaderBox, groupHeaderCount } from '../ui/groupHeaderLook.js';
+import { GROUP_STATE_EDGE, GroupHeaderName } from '../ui/groupHeaderLook.js';
 import { useUiVariant } from '../ui/UiVariants.js';
 import { tabbableId, useListKeys } from '../ui/hooks.js';
 import { useCollapsed } from '../ui/useCollapsed.js';
-import { ChevronDown, ChevronRight, Pin } from 'lucide-react';
 import { detailLine, type ListProps } from './common.js';
 import { useRowLook } from './RowLookContext.js';
 import { EmptyNote } from './EmptyNote.js';
@@ -53,61 +52,71 @@ export function GroupsList({ sessions, selectedId, onSelect, now, query, searchi
   }
   return (
     <>
-    {rowMenu.element}
-    <ListScroll label="Agents" onKeyDown={onKeyDown}>
-      {groups.map((group) => {
-        const headingId = `${prefix}-${group.id}`;
-        const collapsed = collapsedNow(group.id);
-        const Chevron = collapsed ? ChevronRight : ChevronDown;
-        return (
-          <div key={group.id} role="group" aria-labelledby={headingId} className="pb-1">
-            <div id={headingId} className={`sticky top-0 z-10 flex items-center bg-surface ${groupText(group.id)}`}>
-              {/* Selection mode only: before the button (a box inside a button is invalid), at the x of the boxes of the rows (14 px). */}
-              <GroupSelectBox ids={group.sessions.map(agentId)} name={group.label} className="pl-3.5" />
-              <RowButton type="button" aria-expanded={!collapsed} aria-label={`${group.label}, ${group.sessions.length}`} onClick={() => toggle(group.id)} className={`flex min-w-0 flex-1 items-center gap-1.5 text-left ${groupHeaderBox(headerStyle, GROUP_STATE_EDGE[group.id])} focus-visible:ring-inset`}>
-                <Chevron aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                {group.id === 'pinned' ? <Pin aria-hidden="true" className="h-3.5 w-3.5" /> : null}
+      {rowMenu.element}
+      <ListScroll label="Agents" onKeyDown={onKeyDown}>
+        {groups.map((group) => {
+          const headingId = `${prefix}-${group.id}`;
+          const collapsed = collapsedNow(group.id);
+          return (
+            <VerticalStack key={group.id} as="section" role="group" ariaLabel={group.label} gap="gap-0.5" padding="sm" data-group={group.id}>
+              <HorizontalStack
+                id={headingId}
+                align="items-center"
+                gap="gap-1.5"
+                data-sticky="true"
+              >
+                {/* Selection mode only: before the button (a box inside a button is invalid), at the x of the boxes of the rows (14 px). */}
+                <GroupSelectBox ids={group.sessions.map(agentId)} name={group.label} />
+                <IconButton
+                  aria-expanded={!collapsed}
+                  aria-label={`${group.label}, ${group.sessions.length}`}
+                  icon={collapsed ? 'chevron-right' : 'chevron-down'}
+                  onClick={() => toggle(group.id)}
+                  size="icon-sm"
+                  variant="ghost"
+                />
+                {group.id === 'pinned' ? <Icon name="pin" size="sm" invisible={false} /> : null}
                 <GroupHeaderName variant={headerStyle} text={group.label} textClass={groupText(group.id)} />
-                <span className={groupHeaderCount(headerStyle)}>{group.sessions.length}</span>
-              </RowButton>
-            </div>
-            {(collapsed ? [] : group.sessions).map((session) => {
-              const id = agentId(session);
-              const line = detailLine(session);
-              return (
-                <OptionShell key={id} session={session} selected={id === selectedId} tabbable={id === tabbable} onSelect={onSelect} multiline look={herdrLook(session.state, session.flagged, session.unread, rowLook)} {...(rowMenu.available ? { onMenu: (anchor: { x: number; y: number }) => rowMenu.open(session, anchor) } : {})} className={`${HERDR_ROW_BOX_MULTILINE} ${preview ? 'min-h-am-row py-2' : 'min-h-am-hit py-1.5'} my-0.5`}>
-                  <div className="flex items-start gap-2.5">
-                    <span className={preview ? 'mt-0.5' : ''}>
-                      <StateIconTip session={session} />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      {/* One line, never wrapping: name (takes the room), marks as icons, then the age and the "..." button in their fixed columns, so the ages and the buttons of all the rows are vertical axes. */}
-                      <div className="flex items-center gap-2">
-                        <ProjectLabel session={session} selected={id === selectedId} className="min-w-0 flex-1" terms={query.terms} line={line} />
-                        <RowMarks session={session} iconOnly />
-                        <TimeInState session={session} now={now} />
-                        {rowMenu.available ? (
-                          <span className="-my-1 -mr-2 shrink-0">
-                            <RowMenuButton name={session.displayName} onMenu={(anchor) => rowMenu.open(session, anchor)} />
-                          </span>
-                        ) : null}
-                      </div>
-                      {preview && line !== '' ? (
-                        <Tooltip className={TIP_FIT} content={line} describe={false}>
-                          <p data-tip-fit="" className="truncate text-xs text-muted-tint">
-                            <Highlight text={line} terms={query.terms} />
-                          </p>
-                        </Tooltip>
-                      ) : null}
-                    </div>
-                  </div>
-                </OptionShell>
-              );
-            })}
-          </div>
-        );
-      })}
-    </ListScroll>
+                <Badge label={String(group.sessions.length)} variant="default" size="sm" />
+              </HorizontalStack>
+              <VerticalStack gap="gap-0.5">
+                {(collapsed ? [] : group.sessions).map((session) => {
+                  const id = agentId(session);
+                  const line = detailLine(session);
+                  return (
+                    <OptionShell key={id} session={session} selected={id === selectedId} tabbable={id === tabbable} onSelect={onSelect} multiline look={herdrLook(session.state, session.flagged, session.unread, rowLook)} {...(rowMenu.available ? { onMenu: (anchor: { x: number; y: number }) => rowMenu.open(session, anchor) } : {})}>
+                      <HorizontalStack align="items-start" gap="gap-2.5">
+                        <StateIconTip session={session} />
+                        <VerticalStack gap="gap-0.5" fill>
+                          {/* One line, never wrapping: name (takes the room), marks as icons, then the age and the "..." button in their fixed columns, so the ages and the buttons of all the rows are vertical axes. */}
+                          <HorizontalStack align="items-center" gap="gap-2">
+                            <ProjectLabel session={session} selected={id === selectedId} terms={query.terms} line={line} />
+                            <RowMarks session={session} iconOnly />
+                            <TimeInState session={session} now={now} />
+                            {rowMenu.available ? (
+                              <RowMenuButton name={session.displayName} onMenu={(anchor) => rowMenu.open(session, anchor)} />
+                            ) : null}
+                          </HorizontalStack>
+                          {preview && line !== '' ? (
+                            <Tooltip content={line} describe={false}>
+                              <HorizontalStack
+                                as="span"
+                                data-tip-fit=""
+                              >
+                                <Highlight text={line} terms={query.terms} />
+                              </HorizontalStack>
+                            </Tooltip>
+                          ) : null}
+                        </VerticalStack>
+                      </HorizontalStack>
+                    </OptionShell>
+                  );
+                })}
+              </VerticalStack>
+            </VerticalStack>
+          );
+        })}
+      </ListScroll>
     </>
   );
 }

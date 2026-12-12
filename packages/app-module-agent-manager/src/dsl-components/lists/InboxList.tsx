@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Tooltip, useUrlParam } from '@wadeck-app/dsl-ui';
+import { Badge, HorizontalStack, Text, Tooltip, useUrlParam, VerticalStack } from '@wadeck-app/dsl-ui';
 import { firstNonEmptyTab, INBOX_TABS, nextNeedingYou, parseTab, tabCounts, tabSessions, type InboxTab } from '../logic/inbox.js';
 import { HERDR_ROW_BOX_MULTILINE, herdrLook } from '../logic/herdrRow.js';
 import { agentId } from '../logic/states.js';
@@ -19,11 +19,6 @@ import { TimeInState } from './TimeInState.js';
 import { RowMenuButton } from './RowMenuButton.js';
 import { useRowMenu } from './useRowMenu.js';
 import { TIP_FIT } from '../ui/tipWrap.js';
-
-
-// The four tabs share the strip (no sideways scroll that hides "All 38"): a tab shrinks under its content and, when its label and its count no longer fit side by side, the count goes under the label.
-const TAB_STRIP = 'flex';
-const TAB = 'flex min-w-0 flex-auto flex-wrap items-center justify-center gap-x-1 border-b-2 px-1 py-1.5 text-sm';
 
 const EMPTY_TEXT: Record<InboxTab, { title: string; hint: string }> = {
   'needs-you': { title: 'Nothing needs you', hint: 'No agent is waiting for a permission or an answer.' },
@@ -82,12 +77,15 @@ export function InboxList({ sessions, selectedId, onSelect, now, query, searchin
   };
 
   return (
-    <>
+    <VerticalStack gap="gap-0" fill>
       {rowMenu.element}
-      <div className="border-b border-border">
-        <div role="tablist" aria-label="Inbox" onKeyDown={onTabKeys} className={TAB_STRIP}>
+      {/* @formatter:off */}
+      <div role="tablist" aria-label="Inbox" onKeyDown={onTabKeys} data-inbox-tabs="">
+        <HorizontalStack gap="gap-0" wrap>
           {INBOX_TABS.map((entry) => {
             const active = entry.id === tab;
+            const isNeedsYouTab = entry.id === 'needs-you';
+            const hasNeedsYouCount = isNeedsYouTab && counts['needs-you'] > 0;
             return (
               <RowButton
                 key={entry.id}
@@ -97,16 +95,24 @@ export function InboxList({ sessions, selectedId, onSelect, now, query, searchin
                 aria-controls="inbox-panel"
                 tabIndex={active ? 0 : -1}
                 onClick={() => setTabParam(entry.id)}
-                className={`${TAB} ${active ? 'border-primary font-medium text-content' : 'border-transparent text-muted hover:text-content'}`}
+                className={`flex min-w-0 flex-auto flex-wrap items-center justify-center gap-x-1 ${active ? 'border-b-2 border-primary font-medium text-content' : 'border-b-2 border-transparent text-muted hover:text-content'} px-1 py-1.5 text-sm`}
               >
-                {entry.label}
-                <span className={`tabular-nums text-xs ${entry.id === 'needs-you' && counts['needs-you'] > 0 ? `rounded-full ${STATE_LOOK['needs-you'].bg} px-1.5 ${STATE_LOOK['needs-you'].text}` : counts[entry.id] === 0 ? 'text-muted opacity-60' : 'text-muted'}`}>{counts[entry.id]}</span>
+                <HorizontalStack gap="gap-1" justify="justify-center" align="items-center">
+                  <Text text={entry.label} size="sm" />
+                  <Badge
+                    label={String(counts[entry.id])}
+                    variant={hasNeedsYouCount ? 'danger' : counts[entry.id] === 0 ? 'default' : 'default'}
+                    size="xs"
+                    tone={hasNeedsYouCount ? 'solid' : counts[entry.id] === 0 ? 'subtle' : 'subtle'}
+                  />
+                </HorizontalStack>
               </RowButton>
             );
           })}
-        </div>
+        </HorizontalStack>
       </div>
-      <div id="inbox-panel" role="tabpanel" aria-labelledby={`inbox-tab-${tab}`} className="flex min-h-0 flex-1 flex-col">
+      {/* @formatter:on */}
+      <div id="inbox-panel" role="tabpanel" aria-labelledby={`inbox-tab-${tab}`}>
         {rows.length === 0 ? (
           searching ? (
             <EmptyNote title="No agent in this tab matches the search" hint="Other tabs may hold matches: their counts show it." />
@@ -119,38 +125,33 @@ export function InboxList({ sessions, selectedId, onSelect, now, query, searchin
               const id = agentId(session);
               const line = detailLine(session);
               return (
-                <OptionShell key={id} session={session} selected={id === selectedId} tabbable={id === tabbable} onSelect={onSelect} multiline look={herdrLook(session.state, session.flagged, session.unread, rowLook)} {...(rowMenu.available ? { onMenu: (anchor: { x: number; y: number }) => rowMenu.open(session, anchor) } : {})} className={`${HERDR_ROW_BOX_MULTILINE} my-0.5 min-h-am-row py-2`}>
-                  <div className="flex items-start gap-2.5">
-                    <span className="mt-0.5">
-                      <StateIconTip session={session} />
-                    </span>
-                    <div className="min-w-0 flex-1">
+                <OptionShell key={id} session={session} selected={id === selectedId} tabbable={id === tabbable} onSelect={onSelect} multiline look={herdrLook(session.state, session.flagged, session.unread, rowLook)} {...(rowMenu.available ? { onMenu: (anchor: { x: number; y: number }) => rowMenu.open(session, anchor) } : {})}>
+                  <HorizontalStack gap="gap-2.5" align="items-start">
+                    <StateIconTip session={session} />
+                    <VerticalStack gap="gap-1" fill>
                       {/* One line, never wrapping: name (takes the room), marks as icons, then the age and the "..." button in their fixed columns, so the ages and the buttons of all the rows are vertical axes. */}
-                      <div className="flex items-center gap-2">
-                        <ProjectLabel session={session} selected={id === selectedId} className="min-w-0 flex-1" terms={query.terms} line={line} />
+                      <HorizontalStack gap="gap-2" align="items-center">
+                        <ProjectLabel session={session} selected={id === selectedId} terms={query.terms} line={line} />
                         <RowMarks session={session} iconOnly />
                         <TimeInState session={session} now={now} />
                         {rowMenu.available ? (
-                          <span className="-my-1 -mr-2 shrink-0">
-                            <RowMenuButton name={session.displayName} onMenu={(anchor) => rowMenu.open(session, anchor)} />
-                          </span>
+                          <RowMenuButton name={session.displayName} onMenu={(anchor) => rowMenu.open(session, anchor)} />
                         ) : null}
-                      </div>
+                      </HorizontalStack>
                       {line !== '' ? (
-                        <Tooltip className={TIP_FIT} content={line} describe={false}>
-                          <p data-tip-fit="" className={`truncate text-xs ${session.state === 'needs-you' ? STATE_LOOK['needs-you'].text : 'text-muted-tint'}`}>
-                            <Highlight text={line} terms={query.terms} />
-                          </p>
+                        <Tooltip content={line} describe={false}>
+                          {/* Highlight keeps search terms visible but Tooltip + Text combo cannot render JSX in text; left with Highlight for now */}
+                          <Highlight text={line} terms={query.terms} />
                         </Tooltip>
                       ) : null}
-                    </div>
-                  </div>
+                    </VerticalStack>
+                  </HorizontalStack>
                 </OptionShell>
               );
             })}
           </ListScroll>
         )}
       </div>
-    </>
+    </VerticalStack>
   );
 }

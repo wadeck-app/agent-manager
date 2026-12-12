@@ -1,6 +1,9 @@
 import { matchPositions } from '../logic/fuzzy.js';
 
-/** The text with the letters of the search words in bold and the primary colour (a text attribute, not a colour alone: the weight shows without it). */
+/**
+ * The text with the letters of the search words in bold and the primary colour (a text attribute, not a colour alone: the weight shows without it).
+ * Note: G-4 awaits HighlightedText to accept fuzzy `terms` or explicit `ranges` instead of building spans here.
+ */
 export function Highlight({ text, terms }: { text: string; terms?: readonly string[] }) {
   if (terms === undefined || terms.length === 0) {
     return <>{text}</>;
@@ -22,7 +25,7 @@ export function Highlight({ text, terms }: { text: string; terms?: readonly stri
     <>
       {parts.map((part, index) =>
         part.lit ? (
-          <span key={index} data-match="" className="font-bold text-primary">
+          <span key={index} data-match="" className="font-semibold text-primary">
             {part.text}
           </span>
         ) : (

@@ -1,5 +1,4 @@
-import { Markdown } from '@wadeck-app/dsl-ui';
-import { ArrowLeftRight, Bot, Brain, CircleHelp, Cpu, GitFork, Hourglass, ListOrdered } from 'lucide-react';
+import { Markdown, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { LogEntry } from '../deps.js';
 import { threadAnchorOf } from '../deps.js';
 import { peerText } from './reconcile.js';
@@ -9,7 +8,6 @@ import { hookModel } from './hookModel.js';
 import { noticeModel, promptModel } from './messageModels.js';
 import { exceeds, type DeliveryLookup, type RowModel } from './rowModelTypes.js';
 import { ShortenedText } from './ShortenedText.js';
-import { LOG_META } from './sizes.js';
 import { describeSystem } from './systemModel.js';
 import { callModel, describeGroup } from './toolModels.js';
 
@@ -32,17 +30,16 @@ function describeEntryBase(entry: LogEntry, deliveryOf?: DeliveryLookup): RowMod
       return {
         key: entry.key,
         role: 'assistant',
-        icon: Bot,
-        iconClass: 'text-hue-purple',
+        icon: 'bot',
         label: 'Claude',
         summary: firstLine(entry.text),
         tone: 'normal',
         expandable: false,
         ...at,
         body: () => (
-          <div className="flex flex-col gap-1">
+          <VerticalStack gap="gap-1">
             <ShortenedText entry={entry} render={(text) => <Markdown text={text} breaks />} />
-          </div>
+          </VerticalStack>
         ),
       };
     case 'thinking': {
@@ -51,8 +48,7 @@ function describeEntryBase(entry: LogEntry, deliveryOf?: DeliveryLookup): RowMod
       return {
         key: entry.key,
         role: 'meta',
-        icon: Brain,
-        iconClass: 'text-muted',
+        icon: 'info',
         label: 'Thinking',
         // No text: the summary says why there is nothing to open (a variant of the A/B test empty-thinking says it differently, or not at all).
         summary: style !== undefined ? (style.count > 1 ? `x${style.count}` : '') : entry.text === '' ? 'The transcript keeps no text for this thinking block.' : firstLine(entry.text),
@@ -60,11 +56,11 @@ function describeEntryBase(entry: LogEntry, deliveryOf?: DeliveryLookup): RowMod
         tone: 'muted',
         expandable: entry.text !== '' && (exceeds(entry.text, firstLine(entry.text)) || entry.textTruncated),
         ...at,
-        ...(ms === undefined || ms === 0 ? {} : { trailing: <span className={`${LOG_META} text-muted`}>{formatDuration(ms)}</span> }),
+        ...(ms === undefined || ms === 0 ? {} : { trailing: <Text text={formatDuration(ms)} tone="muted" size="xs" /> }),
         body: () => (
-          <div className="flex flex-col gap-1">
-            <ShortenedText entry={entry} render={(text) => <p className="whitespace-pre-wrap break-words text-sm leading-am-log italic text-muted">{text}</p>} />
-          </div>
+          <VerticalStack gap="gap-1">
+            <ShortenedText entry={entry} render={(text) => <Text text={text} italic tone="muted" size="sm" wrap="preserve" />} />
+          </VerticalStack>
         ),
       };
     }
@@ -82,31 +78,29 @@ function describeEntryBase(entry: LogEntry, deliveryOf?: DeliveryLookup): RowMod
         return {
           key: entry.key,
           role: 'meta',
-          icon: entry.queueState === 'waiting' ? Hourglass : ListOrdered,
-          iconClass: entry.queueState === 'waiting' ? 'text-hue-orange' : 'text-muted',
+          icon: entry.queueState === 'waiting' ? 'clock' : 'list',
           label: mine ? 'You, queued' : 'Another session, queued',
           summary: firstLine(peerText(entry.contentPreview ?? ''), 160),
           tone: entry.queueState === 'waiting' ? 'normal' : 'muted',
           expandable: false,
           body: null,
-          trailing: <span className={`${LOG_META} text-muted`}>{result}</span>,
+          trailing: <Text text={result} tone="muted" size="xs" />,
           ...at,
         };
       }
       const what = [entry.operation, entry.reason, entry.contentKind === undefined ? undefined : `(${entry.contentKind})`].filter(Boolean).join(' ');
-      return { key: entry.key, role: 'meta', icon: ListOrdered, iconClass: 'text-muted', label: 'Queue', summary: `${what}${entry.contentPreview ? `: ${firstLine(entry.contentPreview, 100)}` : ''}`, tone: 'muted', expandable: false, body: null, ...at };
+      return { key: entry.key, role: 'meta', icon: 'list', label: 'Queue', summary: `${what}${entry.contentPreview ? `: ${firstLine(entry.contentPreview, 100)}` : ''}`, tone: 'muted', expandable: false, body: null, ...at };
     }
     case 'fork-ref':
-      return { key: entry.key, role: 'meta', icon: GitFork, iconClass: 'text-muted', label: 'Forked', summary: `from session ${entry.parentSessionId ?? 'unknown'}`, tone: 'muted', expandable: false, body: null, ...at };
+      return { key: entry.key, role: 'meta', icon: 'git-fork', label: 'Forked', summary: `from session ${entry.parentSessionId ?? 'unknown'}`, tone: 'muted', expandable: false, body: null, ...at };
     case 'usage':
-      return { key: entry.key, role: 'meta', icon: Cpu, iconClass: 'text-muted', label: 'Token usage', summary: `${entry.contextEstimate} tokens of context`, tone: 'muted', expandable: false, body: null, ...at };
+      return { key: entry.key, role: 'meta', icon: 'server-cog', label: 'Token usage', summary: `${entry.contextEstimate} tokens of context`, tone: 'muted', expandable: false, body: null, ...at };
     case 'model-change':
       // "Model changed: Sonnet 4.6 -> Haiku 5.5" (the text is made by the core); the scope of a /model command is said in the same line, not hidden in a fold.
       return {
         key: entry.key,
         role: 'meta',
-        icon: ArrowLeftRight,
-        iconClass: 'text-hue-purple',
+        icon: 'arrow-right',
         label: 'Model changed',
         summary: `${entry.text}${entry.scope === 'session' ? ' (for this session)' : entry.scope === 'default' ? ' (saved as the default)' : ''}`,
         tone: 'normal',
@@ -116,7 +110,7 @@ function describeEntryBase(entry: LogEntry, deliveryOf?: DeliveryLookup): RowMod
       };
     case 'model-info':
       // A quiet row, visible (never hidden): which model the session started on or was switched to, as the transcript announces it.
-      return { key: entry.key, role: 'meta', icon: Cpu, iconClass: 'text-muted', label: 'Model', summary: entry.displayName, tone: 'muted', expandable: false, body: null, ...at };
+      return { key: entry.key, role: 'meta', icon: 'server-cog', label: 'Model', summary: entry.displayName, tone: 'muted', expandable: false, body: null, ...at };
     case 'unknown':
     case 'unparsable':
     case 'oversize': {
@@ -126,7 +120,7 @@ function describeEntryBase(entry: LogEntry, deliveryOf?: DeliveryLookup): RowMod
           : entry.kind === 'unparsable'
             ? `not JSON (${entry.reason})`
             : `line of ${formatBytes(entry.bytes)} over the ${formatBytes(entry.limit)} limit${entry.lineType === undefined ? '' : `, type "${entry.lineType}"`}`;
-      return { key: entry.key, role: 'meta', icon: CircleHelp, iconClass: 'text-muted', label: 'Unrecognised entry', summary: `${entry.kind}: ${detail}`, tone: 'muted', expandable: false, body: null, ...at };
+      return { key: entry.key, role: 'meta', icon: 'circle-help', label: 'Unrecognised entry', summary: `${entry.kind}: ${detail}`, tone: 'muted', expandable: false, body: null, ...at };
     }
     default:
       // An entry kind a newer server sends and this page does not know: shown with its kind name, never dropped (the compiler flags a kind added without a case above).
@@ -137,7 +131,7 @@ function describeEntryBase(entry: LogEntry, deliveryOf?: DeliveryLookup): RowMod
 function unknownKindModel(entry: never): RowModel {
   const kind = String(Reflect.get(entry, 'kind'));
   const key = String(Reflect.get(entry, 'key'));
-  return { key, role: 'meta', icon: CircleHelp, iconClass: 'text-muted', label: 'Unrecognised entry', summary: `kind "${kind}": this page does not know how to show it`, tone: 'muted', expandable: false, body: null };
+  return { key, role: 'meta', icon: 'circle-help', label: 'Unrecognised entry', summary: `kind "${kind}": this page does not know how to show it`, tone: 'muted', expandable: false, body: null };
 }
 
 export function describeRow(row: Row, deliveryOf?: DeliveryLookup): RowModel {

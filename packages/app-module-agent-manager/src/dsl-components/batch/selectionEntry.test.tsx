@@ -63,7 +63,7 @@ describe('the entry point of the selection mode (one icon toggle, settled)', () 
     expect(slot?.className).toContain('min-w-');
     expect(slot?.childElementCount).toBe(0);
     fireEvent.click(toggle());
-    expect(slot?.querySelector('[data-select-all]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Select all' })).toBeInTheDocument();
     expect(toggle().compareDocumentPosition(slot as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 

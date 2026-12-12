@@ -1,6 +1,6 @@
-import { ButtonAction, useAbTest, useRegisterAbTests } from '@wadeck-app/dsl-ui';
-import { FOCUS_RING, ThreadDialog, useBackgroundTasks, useChatLayout, useMediaQuery, useMinWidth, useNow } from '../deps.js';
-import { ArrowDown } from 'lucide-react';
+import { ButtonAction, Icon, HorizontalStack, VerticalStack, useAbTest, useRegisterAbTests } from '@wadeck-app/dsl-ui';
+import { ThreadDialog, useBackgroundTasks, useChatLayout, useMediaQuery, useMinWidth, useNow } from '../deps.js';
+import { ScrollLog } from '../../../dsl-forks/detail/log/ScrollLog.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CHAT_LAYOUTS } from './chatLayouts.js';
 import { settlePending, useDelivery, usePending } from '../pending.js';
@@ -144,8 +144,8 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
 
   return (
     <LogSessionContext.Provider value={sessionId}>
-      <div className="relative flex min-h-0 flex-1">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <HorizontalStack fill>
+        <VerticalStack fill>
           {/* Hidden by default (the filter button of the header holds the same options); the sentence about unreadable or unsaved choices shows either way. */}
           {state.loaded ? <LogFilterBar feed={filters} filtered={filtered} /> : null}
           <LogBanners subagentsNote={items.length === 0 && state.subagentsNote !== '' ? state.subagentsNote : undefined} anchorNote={anchorNote} problem={problem} loaded={state.loaded} onRetry={retry}>
@@ -154,35 +154,34 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
               {locateAnnouncement(locate)}
             </p>
           </LogBanners>
-          <div className="relative min-h-0 flex-1">
-            {/* The scroll area is depth level 2 (styles/agents.css). */}
-            <div ref={scroller} onScroll={onScroll} role="log" aria-label={`Log of ${session.displayName}`} aria-live="off" tabIndex={0} data-surface-level="2" className={`am-log-font absolute inset-0 flex flex-col overflow-y-auto px-4 py-3 ${FOCUS_RING}`}>
-              <LogScrollNotes session={session} state={state} failed={problem !== undefined} loadingOlder={loadingOlder} onLoadOlder={requestOlder} pendingCount={shownPending.length} rowCount={rows.length} hiddenTotal={hiddenTotal} />
-              <LogRowList
-                rows={rows}
-                // One model per row, built once.
-                models={rows.map((row) => describeRow(row, deliveryOf))}
-                pending={shownPending}
-                open={open}
-                onToggle={toggle}
-                context={context}
-                now={now}
-                delivery={delivery}
-                hot={hot}
-                focusRowKey={focusRowKey}
-                focusPulse={focusPulse}
-                locatePulse={locate.pulse}
-                gap={chatLayout.gap}
-                onThread={onThreadStarted === undefined ? undefined : openThread}
-              />
-            </div>
-            {unseen > 0 ? (
-              <span className="absolute bottom-3 left-1/2 -translate-x-1/2 shadow-lg">
-                <ButtonAction variant="primary" size="sm" icon={<ArrowDown aria-hidden="true" className="h-3.5 w-3.5" />} label={`${unseen} new ${unseen === 1 ? 'entry' : 'entries'}`} onClick={toBottom} />
-              </span>
-            ) : null}
-          </div>
-        </div>
+          <ScrollLog
+            ref={scroller}
+            onScroll={onScroll}
+            ariaLabel={`Log of ${session.displayName}`}
+            bottomButton={
+              unseen > 0 ? <ButtonAction variant="primary" size="sm" icon="arrow-down" label={`${unseen} new ${unseen === 1 ? 'entry' : 'entries'}`} onClick={toBottom} /> : undefined
+            }
+          >
+            <LogScrollNotes session={session} state={state} failed={problem !== undefined} loadingOlder={loadingOlder} onLoadOlder={requestOlder} pendingCount={shownPending.length} rowCount={rows.length} hiddenTotal={hiddenTotal} />
+            <LogRowList
+              rows={rows}
+              // One model per row, built once.
+              models={rows.map((row) => describeRow(row, deliveryOf))}
+              pending={shownPending}
+              open={open}
+              onToggle={toggle}
+              context={context}
+              now={now}
+              delivery={delivery}
+              hot={hot}
+              focusRowKey={focusRowKey}
+              focusPulse={focusPulse}
+              locatePulse={locate.pulse}
+              gap={chatLayout.gap}
+              onThread={onThreadStarted === undefined ? undefined : openThread}
+            />
+          </ScrollLog>
+        </VerticalStack>
         {threadAnchor !== undefined && onThreadStarted !== undefined ? <ThreadDialog session={session} anchor={threadAnchor} onClose={() => setThreadAnchor(undefined)} onStarted={onThreadStarted} /> : null}
         {/* The rail always exists: the Permissions tab has something to say for every session (its bypasses, or that there are none). */}
         <SubagentAside
@@ -214,7 +213,7 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
           problem={prefsProblem}
           onDismissProblem={dismissProblem}
         />
-      </div>
+      </HorizontalStack>
     </LogSessionContext.Provider>
   );
 }

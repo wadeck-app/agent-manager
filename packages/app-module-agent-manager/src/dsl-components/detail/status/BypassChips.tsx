@@ -1,7 +1,6 @@
-import { ShieldCheck, TriangleAlert } from 'lucide-react';
-import { Tooltip, useNow } from '../deps.js';
+import { HorizontalStack, Icon, Text, Tooltip } from '@wadeck-app/dsl-ui';
 import type { BypassDto } from '../deps.js';
-import { CHIP, CHIP_ICON, CHIP_WARNING } from './chipStyle.js';
+import { useNow } from '../deps.js';
 import { clockTime } from './format.js';
 
 /** The expiry of a bypass counted in time, as a clock time of today; a bypass counted in uses has none. */
@@ -16,20 +15,22 @@ export function BypassChips({ bypasses, error }: { bypasses: readonly BypassDto[
     <>
       {(bypasses ?? []).map((bypass) => (
         <Tooltip key={bypass.category} content={`Bypass ${bypass.category}: a guardrail is switched off for this session; ${expiry(bypass, now)}.`}>
-          <span tabIndex={0} aria-label={`Bypass ${bypass.label}, ${bypass.left} left`} className={CHIP}>
-            <ShieldCheck aria-hidden="true" className={CHIP_ICON} />
-            <span aria-hidden="true">
-              {bypass.label} <span className="tabular-nums">{bypass.left}</span>
-            </span>
+          <span tabIndex={0} data-bypass-chip="" aria-label={`Bypass ${bypass.label}, ${bypass.left} left`}>
+            <HorizontalStack as="span" gap="gap-1" align="items-center">
+              <Icon name="shield-check" aria-hidden="true" size="sm" />
+              <Text text={`${bypass.label} `} size="xs">
+                <Text text={bypass.left} tabular />
+              </Text>
+            </HorizontalStack>
           </span>
         </Tooltip>
       ))}
       {error === undefined ? null : (
         <Tooltip content={error}>
-          <span tabIndex={0} aria-label={`Bypass file problem: ${error}`} className={CHIP_WARNING}>
-            <TriangleAlert aria-hidden="true" className={CHIP_ICON} />
-            Bypass file unreadable
-          </span>
+          <HorizontalStack as="span" gap="gap-1" align="items-center" data-bypass-warning="" ariaLabel={`Bypass file problem: ${error}`}>
+            <Icon name="triangle-alert" aria-hidden="true" size="sm" tone="warning" />
+            <Text text="Bypass file unreadable" size="xs" />
+          </HorizontalStack>
         </Tooltip>
       )}
     </>

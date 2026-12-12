@@ -20,7 +20,7 @@ const inStack = (onClick: () => Promise<ActionResult>) =>
   render(
     <BannerStackProvider>
       <StackedBanner id="a" variant="warning" text="the status could not be read" action={{ label: 'Retry', onClick }} />
-      <BannerStackSlot className="slot" />
+      <BannerStackSlot />
     </BannerStackProvider>,
   );
 

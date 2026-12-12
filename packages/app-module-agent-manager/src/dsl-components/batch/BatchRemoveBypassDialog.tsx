@@ -1,5 +1,4 @@
-import { Banner, ButtonAction, Checkbox, CopyButton, Tooltip } from '@wadeck-app/dsl-ui';
-import { CircleAlert, CircleCheck, CircleX, LoaderCircle, ShieldMinus } from 'lucide-react';
+import { Banner, ButtonAction, Checkbox, CopyButton, HorizontalStack, Icon, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useId, useMemo, useState } from 'react';
 import { requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
@@ -9,10 +8,10 @@ import { bypassesOf, groupGrants, MAX_BATCH_GRANT_SESSIONS, MAX_BATCH_REVOKE_ITE
 import { ReadProblems } from './ReadProblems.js';
 import { useBatchGrants } from './useBatchReads.js';
 
-const STATUS_LOOK: Record<BatchRevokeStatus, { icon: typeof CircleCheck; tone: string; words: string }> = {
-  revoked: { icon: CircleCheck, tone: 'text-success-text', words: 'Revoked' },
-  refused: { icon: CircleX, tone: 'text-danger-text', words: 'Refused, nothing revoked' },
-  failed: { icon: CircleAlert, tone: 'text-danger-text', words: 'Failed' },
+const STATUS_LOOK: Record<BatchRevokeStatus, { icon: string; tone: 'success' | 'danger'; words: string }> = {
+  revoked: { icon: 'circle-check', tone: 'success', words: 'Revoked' },
+  refused: { icon: 'circle-x', tone: 'danger', words: 'Refused, nothing revoked' },
+  failed: { icon: 'circle-alert', tone: 'danger', words: 'Failed' },
 };
 
 function newRequestId(): string {
@@ -110,27 +109,26 @@ export function BatchRemoveBypassDialog({ rows, onClose }: BatchRemoveBypassDial
           </>
         }
       >
-        <div className="flex flex-col gap-3" data-batch-results="">
-          <p role="status" data-batch-summary="" className="text-sm font-medium text-content">
-            {revokeSummaryText(results)}
-          </p>
-          <ul aria-label="Results" className="flex flex-col divide-y divide-border rounded border border-border">
+        <VerticalStack gap="gap-3" data-batch-results="">
+          <Text live={true} data-batch-summary="" text={revokeSummaryText(results)} weight="medium" />
+          <VerticalStack as="ul" ariaLabel="Results" gap="gap-0">
             {results.map((result) => {
               const look = STATUS_LOOK[result.status];
-              const Icon = look.icon;
               return (
-                <li key={`${result.sessionId}|${result.grantId}`} data-result-status={result.status} className="flex items-start gap-2 px-3 py-2 text-sm">
-                  <Icon aria-hidden="true" className={`mt-0.5 h-am-icon-sm w-am-icon-sm shrink-0 ${look.tone}`} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium text-content">{`${result.name}${result.category === '' ? '' : `: ${result.category}`}`}</p>
-                    <p className={`text-xs ${look.tone}`}>{look.words}</p>
-                    {result.text === '' ? null : <p className="break-words text-xs text-muted">{result.text}</p>}
-                  </div>
-                </li>
+                <VerticalStack as="li" key={`${result.sessionId}|${result.grantId}`} data-result-status={result.status} gap="gap-0">
+                  <HorizontalStack gap="gap-2" align="items-start">
+                    <Icon aria-hidden="true" name={look.icon} tone={look.tone} />
+                    <VerticalStack gap="gap-1">
+                      <Text text={`${result.name}${result.category === '' ? '' : `: ${result.category}`}`} truncate />
+                      <Text text={look.words} size="xs" tone={look.tone} />
+                      {result.text === '' ? null : <Text text={result.text} size="xs" tone="muted" wrap="words" />}
+                    </VerticalStack>
+                  </HorizontalStack>
+                </VerticalStack>
               );
             })}
-          </ul>
-        </div>
+          </VerticalStack>
+        </VerticalStack>
       </AppDialog>
     );
   }
@@ -145,64 +143,63 @@ export function BatchRemoveBypassDialog({ rows, onClose }: BatchRemoveBypassDial
         <>
           <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={busy} />
           <Tooltip content={block === '' ? 'Asks the PIN once for the whole batch' : block}>
-            <span className="inline-flex">
-              <ButtonAction variant="danger" type="submit" form={formId} icon={<ShieldMinus aria-hidden="true" className="h-4 w-4" />} label={chosen.length === 0 ? 'Remove bypasses' : `Remove ${bypassesOf(chosen.length)}`} loading={busy} disabled={block !== '' || busy} />
-            </span>
+            <ButtonAction variant="danger" type="submit" form={formId} icon="shield-minus" label={chosen.length === 0 ? 'Remove bypasses' : `Remove ${bypassesOf(chosen.length)}`} loading={busy} disabled={block !== '' || busy} />
           </Tooltip>
         </>
       }
     >
       <form
         id={formId}
-        className="flex flex-col gap-3"
         onSubmit={(event) => {
           event.preventDefault();
           void submit();
         }}
       >
-        <p className="text-sm text-content">Tick the bypasses to remove: the guardrail applies again to that session at once. You are asked for your PIN once, when you confirm.</p>
-        {grants.loading ? (
-          <p role="status" className="text-sm text-muted">
-            {`Reading the bypasses: ${grants.done} of ${grants.total} sessions...`}
-          </p>
-        ) : null}
-        <ReadProblems variant="danger" intro="" outro="The bypasses of these sessions are not listed below." problems={grants.problems} />
-        {grants.loading || grants.empty.length === 0 ? null : <p className="text-sm text-muted">{`${grants.empty.join(', ')} ${grants.empty.length === 1 ? 'has' : 'have'} no active bypass.`}</p>}
-        {!grants.loading && grants.entries.length === 0 && grants.problems.length === 0 ? <Banner variant="info">None of the selected sessions has an active bypass: there is nothing to remove.</Banner> : null}
-        {groups.map((group) => {
-          const keys = group.entries.map(keyOf);
-          const all = keys.every((key) => ticked.has(key));
-          const some = keys.some((key) => ticked.has(key));
-          return (
-            <section key={group.category} role="group" aria-label={group.category} className="rounded border border-border">
-              <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-                <Checkbox aria-label={`Select all ${group.category} bypasses`} checked={all} indeterminate={some && !all} disabled={busy} onChange={() => setTick(keys, !all)} />
-                <p className="min-w-0 flex-1 truncate text-sm font-medium text-content">{group.category}</p>
-                <p className="text-xs text-muted">{bypassesOf(group.entries.length)}</p>
-              </div>
-              <ul className="flex flex-col divide-y divide-border">
-                {group.entries.map((entry) => (
-                  <li key={keyOf(entry)} data-grant={entry.grant.id} className="flex items-start gap-2 px-3 py-2 text-sm">
-                    <Checkbox aria-label={`Remove ${group.category} of ${entry.name}`} checked={ticked.has(keyOf(entry))} disabled={busy} onChange={() => setTick([keyOf(entry)], !ticked.has(keyOf(entry)))} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-content">{entry.name}</p>
-                      <p className="break-words text-xs text-muted">{grantWords(entry.grant)}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
-        {chosen.length === 0 ? null : <p className="text-sm font-medium text-content">{revokeConfirmLine(chosen)}</p>}
-        {tooMany || (block !== '' && !grants.loading && chosen.length > MAX_BATCH_REVOKE_ITEMS) ? <p className="text-xs text-warning-text">{block}</p> : null}
-        {error === '' ? null : <Banner variant="danger">{error}</Banner>}
-        {busy ? (
-          <p role="status" className="flex items-center gap-2 text-sm text-muted">
-            <LoaderCircle aria-hidden="true" className="h-am-icon-sm w-am-icon-sm animate-spin motion-reduce:animate-none" />
-            Waiting for the PIN and the plugin...
-          </p>
-        ) : null}
+        <VerticalStack gap="gap-3">
+          <Text text="Tick the bypasses to remove: the guardrail applies again to that session at once. You are asked for your PIN once, when you confirm." size="sm" />
+          {grants.loading ? (
+            <Text live={true} text={`Reading the bypasses: ${grants.done} of ${grants.total} sessions...`} size="sm" tone="muted" />
+          ) : null}
+          <ReadProblems variant="danger" intro="" outro="The bypasses of these sessions are not listed below." problems={grants.problems} />
+          {grants.loading || grants.empty.length === 0 ? null : <Text text={`${grants.empty.join(', ')} ${grants.empty.length === 1 ? 'has' : 'have'} no active bypass.`} size="sm" tone="muted" />}
+          {!grants.loading && grants.entries.length === 0 && grants.problems.length === 0 ? <Banner variant="info">None of the selected sessions has an active bypass: there is nothing to remove.</Banner> : null}
+          <VerticalStack gap="gap-3">
+            {groups.map((group) => {
+              const keys = group.entries.map(keyOf);
+              const all = keys.every((key) => ticked.has(key));
+              const some = keys.some((key) => ticked.has(key));
+              return (
+                <VerticalStack as="section" key={group.category} role="group" ariaLabel={group.category} gap="gap-0">
+                  <HorizontalStack gap="gap-2" align="items-center">
+                    <Checkbox aria-label={`Select all ${group.category} bypasses`} checked={all} indeterminate={some && !all} disabled={busy} onChange={() => setTick(keys, !all)} />
+                    <Text text={group.category} weight="medium" truncate />
+                    <Text text={bypassesOf(group.entries.length)} size="xs" tone="muted" />
+                  </HorizontalStack>
+                  <VerticalStack as="ul" gap="gap-0">
+                    {group.entries.map((entry) => (
+                      <HorizontalStack as="li" key={keyOf(entry)} data-grant={entry.grant.id} gap="gap-2" align="items-start">
+                        <Checkbox aria-label={`Remove ${group.category} of ${entry.name}`} checked={ticked.has(keyOf(entry))} disabled={busy} onChange={() => setTick([keyOf(entry)], !ticked.has(keyOf(entry)))} />
+                        <VerticalStack gap="gap-1">
+                          <Text text={entry.name} truncate />
+                          <Text text={grantWords(entry.grant)} size="xs" tone="muted" wrap="words" />
+                        </VerticalStack>
+                      </HorizontalStack>
+                    ))}
+                  </VerticalStack>
+                </VerticalStack>
+              );
+            })}
+          </VerticalStack>
+          {chosen.length === 0 ? null : <Text text={revokeConfirmLine(chosen)} weight="medium" />}
+          {tooMany || (block !== '' && !grants.loading && chosen.length > MAX_BATCH_REVOKE_ITEMS) ? <Text text={block} size="xs" tone="warning" /> : null}
+          {error === '' ? null : <Banner variant="danger">{error}</Banner>}
+          {busy ? (
+            <HorizontalStack gap="gap-2" align="items-center">
+              <Icon aria-hidden="true" name="loader-circle" spin />
+              <Text live={true} text="Waiting for the PIN and the plugin..." size="sm" tone="muted" />
+            </HorizontalStack>
+          ) : null}
+        </VerticalStack>
       </form>
     </AppDialog>
   );

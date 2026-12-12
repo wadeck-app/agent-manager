@@ -2,27 +2,9 @@ import { useSyncExternalStore } from 'react';
 import type { AttachedImage } from './composer/types.js';
 import type { ReplyMessageDto } from './deps.js';
 import { getErrorMessage } from '../logic/errorText.js';
+import type { PendingMessage } from '../../commons/pendingMessageTypes.js';
 
-/**
- * Messages the user just sent, shown by the log until the transcript echoes them. Written by the composer, read by the log. One in-memory store shared by both
- * (they live in sibling folders). The log removes an entry when it finds the message in the transcript (see detail/log, reconcile), the composer updates
- * `state` from the answers of POST /reply and GET /reply/status, and brings back a message a reload lost (see syncDelivery).
- */
-export interface PendingMessage {
-  /** The client message id sent to POST /reply (also the key of the delivery list). */
-  messageId: string;
-  sessionId: string;
-  text: string;
-  imageCount: number;
-  /** Epoch ms of the click on send. */
-  sentAt: number;
-  /** 'sending': request in flight; 'delivered': accepted; 'seen': the agent took it (queue dequeue / echo); 'failed': nothing was sent. */
-  state: 'sending' | 'delivered' | 'seen' | 'failed';
-  /** Message and hint of the failure, when state is 'failed'. */
-  error?: string;
-  /** 'now' aborts the running tool call: the timeline shows it differently. Absent when unknown. */
-  priority?: 'next' | 'now';
-}
+export type { PendingMessage } from '../../commons/pendingMessageTypes.js';
 
 /** How long a message that is not echoed stays in the timeline as pending before it is forgotten (the audit still lists it). */
 export const PENDING_EXPIRY_MS = 10 * 60_000;

@@ -1,30 +1,20 @@
 import type { HTMLAttributes, ReactNode } from 'react';
+import { Badge } from '@wadeck-app/dsl-ui';
+import { ChipFallback, type ChipVariant, type ChipSize } from '../../dsl-forks/ChipFallback.js';
 
-/** The look of a chip: a status colour, never the only signal (the text, and often an icon, say it too). */
-export type ChipVariant = 'neutral' | 'info' | 'warning' | 'danger' | 'success' | 'purple';
+export type { ChipVariant, ChipSize } from '../../dsl-forks/ChipFallback.js';
 
-/** The one skin of every chip of the module: 20 px high, 8 px side padding, 12 px text (the density scale), soft fill and a subtle border. */
-export const CHIP_BASE = 'inline-flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 text-xs leading-none';
-
-/** Classes are written in full: a class built at run time generates no CSS rule. */
-const VARIANT: Record<ChipVariant, string> = {
-  neutral: 'border-border bg-muted-bg text-muted-tint',
-  info: 'border-hue-blue/30 bg-hue-blue-bg text-hue-blue',
-  warning: 'border-warning/30 bg-warning-bg text-warning-text',
-  danger: 'border-hue-red/30 bg-hue-red-bg text-hue-red',
-  success: 'border-hue-green/30 bg-hue-green-bg text-hue-green',
-  // A hue with no status meaning (the Background host): same tokens as the other hues, so the dark theme follows.
-  purple: 'border-hue-purple/30 bg-hue-purple-bg text-hue-purple',
-};
-
-/** The extra small skin (an inline label in a list row, 16 px high, 11 px text): it may shrink, its text is cut by the caller (a `truncate` span inside). */
-const CHIP_XS = 'inline-flex h-4 min-w-0 items-center gap-1 whitespace-nowrap rounded-full border px-1.5 text-[11px] leading-none';
-
-export type ChipSize = 'sm' | 'xs';
-
-/** The classes of a chip, for an element that needs its own tag or ref (a button, a focusable span). */
-export function chipClass(variant: ChipVariant, size: ChipSize = 'sm'): string {
-  return `${size === 'xs' ? CHIP_XS : CHIP_BASE} ${VARIANT[variant]}`;
+/** Maps Chip variants to Badge variants. */
+function mapToBadgeVariant(variant: ChipVariant): 'default' | 'info' | 'warning' | 'danger' | 'success' | null {
+  const map: Record<ChipVariant, 'default' | 'info' | 'warning' | 'danger' | 'success' | null> = {
+    neutral: 'default',
+    info: 'info',
+    warning: 'warning',
+    danger: 'danger',
+    success: 'success',
+    purple: null,
+  };
+  return map[variant];
 }
 
 export interface ChipProps extends HTMLAttributes<HTMLSpanElement> {
@@ -38,14 +28,22 @@ export interface ChipProps extends HTMLAttributes<HTMLSpanElement> {
 
 /** A small label of a fact or a state: host, state, program. One component so that every chip has the same height, padding and weight. */
 export function Chip({ variant = 'neutral', size = 'sm', icon, className, children, ...rest }: ChipProps) {
-  return (
-    <span {...rest} className={`${chipClass(variant, size)}${className === undefined ? '' : ` ${className}`}`}>
-      {icon === undefined ? null : (
-        <span aria-hidden="true" className="inline-flex shrink-0">
-          {icon}
-        </span>
-      )}
-      {children}
-    </span>
-  );
+  const badgeVariant = mapToBadgeVariant(variant);
+  const isStringIcon = typeof icon === 'string';
+  const canUseBadge = badgeVariant !== null && isStringIcon;
+
+  if (canUseBadge) {
+    return (
+      <Badge
+        label={children}
+        variant={badgeVariant}
+        icon={icon}
+        size={size === 'xs' ? 'xs' : 'sm'}
+        {...(rest as any)}
+      />
+    );
+  }
+
+  // Fallback for 'purple' variant (Badge has no identity hue mapping) or ReactNode icons (Badge expects string names only)
+  return <ChipFallback variant={variant} size={size} icon={icon} className={className} {...rest}>{children}</ChipFallback>;
 }

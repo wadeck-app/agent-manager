@@ -80,19 +80,19 @@ describe('the stylesheet', () => {
   });
 
   it('puts the class on the session log container only: no other component carries it', () => {
-    const root = path.join(import.meta.dirname, '..', '..', 'dsl-components');
     const carriers: string[] = [];
+    const roots = ['dsl-components', 'dsl-forks'].map((d) => path.join(import.meta.dirname, '..', '..', d));
     const walk = (dir: string): void => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) {
           walk(full);
         } else if (/\.tsx?$/.test(entry.name) && !/\.test\./.test(entry.name) && fs.readFileSync(full, 'utf8').includes('am-log-font')) {
-          carriers.push(path.relative(root, full).replaceAll('\\', '/'));
+          carriers.push(path.relative(path.join(import.meta.dirname, '..', '..'), full).replaceAll('\\', '/'));
         }
       }
     };
-    walk(root);
-    expect(carriers).toEqual(['detail/log/LogViewerBody.tsx']);
+    roots.forEach(walk);
+    expect(carriers).toEqual(['dsl-forks/detail/log/ScrollLog.tsx']);
   });
 });

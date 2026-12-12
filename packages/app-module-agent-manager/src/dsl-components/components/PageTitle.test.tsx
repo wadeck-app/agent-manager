@@ -21,12 +21,12 @@ describe('PageTitle', () => {
 
   it('has no notices button and no inline notice when there is nothing to say', () => {
     render(<PageTitle title="Agents table" errorText="" unreadableText="" />);
-    expect(screen.queryByRole('button', { name: /notices?$/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /notices?/ })).toBeNull();
   });
 
   it('puts the notices button right-aligned on the title line, and the notices only in its panel (no inline stack)', () => {
     render(<PageTitle title="Agents table" errorText="boom" unreadableText="2 registry files could not be read, the sessions in them are not shown: a (b)" />);
-    const button = screen.getByRole('button', { name: '2 notices' });
+    const button = screen.getByRole('button', { name: /^2 notices/ });
     expect(button.closest('.ml-auto')).not.toBeNull();
     expect(screen.queryByText('Sessions cannot be listed')).toBeNull();
     fireEvent.click(button);
@@ -36,9 +36,9 @@ describe('PageTitle', () => {
 
   it('lists the problems of the Guardrails overview, or its failure', () => {
     const { rerender } = render(<PageTitle title="Guardrails" guardrails={{ ok: false, errorText: 'The folder cannot be read' }} />);
-    fireEvent.click(screen.getByRole('button', { name: '1 notice' }));
+    fireEvent.click(screen.getByRole('button', { name: /^1 notice/ }));
     expect(screen.getByText('Guardrails overview unavailable')).toBeInTheDocument();
     rerender(<PageTitle title="Guardrails" guardrails={undefined} />);
-    expect(screen.queryByRole('button', { name: /notices?$/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /notices?/ })).toBeNull();
   });
 });

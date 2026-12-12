@@ -1,7 +1,6 @@
 import type { BackgroundTasksState } from '../deps.js';
+import { Notice, Text, VerticalStack } from '../deps.js';
 import { BackgroundTaskRow } from './BackgroundTaskRow.js';
-
-const SECTION = 'flex flex-col gap-1 border-t border-border py-2';
 
 /** The accessible name of the collapsed rail item and the tooltip of its number. */
 export function backgroundLabel(count: number): string {
@@ -19,23 +18,29 @@ export function BackgroundTasks({ state }: { state: BackgroundTasksState }) {
   }
   if (state.status === 'failed') {
     return (
-      <p role="alert" className="border-t border-border px-3 py-2 text-xs text-warning-text">
-        Background tasks could not be read: {state.text}
-      </p>
+      <VerticalStack paddingX="md" paddingY="md" data-background-tasks-error="">
+        <Notice label={`Background tasks could not be read: ${state.text}`} variant="danger" />
+      </VerticalStack>
     );
   }
   if (state.tasks.length === 0 && state.note === '') {
     return null;
   }
   return (
-    <section aria-label="Background tasks" className={SECTION}>
-      <h4 className="px-3 text-xs font-medium text-content">Background tasks ({state.tasks.length})</h4>
-      {state.note === '' ? null : <p className="px-3 text-xs text-muted">{state.note}</p>}
-      <ul className="flex flex-col">
+    <VerticalStack
+      ariaLabel="Background tasks"
+      as="section"
+      gap="gap-1"
+      paddingY="md"
+      paddingX="md"
+    >
+      <Text text={`Background tasks (${state.tasks.length})`} heading={4} size="xs" weight="medium" />
+      {state.note === '' ? null : <Text text={state.note} tone="muted" size="xs" block />}
+      <VerticalStack as="ul" gap="gap-0">
         {state.tasks.map((task) => (
           <BackgroundTaskRow key={task.id} task={task} />
         ))}
-      </ul>
-    </section>
+      </VerticalStack>
+    </VerticalStack>
   );
 }

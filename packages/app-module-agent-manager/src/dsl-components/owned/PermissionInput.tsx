@@ -1,5 +1,4 @@
-import { ButtonAction } from '@wadeck-app/dsl-ui';
-import { ChevronsUpDown } from 'lucide-react';
+import { ButtonAction, CodeBlock, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import { isLarge } from './permissionBlocks.js';
 
@@ -12,21 +11,25 @@ export function PermissionInput({ label, text }: { label: string; text: string }
   const [open, setOpen] = useState(!large);
   const lines = text.split('\n').length;
   return (
-    <div data-permission-input="">
-      <p className="mb-0.5 text-xs text-muted-tint">{label}</p>
-      <pre className={`whitespace-pre-wrap break-words bg-surface-deeper rounded border border-border px-2 py-1 font-mono text-am-mono text-content ${open ? 'max-h-[40vh] overflow-auto' : 'line-clamp-3 overflow-hidden'}`}>{text}</pre>
+    <VerticalStack gap="gap-1" data-permission-input="">
+      <Text text={label} size="xs" tone="muted" />
+      <CodeBlock
+        text={text}
+        wrap
+        copyable={false}
+        maxHeight={open ? '40vh' : undefined}
+        maxLines={open ? undefined : 3}
+      />
       {large ? (
-        <div className="mt-0.5">
-          <ButtonAction
-            variant="link"
-            size="xs"
-            ariaExpanded={open}
-            onClick={() => setOpen(!open)}
-            icon={<ChevronsUpDown aria-hidden="true" className="h-am-icon-sm w-am-icon-sm" />}
-            label={open ? 'Fold it' : `Show all (${lines} lines, ${text.length} characters)`}
-          />
-        </div>
+        <ButtonAction
+          variant="link"
+          size="xs"
+          ariaExpanded={open}
+          onClick={() => setOpen(!open)}
+          icon={open ? 'chevron-up' : 'chevron-down'}
+          label={open ? 'Fold it' : `Show all (${lines} lines, ${text.length} characters)`}
+        />
       ) : null}
-    </div>
+    </VerticalStack>
   );
 }

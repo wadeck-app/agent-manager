@@ -1,4 +1,3 @@
-import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ReplyMessageDto, ThreadAnchor } from '../deps.js';
 import type { SendStatus } from './SendStatus.js';
@@ -15,8 +14,7 @@ export interface RowModel {
   key: string;
   /** user: right in chat; assistant: left bubble; tool and meta: plain lines; */
   role: 'user' | 'assistant' | 'tool' | 'meta';
-  icon: LucideIcon;
-  iconClass: string;
+  icon: string;
   label: string;
   /** One line (every collapsed header). */
   summary: string;

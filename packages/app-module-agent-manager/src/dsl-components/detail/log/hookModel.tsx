@@ -1,7 +1,6 @@
-import { Webhook } from 'lucide-react';
+import { CodeBlock, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { LogEntry } from '../deps.js';
 import { firstLine, formatDuration } from './format.js';
-import { LOG_META, LOG_MONO } from './sizes.js';
 import type { RowModel } from './rowModelTypes.js';
 
 /** The attachment type of a hook that blocked (a Stop hook that sends the agent back to work). */
@@ -32,22 +31,37 @@ export function hookModel(entry: Extract<LogEntry, { kind: 'hook' }>): RowModel 
   return {
     key: entry.key,
     role: 'meta',
-    icon: Webhook,
-    iconClass: failed ? 'text-hue-red' : 'text-muted',
+    icon: 'plug',
     label: 'Hook',
     summary: [entry.hookName, outcome, entry.output === undefined ? '' : firstLine(entry.output, 100)].filter((part) => part !== '').join(' - '),
     tone: failed ? 'error' : 'muted',
     expandable: hasMore,
     ...(entry.timestamp === undefined ? {} : { timestamp: entry.timestamp }),
-    ...(entry.durationMs === undefined ? {} : { trailing: <span className={`${LOG_META} tabular-nums text-muted`}>{formatDuration(entry.durationMs)}</span> }),
-    body: !hasMore ? null : () => (
-      <div className="flex flex-col gap-1">
-        {facts.length === 0 ? null : <p className={`${LOG_META} whitespace-pre-wrap break-words text-muted`}>{facts.join('\n')}</p>}
-        {entry.output === undefined ? null : <pre className={`max-h-60 overflow-auto whitespace-pre-wrap break-words bg-surface-deeper rounded p-2 ${LOG_MONO}`}>{entry.output}</pre>}
-        {entry.outputTruncated === true ? <p className={`${LOG_META} text-muted`}>Shortened: the output is cut at {entry.output?.length} characters.</p> : null}
-        {entry.stderr === undefined ? null : <pre className={`max-h-60 overflow-auto whitespace-pre-wrap break-words bg-surface-deeper rounded p-2 text-hue-red ${LOG_MONO}`}>{entry.stderr}</pre>}
-        {entry.output === undefined && entry.stderr === undefined ? <p className={`${LOG_META} text-muted`}>This hook printed nothing.</p> : null}
-      </div>
-    ),
+    ...(entry.durationMs === undefined
+      ? {}
+      : {
+          trailing: (
+            <Text text={formatDuration(entry.durationMs)} size="xs" tone="muted" mono tabular />
+          ),
+        }),
+    body: !hasMore
+      ? null
+      : () => (
+          <VerticalStack gap="gap-1">
+            {facts.length === 0 ? null : <Text text={facts.join('\n')} size="xs" tone="muted" wrap="anywhere" />}
+            {entry.output === undefined ? null : (
+              <CodeBlock text={entry.output} wrap maxHeight="15rem" copyable copyLabel="Copy output" />
+            )}
+            {entry.outputTruncated === true ? (
+              <Text text={`Shortened: the output is cut at ${entry.output?.length} characters.`} size="xs" tone="muted" />
+            ) : null}
+            {entry.stderr === undefined ? null : (
+              <CodeBlock text={entry.stderr} wrap maxHeight="15rem" copyable tone="danger" copyLabel="Copy error" />
+            )}
+            {entry.output === undefined && entry.stderr === undefined ? (
+              <Text text="This hook printed nothing." size="xs" tone="muted" />
+            ) : null}
+          </VerticalStack>
+        ),
   };
 }

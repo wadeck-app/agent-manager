@@ -21,7 +21,9 @@ describe('the chip of a thread in the detail header', () => {
     const onLocateAnchor = vi.fn();
     render(header(ownedRow({ sessionId: THREAD, forkedFrom: SOURCE, threadOf: { sessionId: SOURCE, messageId: ANCHOR, quote: 'why is it red?' } }), { forkedFrom: { id: SOURCE, name: 'shop' }, onLocateAnchor }));
     const chip = document.querySelector('[data-thread-of]') as HTMLElement;
-    expect(chip.textContent).toBe('thread of shop at "why is it red?"');
+    // Check text content excluding the button child via querySelector for first text node
+    const textNode = Array.from(chip.childNodes).find((node) => node.nodeType === Node.TEXT_NODE || (node.nodeType === Node.ELEMENT_NODE && node.nodeName === 'SPAN'));
+    expect(textNode?.textContent).toBe('thread of shop at "why is it red?"');
     await userEvent.click(screen.getByRole('button', { name: /Go to the message/ }));
     expect(onLocateAnchor).toHaveBeenCalledWith(SOURCE, ANCHOR);
     // The thread is a thread: the plain "forked from" line is not shown twice.
@@ -39,7 +41,9 @@ describe('the chip of a thread in the detail header', () => {
     const onLocateAnchor = vi.fn();
     render(header(ownedRow({ sessionId: THREAD, forkedFrom: SOURCE, threadOf: { sessionId: SOURCE, messageId: ANCHOR } }), { forkedFrom: { id: SOURCE, name: undefined }, onLocateAnchor }));
     const chip = document.querySelector('[data-thread-of]') as HTMLElement;
-    expect(chip.textContent).toBe('thread of an agent that is not in the list at message 27bf9648');
+    // Check text content excluding the button child via querySelector for first text node
+    const textNode = Array.from(chip.childNodes).find((node) => node.nodeType === Node.TEXT_NODE || (node.nodeType === Node.ELEMENT_NODE && node.nodeName === 'SPAN'));
+    expect(textNode?.textContent).toBe('thread of an agent that is not in the list at message 27bf9648');
     await userEvent.click(screen.getByRole('button', { name: /Go to the message/ }));
     expect(onLocateAnchor).toHaveBeenCalledWith(SOURCE, ANCHOR);
   });

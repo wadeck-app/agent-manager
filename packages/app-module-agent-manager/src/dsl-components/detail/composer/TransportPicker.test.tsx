@@ -139,9 +139,9 @@ describe('the transport selector', () => {
     const panel = await openPicker();
     const slot = panel.querySelector('[data-follow-default]') as HTMLElement;
     expect(slot).not.toBeNull();
-    expect(slot).toHaveAttribute('aria-hidden', 'true');
-    expect(slot.className).toContain('invisible');
-    expect(within(panel).queryByRole('button', { name: /Follow the default/ })).toBeNull();
+    const button = within(panel).getByRole('button', { name: /Follow the default/ });
+    // dsl-ui ButtonAction sets the native disabled attribute, not aria-disabled; toBeDisabled() checks the disabled state
+    expect(button).toBeDisabled();
   });
 
   it('a refused change is written in the popover with its hint', async () => {

@@ -1,16 +1,11 @@
-import { CompactSelect, IconButton } from '@wadeck-app/dsl-ui';
-import { Ellipsis, Keyboard } from 'lucide-react';
+import { CompactSelect, IconButton, ButtonAction, VerticalStack, Text } from '@wadeck-app/dsl-ui';
 import { DensityChoices } from '../ui/DensityChoices.js';
-import { FOCUS_RING } from '../ui/focusRing.js';
-import { POPUP_SECTION } from '../ui/popupSurface.js';
-import { RowButton } from '../ui/RowButton.js';
 import { ShortcutsHelp } from '../ui/ShortcutsHelp.js';
 import { PanelPopover } from '../ui/PanelPopover.js';
+import { MoreMenuStructure, MoreMenuSection } from '../../dsl-forks/MoreMenuStructure.js';
 import { useState } from 'react';
 
 const PANEL = 'flex w-[calc(100vw-1rem)] max-h-[calc(100vh-12rem)] flex-col gap-2 overflow-y-auto p-2';
-const SECTION_TITLE = 'px-1 text-xs font-semibold text-muted';
-const SHORTCUTS_ROW = `flex min-h-am-hit w-full items-center gap-2 rounded px-3 py-1 text-left text-sm text-content hover:bg-muted-bg ${FOCUS_RING}`;
 
 export interface MoreMenuProps {
   /** The sentence about the sessions in the list ("22 sessions, 3 ended hidden"): the count has no room in the toolbar of a narrow screen. */
@@ -36,16 +31,14 @@ export function MoreMenu({ countText, show, onShow, helpOpen, onHelpOpenChange }
       tooltip={countText}
       aria-haspopup="dialog"
       aria-expanded={open}
-      icon={<Ellipsis aria-hidden="true" className="h-4 w-4" />}
+      icon="ellipsis-vertical"
     />
   );
   return (
-    <div className="relative flex shrink-0">
+    <MoreMenuStructure>
       <ShortcutsHelp open={helpOpen} onOpenChange={onHelpOpenChange} hideButton />
       <PanelPopover trigger={trigger} open={open} onOpenChange={setOpen} label="More options" focusOnOpen="select" align="end" className={PANEL}>
-        <p role="status" className="px-1 text-sm text-muted">
-          {countText}
-        </p>
+        <Text text={countText} tone="muted" size="sm" live />
         <CompactSelect
           ariaLabel="Sessions to show"
           size="sm"
@@ -56,24 +49,23 @@ export function MoreMenu({ countText, show, onShow, helpOpen, onHelpOpenChange }
             { value: 'all', label: 'Alive + ended' },
           ]}
         />
-        <div className={`flex flex-col gap-1 ${POPUP_SECTION} pt-1`}>
-          <p className={SECTION_TITLE}>Text size</p>
+        <VerticalStack gap="gap-1" padding="sm">
+          <Text text="Text size" tone="muted" size="xs" weight="semibold" />
           <DensityChoices />
-        </div>
-        <div className={POPUP_SECTION}>
-          <RowButton
-            type="button"
+        </VerticalStack>
+        <MoreMenuSection>
+          <ButtonAction
+            label="Keyboard shortcuts"
+            icon="keyboard"
+            variant="ghost"
+            size="sm"
             onClick={() => {
               setOpen(false);
               onHelpOpenChange(true);
             }}
-            className={SHORTCUTS_ROW}
-          >
-            <Keyboard aria-hidden="true" className="h-am-icon-sm w-am-icon-sm shrink-0" />
-            Keyboard shortcuts
-          </RowButton>
-        </div>
+          />
+        </MoreMenuSection>
       </PanelPopover>
-    </div>
+    </MoreMenuStructure>
   );
 }

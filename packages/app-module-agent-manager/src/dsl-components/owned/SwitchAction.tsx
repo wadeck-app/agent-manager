@@ -1,4 +1,4 @@
-import { ButtonAction, ConfirmDialog, IconButton, Tooltip } from '@wadeck-app/dsl-ui';
+import { ButtonAction, ConfirmDialog, IconButton, Tooltip, Text, HorizontalStack, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import { requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
@@ -6,7 +6,6 @@ import { MOVE_DAEMON_DOWN, moveTipRows, SETTLING_FIX, switchViewOf } from '../lo
 import type { SwitchView } from '../logic/adoptSwitch.js';
 import type { OwnedSessionDto, OwnedSwitchResponse } from '../shared.js';
 import { prose } from '../logic/prose.js';
-import { DIALOG_PARA } from '../ui/dialogText.js';
 import { StartDaemon } from '../launch/StartDaemon.js';
 import { useDaemonDown } from './DaemonState.js';
 import { HandOverIcon } from './HandOverIcon.js';
@@ -118,17 +117,15 @@ export function SwitchAction({ session, disabled, onChange, onNote, onError, com
         }
       }}
       message={
-        <>
-          {serverText === '' ? <ReasonList reasons={view.reasons} /> : <span className={DIALOG_PARA}>{prose(serverText)}</span>}
-          {view.settling && serverText === '' ? <span className={DIALOG_PARA}>{SETTLING_FIX} Or hand over now: it is treated as busy.</span> : null}
+        <VerticalStack gap="gap-3">
+          {serverText === '' ? <ReasonList reasons={view.reasons} /> : <Text text={prose(serverText)} />}
+          {view.settling && serverText === '' ? <Text text={`${SETTLING_FIX} Or hand over now: it is treated as busy.`} /> : null}
           {view.needs.map((need) => (
-            <span key={need} className={DIALOG_PARA}>
-              {need}
-            </span>
+            <Text key={need} text={need} />
           ))}
-          <span className={DIALOG_PARA}>The session keeps its id and its conversation; only what is listed above is lost.</span>
-          <span className="mt-2 block text-xs text-muted">agent-manager checks again when you confirm: if the session changed meanwhile, you see the new list instead.</span>
-        </>
+          <Text text="The session keeps its id and its conversation; only what is listed above is lost." />
+          <Text text="agent-manager checks again when you confirm: if the session changed meanwhile, you see the new list instead." tone="muted" size="xs" />
+        </VerticalStack>
       }
     />
   ) : null;
@@ -141,33 +138,35 @@ export function SwitchAction({ session, disabled, onChange, onNote, onError, com
     const off = disabled || sending || daemonDown;
     return (
       <>
-        <span data-adopt-button="" data-readiness={view.readiness} className="inline-flex shrink-0">
-          {tipRows.length === 0 ? (
+        {tipRows.length === 0 ? (
+          <HorizontalStack as="span" gap="gap-0" data-adopt-button="" data-readiness={view.readiness}>
             <IconButton variant="ghost" aria-label={name} tooltip={title} loading={sending} disabled={off} onClick={click} icon={<HandOverIcon state={view.readiness} target={view.target} />} />
-          ) : (
-            // The IconButton tooltip is a text: the structured rows need our own Tooltip, and an EMPTY title tells the IconButton not to add its own (the only title passed to a button, ui/noNativeTitle.test.ts). The dsl-ui IconButton has no `tooltipRows` yet.
-            <Tooltip content={title} rows={tipRows} maxWidth="sm">
+          </HorizontalStack>
+        ) : (
+          <Tooltip content={title} rows={tipRows} maxWidth="sm">
+            <HorizontalStack as="span" gap="gap-0" data-adopt-button="" data-readiness={view.readiness}>
               <IconButton variant="ghost" aria-label={name} title="" loading={sending} disabled={off} onClick={click} icon={<HandOverIcon state={view.readiness} target={view.target} />} />
-            </Tooltip>
-          )}
-        </span>
+            </HorizontalStack>
+          </Tooltip>
+        )}
         {dialog}
       </>
     );
   }
   return (
     <>
-      {/* The base button takes no data attribute and no title: the wrapper carries them (the tests and the tooltip read them there). */}
       <Tooltip content={daemonDown ? DAEMON_DOWN_TITLE : view.title}>
-        <span data-adopt-button="" data-readiness={view.readiness} className="inline-flex shrink-0">
-          <ButtonAction variant="secondary" size="sm" loading={sending} disabled={disabled || sending || daemonDown} onClick={click} icon={<HandOverIcon state={view.readiness} target={view.target} className="h-3.5 w-3.5" />} label={view.label} />
-        </span>
+        <HorizontalStack as="span" gap="gap-0" data-adopt-button="" data-readiness={view.readiness}>
+          <ButtonAction variant="secondary" size="sm" loading={sending} disabled={disabled || sending || daemonDown} onClick={click} icon={<HandOverIcon state={view.readiness} target={view.target} />} label={view.label} />
+        </HorizontalStack>
       </Tooltip>
       {daemonDown ? (
-        <div data-move-unavailable="" className="flex basis-full flex-wrap items-center gap-2 text-xs text-muted">
-          {MOVE_DAEMON_DOWN}
-          <StartDaemon size="sm" />
-        </div>
+        <VerticalStack gap="gap-2">
+          <HorizontalStack gap="gap-2" align="items-center" wrap>
+            <Text text={MOVE_DAEMON_DOWN} size="xs" tone="muted" />
+            <StartDaemon size="sm" />
+          </HorizontalStack>
+        </VerticalStack>
       ) : null}
       {dialog}
     </>

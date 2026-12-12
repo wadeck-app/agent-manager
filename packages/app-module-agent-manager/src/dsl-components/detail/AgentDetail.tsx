@@ -7,6 +7,9 @@ import { BannerStackProvider } from '../ui/BannerStack.js';
 import { BannerStackSlot } from '../ui/BannerStackSlot.js';
 import { LogViewer } from './log/LogViewer.js';
 import type { LogViewerProps } from './log/LogViewer.js';
+import { AgentDetailLayoutFork } from '../../dsl-forks/AgentDetailLayoutFork.js';
+import { DetailLogAreaFork } from '../../dsl-forks/DetailLogAreaFork.js';
+import { BannerStackSlotFork } from '../../dsl-forks/BannerStackSlotFork.js';
 
 /**
  * What the detail pane shows under the header: the log of the session (scrolls inside, with the sub-agent panel beside it), the permission requests of a Web session
@@ -20,24 +23,23 @@ export interface AgentDetailProps {
   focusMessageId?: string;
 }
 
-/** The one banner of the pane, between the dock of cards and the reply box: it holds at most 35 percent of the pane and scrolls inside beyond. */
-const STACK_SLOT = 'max-h-[35%] shrink-0 overflow-y-auto border-t border-border bg-surface px-3 py-1';
-
 export function AgentDetail({ session, onThreadStarted, focusMessageId }: AgentDetailProps) {
   return (
     <BannerStackProvider>
-    <div data-agent-detail="" className="flex min-h-0 flex-1 flex-col">
-      {/* The log keeps a usable minimum height (7rem) whatever the cards below take. */}
-      <div data-detail-log="" className="flex min-h-[7rem] flex-1 flex-col">
-        <LogViewer session={session} {...(onThreadStarted === undefined ? {} : { onThreadStarted })} {...(focusMessageId === undefined ? {} : { focusMessageId })} />
-      </div>
-      <CardsDock>
-        <PermissionCard key={session.sessionId.toLowerCase()} session={session} />
-        <HcPermissionCard key={`hc-${session.sessionId.toLowerCase()}`} session={session} />
-      </CardsDock>
-      <BannerStackSlot className={STACK_SLOT} />
-      <Composer session={session} />
-    </div>
+      <AgentDetailLayoutFork>
+        {/* The log keeps a usable minimum height (7rem) whatever the cards below take. */}
+        <DetailLogAreaFork>
+          <LogViewer session={session} {...(onThreadStarted === undefined ? {} : { onThreadStarted })} {...(focusMessageId === undefined ? {} : { focusMessageId })} />
+        </DetailLogAreaFork>
+        <CardsDock>
+          <PermissionCard key={session.sessionId.toLowerCase()} session={session} />
+          <HcPermissionCard key={`hc-${session.sessionId.toLowerCase()}`} session={session} />
+        </CardsDock>
+        <BannerStackSlotFork>
+          <BannerStackSlot />
+        </BannerStackSlotFork>
+        <Composer session={session} />
+      </AgentDetailLayoutFork>
     </BannerStackProvider>
   );
 }

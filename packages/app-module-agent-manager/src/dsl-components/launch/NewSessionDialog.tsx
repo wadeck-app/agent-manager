@@ -1,7 +1,6 @@
-import { LoaderCircle, Rocket } from 'lucide-react';
 import { TOOL_CHOICES } from '../logic/launchForm.js';
 import type { ApiError, OwnedSessionDto } from '../shared.js';
-import { Banner, ButtonAction, FieldText, FieldWrapper } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, FieldText, FieldWrapper, HorizontalStack, Icon, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { AppDialog } from '../ui/AppDialog.js';
 import { DaemonNotRunning } from './DaemonNotRunning.js';
 import { HostChoices } from './HostChoices.js';
@@ -39,66 +38,71 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
       actions={
         <>
           <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={launching} />
-          <ButtonAction variant="primary" type="submit" form={form.formId} icon={<Rocket aria-hidden="true" className="h-4 w-4" />} label="Launch" loading={launching} disabled={form.blocked} />
+          <ButtonAction variant="primary" type="submit" form={form.formId} icon="rocket" label="Launch" loading={launching} disabled={form.blocked} />
         </>
       }
     >
       <form
         id={form.formId}
-        className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           void form.launch();
         }}
       >
-        {form.daemonDown ? <DaemonNotRunning /> : ownedError !== null ? <Banner variant="danger">{ownedErrorText !== '' ? ownedErrorText : `${ownedError.message}. ${ownedError.hint}`}</Banner> : null}
-        {form.urlNotes.map((note) => (
-          <Banner key={note} variant="warning">
-            {note}
-          </Banner>
-        ))}
+        <VerticalStack gap="gap-4">
+          {form.daemonDown ? <DaemonNotRunning /> : ownedError !== null ? <Banner variant="danger">{ownedErrorText !== '' ? ownedErrorText : `${ownedError.message}. ${ownedError.hint}`}</Banner> : null}
+          {form.urlNotes.map((note) => (
+            <Banner key={note} variant="warning">
+              {note}
+            </Banner>
+          ))}
 
-        <FieldWrapper label="Folder" error={cwdText !== '' ? cwdText : folderText} description="The absolute path of the project folder: type it, or choose it below. It must exist, and Claude Code asks for its trust the first time.">
-          {(control) => (
-            <FolderPicker
-              inputId={control.id}
-              value={cwd}
-              onChange={form.setCwd}
-              onPick={(pick) => form.setCwd(pick.path)}
-              disabled={launching}
-              invalid={cwdText !== '' || folderText !== ''}
-              // violations-suppress: shared/no-out-of-repo-path an example of the path the user types, not a path the code reads
-              placeholder="C:\Projects\shop"
-            />
-          )}
-        </FieldWrapper>
-        {folderCheck.status === 'failed' ? <Banner variant="warning">The folder could not be checked: {folderCheck.text} Launch is still possible: the daemon checks the folder too.</Banner> : null}
+          <FieldWrapper label="Folder" error={cwdText !== '' ? cwdText : folderText} description="The absolute path of the project folder: type it, or choose it below. It must exist, and Claude Code asks for its trust the first time.">
+            {(control) => (
+              <FolderPicker
+                inputId={control.id}
+                value={cwd}
+                onChange={form.setCwd}
+                onPick={(pick) => form.setCwd(pick.path)}
+                disabled={launching}
+                invalid={cwdText !== '' || folderText !== ''}
+                // violations-suppress: shared/no-out-of-repo-path an example of the path the user types, not a path the code reads
+                placeholder="C:\Projects\shop"
+              />
+            )}
+          </FieldWrapper>
+          {folderCheck.status === 'failed' ? <Banner variant="warning">The folder could not be checked: {folderCheck.text} Launch is still possible: the daemon checks the folder too.</Banner> : null}
 
-        <HostChoices hostKind={prefs.hostKind} disabled={launching} onChange={(hostKind) => form.change({ hostKind })} />
-        <ToolFields prefs={prefs} tool={tool} models={form.models} modelOptions={form.modelOptions} disabled={launching} onChange={form.change} onTool={form.changeTool} />
+          <HostChoices hostKind={prefs.hostKind} disabled={launching} onChange={(hostKind) => form.change({ hostKind })} />
+          <ToolFields prefs={prefs} tool={tool} models={form.models} modelOptions={form.modelOptions} disabled={launching} onChange={form.change} onTool={form.changeTool} />
 
-        <FieldText label="Name (optional)" value={form.name} onChange={form.setName} disabled={launching} autoComplete="off" error={form.nameText} description={'Shown in the list instead of the folder name.'} />
+          <FieldText label="Name (optional)" value={form.name} onChange={form.setName} disabled={launching} autoComplete="off" error={form.nameText} description={'Shown in the list instead of the folder name.'} />
 
-        {prefs.hostKind === 'bg' ? (
-          <p data-bg-trust-note="" className="text-xs text-muted">
-            The folder must already be trusted by Claude Code: claude --bg refuses an untrusted folder. If it does, the error here says how to trust it (run claude once in that folder).
-          </p>
-        ) : null}
-        {form.prefsNote !== '' ? <Banner variant="warning">{form.prefsNote}</Banner> : null}
-        {form.modelDropNote !== '' ? <Banner variant="warning">{form.modelDropNote}</Banner> : null}
-        {form.error !== '' ? <Banner variant="danger">{form.error}</Banner> : null}
-        {launching ? (
-          <p role="status" className="flex items-center gap-2 text-sm text-muted">
-            <LoaderCircle aria-hidden="true" className="h-am-icon-sm w-am-icon-sm animate-spin motion-reduce:animate-none" />
-            {tool !== 'claude'
-              ? `Starting ${toolName} in a terminal...`
-              : prefs.hostKind === 'hc'
-                ? 'Starting the terminal and waiting for Claude Code to register: this can take several seconds.'
-                : prefs.hostKind === 'bg'
-                  ? 'Starting the background session (claude --bg) and waiting for the supervisor to list it: this can take several seconds.'
-                  : 'Starting Claude Code...'}
-          </p>
-        ) : null}
+          {prefs.hostKind === 'bg' ? (
+            <Text data-bg-trust-note="" text="The folder must already be trusted by Claude Code: claude --bg refuses an untrusted folder. If it does, the error here says how to trust it (run claude once in that folder)." size="xs" tone="muted" />
+          ) : null}
+          {form.prefsNote !== '' ? <Banner variant="warning">{form.prefsNote}</Banner> : null}
+          {form.modelDropNote !== '' ? <Banner variant="warning">{form.modelDropNote}</Banner> : null}
+          {form.error !== '' ? <Banner variant="danger">{form.error}</Banner> : null}
+          {launching ? (
+            <HorizontalStack gap="gap-2" align="items-center" role="status">
+              <Icon name="loader-circle" spin />
+              <Text
+                text={
+                  tool !== 'claude'
+                    ? `Starting ${toolName} in a terminal...`
+                    : prefs.hostKind === 'hc'
+                      ? 'Starting the terminal and waiting for Claude Code to register: this can take several seconds.'
+                      : prefs.hostKind === 'bg'
+                        ? 'Starting the background session (claude --bg) and waiting for the supervisor to list it: this can take several seconds.'
+                        : 'Starting Claude Code...'
+                }
+                size="sm"
+                tone="muted"
+              />
+            </HorizontalStack>
+          ) : null}
+        </VerticalStack>
       </form>
     </AppDialog>
   );

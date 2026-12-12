@@ -1,9 +1,10 @@
-import { Banner, FieldSelect, FieldText, Tooltip } from '@wadeck-app/dsl-ui';
+import { Banner, FieldSelect, FieldText } from '@wadeck-app/dsl-ui';
 import { CODEX_SANDBOX_OPTIONS, PERMISSION_MODE_OPTIONS, TOOL_CHOICES, TOOL_GUARDRAILS_NOTE, choiceHint, isRiskyMode, type ChoiceOption, type LaunchPrefs, type LaunchToolId } from '../logic/launchForm.js';
 import { joinHint, modelNote } from '../logic/modelChoices.js';
 import type { useModels } from '../data/useModels.js';
-import { TIP_FILL } from '../ui/tipWrap.js';
 import { YoloWarning } from './YoloWarning.js';
+import { ResponsiveGrid } from '../../dsl-forks/ResponsiveGrid.js';
+import { ToolFieldTooltipWrapper } from '../../dsl-forks/ToolFieldTooltipWrapper.js';
 
 interface ToolFieldsProps {
   prefs: LaunchPrefs;
@@ -21,11 +22,9 @@ export function ToolFields({ prefs, tool, models, modelOptions, disabled, onChan
   return (
     <>
       {prefs.hostKind === 'hc' ? (
-        <Tooltip className={TIP_FILL} content={TOOL_CHOICES.find((choice) => choice.id === tool)?.description ?? ''}>
-          <span data-tip-fill="" data-launch-tool="" className="block w-full">
-            <FieldSelect label="Tool" value={tool} onChange={(next) => onTool(next as LaunchToolId)} options={TOOL_CHOICES.map((choice) => ({ value: choice.id, label: choice.label }))} disabled={disabled} />
-          </span>
-        </Tooltip>
+        <ToolFieldTooltipWrapper content={TOOL_CHOICES.find((choice) => choice.id === tool)?.description ?? ''} dataAttr="data-launch-tool">
+          <FieldSelect label="Tool" value={tool} onChange={(next) => onTool(next as LaunchToolId)} options={TOOL_CHOICES.map((choice) => ({ value: choice.id, label: choice.label }))} disabled={disabled} />
+        </ToolFieldTooltipWrapper>
       ) : null}
       {tool !== 'claude' ? (
         <Banner variant="warning">
@@ -33,7 +32,7 @@ export function ToolFields({ prefs, tool, models, modelOptions, disabled, onChan
         </Banner>
       ) : null}
 
-      <div className="grid items-start gap-3 sm:grid-cols-2">
+      <ResponsiveGrid>
         {tool !== 'claude' ? (
           <FieldText label="Model (optional)" value={prefs.model} onChange={(next) => onChange({ model: next })} disabled={disabled} autoComplete="off" description={tool === 'opencode' ? 'provider/model, e.g. anthropic/claude-sonnet-5-5 (opencode models lists them). Empty: OpenCode decides.' : 'A Codex model name, e.g. gpt-5.1. Empty: Codex decides.'} />
         ) : null}
@@ -41,20 +40,16 @@ export function ToolFields({ prefs, tool, models, modelOptions, disabled, onChan
         {tool === 'claude' ? (
           <>
             {/* The hint of the selected model (alias or exact version) is the tooltip of the field, not text under it. */}
-            <Tooltip className={TIP_FILL} content={joinHint(choiceHint(modelOptions, prefs.model), modelNote(models))}>
-              <span data-tip-fill="" className="block w-full">
-                <FieldSelect label="Model" value={prefs.model} onChange={(next) => onChange({ model: next })} options={[...modelOptions]} disabled={disabled} />
-              </span>
-            </Tooltip>
+            <ToolFieldTooltipWrapper content={joinHint(choiceHint(modelOptions, prefs.model), modelNote(models))}>
+              <FieldSelect label="Model" value={prefs.model} onChange={(next) => onChange({ model: next })} options={[...modelOptions]} disabled={disabled} />
+            </ToolFieldTooltipWrapper>
             {/* The explanation of the mode is the tooltip of the field, not a hint line above the select (it pushed the select down, out of line with Model). */}
-            <Tooltip className={TIP_FILL} content={prefs.hostKind === 'hc' ? 'Applied when Claude Code starts in the terminal.' : prefs.hostKind === 'bg' ? 'Applied at start; a background session cannot change it remotely.' : 'You can change it later from the session header.'}>
-              <span data-tip-fill="" className="block w-full">
-                <FieldSelect label="Permission mode" value={prefs.permissionMode} onChange={(next) => onChange({ permissionMode: next })} options={[...PERMISSION_MODE_OPTIONS]} disabled={disabled} />
-              </span>
-            </Tooltip>
+            <ToolFieldTooltipWrapper content={prefs.hostKind === 'hc' ? 'Applied when Claude Code starts in the terminal.' : prefs.hostKind === 'bg' ? 'Applied at start; a background session cannot change it remotely.' : 'You can change it later from the session header.'}>
+              <FieldSelect label="Permission mode" value={prefs.permissionMode} onChange={(next) => onChange({ permissionMode: next })} options={[...PERMISSION_MODE_OPTIONS]} disabled={disabled} />
+            </ToolFieldTooltipWrapper>
           </>
         ) : null}
-      </div>
+      </ResponsiveGrid>
 
       {tool === 'claude' && isRiskyMode(prefs.permissionMode) ? <YoloWarning /> : null}
     </>

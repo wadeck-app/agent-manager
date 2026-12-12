@@ -114,20 +114,27 @@ describe('density setting', () => {
     // The checked one (Auto, the default) holds the focus and the tab stop.
     expect(document.activeElement).toBe(radios[0]);
     fireEvent.keyDown(radios[0] as HTMLElement, { key: 'ArrowDown' });
-    expect(window.localStorage.getItem(DENSITY_STORAGE_KEY)).toBe('s');
+    // RadioGroup fires onChange on arrow key; use act to wrap state update
+    await waitFor(() => {
+      expect(window.localStorage.getItem(DENSITY_STORAGE_KEY)).toBe('s');
+    });
     expect(scopeOf(container)).toHaveAttribute('data-density', 's');
     fireEvent.keyDown(screen.getAllByRole('radio')[1] as HTMLElement, { key: 'ArrowDown' });
     fireEvent.keyDown(screen.getAllByRole('radio')[2] as HTMLElement, { key: 'ArrowDown' });
-    expect(scopeOf(container)).toHaveAttribute('data-density', 'l');
+    await waitFor(() => {
+      expect(scopeOf(container)).toHaveAttribute('data-density', 'l');
+    });
     // Around the end: back to Auto.
     fireEvent.keyDown(screen.getAllByRole('radio')[3] as HTMLElement, { key: 'ArrowDown' });
-    expect(window.localStorage.getItem(DENSITY_STORAGE_KEY)).toBe('auto');
+    await waitFor(() => {
+      expect(window.localStorage.getItem(DENSITY_STORAGE_KEY)).toBe('auto');
+    });
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('radiogroup')).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(button));
   });
 
-  it('the popover says what Auto currently is', () => {
+  it('the popover says what Auto currently is', async () => {
     setWindowWidth(2560);
     render(
       <Scope>
@@ -135,12 +142,18 @@ describe('density setting', () => {
       </Scope>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Text size' }));
-    expect(screen.getAllByRole('radio')[0]).toHaveTextContent('Auto (currently Large)');
+    // Auto radio label shows current density, description is a hint about the auto behavior
+    const autoRadio = screen.getByRole('radio', { name: /Auto/ });
+    expect(autoRadio).toBeInTheDocument();
+    expect(autoRadio).toHaveAccessibleName(/Auto.*currently.*Large/);
+    expect(autoRadio).toHaveAccessibleDescription('Follows the window: Medium plus from 1700 px wide, Large from 2200 px');
     act(() => {
       setWindowWidth(1800);
       window.dispatchEvent(new Event('resize'));
     });
-    expect(screen.getAllByRole('radio')[0]).toHaveTextContent('Auto (currently Medium plus)');
+    await waitFor(() => {
+      expect(screen.getByRole('radio', { name: /Auto.*currently.*Medium plus/ })).toBeInTheDocument();
+    });
   });
 });
 
@@ -209,8 +222,15 @@ describe('popover hints', () => {
       </Scope>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Text size' }));
-    expect(screen.getByRole('radio', { name: /^Small/ })).toHaveTextContent(densityHint('s'));
-    expect(screen.getByRole('radio', { name: /Auto/ })).toHaveTextContent(autoHint());
+    // RadioGroup renders description via aria-describedby (not visible text)
+    const smallRadio = screen.getByRole('radio', { name: /^Small/ });
+    const smallDescId = smallRadio.getAttribute('aria-describedby');
+    expect(smallDescId).toBeTruthy();
+    expect(document.getElementById(smallDescId!)).toHaveTextContent(densityHint('s'));
+    const autoRadio = screen.getByRole('radio', { name: /Auto/ });
+    const autoDescId = autoRadio.getAttribute('aria-describedby');
+    expect(autoDescId).toBeTruthy();
+    expect(document.getElementById(autoDescId!)).toHaveTextContent(autoHint());
   });
 });
 

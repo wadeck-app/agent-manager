@@ -1,17 +1,7 @@
-import { Search, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { IconButton, Tooltip } from '@wadeck-app/dsl-ui';
-import { FOCUS_RING } from '../ui/focusRing.js';
-import { BareInput, SEARCH_ICON } from '../ui/BareInput.js';
+import { IconButton, VerticalStack } from '@wadeck-app/dsl-ui';
 import { OPEN_SEARCH_EVENT, type OpenSearchEvent } from '../ui/hooks.js';
-import { TIP_FILL } from '../ui/tipWrap.js';
-
-const PROBLEMS_NOTE = 'absolute left-0 top-full z-20 mt-1 rounded border border-warning bg-warning-bg px-2 py-1 text-xs text-warning-text shadow';
-
-const SEARCH_BOX = 'relative flex min-w-40 max-w-lg flex-1';
-
-// Narrow screen, field open: it takes a whole row of the toolbar, whatever the room, and goes last (order-last) so the buttons stay together on the row above it.
-const SEARCH_BOX_COMPACT = 'relative order-last flex min-w-0 basis-full';
+import { SearchBoxField } from '../../dsl-forks/SearchBoxField.js';
 
 export interface SearchBoxProps {
   text: string;
@@ -73,45 +63,23 @@ export function SearchBox({ text, onText, shown, total, problems, onMove, onEnte
     }
   };
   if (collapsed) {
-    return <IconButton size="icon-xs" variant="ghost" aria-label="Search agents" aria-expanded={false} onClick={() => setOpened(true)} icon={<Search aria-hidden="true" className="h-4 w-4" />} />;
+    return <IconButton size="icon-xs" variant="ghost" aria-label="Search agents" aria-expanded={false} onClick={() => setOpened(true)} icon="search" />;
   }
   return (
-    // A flex box: the wrapper of the Tooltip (TIP_FILL) fills the field through its flex-basis.
-    <div className={compact ? SEARCH_BOX_COMPACT : SEARCH_BOX}>
-      <Search aria-hidden="true" className={SEARCH_ICON} />
-      <Tooltip className={TIP_FILL} content="Search by name, folder, path or last activity. Filters: state:done, project:shop, !state:idle. Press / to focus." describe={false}>
-      <BareInput
+    <VerticalStack gap="gap-1">
+      <SearchBoxField
         ref={fieldRef}
-        data-tip-fill=""
-        data-agent-search=""
-        data-surface-level="2"
-        type="text"
-        aria-label="Search agents"
-        aria-describedby={problems.length > 0 ? problemsId : undefined}
-        aria-invalid={problems.length > 0}
-        placeholder={compact ? 'Search agents' : 'Search agents (press /)'}
-        autoComplete="off"
-        spellCheck={false}
-        value={text}
-        onChange={(event) => onText(event.target.value)}
+        text={text}
+        onText={onText}
+        shown={shown}
+        total={total}
+        problems={problems}
         onKeyDown={onKeyDown}
-        // Compact: leaving the field empty folds it back to the icon.
         onBlur={() => setOpened(false)}
-        className={`h-[1.375rem] w-full rounded border pl-8 text-xs text-content placeholder:text-muted ${text === '' ? 'pr-2' : 'pr-24'} ${problems.length > 0 ? 'border-warning' : 'border-border'} ${FOCUS_RING}`}
+        problemsId={problemsId}
+        compact={compact}
+        placeholder={compact ? 'Search agents' : 'Search agents (press /)'}
       />
-      </Tooltip>
-      {text !== '' ? (
-        <span className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-1">
-          <span role="status" className="text-xs tabular-nums text-muted">
-            {shown} of {total}
-          </span>          <IconButton size="icon-xs" aria-label="Clear the search box" onClick={() => onText('')} icon={<X aria-hidden="true" className="h-3 w-3" />} />
-        </span>
-      ) : null}
-      {problems.length > 0 ? (
-        <p id={problemsId} role="status" className={PROBLEMS_NOTE}>
-          {problems.join('. ')}
-        </p>
-      ) : null}
-    </div>
+    </VerticalStack>
   );
 }

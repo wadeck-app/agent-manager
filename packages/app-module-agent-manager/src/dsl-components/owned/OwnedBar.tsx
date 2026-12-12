@@ -1,5 +1,4 @@
-import { Banner, ButtonAction, IconButton } from '@wadeck-app/dsl-ui';
-import { CircleFadingPlay, CircleStop, Square, Trash2 } from 'lucide-react';
+import { Banner, ButtonAction, HorizontalStack, IconButton, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { createPortal } from 'react-dom';
 import { Scope } from '../ui/Scope.js';
 import type { AgentRow } from '../data/types.js';
@@ -19,12 +18,6 @@ import { SwitchAction } from './SwitchAction.js';
 import { useOwnedRequests } from './useOwnedRequests.js';
 import { useOwnedSession } from './useOwnedSession.js';
 import type { OwnedChange } from '../workspace/useOwnedRows.js';
-
-// The header icon glyphs say what they do by colour: Stop is red, Resume is blue (Interrupt shares the square glyph and stays uncoloured).
-const STOP_GLYPH = 'h-4 w-4 text-danger-text';
-const RESUME_GLYPH = 'h-4 w-4 text-hue-blue';
-// The longest mode label ("default: ask before each tool") fits whole; on a phone the select shrinks to the row instead of overflowing.
-const MODE_ROW = 'max-w-full [&_select]:max-w-full';
 
 export interface OwnedBarProps {
   session: AgentRow;
@@ -82,60 +75,58 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
       <HostBadge session={session} textOnly />
       {/* The header line already says Working or Needs you: the chip only adds what it does not say. */}
       <OwnedStateChip session={session} compact ended={{ exit: dto?.exit, resumable }} />
-      {liveWeb && session.ownedState === 'running' ? <IconButton aria-label="Interrupt" icon={<Square aria-hidden="true" className="h-4 w-4" />} loading={working === 'interrupt'} {...needsDaemon} onClick={() => void requests.interrupt()} /> : null}
-      {live ? <IconButton aria-label="Stop" tooltip="Stop this session" icon={<Square aria-hidden="true" className={STOP_GLYPH} />} {...needsDaemon} onClick={() => setPending('stop')} /> : null}
+      {liveWeb && session.ownedState === 'running' ? <IconButton aria-label="Interrupt" icon="square" loading={working === 'interrupt'} {...needsDaemon} onClick={() => void requests.interrupt()} /> : null}
+      {live ? <IconButton aria-label="Stop" tooltip="Stop this session" icon="power" {...needsDaemon} onClick={() => setPending('stop')} /> : null}
       <SwitchAction session={session} disabled={busy} onChange={onChange} onNote={setNote} onError={setError} compact />
       {ended && resumable ? (
-        <IconButton aria-label={resumeLabel} tooltip={leftover === undefined ? (bg ? 'Resume this session (claude respawn)' : 'Resume this session') : 'Resume although a claude process may still run'} icon={<CircleFadingPlay aria-hidden="true" className={RESUME_GLYPH} />} loading={working === 'resume'} {...needsDaemon} onClick={onResume} />
+        <IconButton aria-label={resumeLabel} tooltip={leftover === undefined ? (bg ? 'Resume this session (claude respawn)' : 'Resume this session') : 'Resume although a claude process may still run'} icon="play" loading={working === 'resume'} {...needsDaemon} onClick={onResume} />
       ) : null}
-      {forgettable ? <IconButton aria-label="Forget" icon={<Trash2 aria-hidden="true" className="h-4 w-4" />} {...needsDaemon} onClick={() => setPending('forget')} /> : null}
+      {forgettable ? <IconButton aria-label="Forget" icon="trash" {...needsDaemon} onClick={() => setPending('forget')} /> : null}
     </>
   );
 
   return (
-    <div data-owned-bar="" className="mt-1.5 flex flex-col gap-1.5">
+    <VerticalStack data-owned-bar="" gap="gap-1.5">
       <OwnedNotices session={session} dto={dto} resumable={resumable} readError={readError} bg={bg} />
       {liveBg ? <BgAttach command={dto?.attachCommand} waitingFor={session.ownedState === 'requires_action' ? (dto?.waitingFor ?? 'prompt') : undefined} permissionMode={dto?.permissionMode} compact={bgCompact} /> : null}
 
       {inline === undefined ? (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+        <HorizontalStack wrap gapX="gap-2" gapY="gap-1.5" align="items-center">
           <HostBadge session={session} />
           <OwnedStateChip session={session} />
-          {dto?.model !== undefined ? <span className="text-xs text-muted">{`launched with model ${dto.model}`}</span> : null}
+          {dto?.model !== undefined ? <Text text={`launched with model ${dto.model}`} size="xs" tone="muted" /> : null}
           {liveWeb && session.ownedState === 'running' ? (
-            <ButtonAction variant="secondary" size="sm" loading={working === 'interrupt'} {...needsDaemon} onClick={() => void requests.interrupt()} icon={<Square aria-hidden="true" className="h-3.5 w-3.5" />} label="Interrupt" />
+            <ButtonAction variant="secondary" size="sm" loading={working === 'interrupt'} {...needsDaemon} onClick={() => void requests.interrupt()} icon="square" label="Interrupt" />
           ) : null}
-          {liveBg ? <ButtonAction variant="secondary" size="sm" disabled disabledReason={BG_NO_INTERRUPT} icon={<Square aria-hidden="true" className="h-3.5 w-3.5" />} label="Interrupt" /> : null}
-          {live ? <ButtonAction variant="danger-outline" size="sm" {...needsDaemon} onClick={() => setPending('stop')} icon={<CircleStop aria-hidden="true" className="h-3.5 w-3.5" />} label="Stop" /> : null}
+          {liveBg ? <ButtonAction variant="secondary" size="sm" disabled disabledReason={BG_NO_INTERRUPT} icon="square" label="Interrupt" /> : null}
+          {live ? <ButtonAction variant="danger-outline" size="sm" {...needsDaemon} onClick={() => setPending('stop')} icon="power" label="Stop" /> : null}
           <SwitchAction session={session} disabled={busy} onChange={onChange} onNote={setNote} onError={setError} />
-          {ended && resumable ? <ButtonAction variant="primary" size="sm" loading={working === 'resume'} {...needsDaemon} onClick={onResume} icon={<CircleFadingPlay aria-hidden="true" className="h-3.5 w-3.5" />} label={resumeLabel} /> : null}
-          {forgettable ? <IconButton icon={<Trash2 aria-hidden="true" className="h-3.5 w-3.5" />} aria-label="Forget" {...needsDaemon} onClick={() => setPending('forget')} /> : null}
+          {ended && resumable ? <ButtonAction variant="primary" size="sm" loading={working === 'resume'} {...needsDaemon} onClick={onResume} icon="play" label={resumeLabel} /> : null}
+          {forgettable ? <IconButton icon="trash" aria-label="Forget" {...needsDaemon} onClick={() => setPending('forget')} /> : null}
           {liveWeb ? modeSelect : null}
-        </div>
+        </HorizontalStack>
       ) : (
         <>
           {inline.slot === null ? null : createPortal(<Scope>{iconControls}</Scope>, inline.slot)}
           {liveWeb ? (
-            <div data-owned-mode="" className={MODE_ROW}>
+            <VerticalStack data-owned-mode="" gap="gap-0">
               {modeSelect}
-            </div>
+            </VerticalStack>
           ) : null}
         </>
       )}
 
       {daemonDown && (ended || liveBg) ? (
-        <div data-daemon-down="" className="flex flex-wrap items-center gap-2 text-xs text-muted">
-          {MOVE_DAEMON_DOWN}
+        <HorizontalStack data-daemon-down="" wrap gap="gap-2" align="items-center">
+          <Text text={MOVE_DAEMON_DOWN} size="xs" tone="muted" />
           <StartDaemon size="sm" />
-        </div>
+        </HorizontalStack>
       ) : null}
 
       {liveBg && !bgCompact ? <BgLimits permissionMode={dto?.permissionMode} /> : null}
 
       {note !== '' ? (
-        <p role="status" className="text-sm text-muted">
-          {note}
-        </p>
+        <Text live text={note} size="sm" tone="muted" />
       ) : null}
       {error !== '' ? (
         <Banner variant="danger" action={<ButtonAction variant="secondary" size="sm" label="Dismiss" onClick={() => setError('')} />}>
@@ -156,6 +147,6 @@ export function OwnedBar({ session, onChange, onForgotten, inline }: OwnedBarPro
         onYolo={() => void requests.setMode('bypassPermissions')}
         onForget={() => void requests.forget()}
       />
-    </div>
+    </VerticalStack>
   );
 }

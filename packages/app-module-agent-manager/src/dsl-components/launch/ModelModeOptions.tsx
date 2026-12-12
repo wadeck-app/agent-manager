@@ -1,4 +1,4 @@
-import { Collapsible, FieldSelect, Tooltip } from '@wadeck-app/dsl-ui';
+import { Collapsible, FieldSelect, HorizontalStack, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useModels } from '../data/useModels.js';
 import { PERMISSION_MODE_OPTIONS, isRiskyMode, type ChoiceOption } from '../logic/launchForm.js';
 import { joinHint, modelNote, modelOptionsFor } from '../logic/modelChoices.js';
@@ -31,16 +31,14 @@ export function ModelModeOptions({ model, mode, onModel, onMode, known, changed,
   // The older versions valid for the provider of the daemon, or the reason there are none (said in the tooltip).
   const models = useModels();
   return (
-    <Tooltip className={TIP_FILL} content={joinHint(hint, modelNote(models))}>
-    <span data-model-mode-options="" data-tip-fill="" className="-mx-3 block">
+    <Tooltip className={TIP_FILL} content={joinHint(hint, modelNote(models))} data-model-mode-options="" data-tip-fill="">
       <Collapsible title={modelModeSummary({ known, changed })}>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <HorizontalStack gap="gap-3" wrap>
           <FieldSelect label="Model" value={model} onChange={onModel} options={withValue(modelOptionsFor(models), model)} disabled={busy} />
           <FieldSelect label="Permission mode" value={mode} onChange={onMode} options={withValue(PERMISSION_MODE_OPTIONS, mode)} disabled={busy} />
-        </div>
+        </HorizontalStack>
         {isRiskyMode(mode) ? <YoloWarning /> : null}
       </Collapsible>
-    </span>
     </Tooltip>
   );
 }

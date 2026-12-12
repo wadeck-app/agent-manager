@@ -1,9 +1,8 @@
-import { Bell, Cpu, Terminal, TriangleAlert, User, Users, Webhook } from 'lucide-react';
+import { CodeBlock, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { ReactNode } from 'react';
 import type { LogEntry, ReplyMessageDto } from '../deps.js';
 import { peerText } from './reconcile.js';
 import { firstLine, formatDuration } from './format.js';
-import { LOG_META } from './sizes.js';
 import { ShortenedText } from './ShortenedText.js';
 import { exceeds, type RowModel } from './rowModelTypes.js';
 
@@ -18,8 +17,7 @@ function webReplyModel(entry: Extract<LogEntry, { kind: 'user-prompt' }>, delive
   return {
     key: entry.key,
     role: 'user',
-    icon: User,
-    iconClass: 'text-primary',
+    icon: 'user',
     label: 'You',
     summary: firstLine(webReply?.text ?? entry.text),
     tone: 'normal',
@@ -29,9 +27,9 @@ function webReplyModel(entry: Extract<LogEntry, { kind: 'user-prompt' }>, delive
     // The transcript shows it, so the agent has it, whatever an earlier verdict of the audit said.
     send: { state: 'seen', reason: 'The transcript shows the message', hint: '', ...(priority === undefined ? {} : { priority }) },
     body: () => (
-      <div className="flex flex-col gap-1">
-        <p className="whitespace-pre-wrap break-words text-sm leading-am-log">{webReply?.text ?? entry.text}</p>
-      </div>
+      <VerticalStack gap="gap-1">
+        <Text text={webReply?.text ?? entry.text} size="sm" wrap="anywhere" />
+      </VerticalStack>
     ),
   };
 }
@@ -41,12 +39,12 @@ export function promptModel(entry: Extract<LogEntry, { kind: 'user-prompt' }>, d
     return webReplyModel(entry, delivery);
   }
   const base = { key: entry.key, tone: 'normal' as const, ...(entry.timestamp === undefined ? {} : { timestamp: entry.timestamp }) };
-  const images = entry.images.length > 0 ? <p className={`${LOG_META} text-muted`}>{entry.images.length} image(s) attached, not shown.</p> : null;
+  const images = entry.images.length > 0 ? <Text text={`${entry.images.length} image(s) attached, not shown.`} tone="muted" size="sm" /> : null;
   const body = (): ReactNode => (
-    <div className="flex flex-col gap-1">
-      <ShortenedText entry={entry} render={(text) => <p className="whitespace-pre-wrap break-words text-sm leading-am-log">{entry.source === 'peer' ? peerText(text) : text}</p>} />
+    <VerticalStack gap="gap-1">
+      <ShortenedText entry={entry} render={(text) => <Text text={entry.source === 'peer' ? peerText(text) : text} size="sm" wrap="anywhere" />} />
       {images}
-    </div>
+    </VerticalStack>
   );
   // Text Claude Code wrote itself (a slash command, its output, a caveat): a quiet notice with a readable label, collapsed, the inner text one click away.
   // The text was kept whole by the server (ANSI escapes removed), so nothing is lost; an unknown tag never gets here (the server only flags known ones).
@@ -57,31 +55,30 @@ export function promptModel(entry: Extract<LogEntry, { kind: 'user-prompt' }>, d
       ...base,
       tone: harness.level === 'error' ? 'error' : 'muted',
       role: 'meta',
-      icon: harness.label.startsWith('Command') || harness.label.startsWith('Shell') ? Terminal : Cpu,
-      iconClass: harness.level === 'error' ? 'text-hue-red' : 'text-muted',
+      icon: harness.label.startsWith('Command') || harness.label.startsWith('Shell') ? 'square-terminal' : 'server-cog',
       label: harness.label,
       summary: harness.summary,
       expandable: detail !== '',
-      body: detail === '' ? null : () => <p className="whitespace-pre-wrap break-words text-sm leading-am-log">{detail}</p>,
+      body: detail === '' ? null : () => <CodeBlock text={detail} />,
     };
   }
   if (entry.source === 'human' || entry.source === 'other') {
-    return { ...base, role: 'user', icon: User, iconClass: 'text-primary', label: entry.queued ? 'You (queued)' : 'You', summary: firstLine(entry.text), expandable: false, body };
+    return { ...base, role: 'user', icon: 'user', label: entry.queued ? 'You (queued)' : 'You', summary: firstLine(entry.text), expandable: false, body };
   }
   const feedback = /^\s*Stop hook feedback:\s*/.exec(entry.text);
   if (feedback !== null && entry.source !== 'peer') {
     // What a blocking Stop hook said to the agent: named for what it is, its own text is the summary.
     const said = entry.text.slice(feedback[0].length);
-    return { ...base, tone: 'muted', role: 'meta', icon: Webhook, iconClass: 'text-muted', label: 'Stop hook feedback', summary: firstLine(said), expandable: exceeds(said, firstLine(said)), body: exceeds(said, firstLine(said)) ? () => <p className="whitespace-pre-wrap break-words text-sm leading-am-log">{said}</p> : null };
+    return { ...base, tone: 'muted', role: 'meta', icon: 'plug', label: 'Stop hook feedback', summary: firstLine(said), expandable: exceeds(said, firstLine(said)), body: exceeds(said, firstLine(said)) ? () => <Text text={said} size="sm" wrap="anywhere" /> : null };
   }
   const label = entry.source === 'peer' ? `Message from ${entry.peer?.name ?? entry.peer?.from ?? 'another session'}` : entry.source === 'task-notification' ? 'Background task finished' : 'Added by the harness';
-  const icon = entry.source === 'peer' ? Users : entry.source === 'task-notification' ? Bell : Cpu;
+  const icon = entry.source === 'peer' ? 'user-cog' : entry.source === 'task-notification' ? 'info' : 'server-cog';
   // A message of another session is its own words: the wrapper Claude Code adds around it is not shown.
   const shown = entry.source === 'peer' ? peerText(entry.text) : entry.text;
   const summary = firstLine(shown);
   // The text opens only when it says more than the summary line (more lines, a cut line, images, a shortened text).
   const more = exceeds(shown, summary) || entry.images.length > 0 || entry.textTruncated;
-  return { ...base, tone: 'muted', role: 'meta', icon, iconClass: 'text-muted', label, summary, expandable: more, body: more ? body : null };
+  return { ...base, tone: 'muted', role: 'meta', icon, label, summary, expandable: more, body: more ? body : null };
 }
 
 export function noticeModel(entry: Extract<LogEntry, { kind: 'system-notice' }>): RowModel {
@@ -90,14 +87,13 @@ export function noticeModel(entry: Extract<LogEntry, { kind: 'system-notice' }>)
   return {
     key: entry.key,
     role: 'meta',
-    icon: entry.level === 'error' ? TriangleAlert : Terminal,
-    iconClass: entry.level === 'error' ? 'text-hue-red' : 'text-muted',
+    icon: entry.level === 'error' ? 'triangle-alert' : 'square-terminal',
     label: `System: ${entry.noticeKind === 'other' ? entry.subtype : entry.noticeKind}`,
     summary: firstLine(text),
     tone: entry.level === 'error' ? 'error' : 'muted',
     // A turn duration has a body that only repeats its summary, a stop-hook without text has none: neither opens.
     expandable: text.length > 0 && exceeds(text, firstLine(text)),
-    body: text === '' || !exceeds(text, firstLine(text)) ? null : () => <p className="whitespace-pre-wrap break-words text-sm leading-am-log">{text}</p>,
+    body: text === '' || !exceeds(text, firstLine(text)) ? null : () => <Text text={text} size="sm" wrap="anywhere" />,
     ...(entry.timestamp === undefined ? {} : { timestamp: entry.timestamp }),
   };
 }

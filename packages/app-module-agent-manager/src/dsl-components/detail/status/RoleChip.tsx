@@ -1,6 +1,5 @@
-import { TriangleAlert, UserCog } from 'lucide-react';
-import { Tooltip } from '../deps.js';
-import { CHIP, CHIP_ICON } from './chipStyle.js';
+import { Icon, Tooltip } from '../deps.js';
+import { RoleChipDisplay } from '../../../dsl-forks/detail/RoleChipDisplay.js';
 
 const ERROR_PREFIX = '!role-err:';
 
@@ -10,19 +9,19 @@ export function RoleChip({ role }: { role: string }) {
     const cause = role.slice(ERROR_PREFIX.length).trim();
     return (
       <Tooltip content={`The role file of this session is broken: ${cause === '' ? 'no cause given' : cause}. Fix or recreate it with the role skill.`}>
-        <span tabIndex={0} aria-label={`Role error: ${cause}`} className="inline-flex items-center gap-1 rounded border border-danger bg-danger-bg px-1.5 py-0.5 text-xs text-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <TriangleAlert aria-hidden="true" className={CHIP_ICON} />
+        <RoleChipDisplay ariaLabel={`Role error: ${cause}`} isError>
+          <Icon name="triangle-alert" aria-hidden="true" size="xs" />
           Role error
-        </span>
+        </RoleChipDisplay>
       </Tooltip>
     );
   }
   return (
     <Tooltip content="The role of this session (from its role file).">
-      <span tabIndex={0} aria-label={`Role ${role}`} className={CHIP}>
-        <UserCog aria-hidden="true" className={CHIP_ICON} />
+      <RoleChipDisplay ariaLabel={`Role ${role}`} isError={false}>
+        <Icon name="user-cog" aria-hidden="true" size="xs" />
         {role}
-      </span>
+      </RoleChipDisplay>
     </Tooltip>
   );
 }

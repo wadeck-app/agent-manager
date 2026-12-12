@@ -1,4 +1,5 @@
 import type { ChatLayoutVariant } from '../deps.js';
+import { CHAT_LAYOUT_CLASSES } from '../../../commons/chatLayoutClasses.js';
 
 /**
  * How the messages of the conversation (yours and the agent ones) are drawn: ONE descriptor per layout, read by ChatMessage (one renderer for the content and
@@ -45,45 +46,42 @@ export interface ChatLayout {
   assistant: MessageStyle;
 }
 
-const BLOCK = 'group relative';
-const HEADER_NAME = 'text-xs font-medium text-muted';
-const RULE_CARD = `${BLOCK} flex w-full flex-col gap-1 border-l-2 py-1 pl-3 pr-2`;
-const LINE_CARD = `${BLOCK} flex w-full items-start gap-2 px-2 py-0.5`;
-
 // The black circle (U+25CF), written as a code point: the sources are ASCII only.
 const BULLET = String.fromCodePoint(0x25cf);
-const NONE = { lead: 'none', leadClass: '', prefix: '', header: 'none', name: HEADER_NAME, time: 'hover' } as const satisfies Partial<MessageStyle>;
+
+// Template for messages without custom name styling
+const NONE = { lead: 'none', leadClass: '', prefix: '', header: 'none', name: CHAT_LAYOUT_CLASSES.headerName, time: 'hover' } as const satisfies Partial<MessageStyle>;
 
 const BUBBLES: ChatLayout = {
-  column: '',
-  gap: 'gap-2',
-  interrupt: 'border-warning bg-primary-light',
-  user: { ...NONE, header: 'inline', time: 'header', outer: 'flex justify-end', card: `${BLOCK} flex max-w-am-prose flex-col gap-1 rounded-lg border px-3.5 py-2.5`, tone: 'border-transparent bg-primary-light' },
-  assistant: { ...NONE, header: 'inline', time: 'header', outer: 'flex justify-start', card: `${BLOCK} flex max-w-am-prose flex-col gap-1 rounded-lg border px-3.5 py-2.5`, tone: 'border-border' },
+  column: CHAT_LAYOUT_CLASSES.bubbles.column,
+  gap: CHAT_LAYOUT_CLASSES.bubbles.gap,
+  interrupt: CHAT_LAYOUT_CLASSES.bubbles.interrupt,
+  user: { ...NONE, header: 'inline', time: 'header', outer: CHAT_LAYOUT_CLASSES.bubbles.user.outer, card: CHAT_LAYOUT_CLASSES.bubbles.user.card, tone: CHAT_LAYOUT_CLASSES.bubbles.user.tone },
+  assistant: { ...NONE, header: 'inline', time: 'header', outer: CHAT_LAYOUT_CLASSES.bubbles.assistant.outer, card: CHAT_LAYOUT_CLASSES.bubbles.assistant.card, tone: CHAT_LAYOUT_CLASSES.bubbles.assistant.tone },
 };
 
 const CLAUDE_AI: ChatLayout = {
-  column: 'mx-auto w-full max-w-[76ch]',
-  gap: 'gap-5',
-  interrupt: 'ring-1 ring-warning',
-  user: { ...NONE, outer: 'flex justify-end', card: `${BLOCK} max-w-[80%] rounded-2xl px-4 py-2`, tone: 'bg-muted-bg' },
-  assistant: { ...NONE, outer: 'flex', card: `${BLOCK} w-full px-1`, tone: '' },
+  column: CHAT_LAYOUT_CLASSES.claudeAi.column,
+  gap: CHAT_LAYOUT_CLASSES.claudeAi.gap,
+  interrupt: CHAT_LAYOUT_CLASSES.claudeAi.interrupt,
+  user: { ...NONE, outer: CHAT_LAYOUT_CLASSES.claudeAi.user.outer, card: CHAT_LAYOUT_CLASSES.claudeAi.user.card, tone: CHAT_LAYOUT_CLASSES.claudeAi.user.tone },
+  assistant: { ...NONE, outer: CHAT_LAYOUT_CLASSES.claudeAi.assistant.outer, card: CHAT_LAYOUT_CLASSES.claudeAi.assistant.card, tone: CHAT_LAYOUT_CLASSES.claudeAi.assistant.tone },
 };
 
 const TERMINAL: ChatLayout = {
-  column: 'w-full',
-  gap: 'gap-1.5',
-  interrupt: 'ring-1 ring-warning',
-  user: { ...NONE, lead: 'prefix', leadClass: 'text-primary', prefix: '>', outer: 'flex', card: `${LINE_CARD} rounded-sm`, tone: 'bg-muted-bg' },
-  assistant: { ...NONE, lead: 'prefix', leadClass: 'text-hue-purple', prefix: BULLET, outer: 'flex', card: LINE_CARD, tone: '' },
+  column: CHAT_LAYOUT_CLASSES.terminal.column,
+  gap: CHAT_LAYOUT_CLASSES.terminal.gap,
+  interrupt: CHAT_LAYOUT_CLASSES.terminal.interrupt,
+  user: { ...NONE, lead: 'prefix', leadClass: CHAT_LAYOUT_CLASSES.terminal.user.leadClass, prefix: '>', outer: CHAT_LAYOUT_CLASSES.terminal.user.outer, card: CHAT_LAYOUT_CLASSES.terminal.user.card, tone: CHAT_LAYOUT_CLASSES.terminal.user.tone },
+  assistant: { ...NONE, lead: 'prefix', leadClass: CHAT_LAYOUT_CLASSES.terminal.assistant.leadClass, prefix: BULLET, outer: CHAT_LAYOUT_CLASSES.terminal.assistant.outer, card: CHAT_LAYOUT_CLASSES.terminal.assistant.card, tone: CHAT_LAYOUT_CLASSES.terminal.assistant.tone },
 };
 
 const RULE: ChatLayout = {
-  column: 'w-full',
-  gap: 'gap-3',
-  interrupt: 'border-warning',
-  user: { ...NONE, header: 'inline', time: 'header', name: 'text-xs font-semibold uppercase tracking-wide text-muted', outer: 'flex', card: RULE_CARD, tone: 'border-primary bg-primary-light', clampLines: 6 },
-  assistant: { ...NONE, header: 'inline', time: 'header', name: 'text-xs font-semibold uppercase tracking-wide text-muted', outer: 'flex', card: RULE_CARD, tone: 'border-hue-purple' },
+  column: CHAT_LAYOUT_CLASSES.rule.column,
+  gap: CHAT_LAYOUT_CLASSES.rule.gap,
+  interrupt: CHAT_LAYOUT_CLASSES.rule.interrupt,
+  user: { ...NONE, header: 'inline', time: 'header', name: CHAT_LAYOUT_CLASSES.rule.user.name, outer: CHAT_LAYOUT_CLASSES.rule.user.outer, card: CHAT_LAYOUT_CLASSES.rule.user.card, tone: CHAT_LAYOUT_CLASSES.rule.user.tone, clampLines: 6 },
+  assistant: { ...NONE, header: 'inline', time: 'header', name: CHAT_LAYOUT_CLASSES.rule.assistant.name, outer: CHAT_LAYOUT_CLASSES.rule.assistant.outer, card: CHAT_LAYOUT_CLASSES.rule.assistant.card, tone: CHAT_LAYOUT_CLASSES.rule.assistant.tone },
 };
 
 export const CHAT_LAYOUTS: Record<ChatLayoutVariant, ChatLayout> = {

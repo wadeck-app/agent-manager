@@ -1,23 +1,21 @@
-import { ChevronDown, ChevronRight, Layers, Wrench } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
+import { HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { RowButton } from '../deps.js';
 import { firstLine } from './format.js';
 import { summariseGroup, type Row, type ToolCall } from './grouping.js';
 import { MetaChips } from './MetaChips.js';
 import type { OpenContext, RowModel } from './rowModelTypes.js';
-import { LOG_ICON, LOG_META, LOG_MONO } from './sizes.js';
+import { LOG_META } from './sizes.js';
 import { ToolBody, durationText } from './ToolBody.js';
 import { ToolStatusIcon } from './ToolStatusIcon.js';
 import { callChips, groupChips, groupTooltip, toolLabel } from './toolChips.js';
-
-const TOOL_LINE_BUTTON = 'flex w-full items-center gap-2 rounded px-1 py-0.5 text-left hover:bg-muted-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
 export function callModel(call: ToolCall): RowModel {
   const orphan = call.orphan === true;
   return {
     key: call.key,
     role: 'tool',
-    icon: Wrench,
-    iconClass: 'text-muted',
+    icon: 'wrench',
     label: orphan ? 'Tool result' : toolLabel(call),
     summary: orphan ? firstLine(call.resultPreview ?? '') : call.inputSummary,
     tone: call.status === 'error' ? 'error' : 'normal',
@@ -26,11 +24,11 @@ export function callModel(call: ToolCall): RowModel {
     ...(call.subagentId === undefined ? {} : { subagentId: call.subagentId }),
     ...(call.startedAt === undefined && call.finishedAt === undefined ? {} : { timestamp: call.startedAt ?? call.finishedAt ?? 0 }),
     trailing: (
-      <span className="inline-flex items-center gap-1.5">
+      <HorizontalStack gap="gap-1.5">
         {orphan ? null : <MetaChips chips={callChips(call)} />}
-        <span className={`${LOG_META} tabular-nums text-muted`}>{durationText(call)}</span>
+        <Text text={durationText(call)} size="sm" tone="muted" data={{ tabular: 'true' }} />
         <ToolStatusIcon call={call} />
-      </span>
+      </HorizontalStack>
     ),
     body: () => <ToolBody call={call} />,
   };
@@ -42,15 +40,17 @@ function ToolLine({ call, context }: { call: ToolCall; context: OpenContext }) {
   const open = context.isOpen(call.key);
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
-    <div className="flex flex-col">
-      <RowButton type="button" aria-expanded={open} onClick={() => context.toggle(call.key)} className={TOOL_LINE_BUTTON}>
-        <Chevron aria-hidden="true" className={`${LOG_ICON} text-muted`} />
-        <span className="shrink-0 text-sm font-medium">{model.label}</span>
-        <span className={`min-w-0 flex-1 truncate ${LOG_MONO} text-muted`}>{model.summary}</span>
-        {model.trailing}
+    <VerticalStack>
+      <RowButton type="button" aria-expanded={open} onClick={() => context.toggle(call.key)}>
+        <HorizontalStack gap="gap-2" align="items-center" fill>
+          <Chevron size={16} aria-hidden={true} className="text-muted shrink-0" />
+          <Text text={model.label} size="sm" weight="semibold" />
+          <Text text={model.summary} size="sm" tone="muted" truncate maxWidth="2xs" />
+          {model.trailing}
+        </HorizontalStack>
       </RowButton>
-      {open ? <div className="ml-6 mt-1 mb-1">{model.body?.(context)}</div> : null}
-    </div>
+      {open ? <VerticalStack padding="md">{model.body?.(context)}</VerticalStack> : null}
+    </VerticalStack>
   );
 }
 
@@ -61,8 +61,7 @@ export function describeGroup(row: Extract<Row, { type: 'group' }>): RowModel {
   return {
     key: row.key,
     role: 'tool',
-    icon: Layers,
-    iconClass: 'text-muted',
+    icon: 'layers',
     label: `${summary.total} tool calls`,
     summary: summary.names,
     tone: summary.errors > 0 ? 'error' : 'normal',
@@ -70,18 +69,18 @@ export function describeGroup(row: Extract<Row, { type: 'group' }>): RowModel {
     tooltip: groupTooltip(row.calls),
     ...(at === undefined ? {} : { timestamp: at }),
     trailing: (
-      <span className={`inline-flex items-center gap-1.5 ${LOG_META} text-muted`}>
+      <HorizontalStack gap="gap-1.5">
         <MetaChips chips={groupChips(row.calls)} />
-        {summary.errors > 0 ? <span className="text-hue-red">{summary.errors} failed</span> : null}
+        {summary.errors > 0 ? <Text text={`${summary.errors} failed`} tone="danger" /> : null}
         {summary.running > 0 ? <ToolStatusIcon call={row.calls.find((call) => call.status === 'running') ?? first} /> : null}
-      </span>
+      </HorizontalStack>
     ),
     body: (context) => (
-      <div className="flex flex-col">
+      <VerticalStack>
         {row.calls.map((call) => (
           <ToolLine key={call.key} call={call} context={context} />
         ))}
-      </div>
+      </VerticalStack>
     ),
   };
 }

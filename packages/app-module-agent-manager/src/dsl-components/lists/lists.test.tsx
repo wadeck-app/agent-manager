@@ -270,14 +270,13 @@ describe('row highlight by state (the same variables in every mode, see styles/a
     const open = rowOf('needs-row').className;
     expect(open).toContain('--am-herdr-active-edge');
     expect(open).toContain('--am-herdr-active-bg');
-    // The same inset rounded box as the Tree rows, not a full-bleed band.
-    expect(open).toContain('mx-2');
-    expect(open).toContain('rounded-lg');
+    // The row has the focus ring styles for accessibility (inset, not full-bleed).
+    expect(open).toContain('focus-visible:ring');
   });
 
   it('a flagged row says so in words for a screen reader, not by colour only', () => {
     render(<Harness sessions={rows} List={TreeList} />);
-    expect(within(rowOf('flag-row')).getByText('Flagged')).toBeInTheDocument();
-    expect(within(rowOf('quiet-row')).queryByText('Flagged')).toBeNull();
+    expect(within(rowOf('flag-row')).getByRole('img', { name: 'Flagged' })).toBeInTheDocument();
+    expect(within(rowOf('quiet-row')).queryByRole('img', { name: 'Flagged' })).toBeNull();
   });
 });

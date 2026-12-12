@@ -1,9 +1,8 @@
-import { IconButton } from '@wadeck-app/dsl-ui';
-import { X } from 'lucide-react';
+import { HorizontalStack, IconButton, Text } from '@wadeck-app/dsl-ui';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { createPortal } from 'react-dom';
 import { footerClearance } from './footerClearance.js';
 import { selectedText } from '../logic/selection.js';
+import { FloatingActionBar } from '../../dsl-forks/FloatingActionBar.js';
 import { Scope } from '../ui/Scope.js';
 import { POPUP_SURFACE } from '../ui/popupSurface.js';
 
@@ -118,29 +117,20 @@ export function BatchPopup({ count, onClear, children }: BatchPopupProps) {
     const timer = window.setTimeout(() => setShown(true), 16);
     return () => window.clearTimeout(timer);
   }, [active]);
-  if (!active) {
-    return null;
-  }
-  return createPortal(
-    <Scope>
-    <div data-testid="batch-popup-strip" className="pointer-events-none fixed z-40 flex justify-center px-2" style={{ left: INSET_LEFT, right: 0, bottom }}>
-      <div
-        ref={bar}
-        data-batch-bar=""
-        role="toolbar"
-        aria-label="Actions on the selected sessions"
-        className={`pointer-events-auto flex max-w-full flex-wrap items-center gap-1.5 ${POPUP_SURFACE} rounded-2xl px-3 py-1.5 transition-all duration-200 ease-out ${shown ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
-      >
-        <span role="status" aria-live="polite" className="mr-1 text-sm font-medium text-content">
-          {selectedText(count)}
-        </span>
-        {children}
-        <span className="ml-auto">
-          <IconButton size="icon-sm" aria-label="Clear the selection (Escape)" onClick={onClear} icon={<X aria-hidden="true" className="h-4 w-4" />} />
-        </span>
-      </div>
-    </div>
-    </Scope>,
-    document.body,
+  const barClassName = `pointer-events-auto flex max-w-full flex-wrap items-center gap-1.5 ${POPUP_SURFACE} rounded-2xl px-3 py-1.5 transition-all duration-200 ease-out ${shown ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`;
+
+  return (
+    <FloatingActionBar
+      ref={bar}
+      visible={active}
+      before={<Text text={selectedText(count)} size="sm" weight="medium" live={true} />}
+      actions={children}
+      trailing={<IconButton size="icon-sm" aria-label="Clear the selection (Escape)" onClick={onClear} icon="x" />}
+      left={INSET_LEFT}
+      bottom={bottom}
+      barClassName={barClassName}
+      ariaLabel="Actions on the selected sessions"
+      scope={Scope}
+    />
   );
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Card, HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useChatLayout, type ThreadAnchor } from '../deps.js';
 import { ClampedBody } from './ClampedBody.js';
 import { PLAIN_LABEL, type ChatLayout } from './chatLayouts.js';
@@ -8,12 +9,8 @@ import { SEND_LINE } from './SendStatus.js';
 import { ThreadButton } from './ThreadButton.js';
 import { TimeLabel } from './TimeLabel.js';
 import type { RowModel } from './rowModel.js';
-import { LOG_META } from './sizes.js';
-
-/** Where a toolbar sits: on top of the message corner, shown on hover or focus; on a screen that cannot hover, in the flow under the text, always there. */
-const TOOLBAR = 'absolute right-1 top-0 z-10 flex items-center gap-1 rounded border border-border bg-surface px-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100';
-const TOOLBAR_TOUCH = '[@media(hover:none)]:static [@media(hover:none)]:justify-end [@media(hover:none)]:border-0 [@media(hover:none)]:bg-transparent [@media(hover:none)]:opacity-100';
-const MAIN = 'flex min-w-0 flex-1 flex-col gap-1';
+import { ChatMessageRow } from '../../../dsl-forks/ChatMessageRow.js';
+import { ChatMessageToolbar } from '../../../dsl-forks/ChatMessageToolbar.js';
 
 export interface ChatMessageProps {
   model: RowModel & { role: 'user' | 'assistant' };
@@ -37,46 +34,51 @@ export function ChatMessage({ model, layout, body, now, ring, onThread }: ChatMe
   const plain = model.label === PLAIN_LABEL[role];
   const interrupted = model.cue === 'interrupt';
   const showHeader = style.header !== 'none';
-  // An error keeps the look of the name of its layout (case, weight), only the colour changes: the header must not differ from state to state.
-  const nameClass = model.tone === 'error' ? style.name.replace('text-muted', 'text-hue-red') : style.name;
   const thread = model.anchor !== undefined && onThread !== undefined ? <ThreadButton anchor={model.anchor} onThread={onThread} /> : null;
   const time = <TimeLabel timestamp={model.timestamp} now={now} />;
   // A message you sent draws its delivery state as plain words (SendMeta.tsx); any other row keeps its trailing marks.
   const send = model.send;
   const meta = send === undefined ? model.trailing : <SendMeta status={send} />;
   // The line of a sent message is as high as one with the thread button, so the button appearing when the transcript copy replaces it moves nothing.
-  const lineClass = send === undefined ? '' : ` ${SEND_LINE}`;
+  const lineClass = send === undefined ? undefined : SEND_LINE;
 
-  const header = showHeader ? (
-    <div className={`flex items-center gap-2${lineClass}`}>
-      <span className={nameClass}>{model.label}</span>
+  const headerContent = (
+    <HorizontalStack gap="gap-2" align="items-center">
+      <Text
+        text={model.label}
+        size="xs"
+        weight="medium"
+        tone={model.tone === 'error' ? 'danger' : 'muted'}
+      />
       {style.time === 'header' ? time : null}
       {meta}
       {thread}
-    </div>
-  ) : null;
+    </HorizontalStack>
+  );
+
+  const header = showHeader ? headerContent : null;
 
   // Without a name on the screen, the sender is read aloud; a label that says more than the plain name ("You (queued)", "You, via web") is shown.
   const named = showHeader || !plain;
   const status =
     !showHeader && (meta !== undefined || interrupted || !plain) ? (
-      <div className={`flex flex-wrap items-center gap-2${lineClass}`}>
-        {plain ? null : <span className={`${LOG_META} text-muted`}>{model.label}</span>}
+      <HorizontalStack gap="gap-2" wrap={true} align="items-center">
+        {plain ? null : <Text text={model.label} size="xs" tone="muted" />}
         {meta}
-      </div>
+      </HorizontalStack>
     ) : null;
   // Time and thread of a message without a header line.
   const inToolbar = !showHeader && (style.time === 'hover' || thread !== null);
   const toolbar = inToolbar ? (
-    <div data-chat-toolbar="" className={`${TOOLBAR} ${TOOLBAR_TOUCH}`}>
+    <ChatMessageToolbar>
       {style.time === 'hover' ? time : null}
       {thread}
-    </div>
+    </ChatMessageToolbar>
   ) : null;
 
   const content = (
     <>
-      {named ? null : <span className="sr-only">{model.label}</span>}
+      {named ? null : <Text text={model.label} visuallyHidden />}
       {header}
       <ClampedBody lines={style.clampLines}>{body}</ClampedBody>
       {status}
@@ -86,20 +88,21 @@ export function ChatMessage({ model, layout, body, now, ring, onThread }: ChatMe
   const toneClass = interrupted ? layout.interrupt : style.tone;
   const cardClass = `${style.card} ${toneClass} ${model.tone === 'muted' ? 'opacity-80' : ''} ${ring}`;
   const rowClass = `${layout.column} ${style.outer}`;
-  // An agent message is surface level 3 (dsl-ui): the background only.
-  const lookProps = role === 'assistant' ? { 'data-surface-level': 3 } : {};
-  return (
-    <div data-chat-role={role} className={rowClass}>
-      <div className={cardClass} {...lookProps}>
-        {style.lead === 'none' ? (
-          content
-        ) : (
-          <>
-            <MessageLead style={style} />
-            <div className={MAIN}>{content}</div>
-          </>
-        )}
-      </div>
-    </div>
+  // An agent message is surface level 3 (dsl-ui): pass to Card and VerticalStack for the data attribute (both spread data-* props).
+  const surfaceProps = role === 'assistant' ? { 'data-surface-level': 3 } : {};
+
+  const cardChildren = style.lead === 'none' ? (
+    content
+  ) : (
+    <>
+      <MessageLead style={style} />
+      <VerticalStack gap="gap-1" {...surfaceProps}>
+        {content}
+      </VerticalStack>
+    </>
   );
+
+  const card = <Card className={cardClass}>{cardChildren}</Card>;
+
+  return <ChatMessageRow role={role} rowClass={rowClass} surfaceProps={surfaceProps}>{card}</ChatMessageRow>;
 }

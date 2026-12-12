@@ -1,4 +1,3 @@
-import { LoaderCircle, MessageSquareShare } from 'lucide-react';
 import { useId, useState } from 'react';
 import { failureText, requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
@@ -12,11 +11,9 @@ import { DaemonNotRunning } from './DaemonNotRunning.js';
 import { ModelModeOptions } from './ModelModeOptions.js';
 import { threadNameOf } from '../shared.js';
 import type { OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
-import { Banner, ButtonAction, FieldText, Tooltip } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, FieldText, FetchSpinner, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { AppDialog } from '../ui/AppDialog.js';
 import { TIP_FIT } from '../ui/tipWrap.js';
-
-const QUOTE_BOX = 'rounded border-l-2 border-primary bg-muted-bg px-2.5 py-1.5 text-sm text-content';
 
 export interface ThreadDialogProps {
   /** The session the thread branches from (owned or discovered). */
@@ -84,68 +81,66 @@ export function ThreadDialog({ session, anchor, onClose, onStarted }: ThreadDial
       size="narrow"
       actions={
         <>
-          <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={starting} />
-          <ButtonAction variant="primary" type="submit" form={formId} icon={<MessageSquareShare aria-hidden="true" className="h-4 w-4" />} label="Start thread" loading={starting} disabled={blocked} />
+          <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={starting} ariaLabel="Cancel" />
+          <ButtonAction variant="primary" type="submit" form={formId} icon="message-square-plus" label="Start thread" loading={starting} disabled={blocked} ariaLabel="Start thread" />
         </>
       }
     >
       <form
         id={formId}
-        className="flex flex-col gap-3"
         onSubmit={(event) => {
           event.preventDefault();
           void start();
         }}
       >
-        <p className="text-sm text-content">{THREAD_MEANING}</p>
-        <div>
-          {/* The padding is on the blockquote and the clamp on the text inside it: a clamp on the padded box shows a sliver of the 4th line under the 3rd. */}
-          <blockquote className={QUOTE_BOX}>
-            <div data-thread-quote="" className={`whitespace-pre-wrap break-words ${full ? '' : 'line-clamp-3'}`}>
-              {anchor.text.trim()}
-            </div>
-          </blockquote>
-          {long ? (
-            <div className="mt-1">
-              <ButtonAction variant="link" underline="always" size="xs" ariaExpanded={full} onClick={() => setFull(!full)} label={full ? 'Show less' : 'Show full'} />
-            </div>
+        <VerticalStack gap="gap-3">
+          <Text text={THREAD_MEANING} size="sm" />
+          <VerticalStack gap="gap-1">
+            {/* Quote block: trim and show only first 3 lines when not expanded. Split preserves newlines. */}
+            <Text
+              text={full ? anchor.text.trim() : anchor.text.trim().split('\n').slice(0, 3).join('\n')}
+              data={{ 'thread-quote': '' }}
+              size="sm"
+              block
+            />
+            {long ? (
+              <ButtonAction variant="link" underline="always" size="xs" ariaExpanded={full} onClick={() => setFull(!full)} label={full ? 'Show less' : 'Show full'} ariaLabel={full ? 'Show less' : 'Show full'} />
+            ) : null}
+          </VerticalStack>
+          {daemonDown ? <DaemonNotRunning what="start a thread" enables="Start thread" /> : null}
+          {recordPending && !daemonDown ? (readError !== '' ? <Banner variant="danger">{`The daemon record of this session could not be read, so the thread stays off: its model and permission mode are not known. ${readError}`}</Banner> : <Text text="Reading the model and permission mode of this session..." live size="sm" tone="muted" />) : null}
+
+          <FieldText label="Name" value={name} onChange={setName} disabled={starting} autoComplete="off" error={nameText} />
+
+          <ModelModeOptions
+            model={model}
+            mode={mode}
+            onModel={setChosenModel}
+            onMode={setChosenMode}
+            known={known}
+            changed={chosenModel !== undefined || chosenMode !== undefined}
+            busy={starting}
+            hint={known ? 'The thread starts with the model and permission mode this session was launched with (or the last mode you set). Open to change them.' : 'This session does not tell its model or permission mode, so Claude Code decides unless you choose one. Open to choose.'}
+          />
+
+          <Tooltip className={TIP_FIT} content={`Folder: ${session.cwd}`} describe={false}>
+            <Text text={`Folder: ${session.cwd}`} data-tip-fit="" size="xs" tone="muted" truncate />
+          </Tooltip>
+          {limit === undefined ? null : limit.tone === 'caption' ? (
+            <Text data={{ 'thread-limit': 'caption' }} text={limit.text} size="xs" tone="muted" />
+          ) : (
+            <VerticalStack data-thread-limit="error">
+              <Text text={limit.text} live="assertive" size="sm" tone="danger" />
+            </VerticalStack>
+          )}
+          {error !== '' ? <Banner variant="danger">{error}</Banner> : null}
+          {starting ? (
+            <VerticalStack gap="gap-2" align="items-start">
+              <FetchSpinner loading />
+              <Text text="Starting Claude Code on the conversation up to this message..." live size="sm" tone="muted" />
+            </VerticalStack>
           ) : null}
-        </div>
-        {daemonDown ? <DaemonNotRunning what="start a thread" enables="Start thread" /> : null}
-        {recordPending && !daemonDown ? (readError !== '' ? <Banner variant="danger">{`The daemon record of this session could not be read, so the thread stays off: its model and permission mode are not known. ${readError}`}</Banner> : <p role="status" className="text-sm text-muted">Reading the model and permission mode of this session...</p>) : null}
-
-        <FieldText label="Name" value={name} onChange={setName} disabled={starting} autoComplete="off" error={nameText} />
-
-        <ModelModeOptions
-          model={model}
-          mode={mode}
-          onModel={setChosenModel}
-          onMode={setChosenMode}
-          known={known}
-          changed={chosenModel !== undefined || chosenMode !== undefined}
-          busy={starting}
-          hint={known ? 'The thread starts with the model and permission mode this session was launched with (or the last mode you set). Open to change them.' : 'This session does not tell its model or permission mode, so Claude Code decides unless you choose one. Open to choose.'}
-        />
-
-        <Tooltip className={TIP_FIT} content={`Folder: ${session.cwd}`} describe={false}>
-          <p data-tip-fit="" className="truncate text-xs text-muted">{`Folder: ${session.cwd}`}</p>
-        </Tooltip>
-        {limit === undefined ? null : limit.tone === 'caption' ? (
-          <p data-thread-limit="caption" className="text-xs text-muted">
-            {limit.text}
-          </p>
-        ) : (
-          <p data-thread-limit="error" role="alert" className="text-sm text-hue-red">
-            {limit.text}
-          </p>
-        )}
-        {error !== '' ? <Banner variant="danger">{error}</Banner> : null}
-        {starting ? (
-          <p role="status" className="flex items-center gap-2 text-sm text-muted">
-            <LoaderCircle aria-hidden="true" className="h-am-icon-sm w-am-icon-sm animate-spin motion-reduce:animate-none" />
-            Starting Claude Code on the conversation up to this message...
-          </p>
-        ) : null}
+        </VerticalStack>
       </form>
     </AppDialog>
   );

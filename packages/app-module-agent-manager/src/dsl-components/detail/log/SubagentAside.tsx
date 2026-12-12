@@ -2,6 +2,11 @@ import { Banner, Divider, HorizontalStack, Icon, IconButton, ScrollArea, Text, T
 import { AUTO_ML_FROM_PX, type BackgroundTasksState, recentChipLabel, recentChipRows, recentChipTooltip, useMediaQuery, useMinWidth, useNow, type AgentRow } from '../deps.js';
 import { PermissionsPanel } from '../permissions/PermissionsPanel.js';
 import type { SessionGrantsFeed } from '../permissions/useSessionGrants.js';
+import { AsidePanelShell } from '../../../dsl-forks/AsidePanelShell.js';
+import { CollapsedAsideRail } from '../../../dsl-forks/CollapsedAsideRail.js';
+import { IconCounter } from '../../../dsl-forks/IconCounter.js';
+import { PanelTitle } from '../../../dsl-forks/PanelTitle.js';
+import { SelectedAgentRing } from '../../../dsl-forks/SelectedAgentRing.js';
 import { BackgroundTasks, backgroundLabel } from './BackgroundTasks.js';
 import { CountChips } from './CountChips.js';
 import { RailCountButton } from './RailCountButton.js';
@@ -11,8 +16,6 @@ import { SubagentStatusIcon } from './SubagentStatusIcon.js';
 import { SubagentsTitle } from './SubagentsTitle.js';
 import { SubagentsView, type SubagentsViewProps } from './SubagentsView.js';
 import type { LocatePhase } from './useLocateCall.js';
-
-const COLLAPSED_ASIDE = 'flex min-h-0 w-am-hit shrink-0 flex-col items-center gap-2 border-l border-border py-1';
 
 /** The two tabs of the right rail. */
 export type RailTab = 'subagents' | 'permissions';
@@ -36,7 +39,6 @@ export interface SubagentAsideProps extends SubagentsViewProps {
 
 /** Under this width (the one where the text scale `auto` steps up from M) the open panel is narrower, so the log keeps its room: one constant for both. */
 export const ASIDE_WIDE_MIN_PX = AUTO_ML_FROM_PX;
-const ASIDE_WIDTH = { wide: 'w-am-aside', narrow: 'w-64' } as const;
 
 /** What the log is doing for the selected sub-agent, in words (the rail has no room for the row that says it). */
 function phaseWords(phase: LocatePhase): string {
@@ -87,17 +89,10 @@ export function SubagentAside({ collapsed, onCollapsed, problem, onDismissProble
     const selected = view.selectedId === undefined ? undefined : view.items.find((item) => item.dto.agentId === view.selectedId);
     const selectedName = selected === undefined ? '' : `Selected: ${selected.title}, ${STATUS_LOOK[selected.status].label.toLowerCase()}, ${phaseWords(view.phase)}`;
     return (
-      // Left on purpose (the shell of the rail, see the report): the landmark `aside`, its width and its border have no dsl-ui form.
-      <aside aria-label={ariaLabel} className={COLLAPSED_ASIDE}>
+      <CollapsedAsideRail ariaLabel={ariaLabel}>
         <IconButton aria-label={tab === 'permissions' ? `Show the permissions panel (${permissionsLabel})` : `Show the sub-agents panel (${total})`} aria-expanded={false} onClick={() => onCollapsed(false)} icon="arrow-left" />
         <Tooltip content={total} side="left" describe={false}>
-          {/* Left on purpose: an image holding the icon with its number BELOW it (one accessible name); no dsl-ui component draws a count under an icon. */}
-          <span role="img" aria-label={total} className="flex flex-col items-center gap-1 text-xs text-muted">
-            <Icon name="bot" tone="muted" />
-            <span aria-hidden="true" className="tabular-nums text-content">
-              {counts.total}
-            </span>
-          </span>
+          <IconCounter icon="bot" count={counts.total} ariaLabel={total} />
         </Tooltip>
         <CountChips counts={counts} vertical />
         {backgroundCount > 0 ? (
@@ -105,10 +100,9 @@ export function SubagentAside({ collapsed, onCollapsed, problem, onDismissProble
         ) : null}
         {selected !== undefined ? (
           <Tooltip content={selectedName} side="left" describe={false}>
-            {/* Left on purpose: the ring that marks the selected sub-agent around its status icon. */}
-            <span role="img" aria-label={selectedName} className="inline-flex rounded-full border-2 border-primary p-0.5">
+            <SelectedAgentRing ariaLabel={selectedName}>
               <SubagentStatusIcon status={selected.status} />
-            </span>
+            </SelectedAgentRing>
           </Tooltip>
         ) : null}
         {blocks !== undefined && blockedLabel !== '' ? (
@@ -129,15 +123,13 @@ export function SubagentAside({ collapsed, onCollapsed, problem, onDismissProble
             <Icon name="triangle-alert" tone="warning" label={problem} />
           </Tooltip>
         ) : null}
-      </aside>
+      </CollapsedAsideRail>
     );
   }
   return (
-    // Left on purpose (the shell of the rail, see the report): the landmark `aside`, its three widths, its border and the floating phone layout have no dsl-ui form.
-    <aside aria-label={ariaLabel} className={`flex min-h-0 shrink-0 flex-col border-l border-border ${phone ? 'absolute inset-y-0 right-0 z-10 w-[min(20rem,92%)] bg-surface shadow-lg' : wide ? ASIDE_WIDTH.wide : ASIDE_WIDTH.narrow}`}>
+    <AsidePanelShell ariaLabel={ariaLabel} phone={phone} wide={wide}>
       <HorizontalStack justify="justify-between" align="items-center" gap="gap-1" paddingX="sm" itemSizes={['flex', 'auto', 'auto']}>
-        {/* Left on purpose: a heading element, no dsl-ui component draws one around an icon and chips. */}
-        <h3>
+        <PanelTitle>
           {tab === 'subagents' ? (
             <SubagentsTitle counts={counts} icon={false} />
           ) : (
@@ -146,7 +138,7 @@ export function SubagentAside({ collapsed, onCollapsed, problem, onDismissProble
               <Text text="Permissions" size="xs" weight="medium" />
             </HorizontalStack>
           )}
-        </h3>
+        </PanelTitle>
         <HorizontalStack role="group" ariaLabel="Panel tabs" gap="gap-0">
           <RailTabButton active={tab === 'subagents'} label={`Sub-agents tab: ${total}`} icon="bot" onClick={() => onTab('subagents')} />
           {/* The badge is read after the label ("..., 2"): with bypasses the label does not repeat the number. */}
@@ -178,6 +170,6 @@ export function SubagentAside({ collapsed, onCollapsed, problem, onDismissProble
           </>
         )}
       </ScrollArea>
-    </aside>
+    </AsidePanelShell>
   );
 }

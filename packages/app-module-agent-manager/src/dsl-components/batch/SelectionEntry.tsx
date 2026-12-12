@@ -1,5 +1,4 @@
-import { IconButton, Tooltip } from '@wadeck-app/dsl-ui';
-import { ListChecks } from 'lucide-react';
+import { HorizontalStack, IconButton, Tooltip } from '@wadeck-app/dsl-ui';
 import { useSelection } from '../lists/selection.js';
 import { SelectAllBox } from './SelectAllBox.js';
 
@@ -23,15 +22,15 @@ export function SelectionEntry({ ids, compact = false }: { ids: readonly string[
   }
   const on = selection.mode;
   return (
-    <span className="inline-flex items-center gap-2">
+    <HorizontalStack gap="gap-2" align="items-center" as="span">
       <Tooltip content={on ? 'Leave the selection mode (Escape)' : 'Select several agents'}>
-        <span data-selection-entry="icon" className="inline-flex">
-          <IconButton size="icon-xs" variant={on ? 'primary' : 'ghost'} aria-label={MODE_NAME} aria-pressed={on} onClick={() => selection.setMode(!on)} icon={<ListChecks aria-hidden="true" className="h-4 w-4" />} />
-        </span>
+        <HorizontalStack gap="gap-0" as="span" data-selection-entry="icon">
+          <IconButton size="icon-xs" variant={on ? 'primary' : 'ghost'} aria-label={MODE_NAME} aria-pressed={on} onClick={() => selection.setMode(!on)} icon="list-checks" />
+        </HorizontalStack>
       </Tooltip>
       <span data-select-all-slot="" className={compact ? SELECT_ALL_SLOT_COMPACT : SELECT_ALL_SLOT}>
         {on ? <SelectAllBox ids={ids} iconOnly={compact} /> : null}
       </span>
-    </span>
+    </HorizontalStack>
   );
 }

@@ -1,4 +1,3 @@
-import { Check } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { failureText, requestJson } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
@@ -7,9 +6,7 @@ import type { HcPermissionDecisionResponse, HcPermissionPromptDto } from '../sha
 import { StackedBanner } from '../ui/StackedBanner.js';
 import { HcPermissionPrompt } from './HcPermissionPrompt.js';
 import { useHcPermission } from './useHcPermission.js';
-
-/** The card fits the dock (min-h-0, shrink) instead of overflowing it: its dialog scrolls in the middle, so the header and the buttons stay in view. */
-const CARD_BOX = 'flex min-h-0 shrink flex-col gap-1.5 border-t px-4 py-2';
+import { HcPermissionCardHost, HcPermissionFeedback } from '../../dsl-forks/HcPermissionCardHost.js';
 
 /** How long the answer of the last decision stays on screen. */
 export const HC_FEEDBACK_MS = 8000;
@@ -81,17 +78,12 @@ export function HcPermissionCard({ session }: { session: AgentRow }) {
       {unsupported !== undefined ? <StackedBanner id="hc-unsupported" variant="warning" text={`${unsupported.reason}. ${unsupported.fix}`} /> : null}
       {failure !== '' ? <StackedBanner id="hc-failure" variant="danger" text={failure} /> : null}
       {warned ? <StackedBanner id="hc-feedback" variant="warning" text={feedback.text} /> : null}
-      {hasBody ? (
-        <section aria-label="Permission request in the terminal" data-hc-permission-card="" className={`${CARD_BOX} ${prompt === undefined ? 'border-border bg-surface' : 'border-hue-red bg-hue-red-bg'}`}>
-          {feedback !== undefined && !feedback.warn ? (
-            <p role="status" className="flex items-center gap-1.5 text-sm text-content">
-              <Check aria-hidden="true" className="h-am-icon-sm w-am-icon-sm shrink-0 text-hue-green" />
-              {feedback.text}
-            </p>
-          ) : null}
-          {prompt !== undefined ? <HcPermissionPrompt key={prompt.promptId} prompt={prompt} inFlight={inFlight} onDecide={(decision) => void decide(prompt, decision)} /> : null}
-        </section>
-      ) : null}
+      <HcPermissionCardHost
+        hasBody={hasBody}
+        hasPrompt={prompt !== undefined}
+        feedbackContent={feedback !== undefined && !feedback.warn ? <HcPermissionFeedback text={feedback.text} /> : null}
+        promptContent={prompt !== undefined ? <HcPermissionPrompt key={prompt.promptId} prompt={prompt} inFlight={inFlight} onDecide={(decision) => void decide(prompt, decision)} /> : null}
+      />
     </>
   );
 }

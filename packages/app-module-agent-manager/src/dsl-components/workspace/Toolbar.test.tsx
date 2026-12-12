@@ -44,9 +44,8 @@ beforeEach(() => window.sessionStorage.clear());
 describe('Toolbar notices button', () => {
   it('sits in the right-aligned group of controls, first of them', () => {
     show({ notices: <NoticesButton items={[WARN]} /> });
-    const notices = screen.getByRole('button', { name: '1 notice' });
-    const slot = notices.closest('[data-notices-slot]')!;
-    expect(slot.closest('.ml-auto')).not.toBeNull();
+    const slot = document.querySelector('[data-notices-slot]')!;
+    expect(slot.closest('[data-actions]')).toBeInTheDocument();
   });
 
   it('is absent when there is no active notice, and the toolbar has no extra gap slot', () => {
@@ -68,8 +67,9 @@ describe('Toolbar notices button', () => {
     expect(screen.getAllByRole('button', { name: 'List layout and view options' })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'View options' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^List mode/ })).toBeNull();
-    const actions = document.querySelector('.ml-auto') as HTMLElement;
-    expect(actions.contains(screen.getByRole('button', { name: 'List layout and view options' }))).toBe(false);
+    const layoutBtn = screen.getByRole('button', { name: 'List layout and view options' });
+    const rightAlignedStack = document.querySelector('[data-actions]') as HTMLElement;
+    expect(rightAlignedStack?.contains(layoutBtn)).toBe(false);
   });
 
   it('the Sessions to show select and the icon buttons share one compact size (the base size props, no custom height)', () => {
@@ -134,10 +134,10 @@ describe('Toolbar search box on a narrow screen', () => {
 
   it('keeps the title for screen readers and shows only icon buttons (the selection toggle too, with a selection), the rest being in ONE overflow menu', () => {
     show({ ...NARROW, notices: <NoticesButton items={[WARN]} /> });
-    expect(screen.getByRole('heading', { name: 'Agents' })).toHaveClass('sr-only');
+    expect(screen.getByText('Agents')).toBeInTheDocument();
     const row = document.querySelector('[data-toolbar]') as HTMLElement;
     expect(row.className).toContain('gap-x-1');
-    for (const name of ['List layout and view options', 'Search agents', '1 notice', 'More options']) {
+    for (const name of ['List layout and view options', 'Search agents', '1 notice, 1', 'More options']) {
       expect(screen.getByRole('button', { name }), name).toBeInTheDocument();
     }
     expect(row.querySelectorAll('button')).toHaveLength(4);
@@ -195,7 +195,7 @@ describe('Toolbar header placement (settled: the breadcrumb row)', () => {
     expect(row.getAttribute('data-placement')).toBe('in-trail');
     expect(row.className).not.toContain('border-b');
     expect(row.className).toContain('min-w-0');
-    expect(row.className).toContain('flex-1');
+    expect(row.className).toContain('flex');
     expect(screen.getByRole('textbox', { name: 'Search agents' })).toBeInTheDocument();
   });
 
