@@ -85,7 +85,7 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
           {form.modelDropNote !== '' ? <Banner variant="warning">{form.modelDropNote}</Banner> : null}
           {form.error !== '' ? <Banner variant="danger">{form.error}</Banner> : null}
           {launching ? (
-            <HorizontalStack gap="gap-2" align="items-center" role="status">
+            <HorizontalStack gap="gap-2" align="items-center" role="status" ariaLabel="Starting session">
               <Icon name="loader-circle" spin />
               <Text
                 text={

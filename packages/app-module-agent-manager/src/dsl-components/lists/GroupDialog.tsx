@@ -6,6 +6,7 @@ import { GROUP_LOOK } from '../ui/groupLook.js';
 import { AppDialog } from '../ui/AppDialog.js';
 import type { GroupsApi } from './common.js';
 import { GroupColorPickerOption } from '../../dsl-forks/GroupColorPickerOption.js';
+import { FormWrapper } from '../../dsl-forks/FormWrapper.js';
 
 /**
  * The actions of a group, all reachable with the keyboard: rename, color, move up or down among the groups, delete (two steps: it says what happens to the
@@ -53,7 +54,7 @@ export function GroupDialog({ group, memberCount, groups, onClose }: { group: Cu
         </HorizontalStack>
       }
     >
-      <form
+      <FormWrapper
         id={formId}
         onSubmit={(event) => {
           event.preventDefault();
@@ -112,7 +113,7 @@ export function GroupDialog({ group, memberCount, groups, onClose }: { group: Cu
             </Banner>
           ) : null}
         </VerticalStack>
-      </form>
+      </FormWrapper>
     </AppDialog>
   );
 }

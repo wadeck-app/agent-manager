@@ -116,13 +116,11 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
       ) : null}
       {/* The line under the field only exists while one of its two notes has something to say. */}
       {attaching > 0 || bgPeerNote ? (
-        <div role="status">
-          <HorizontalStack wrap gap="gap-4" align="items-center">
-            {attaching > 0 ? <Text text="Preparing the image, Send is available when it is attached." size="xs" tone="muted" /> : null}
-            {/* A background session has no direct pipe: what the transport picker shows (socket) is a peer message, said once in words (only when the socket transport is the selected one). */}
-            {bgPeerNote ? <Text data-bg-peer-note="" text="Sent as a peer message (a background session has no direct pipe)" size="xs" tone="muted" /> : null}
-          </HorizontalStack>
-        </div>
+        <HorizontalStack role="status" wrap gap="gap-4" align="items-center">
+          {attaching > 0 ? <Text text="Preparing the image, Send is available when it is attached." size="xs" tone="muted" /> : null}
+          {/* A background session has no direct pipe: what the transport picker shows (socket) is a peer message, said once in words (only when the socket transport is the selected one). */}
+          {bgPeerNote ? <Text data-bg-peer-note="" text="Sent as a peer message (a background session has no direct pipe)" size="xs" tone="muted" /> : null}
+        </HorizontalStack>
       ) : null}
     </VerticalStack>
   );

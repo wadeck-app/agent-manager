@@ -11,7 +11,6 @@ import { ModelModeOptions } from './ModelModeOptions.js';
 import type { OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
 import { Banner, ButtonAction, FieldText, HorizontalStack, Icon, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { AppDialog } from '../ui/AppDialog.js';
-import { TIP_FIT } from '../ui/tipWrap.js';
 
 export interface ForkDialogProps {
   /** The session to fork (owned or discovered). */
@@ -98,8 +97,8 @@ export function ForkDialog({ session, onClose, onForked }: ForkDialogProps) {
 
         <ModelModeOptions model={model} mode={mode} onModel={setChosenModel} onMode={setChosenMode} known={known} changed={chosenModel !== undefined || chosenMode !== undefined} busy={forking} hint={hint} />
 
-        <Tooltip className={TIP_FIT} content={`Folder: ${session.cwd}`} describe={false}>
-          <Text text={`Folder: ${session.cwd}`} size="xs" tone="muted" truncate data={{ 'tip-fit': 'true' }} />
+        <Tooltip content={`Folder: ${session.cwd}`} describe={false} shrinkable capped>
+          <Text text={`Folder: ${session.cwd}`} size="xs" tone="muted" truncate />
         </Tooltip>
         {error !== '' ? <Banner variant="danger">{error}</Banner> : null}
         {forking ? (

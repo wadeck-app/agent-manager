@@ -1,4 +1,4 @@
-import { Tooltip } from '@wadeck-app/dsl-ui';
+import { HorizontalStack, Tooltip } from '@wadeck-app/dsl-ui';
 import { STATE_LABEL, type AgentState } from '../logic/states.js';
 import { StatusColumn } from '../ui/StatusColumn.js';
 import { LightNode } from './LightNode.js';
@@ -10,9 +10,15 @@ export function RollupLight({ state, subject }: { state: AgentState; subject: 'f
   return (
     <Tooltip content={`${STATE_LABEL[state]}: the most urgent state in this ${subject}`} side="left">
       <StatusColumn>
-        <span role="img" aria-label={STATE_LABEL[state]} data-rollup-light={state} className="inline-flex items-center">
+        <HorizontalStack
+          as="span"
+          role="img"
+          ariaLabel={STATE_LABEL[state]}
+          data-rollup-light={state}
+          align="items-center"
+        >
           <LightNode state={state} />
-        </span>
+        </HorizontalStack>
       </StatusColumn>
     </Tooltip>
   );
