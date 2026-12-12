@@ -113,7 +113,7 @@ export function InboxList({ sessions, selectedId, onSelect, now, query, searchin
   return (
     <VerticalStack gap="gap-0" fill>
       {rowMenu.element}
-      <Tabs tabs={tabDefs} value={tab} onChange={setTabParam} ariaLabel="Inbox" size="sm" fill />
+      <Tabs tabs={tabDefs} value={tab} onChange={setTabParam} ariaLabel="Inbox" size="sm" fill wrap />
     </VerticalStack>
   );
 }

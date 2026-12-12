@@ -56,8 +56,8 @@ export function HerdrRowBody({ session, hideFolder = false, selected = false, no
       ) : null}
       <HerdrProgramIcon session={session} />
       {/* The name comes first: it takes what it needs up to the whole box. The folder wraps out of the one-line clipped box (never squeezes the name) when less than its minimum is left. */}
-      <RowTip session={session} line={detailLine(session)}>
-        <HorizontalStack gap="gap-2" align="items-center" wrap>
+      <RowTip session={session} line={detailLine(session)} fill>
+        <HorizontalStack gap="gap-2" align="items-center" oneLine>
           <Text
             text=""
             truncate
