@@ -5,7 +5,7 @@ import { Tooltip } from '@wadeck-app/dsl-ui';
  * @fork
  * @upstream PickerOption
  * @lacks a listbox option with keyboard focus ring, selection highlighting, tabIndex management, tooltip and focus-preserving click handling
- * @considered Selectable, DataTable, ColumnsPickerRow (tabIndex instead of onMouseDown)
+ * @considered ListRow, DataTable
  */
 
 const PICKER_ROW = `flex min-h-am-row w-full items-center gap-1.5 px-2 py-0.5 text-left text-sm text-content hover:bg-muted-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`;

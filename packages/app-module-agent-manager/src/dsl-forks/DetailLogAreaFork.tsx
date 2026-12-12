@@ -1,8 +1,8 @@
 /**
  * @fork
  * @upstream FlexMinHeightLayout
- * @lacks a flex column layout with minimum height constraint using native div and Tailwind classes
- * @considered VerticalStack but does not support min-h-[7rem] or preserve content sizing
+ * @lacks a flex column layout with minimum height constraint using native div and Tailwind classes; VerticalStack does not support min-h-[7rem] or preserve content sizing
+ * @considered VerticalStack
  */
 
 interface DetailLogAreaForkProps {

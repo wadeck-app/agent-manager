@@ -4,8 +4,8 @@ import { Tooltip } from '@wadeck-app/dsl-ui';
 /**
  * @fork
  * @upstream PickerOption
- * @lacks a listbox option with keyboard focus ring, selection highlighting, tabIndex management and tooltip
- * @considered Selectable (overlay-based, not flex alignment), DataTable (table cell, not list row)
+ * @lacks a listbox option with keyboard focus ring, selection highlighting, tabIndex management and tooltip; DataTable is a table cell, not a list row
+ * @considered ListRow, DataTable
  */
 
 const PICKER_ROW = `flex min-h-am-row w-full items-center gap-1.5 px-2 py-0.5 text-left text-sm text-content hover:bg-muted-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`;

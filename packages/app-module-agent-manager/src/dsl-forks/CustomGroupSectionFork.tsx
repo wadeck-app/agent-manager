@@ -2,7 +2,7 @@
  * @fork
  * @upstream GroupTreeItem
  * @lacks a tree item with aria-level, aria-expanded, aria-selected attributes for tree semantics, plus drag-drop zone indicators using conditional classNames
- * @considered Collapsible, Accordion, VerticalStack
+ * @considered Collapsible, VerticalStack
  */
 
 import type { KeyboardEvent, ReactNode } from 'react';

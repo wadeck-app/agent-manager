@@ -2,7 +2,7 @@
  * @fork
  * @upstream FolderField
  * @lacks a styled text input for folder paths with error state handling and monospace font
- * @considered FieldText, BareInput
+ * @considered FieldText
  */
 
 import { forwardRef, type ComponentProps } from 'react';

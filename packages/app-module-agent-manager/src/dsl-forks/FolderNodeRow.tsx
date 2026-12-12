@@ -2,7 +2,7 @@
  * @fork
  * @upstream FolderGroupItem
  * @lacks a styled tree item header with flex alignment, hover background, focus ring, and conditional disambiguation tooltip span
- * @considered TreeRow (simpler tree item without the compound header layout and conditional tooltip)
+ * @considered TreeView
  */
 
 import { Icon, Tooltip } from '@wadeck-app/dsl-ui';

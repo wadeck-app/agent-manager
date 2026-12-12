@@ -2,7 +2,7 @@
  * @fork
  * @upstream FoldableGroup
  * @lacks a fold/unfold group header with treeitem role, aria-expanded/level, compound header with leading chevron, fold/unfold behavior, positioned drop-zone indicator that only exists conditionally during drag
- * @considered Collapsible, Accordion
+ * @considered Collapsible
  */
 
 import { Icon } from '@wadeck-app/dsl-ui';

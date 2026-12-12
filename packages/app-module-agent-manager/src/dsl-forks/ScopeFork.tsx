@@ -4,9 +4,9 @@ import type { Density } from '../commons/densityScale.js';
 
 /**
  * @fork
- * @upstream ThemeScope
- * @lacks a scoped wrapper element that applies CSS class cascading for theme utilities and the density, tints and font as inline custom properties from TypeScript tables
- * @considered VerticalStack but does not support CSS class scoping or data-attribute styling needed for Tailwind scope
+ * @upstream none
+ * @lacks a wrapper element with the class `agents-scope` and a data-density attribute that carries the density, tints and font as inline custom properties from TypeScript tables; ThemeScope sets theme tokens only and VerticalStack takes no class
+ * @considered ThemeScope, VerticalStack
  */
 
 const SCOPE_CLASS = 'agents-scope';

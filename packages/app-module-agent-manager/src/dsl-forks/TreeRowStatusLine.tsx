@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 /**
  * @fork
  * @upstream TreeRowStatusLine
- * @lacks a styled tree item that wraps loading, empty, truncated, and failed status lines with depth-based indent
- * @considered VerticalStack, Box (neither supports li role='none' wrapper and inline depth styling)
+ * @lacks a styled tree item that wraps loading, empty, truncated, and failed status lines with depth-based indent; VerticalStack does not support a li role='none' wrapper and inline depth styling
+ * @considered VerticalStack
  */
 
 interface TreeRowStatusLineProps {

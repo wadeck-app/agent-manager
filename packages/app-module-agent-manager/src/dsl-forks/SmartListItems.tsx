@@ -2,7 +2,7 @@
  * @fork
  * @upstream List
  * @lacks a semantic list container for folder items with aria-label
- * @considered List, VerticalStack
+ * @considered VerticalStack
  */
 
 import { type ReactNode } from 'react';

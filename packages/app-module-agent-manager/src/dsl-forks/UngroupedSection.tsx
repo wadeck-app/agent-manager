@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
  * @fork
  * @upstream DropZone
  * @lacks a drop zone with conditional ring styling for drag-and-drop feedback, section header with border and muted text styling
- * @considered Selectable (overlay-based, not layout)
+ * @considered VerticalStack
  */
 
 interface UngroupedSectionProps {

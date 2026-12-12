@@ -2,7 +2,7 @@
  * @fork
  * @upstream ResponsiveGrid
  * @lacks a responsive two-column grid for mobile-first layouts with custom column counts per breakpoint
- * @considered Stack, Box, Grid
+ * @considered HorizontalStack, VerticalStack
  */
 
 interface ResponsiveGridProps {

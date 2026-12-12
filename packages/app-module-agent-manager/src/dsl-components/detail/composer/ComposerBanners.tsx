@@ -1,7 +1,6 @@
 import type { ComponentProps } from 'react';
-import { Banner, OWNED_ACTION_TEXT, StackedBanner, type OwnedAction } from '../deps.js';
+import { Banner, HorizontalStack, Icon, Text, OWNED_ACTION_TEXT, StackedBanner, type OwnedAction } from '../deps.js';
 import type { ComposerBlock } from './composerBlock.js';
-import { OwnedActionBannerFork } from '../../../dsl-forks/OwnedActionBannerFork.js';
 
 interface ComposerBannersProps {
   block: ComposerBlock | undefined;
@@ -30,7 +29,14 @@ export function ComposerBanners({ block, onRetry, problems, notes, action }: Com
           {note}
         </Banner>
       ))}
-      {action === undefined ? null : <OwnedActionBannerFork text={OWNED_ACTION_TEXT[action]} />}
+      {action === undefined ? null : (
+        <Banner variant="info" data={{ "owned-action-banner": "" }}>
+          <HorizontalStack gap="gap-2" align="items-start">
+            <Icon name="loader-circle" size="sm" spin />
+            <Text text={OWNED_ACTION_TEXT[action]} />
+          </HorizontalStack>
+        </Banner>
+      )}
     </>
   );
 }

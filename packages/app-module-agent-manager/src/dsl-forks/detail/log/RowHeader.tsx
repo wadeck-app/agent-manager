@@ -1,8 +1,8 @@
 /**
  * @fork
  * @upstream RowHeader
- * @lacks a styled clickable row header with flex layout, wrapping chips to their own line under the title on narrow panes, truncation rules for label and summary, and a tooltip on expandable rows
- * @considered HorizontalStack, Text (neither supports the complex wrapping + truncation + native button role required)
+ * @lacks a styled clickable row header with flex layout, wrapping chips to their own line under the title on narrow panes, truncation rules for label and summary, and a tooltip on expandable rows; neither HorizontalStack nor Text supports the complex wrapping + truncation + native button role required
+ * @considered HorizontalStack, Text
  */
 
 import type { ReactNode } from 'react';

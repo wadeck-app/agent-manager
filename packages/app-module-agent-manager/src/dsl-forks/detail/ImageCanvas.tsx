@@ -2,7 +2,7 @@
  * @fork
  * @upstream BitmapCanvas
  * @lacks a canvas element that renders a decoded image bitmap at a fixed size with border and background styling
- * @considered none
+ * @considered Card
  */
 import { forwardRef } from 'react';
 

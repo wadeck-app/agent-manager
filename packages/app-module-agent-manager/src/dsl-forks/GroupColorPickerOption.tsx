@@ -2,7 +2,7 @@
  * @fork
  * @upstream ChipButton
  * @lacks 'a radio-style color picker option with a dot swatch, label text, and selected indicator icon all in a styled bordered row button'
- * @considered ChipButton, RowButton
+ * @considered ChipButton, ColorPicker
  */
 
 import type { ReactNode } from 'react';

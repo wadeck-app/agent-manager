@@ -2,7 +2,7 @@
  * @fork
  * @upstream FloatingActionToolbar
  * @lacks absolute positioning with group-hover state, media query-based responsive behavior (hover:none), and opacity transitions on hover/focus
- * @considered Toolbar
+ * @considered HorizontalStack, ActionBar
  */
 import type { ReactNode } from 'react';
 

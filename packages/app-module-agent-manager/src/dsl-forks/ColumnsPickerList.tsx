@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 /**
  * @fork
  * @upstream ListboxContainer
- * @lacks a listbox container that accepts ariaLabel and onKeyDown and renders with flex layout
- * @considered VerticalStack (role 'listbox' is not in StackRole union; can't use as wrapper to still use VerticalStack inside)
+ * @lacks a listbox container that accepts ariaLabel and onKeyDown and renders with flex layout; VerticalStack has no role 'listbox' in its StackRole union
+ * @considered VerticalStack
  */
 
 interface ColumnsPickerListProps {

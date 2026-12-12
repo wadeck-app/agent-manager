@@ -2,7 +2,7 @@
  * @fork
  * @upstream FloatingActionBar
  * @lacks a fixed positioned floating bar with animated entry/exit, portal rendering to body, and transition classes for visibility states
- * @considered Dialog, Menu
+ * @considered Dialog
  */
 
 import { forwardRef, type ComponentType, type ReactNode } from 'react';

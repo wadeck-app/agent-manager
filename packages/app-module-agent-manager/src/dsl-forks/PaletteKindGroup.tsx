@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
  * @fork
  * @upstream PickerOptionGroup
  * @lacks a styled group container for palette options with no gap between rows
- * @considered nothing (simple layout wrapper)
+ * @considered VerticalStack
  */
 
 interface PaletteKindGroupProps {

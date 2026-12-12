@@ -2,7 +2,7 @@
  * @fork
  * @upstream FloatingNotice
  * @lacks a notice that floats over the top edge of its list without pushing the rows down (absolute overlay); a Banner takes room in the flow
- * @considered Banner, VerticalStack, Toast
+ * @considered Banner, VerticalStack, ToastProvider
  */
 
 import { Banner, Text, VerticalStack } from '@wadeck-app/dsl-ui';

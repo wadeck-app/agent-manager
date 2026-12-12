@@ -5,7 +5,7 @@ import { Tooltip } from '@wadeck-app/dsl-ui';
  * @fork
  * @upstream TreeRow
  * @lacks a styled tree item with depth-based indent, expanded state, keyboard focus ring and selection highlight, and a list-item wrapper with tooltip
- * @considered Selectable, TreeView (both use divs with text overlay, not flex + content alignment like a list row)
+ * @considered TreeView, ListRow
  */
 
 const PICKER_ROW = `flex min-h-am-row w-full items-center gap-1.5 px-2 py-0.5 text-left text-sm text-content hover:bg-muted-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500`;

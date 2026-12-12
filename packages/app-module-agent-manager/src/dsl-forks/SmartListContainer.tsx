@@ -2,7 +2,7 @@
  * @fork
  * @upstream VerticalStack
  * @lacks a vertical list container with flex gap styling and data attribute for semantic folder picker
- * @considered VerticalStack, Container
+ * @considered VerticalStack
  */
 
 import { type ReactNode } from 'react';

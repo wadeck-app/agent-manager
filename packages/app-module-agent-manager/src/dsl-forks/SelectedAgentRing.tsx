@@ -2,7 +2,7 @@
  * @fork
  * @upstream FocusRing
  * @lacks a focus ring (border with rounded corners) around a child element in native CSS; dsl-ui has no component for a selection border on a visual element
- * @considered Box, Card
+ * @considered Card
  */
 
 import type { ReactNode } from 'react';

@@ -1,4 +1,4 @@
-import { CompactSelect, HeaderActions, HorizontalStack, Text } from '@wadeck-app/dsl-ui';
+import { CompactSelect, HeaderActions, HorizontalStack, Text, Tooltip } from '@wadeck-app/dsl-ui';
 import type { ReactNode } from 'react';
 import { SelectionEntry } from '../batch/SelectionEntry.js';
 import { useMediaQuery } from '../ui/hooks.js';
@@ -8,7 +8,6 @@ import { DensityControl } from '../ui/DensityControl.js';
 import { ShortcutsHelp } from '../ui/ShortcutsHelp.js';
 import { Scope } from '../ui/Scope.js';
 import { ResponsiveVisibility } from '../../dsl-forks/ResponsiveVisibility.js';
-import { ToolbarCountDisplay } from '../../dsl-forks/ToolbarCountDisplay.js';
 import { NoticesSlot } from '../../dsl-forks/NoticesSlot.js';
 import { ListLayoutMenu } from './ListLayoutMenu.js';
 import { MoreMenu } from './MoreMenu.js';
@@ -70,7 +69,9 @@ export function Toolbar({ count, hiddenDead, show, onShow, mode, onMode, options
     <>
       <Text heading={1} text="Agents" />
       {selectableIds === undefined ? null : <SelectionEntry ids={selectableIds} />}
-      <ToolbarCountDisplay count={count} countText={countText} shortCount={shortCount} tooltipContent={shortCount ? countText : undefined} />
+      <Tooltip content={shortCount ? countText : undefined} describe={false}>
+        <Text text={shortCount ? String(count) : countText} />
+      </Tooltip>
       <ListLayoutMenu mode={mode} onMode={onMode} options={options} onOptions={onOptions} />
       <SearchBox {...search} />
       {/* The actions sit in the library row (one gap for all of them, wrapping whole on a narrow screen); ml-auto pushes the row to the right edge. */}

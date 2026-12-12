@@ -1,8 +1,8 @@
 /**
  * @fork
  * @upstream FlexCenteredLayout
- * @lacks a flex column layout wrapper using native div and Tailwind classes for the main detail container
- * @considered VerticalStack but it does not support min-h-0 or the specific flex growth behavior needed
+ * @lacks a flex column layout wrapper for the main detail container; VerticalStack does not support min-h-0 or the specific flex growth behavior needed
+ * @considered VerticalStack
  */
 
 interface AgentDetailLayoutForkProps {

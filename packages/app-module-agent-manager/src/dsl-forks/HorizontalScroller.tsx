@@ -2,7 +2,7 @@
  * @fork
  * @upstream ScrollAreaRef
  * @lacks a horizontal scroll region that hands its element to the caller, who sets scrollLeft to bring the newest column into view; ScrollArea takes no ref
- * @considered ScrollArea, ScrollFadeTable, HorizontalStack
+ * @considered ScrollArea, HorizontalStack
  */
 import type { ReactNode, RefObject } from 'react';
 

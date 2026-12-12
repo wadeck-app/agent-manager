@@ -2,7 +2,7 @@
  * @fork
  * @upstream PickerInstructionText
  * @lacks a styled instruction text in the palette panel (small, muted, padded)
- * @considered nothing (simple paragraph wrapper)
+ * @considered Text
  */
 
 export function PaletteInstruction() {

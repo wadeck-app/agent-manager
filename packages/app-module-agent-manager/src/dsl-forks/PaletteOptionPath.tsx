@@ -2,7 +2,7 @@
  * @fork
  * @upstream PickerOptionPathWrapper
  * @lacks a styled wrapper for the truncated path text inside a palette option row (truncates, muted, small)
- * @considered nothing (simple layout wrapper)
+ * @considered Text
  */
 
 interface PaletteOptionPathProps {

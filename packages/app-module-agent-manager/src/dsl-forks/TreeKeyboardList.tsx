@@ -1,8 +1,8 @@
 /**
  * @fork
- * @upstream VerticalStack
- * @lacks VerticalStack takes no onKeyDown by design, and the arrow, Home and End keys of the folder tree are one handler on its list element
- * @considered VerticalStack as ul with role tree (no key handler), TreeView (nodes are a label only: no lazy children, no status lines)
+ * @upstream none
+ * @lacks VerticalStack as ul with role tree takes no onKeyDown by design, and the arrow, Home and End keys of the folder tree are one handler on its list element; TreeView nodes are a label only (no lazy children, no status lines)
+ * @considered VerticalStack, TreeView
  */
 
 import type { KeyboardEvent, ReactNode, RefObject } from 'react';

@@ -4,7 +4,7 @@ import { forwardRef, type ReactNode } from 'react';
  * @fork
  * @upstream ScrollFadeTable
  * @lacks a scroll region with fade cues at both edges, focus ring, and minimum-width table (the region is focusable and named for keyboard scroll, with visible start/end fade indicators and a hint sentence)
- * @considered ScrollArea, Table
+ * @considered ScrollArea, DataTable
  */
 
 const SCROLL_CUE_START = 'pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-border to-transparent';

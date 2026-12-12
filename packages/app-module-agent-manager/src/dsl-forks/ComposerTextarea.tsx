@@ -2,7 +2,7 @@
  * @fork
  * @upstream MultilineInput
  * @lacks a textarea with constrained max-height (8 lines before scrolling), one-line min-height aligned with button slots, transparent bg, and a drag-over drop container around the whole row
- * @considered FieldText, TextArea
+ * @considered FieldText, FieldTextarea
  */
 
 import { type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
