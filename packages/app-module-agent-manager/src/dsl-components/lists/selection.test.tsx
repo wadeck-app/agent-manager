@@ -97,7 +97,7 @@ describe('selecting sessions in the list', () => {
     expect(container.querySelectorAll('[data-row-checkbox]')).toHaveLength(3);
     expect(container.querySelectorAll('[data-group-checkbox]')).toHaveLength(2);
     // The box of a row is the first thing of its line, the one of a header the first thing of the header.
-    expect(rowOf(container, a).querySelector('[data-row-line]')?.firstElementChild).toHaveAttribute('data-row-checkbox');
+    expect(rowOf(container, a).querySelector('[data-row-line]')?.firstElementChild?.querySelector('[data-row-checkbox]')).not.toBeNull();
     expect(container.querySelector('[data-group-checkbox]')?.parentElement?.firstElementChild).toHaveAttribute('data-group-checkbox');
   });
 

@@ -85,7 +85,7 @@ export function OptionShell({ session, selected, tabbable, onSelect, role = 'opt
       selected_in_multi={selection?.isSelected(id) === true}
       selection_mode={selection?.mode === true}
       display_name={session.displayName}
-      checkbox={<RowCheckbox id={id} name={session.displayName} firstLine={multiline} />}
+      checkbox={<RowCheckbox id={id} name={session.displayName} />}
       onClick={onClick}
       onKeyDown={onKeyDown}
       onMouseDown={(event) => {

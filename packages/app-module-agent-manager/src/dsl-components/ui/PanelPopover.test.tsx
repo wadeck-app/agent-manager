@@ -11,7 +11,7 @@ describe('PanelPopover', () => {
     // The library reports a Popover without ariaLabel once per page through console.warn; every popover of the module goes through PanelPopover.
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     render(
-      <PanelPopover trigger={<button type="button">More</button>} open onOpenChange={() => undefined} label="More options" focusOnOpen="button" className="p-2">
+      <PanelPopover trigger={<button type="button">More</button>} open onOpenChange={() => undefined} label="More options" focusOnOpen="button">
         <button type="button">Inside</button>
       </PanelPopover>,
     );

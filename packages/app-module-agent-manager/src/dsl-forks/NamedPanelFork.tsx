@@ -10,13 +10,12 @@ import type { ReactNode } from 'react';
 export interface NamedPanelForkProps {
   mark: Record<string, string>;
   focusable: boolean;
-  className: string;
   children: ReactNode;
 }
 
-export function NamedPanelFork({ mark, focusable, className, children }: NamedPanelForkProps) {
+export function NamedPanelFork({ mark, focusable, children }: NamedPanelForkProps) {
   return (
-    <div {...mark} tabIndex={focusable ? -1 : undefined} className={`rounded-lg outline-none ${className}`}>
+    <div {...mark} tabIndex={focusable ? -1 : undefined} className="rounded-lg outline-none">
       {children}
     </div>
   );

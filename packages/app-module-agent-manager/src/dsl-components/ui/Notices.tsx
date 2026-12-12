@@ -1,4 +1,4 @@
-import { Banner, ButtonAction, HorizontalStack, IconButton, NoticeList, NoticeRow, ScrollArea, Text, VerticalStack } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, HorizontalStack, IconButton, NoticeList, NoticeRow, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useCallback, useMemo, useState } from 'react';
 import { dismissNotice, isDismissed, noticeRowProps, readDismissed, restoreNotices, worstTone, type NoticeItem, type StoreResult } from '../logic/notices.js';
 import { plural } from '../shared.js';
@@ -6,9 +6,6 @@ import { PanelPopover } from './PanelPopover.js';
 
 /** One or two digits fit the 16 px badge; above 9 it reads "9+" (the button name keeps the real number). */
 const badgeText = (count: number): string => (count > 9 ? '9+' : String(count));
-
-/** The panel width: 520 px, or the window minus a 12 px margin each side. */
-const PANEL_WIDTH = 'w-[min(520px,calc(100vw-1.5rem))]';
 
 const notRemembered = (result: StoreResult): string => (result.stored ? '' : result.reason);
 
@@ -67,7 +64,8 @@ export function NoticesButton({ items }: { items: readonly NoticeItem[] }) {
         focusOnOpen="[data-am-popover]"
         align="end"
         focusable
-        className={`flex max-h-[70vh] ${PANEL_WIDTH} flex-col overflow-hidden text-content`}
+        width="lg"
+        maxHeight="screen"
       >
         <VerticalStack gap="gap-0">
           {initial.problem !== '' ? (
@@ -80,13 +78,11 @@ export function NoticesButton({ items }: { items: readonly NoticeItem[] }) {
               {`Not remembered: this browser refuses to store the dismissal (${problem}). The notice comes back after a reload.`}
             </Banner>
           ) : null}
-          <ScrollArea axis="vertical" ariaLabel="Notices" fill={true} className="flex-1">
-            <NoticeList ariaLabel="Notices">
-              {visible.map((item) => (
-                <NoticeRow key={item.key} {...noticeRowProps(item, dismiss)} />
-              ))}
-            </NoticeList>
-          </ScrollArea>
+          <NoticeList ariaLabel="Notices">
+            {visible.map((item) => (
+              <NoticeRow key={item.key} {...noticeRowProps(item, dismiss)} />
+            ))}
+          </NoticeList>
           {hidden > 0 || visible.length > 1 ? (
             <HorizontalStack justify="justify-end" wrap gap="gap-2" padding="sm">
               {hidden > 0 ? (
