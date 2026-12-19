@@ -132,7 +132,6 @@ describe('dsl-views', () => {
 
   it.each(viewFiles)('%s is English and ASCII only (UI texts and comments)', (file) => {
     const text = readFileSync(join(viewsDir, file), 'utf8');
-    // eslint-disable-next-line no-control-regex
     expect(text.replace(/[\x00-\x7f]/g, '')).toBe('');
   });
 

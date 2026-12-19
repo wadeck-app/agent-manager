@@ -14,7 +14,6 @@ export const GROUP_ABSENT_PRUNE_MS = 14 * 24 * 60 * 60 * 1000;
 export const MAX_GROUPS = 50;
 
 // Control characters (C0, DEL, C1) are refused: they break the list and the terminal output of the CLI.
-// eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
 
 /** The trimmed name, or why it is refused (a sentence the user can act on). */

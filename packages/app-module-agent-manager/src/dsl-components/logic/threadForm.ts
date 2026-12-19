@@ -75,7 +75,6 @@ const QUOTE_CHARS = 40;
 
 /** One line of a message, cut at 40 characters with "..." (the quote of the chip and of the dialog). */
 export function shortMessage(text: string): string {
-  // eslint-disable-next-line no-control-regex
   const clean = text.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
   return clean.length <= QUOTE_CHARS ? clean : `${clean.slice(0, QUOTE_CHARS)}...`;
 }

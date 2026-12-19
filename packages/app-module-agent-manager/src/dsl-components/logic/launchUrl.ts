@@ -78,7 +78,6 @@ export function readLaunchUrl(get: (key: string) => string | null, base: LaunchP
   // Another tool: the model is free text of that tool (the daemon checks its shape), the mode is a sandbox mode of Codex or nothing; never the Claude lists.
   const model = get(LAUNCH_PARAM.model);
   if (tool !== 'claude' && model !== null) {
-    // eslint-disable-next-line no-control-regex
     if (model.length > 128 || /[\u0000-\u001f\u007f]/.test(model)) {
       problems.push(`The address holds ${LAUNCH_PARAM.model}= a value that is not a model name (one line, at most 128 characters): the default is used.`);
     } else {

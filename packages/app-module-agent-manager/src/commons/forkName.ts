@@ -33,6 +33,5 @@ function cutAtWord(line: string, max: number): string {
 }
 
 function oneLineOf(text: string): string {
-  // eslint-disable-next-line no-control-regex
   return text.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
 }

@@ -8,7 +8,6 @@ import type { ModuleOptions } from './replyRoutes.js';
 export interface Call {
   status: number;
   // The routes answer plain JSON: the tests read it freely.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   body: any;
 }
 

@@ -225,7 +225,6 @@ export function cwdProblem(text: string): string {
   if (cwd.length > MAX_CWD_CHARS) {
     return `The path has ${cwd.length} characters, the limit is ${MAX_CWD_CHARS}.`;
   }
-  // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f]/.test(cwd)) {
     return 'The path must be a single line without control characters.';
   }
@@ -244,7 +243,6 @@ export function nameProblem(text: string, hostKind: OwnedHostKind): string {
   if (name.length > MAX_NAME_CHARS) {
     return `The name has ${name.length} characters, the limit is ${MAX_NAME_CHARS}.`;
   }
-  // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f]/.test(name)) {
     return 'The name must be a single line without control characters.';
   }
