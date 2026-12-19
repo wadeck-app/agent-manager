@@ -2,17 +2,20 @@ import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { row } from '../deps.js';
+import type { SessionGrantsDto } from '../deps.js';
 import { overview } from '@/dsl-components/logic/permissionsFixtures.js';
-import { GuardrailsFeedProvider } from './GuardrailsFeedContext.js';
+import { GuardrailsFeedProvider, type GrantsSourceValue } from './GuardrailsFeedContext.js';
 import { useSessionGrants } from './useSessionGrants.js';
 
 const SID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const OTHER = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const session = row({ sessionId: SID, cwd: '/w/shop' });
+const answer = (over: Partial<SessionGrantsDto> = {}): SessionGrantsDto => ({ ok: true, code: '', sessionId: SID, cwd: '/w/shop', cwdNote: '', grants: [], errorText: '', ...over });
 
 beforeEach(() => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ok: true, sessionId: SID, cwd: '', cwdNote: '', grants: [] }) }) as unknown as Response),
+    vi.fn(async () => ({ ok: true, status: 200, json: async () => ({}) }) as unknown as Response),
   );
 });
 
@@ -20,13 +23,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function wrapperOf(guardrails: Parameters<typeof GuardrailsFeedProvider>[0]['guardrails'], onRefresh: (source?: string) => Promise<void>) {
+function wrapperOf(guardrails: Parameters<typeof GuardrailsFeedProvider>[0]['guardrails'], onRefresh: (source?: string) => Promise<void>, grants: GrantsSourceValue | undefined = undefined) {
   return ({ children }: { children: ReactNode }) => (
-    <GuardrailsFeedProvider guardrails={guardrails} onRefresh={onRefresh}>
+    <GuardrailsFeedProvider guardrails={guardrails} grants={grants} onRefresh={onRefresh}>
       {children}
     </GuardrailsFeedProvider>
   );
 }
+
+const cliOf = (grants: GrantsSourceValue | undefined, shown = session) => renderHook(() => useSessionGrants(shown), { wrapper: wrapperOf(overview([]), vi.fn(async () => undefined), grants) }).result.current.cli;
 
 describe('useSessionGrants', () => {
   it('throws with an actionable message without the GuardrailsFeedProvider', () => {
@@ -34,15 +39,14 @@ describe('useSessionGrants', () => {
     expect(() => renderHook(() => useSessionGrants(session))).toThrow(/GuardrailsFeedProvider/);
   });
 
-  it('reads the overview, error and loading from the page source and never requests the overview itself', async () => {
+  it('reads the overview, error and loading from the page source and never requests anything itself', async () => {
     const data = overview([]);
-    const { result } = renderHook(() => useSessionGrants(session), { wrapper: wrapperOf(data, vi.fn(async () => undefined)) });
+    const { result } = renderHook(() => useSessionGrants(session), { wrapper: wrapperOf(data, vi.fn(async () => undefined), answer()) });
     await act(async () => undefined);
     expect(result.current.overview).toBe(data);
     expect(result.current.loading).toBe(false);
     expect(result.current.error).toBe('');
-    const urls = vi.mocked(fetch).mock.calls.map((call) => String(call[0]));
-    expect(urls.some((url) => url.includes('/guardrails/overview'))).toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('is loading before the first answer and says a failed answer', () => {
@@ -60,13 +64,42 @@ describe('useSessionGrants', () => {
     expect(result.current.error).toMatch(/no grants and sessions lists/);
   });
 
-  it('reload asks the page to re-run the guardrails source and re-requests the CLI grants', async () => {
+  it('reload re-runs the guardrails and the grants sources, and requests nothing', async () => {
     const onRefresh = vi.fn(async () => undefined);
-    const { result } = renderHook(() => useSessionGrants(session), { wrapper: wrapperOf(overview([]), onRefresh) });
-    await act(async () => undefined);
-    const before = vi.mocked(fetch).mock.calls.length;
+    const { result } = renderHook(() => useSessionGrants(session), { wrapper: wrapperOf(overview([]), onRefresh, answer()) });
     await act(async () => result.current.reload());
-    expect(onRefresh).toHaveBeenCalledWith('guardrails');
-    expect(vi.mocked(fetch).mock.calls.length).toBe(before + 1);
+    expect(onRefresh.mock.calls).toEqual([['guardrails'], ['grants']]);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('useSessionGrants: the cli state of the grants source', () => {
+  it('is loading while the source has not answered (or is skipped: no session in the URL)', () => {
+    expect(cliOf(undefined)).toEqual({ kind: 'loading' });
+  });
+
+  it('is ok with the answer of this session, whatever the case of the id', () => {
+    const data = answer({ sessionId: SID.toUpperCase() });
+    expect(cliOf(data)).toEqual({ kind: 'ok', data });
+  });
+
+  it('is loading while the answer on hand belongs to another session (the selection just changed)', () => {
+    expect(cliOf(answer({ sessionId: OTHER, grants: [] }))).toEqual({ kind: 'loading' });
+  });
+
+  it('not-installed is missing, any other code is an error with the folder, both unchanged', () => {
+    expect(cliOf(answer({ ok: false, code: 'not-installed', errorText: 'Install the plugin.' }))).toEqual({ kind: 'missing', text: 'Install the plugin.' });
+    expect(cliOf(answer({ ok: false, code: 'timeout', errorText: 'Too slow.', cwd: '/w/x', cwdNote: 'note' }))).toEqual({ kind: 'error', text: 'Too slow.', cwd: '/w/x', cwdNote: 'note' });
+  });
+
+  it('a failure served as data (no session id) is an error with its text, never an empty list', () => {
+    expect(cliOf({ ok: false, errorText: 'No session x in the registry. Wait.' })).toEqual({ kind: 'error', text: 'No session x in the registry. Wait.', cwd: '', cwdNote: '' });
+  });
+
+  it('an answer of another shape is said, never read as no bypass', () => {
+    const odd = { ok: true, sessionId: SID } as unknown as GrantsSourceValue;
+    const state = cliOf(odd);
+    expect(state.kind).toBe('error');
+    expect(state.kind === 'error' ? state.text : '').toMatch(/no ok flag and grants list/);
   });
 });

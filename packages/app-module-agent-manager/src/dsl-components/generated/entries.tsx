@@ -26,8 +26,9 @@ export const AgentWorkspaceEntry: ComponentRegistryEntry = {
 		const ownedStateErrorText = coerceProp(resolveExpressionValue(node['ownedStateErrorText'], ctx), 'AgentWorkspace.ownedStateErrorText', 'string', false) as import('../components/AgentWorkspace.js').AgentWorkspaceProps['ownedStateErrorText']
 		const daemonStaleText = coerceProp(resolveExpressionValue(node['daemonStaleText'], ctx), 'AgentWorkspace.daemonStaleText', 'string', false) as import('../components/AgentWorkspace.js').AgentWorkspaceProps['daemonStaleText']
 		const guardrails = (resolveExpressionValue(node['guardrails'], ctx)) as import('../components/AgentWorkspace.js').AgentWorkspaceProps['guardrails']
+		const grants = (resolveExpressionValue(node['grants'], ctx)) as import('../components/AgentWorkspace.js').AgentWorkspaceProps['grants']
 		const onRefresh = coerceProp(resolveExpressionValue(node['onRefresh'], ctx) ?? ctx['$refresh'], 'AgentWorkspace.onRefresh', 'function', false) as import('../components/AgentWorkspace.js').AgentWorkspaceProps['onRefresh']
-		return <AgentWorkspace sessions={sessions} userStateError={userStateError} customGroups={customGroups} hiddenDead={hiddenDead} ownedError={ownedError} ownedErrorText={ownedErrorText} unreadableText={unreadableText} guardrailsErrorText={guardrailsErrorText} ownedDownText={ownedDownText} ownedStateErrorText={ownedStateErrorText} daemonStaleText={daemonStaleText} guardrails={guardrails} onRefresh={onRefresh} />
+		return <AgentWorkspace sessions={sessions} userStateError={userStateError} customGroups={customGroups} hiddenDead={hiddenDead} ownedError={ownedError} ownedErrorText={ownedErrorText} unreadableText={unreadableText} guardrailsErrorText={guardrailsErrorText} ownedDownText={ownedDownText} ownedStateErrorText={ownedStateErrorText} daemonStaleText={daemonStaleText} guardrails={guardrails} grants={grants} onRefresh={onRefresh} />
 	},
 }
 
@@ -84,7 +85,7 @@ export const allEntries: ComponentRegistryEntry[] = [
 
 // ─── Auto-detected metadata (allowedChildren, providesContext, requiresContext) ─
 // Generated from @slot JSDoc tags and createContext/useContext calls in component sources.
-AgentWorkspaceEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["customGroups","daemonStaleText","guardrails","guardrailsErrorText","hiddenDead","onRefresh","ownedDownText","ownedError","ownedErrorText","ownedStateErrorText","sessions","unreadableText","userStateError"] : [];
+AgentWorkspaceEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["customGroups","daemonStaleText","grants","guardrails","guardrailsErrorText","hiddenDead","onRefresh","ownedDownText","ownedError","ownedErrorText","ownedStateErrorText","sessions","unreadableText","userStateError"] : [];
 GuardrailsPageEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["overview"] : [];
 PageNoteEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["text"] : [];
 PageTitleEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["errorText","guardrails","subtitle","title","unreadableText"] : [];

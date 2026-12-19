@@ -20,6 +20,12 @@ $sources:
     poll: 5s
     params:
       inlineErrors: 'true'
+  # The bypasses of the selected session from the plugin's admin CLI (the only list that can revoke). With no ?session= the runtime skips this source (no request, a console warning); it is re-run with the others by the poll.
+  grants:
+    url: GET /api/modules/agent-manager/guardrails/sessions/{session}/grants
+    params:
+      inlineErrors: 'true'
+      session: $urlParam.session
 
 $type: PageContent
 # `full`: the page frame adds no width cap of its own (the default "xl" stopped the workspace at 1152 px, whatever the screen). The workspace (AgentWorkspace) stretches over the frame padding itself.
@@ -51,3 +57,5 @@ sections:
     daemonStaleText: $sources.sessions.daemonStaleText
     # The guardrails overview for the Permissions tab (the component never requests it itself).
     guardrails: $sources.guardrails
+    # The CLI bypasses of the selected session (the component never requests them itself).
+    grants: $sources.grants

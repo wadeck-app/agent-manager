@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useGuardrailsFeed } from './GuardrailsFeedContext.js';
-import { permissionsOf, requestJson, type AgentRow, type GuardrailsOverviewDto, type Outcome, type PermissionsView, type SessionGrantsDto } from '../deps.js';
+import { useCallback, useMemo } from 'react';
+import { useGuardrailsFeed, type GrantsSourceValue } from './GuardrailsFeedContext.js';
+import { permissionsOf, type AgentRow, type GuardrailsOverviewDto, type PermissionsView, type SessionGrantsDto } from '../deps.js';
 
 /** What GET /guardrails/sessions/:sessionId/grants (the plugin's admin CLI) said, kept apart from the files because it does not fail the same way. */
 export type CliGrantsState =
@@ -11,13 +11,20 @@ export type CliGrantsState =
   /** Any other failure: shown as an error, never as an empty list and never replaced by the files. */
   | { kind: 'error'; text: string; cwd: string; cwdNote: string };
 
-function cliStateOf(result: Outcome<SessionGrantsDto>): CliGrantsState {
-  if (!result.ok) {
-    return { kind: 'error', text: result.text, cwd: '', cwdNote: '' };
+const malformed = (): CliGrantsState => ({
+  kind: 'error',
+  text: 'The answer of GET /guardrails/sessions/:sessionId/grants has no ok flag and grants list. Reload the page; if it persists, update agent-manager and restart app-core.',
+  cwd: '',
+  cwdNote: '',
+});
+
+/** The state of one answer of the `grants` source. An answer without session id is the route's own failure served as data (`inlineErrors`): it carries `errorText` only. */
+function cliStateOf(body: GrantsSourceValue): CliGrantsState {
+  if (!('sessionId' in body)) {
+    return typeof body.errorText === 'string' && body.errorText !== '' ? { kind: 'error', text: body.errorText, cwd: '', cwdNote: '' } : malformed();
   }
-  const body = result.value;
   if (typeof body.ok !== 'boolean' || !Array.isArray(body.grants)) {
-    return { kind: 'error', text: 'The answer of GET /guardrails/sessions/:sessionId/grants has no ok flag and grants list. Reload the page; if it persists, update agent-manager and restart app-core.', cwd: '', cwdNote: '' };
+    return malformed();
   }
   if (body.ok) {
     return { kind: 'ok', data: body };
@@ -37,30 +44,27 @@ export interface SessionGrantsFeed {
   reload: () => void;
 }
 
-/** The overview of the page source `guardrails` (read-only, no PIN, polled by the view) for the Permissions tab, plus this session's CLI grants: on the session and on `reload`. */
+/** The overview and this session's CLI grants, the page sources `guardrails` and `grants` (read-only, no PIN, polled by the view): nothing here requests. `reload` re-runs both now. */
 export function useSessionGrants(session: Pick<AgentRow, 'sessionId' | 'cwd'>): SessionGrantsFeed {
   const feed = useGuardrailsFeed();
-  const { refresh } = feed;
-  const [cli, setCli] = useState<{ sessionId: string; state: CliGrantsState }>({ sessionId: session.sessionId, state: { kind: 'loading' } });
-  const [tick, setTick] = useState(0);
+  const { refresh, grants } = feed;
   const { sessionId, cwd } = session;
-  useEffect(() => {
-    const controller = new AbortController();
-    void requestJson<SessionGrantsDto>(`/guardrails/sessions/${encodeURIComponent(sessionId)}/grants`, { signal: controller.signal }).then((result) => {
-      if (!controller.signal.aborted) {
-        setCli({ sessionId, state: cliStateOf(result) });
-      }
-    });
-    return () => controller.abort();
-  }, [sessionId, tick]);
   const reload = useCallback(() => {
-    setTick((value) => value + 1);
-    refresh();
+    refresh('guardrails');
+    refresh('grants');
   }, [refresh]);
+  // The source answers for the session of the URL: right after the selection changes the answer on hand is the previous session's, which is `loading` here, never another session's bypasses.
+  const cli = useMemo<CliGrantsState>(() => {
+    if (grants === undefined) {
+      return { kind: 'loading' };
+    }
+    const own = !('sessionId' in grants) || (typeof grants.sessionId === 'string' && grants.sessionId.toLowerCase() === sessionId.toLowerCase());
+    return own ? cliStateOf(grants) : { kind: 'loading' };
+  }, [grants, sessionId]);
   // An answer of another shape (an old module, a proxy page) is said, never read as "no bypass".
-  const malformed = feed.overview !== undefined && !(Array.isArray(feed.overview.grants) && Array.isArray(feed.overview.sessions));
-  const overview = malformed ? undefined : feed.overview;
-  const error = malformed ? 'The answer of GET /guardrails/overview has no grants and sessions lists. Reload the page; if it persists, update agent-manager and restart app-core.' : feed.error;
+  const malformedOverview = feed.overview !== undefined && !(Array.isArray(feed.overview.grants) && Array.isArray(feed.overview.sessions));
+  const overview = malformedOverview ? undefined : feed.overview;
+  const error = malformedOverview ? 'The answer of GET /guardrails/overview has no grants and sessions lists. Reload the page; if it persists, update agent-manager and restart app-core.' : feed.error;
   const view = useMemo(() => (overview === undefined ? undefined : permissionsOf(overview, sessionId, cwd)), [overview, sessionId, cwd]);
-  return { overview, error, loading: feed.loading, cli: cli.sessionId === sessionId ? cli.state : { kind: 'loading' }, view, reload };
+  return { overview, error, loading: feed.loading, cli, view, reload };
 }

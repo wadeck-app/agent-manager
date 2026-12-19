@@ -7,7 +7,7 @@ import { overview } from '@/dsl-components/logic/permissionsFixtures.js';
 /** `render` with the `guardrails` page source answered (no bypass, no problem), as the Workspace does for the detail pane. */
 export function render(ui: ReactElement): RenderResult {
   const wrap = (node: ReactElement) => (
-    <GuardrailsFeedProvider guardrails={overview([])} onRefresh={vi.fn(async () => undefined)}>
+    <GuardrailsFeedProvider guardrails={overview([])} grants={undefined} onRefresh={vi.fn(async () => undefined)}>
       {node}
     </GuardrailsFeedProvider>
   );
