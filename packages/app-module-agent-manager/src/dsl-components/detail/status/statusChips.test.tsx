@@ -4,9 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionStatusDto } from '../deps.js';
 import { row } from '../deps.js';
 import { DetailHeader } from '../DetailHeader.js';
-// violations-suppress: ts/no-deep-relative test helper of the module, not exported through deps.ts (it imports the variants context)
 import { DEFAULT_UI_VARIANTS } from '@/dsl-components/logic/uiVariants.js';
-// violations-suppress: ts/no-deep-relative test helper of the module, not exported through deps.ts (it imports the variants context)
 import { UiVariantsContext } from '@/dsl-components/ui/UiVariants.js';
 import { formatSpan, formatTokens } from './format.js';
 import { publishLogStatus, resetPublishedStatus } from './useSessionStatus.js';

@@ -1,8 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-// violations-suppress: ts/no-deep-relative test of the layouts reads the setting of the user, not exported through deps.ts (it is a test-only use)
 import { CHAT_LAYOUT_CHOICES, CHAT_LAYOUT_IDS, DEFAULT_CHAT_LAYOUT, type ChatLayoutVariant } from '@/dsl-components/logic/chatLayoutPref.js';
-// violations-suppress: ts/no-deep-relative the provider of the setting is not exported through deps.ts (test-only use)
 import { ChatLayoutProvider } from '@/dsl-components/ui/ChatLayoutContext.js';
 import { ChatFrame } from './ChatFrame.js';
 import { CHAT_LAYOUTS } from './chatLayouts.js';

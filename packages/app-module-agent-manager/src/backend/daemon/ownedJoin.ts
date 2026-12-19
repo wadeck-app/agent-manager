@@ -1,5 +1,4 @@
 import type { Session, StatusGroup } from '@wadeck-app/agent-manager-core';
-// violations-suppress: ts/no-deep-relative the module's own commons/ contract, one level above this subfolder
 import type { ApiError } from '@/commons/api.js';
 import type { OwnedView } from './daemonApi.js';
 import type { OwnedSource } from './ownedSource.js';

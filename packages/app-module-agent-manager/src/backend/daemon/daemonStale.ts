@@ -1,6 +1,5 @@
 import { daemonStaleness, getErrorMessage, isDevVersion, RESTART_ADVICE } from '@wadeck-app/agent-manager-core';
 import type { DaemonApi } from './daemonApi.js';
-// violations-suppress: ts/no-deep-relative the module's own commons/ contract, one level above this subfolder
 import type { DaemonStatusDto } from '@/commons/api.js';
 
 /**

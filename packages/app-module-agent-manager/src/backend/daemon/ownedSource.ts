@@ -1,6 +1,5 @@
 import { getErrorMessage } from '@wadeck-app/agent-manager-core';
 import type { HostKind } from '@wadeck-app/agent-manager-core/launch';
-// violations-suppress: ts/no-deep-relative the module's own commons/ contract, one level above this subfolder
 import type { ApiError } from '@/commons/api.js';
 import { DaemonError } from './daemonApi.js';
 import type { OwnedView } from './daemonApi.js';

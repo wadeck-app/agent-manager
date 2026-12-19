@@ -1,7 +1,6 @@
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-// violations-suppress: ts/no-deep-relative test fixtures of the logic folder
 import { overview } from '@/dsl-components/logic/permissionsFixtures.js';
 import { permissionsOf, row, useBackgroundTasks, type BackgroundTasksState } from '../deps.js';
 import { hoverTip, liveTooltip } from '../status/liveTooltip.js';

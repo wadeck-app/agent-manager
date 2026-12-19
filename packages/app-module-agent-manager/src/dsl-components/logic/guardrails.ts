@@ -1,10 +1,8 @@
 import type { GuardrailBlocksDto } from '../shared.js';
-// violations-suppress: ts/no-deep-relative the window is defined once, in commons/ (shared by the backend and the page), next to the DTO
 import { RECENT_BLOCK_WINDOW_MS } from '@/commons/guardrails.js';
 
 /** Pure text helpers of the Guardrails page and of the "blocked" chip of the session rows. */
 
-// violations-suppress: ts/no-deep-relative the module has no path alias; commons/ is shared by the backend and the page
 export { remainingText } from '@/commons/remainingText.js';
 
 /** The slash command the user runs in the session to grant a bypass himself (the module never grants one). */

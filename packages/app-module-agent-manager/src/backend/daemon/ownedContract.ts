@@ -1,5 +1,4 @@
 import type { AdoptCheck, HostKind, HostStatus, MessageStatus, OwnedExit, OwnedSessionView, OwnedState, PersistedStatus } from '@wadeck-app/agent-manager-core/launch';
-// violations-suppress: ts/no-deep-relative the module's own commons/ contract, one level above this subfolder
 import type { AdoptCheckDto, DaemonStatusDto, OwnedExitDto, OwnedHostKind, OwnedMessageDto, OwnedSessionDto, OwnedStateDto } from '@/commons/api.js';
 
 /*

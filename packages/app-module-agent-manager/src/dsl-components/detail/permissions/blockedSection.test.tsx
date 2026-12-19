@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { RouterContext } from '@wadeck-app/dsl-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-// violations-suppress: ts/no-deep-relative test fixtures of the logic folder
 import { overview } from '@/dsl-components/logic/permissionsFixtures.js';
 import { BLOCKED_RANKING_KEY, permissionsOf, row, type AgentRow } from '../deps.js';
 

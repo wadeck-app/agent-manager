@@ -1,6 +1,5 @@
 import { defaultConfigDir, getErrorMessage } from '@wadeck-app/agent-manager-core';
 import { ownedStatePath, readOwnedState } from '@wadeck-app/agent-manager-core/launch';
-// violations-suppress: ts/no-deep-relative the module's own commons/ contract, one level above this subfolder
 import type { ApiError, OwnedDown } from '@/commons/api.js';
 import { START_COMMAND } from './daemonApi.js';
 

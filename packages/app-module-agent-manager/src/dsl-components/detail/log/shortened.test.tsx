@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EntryResponse, LogEntry, LogResponse } from '../deps.js';
 import { row } from '../deps.js';
-// violations-suppress: ts/no-deep-relative the provider of the setting is not exported through deps.ts (test-only use)
 import { ChatLayoutProvider } from '@/dsl-components/ui/ChatLayoutContext.js';
 import { resetPending } from '../pending.js';
 import { ChatFrame } from './ChatFrame.js';

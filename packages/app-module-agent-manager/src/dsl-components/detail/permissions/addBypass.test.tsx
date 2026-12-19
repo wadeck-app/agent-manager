@@ -1,8 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-// violations-suppress: ts/no-deep-relative test fixtures of the logic folder
 import { overview } from '@/dsl-components/logic/permissionsFixtures.js';
-// violations-suppress: ts/no-deep-relative test fixtures of the owned folder
 import { stubFetch } from '@/dsl-components/owned/testFetch.js';
 import { DEFAULT_RATIONALE, permissionsOf, row } from '../deps.js';
 import type { CliGrantDto, RuleCategoryDto, SessionGrantsDto, SessionRulesDto } from '../deps.js';

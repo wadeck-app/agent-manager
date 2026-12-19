@@ -2,11 +2,9 @@ import { descriptionOf, focusByKeyboard, hoverTip, liveTooltip } from '../status
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-// violations-suppress: ts/no-deep-relative test fixtures of the logic folder
 import { overview } from '@/dsl-components/logic/permissionsFixtures.js';
 import { permissionsOf, row } from '../deps.js';
 import type { CliGrantDto, GrantDto, SessionGrantsDto } from '../deps.js';
-// violations-suppress: ts/no-deep-relative test fixtures of the owned folder
 import { stubFetch } from '@/dsl-components/owned/testFetch.js';
 import { SubagentAside, type RailTab } from '../log/SubagentAside.js';
 import { PermissionsPanel } from './PermissionsPanel.js';
