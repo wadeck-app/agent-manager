@@ -61,6 +61,44 @@ $actions:
   setDefaultTransport:
     url: PUT /api/modules/agent-manager/reply/transport/default
     notify: false
+  # The owned bar of the selected agent (OwnedBar). The payload is `{ id }` (the session id): it fills {id} (strictParams: encoded, an empty id fails before any request) and the route drops the echo in the body (echoedParams).
+  # No success message: the bar writes its own note. A failure is announced by the page (an action cannot silence it) and also written under the buttons or in the dialog.
+  interruptOwned:
+    url: POST /api/modules/agent-manager/owned/{id}/interrupt
+    notify: false
+    strictParams: true
+  stopOwned:
+    url: POST /api/modules/agent-manager/owned/{id}/stop
+    notify: false
+    strictParams: true
+  # Payload `{ id }` or `{ id, acknowledgeLeftover: true }` (only after the user accepted that an old claude process may still run).
+  resumeOwned:
+    url: POST /api/modules/agent-manager/owned/{id}/resume
+    notify: false
+    strictParams: true
+  forgetOwned:
+    url: POST /api/modules/agent-manager/owned/{id}/forget
+    notify: false
+    strictParams: true
+  # Payload `{ id, mode }`: `mode` is the body.
+  setOwnedPermissionMode:
+    url: POST /api/modules/agent-manager/owned/{id}/permission-mode
+    notify: false
+    strictParams: true
+  # The "Start the daemon" button (no payload, no body). The button shows its own loading, done and failed states.
+  startDaemon:
+    url: POST /api/modules/agent-manager/daemon/start
+    notify: false
+  # The Permissions tab (PIN: the shell fetcher asks for it). Revoke: payload `{ id, sessionId }`, `id` (the bypass) fills {id}, `sessionId` is the body.
+  revokeBypass:
+    url: POST /api/modules/agent-manager/guardrails/grants/{id}/revoke
+    notify: false
+    strictParams: true
+  # Add bypass: payload `{ sessionId, category, mode, rationale }`, `sessionId` fills {sessionId}, the rest is the body.
+  addBypass:
+    url: POST /api/modules/agent-manager/guardrails/sessions/{sessionId}/grants
+    notify: false
+    strictParams: true
 
 $type: PageContent
 # `full`: the page frame adds no width cap of its own (the default "xl" stopped the workspace at 1152 px, whatever the screen). The workspace (AgentWorkspace) stretches over the frame padding itself.
@@ -104,3 +142,12 @@ sections:
     owned: $sources.owned
     # The runner of $actions.setDefaultTransport (the transport picker of the reply box; the component never requests it itself).
     setDefaultTransport: $ctx.setDefaultTransport
+    # The runners of the other $actions (the owned bar, the Start the daemon button, the Permissions tab; the components never request them themselves).
+    interruptOwned: $ctx.interruptOwned
+    stopOwned: $ctx.stopOwned
+    resumeOwned: $ctx.resumeOwned
+    forgetOwned: $ctx.forgetOwned
+    setOwnedPermissionMode: $ctx.setOwnedPermissionMode
+    startDaemon: $ctx.startDaemon
+    revokeBypass: $ctx.revokeBypass
+    addBypass: $ctx.addBypass

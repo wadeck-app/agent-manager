@@ -20,12 +20,14 @@ const header = (session: ReturnType<typeof ownedRow>) => <DetailHeader session={
 
 describe('the owned header when another session is selected', () => {
   it('drops the note, the error and the record of the previous session, and never sends its leftover acknowledgement', async () => {
-    const { calls } = stubFetch({
-      'GET /owned': listed,
-      [`POST /owned/${A}/resume`]: { status: 409, body: { ok: false, error: { code: 'leftover-alive', message: 'A claude process of A is alive', hint: 'Check it' } } },
-      [`POST /owned/${B}/resume`]: { body: { ok: true, session: ownedDto({ id: B }) } },
+    stubFetch({ 'GET /owned': listed });
+    const resumeOwned = vi.fn(async ({ id }: { id: string; acknowledgeLeftover?: true }) => {
+      if (id === A) {
+        throw Object.assign(new Error('A claude process of A is alive. Check it'), { status: 409 });
+      }
+      return { ok: true, session: ownedDto({ id }) };
     });
-    const view = render(header(interrupted(A)));
+    const view = render(header(interrupted(A)), { actions: { resumeOwned } });
     expect(await screen.findByText('Note of A')).toBeInTheDocument();
     await userEvent.click(await screen.findByRole('button', { name: 'Resume anyway' }));
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Resume anyway' }));
@@ -38,11 +40,9 @@ describe('the owned header when another session is selected', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Resume anyway' })).toBeNull();
     await userEvent.click(await screen.findByRole('button', { name: 'Resume' }));
-    await waitFor(() => expect(calls.some((call) => call.path === `/owned/${B}/resume`)).toBe(true));
-    const resumeOfB = calls.find((call) => call.path === `/owned/${B}/resume`);
-    // The shell fetcher sends {} for a write without a body: what matters is that no acknowledgeLeftover goes along.
-    expect(resumeOfB?.body).toEqual({});
-    expect(calls.filter((call) => call.path === `/owned/${A}/resume`).map((call) => call.body)).toEqual([{ acknowledgeLeftover: true }]);
+    await waitFor(() => expect(resumeOwned).toHaveBeenCalledWith({ id: B }));
+    // What matters is that no acknowledgeLeftover goes along with B.
+    expect(resumeOwned.mock.calls).toEqual([[{ id: A, acknowledgeLeftover: true }], [{ id: B }]]);
   });
 
   it('the hook answers empty for a new session id until its own answer arrives', async () => {

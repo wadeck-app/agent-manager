@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { failureText, requestJson } from '../data/http.js';
+import { failureText, runAction } from '../data/http.js';
+import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import type { AgentRow } from '../data/types.js';
 import type { OwnedForgetResponse, OwnedInterruptResponse, OwnedPermissionModeResponse, OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
 import type { OwnedChange } from '../workspace/useOwnedRows.js';
@@ -22,8 +23,9 @@ interface RequestsInput {
 const takeSession = (value: OwnedSessionResponse): OwnedSessionDto | undefined => (value.ok ? value.session : undefined);
 
 /**
- * The requests of the owned bar (Interrupt, Stop, Resume, Forget, permission mode) and what they leave on screen. Every action is one request through the module
- * (CSRF checked); a failure goes where the user looks: the dialog when one is open, else under the buttons.
+ * The requests of the owned bar (Interrupt, Stop, Resume, Forget, permission mode) and what they leave on screen. Every action is a `$actions` handler of the page
+ * (`useFeedActions`), sent by the shell fetcher (module CSRF token, PIN dialog); a failure goes where the user looks: the dialog when one is open, else under the buttons.
+ * The page also announces a failure as a notification (an action cannot silence it): the text here is the one next to the control.
  */
 export function useOwnedRequests({ session, bg, leftover, refresh, onChange, onForgotten }: RequestsInput) {
   const [busy, setBusy] = useState(false);
@@ -35,7 +37,8 @@ export function useOwnedRequests({ session, bg, leftover, refresh, onChange, onF
   const [dialogError, setDialogError] = useState('');
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
-  const id = encodeURIComponent(session.sessionId);
+  const actions = useFeedActions();
+  const id = session.sessionId;
 
   const closeDialog = (): void => {
     setPending(undefined);
@@ -73,7 +76,7 @@ export function useOwnedRequests({ session, bg, leftover, refresh, onChange, onF
   const interrupt = async (): Promise<void> => {
     setWorking('interrupt');
     const done = await run(
-      () => requestJson<OwnedInterruptResponse>(`/owned/${id}/interrupt`, { method: 'POST' }),
+      () => runAction<OwnedInterruptResponse>(() => actions.interruptOwned({ id })),
       (value) => (value.ok ? undefined : failureText(value, 200)),
     );
     if (done) {
@@ -86,7 +89,7 @@ export function useOwnedRequests({ session, bg, leftover, refresh, onChange, onF
     setWorking('stop');
     let stopped: OwnedSessionDto | undefined;
     const done = await run(
-      () => requestJson<OwnedSessionResponse>(`/owned/${id}/stop`, { method: 'POST' }),
+      () => runAction<OwnedSessionResponse>(() => actions.stopOwned({ id })),
       (value) => {
         stopped = takeSession(value);
         return stopped === undefined ? failureText(value, 200) : undefined;
@@ -104,7 +107,7 @@ export function useOwnedRequests({ session, bg, leftover, refresh, onChange, onF
     setWorking('resume');
     let resumed: OwnedSessionDto | undefined;
     const done = await run(
-      () => requestJson<OwnedSessionResponse>(`/owned/${id}/resume`, { method: 'POST', ...(leftover === undefined ? {} : { body: { acknowledgeLeftover: true } }) }),
+      () => runAction<OwnedSessionResponse>(() => actions.resumeOwned({ id, ...(leftover === undefined ? {} : { acknowledgeLeftover: true as const }) })),
       (value) => {
         resumed = takeSession(value);
         return resumed === undefined ? failureText(value, 200) : undefined;
@@ -120,7 +123,7 @@ export function useOwnedRequests({ session, bg, leftover, refresh, onChange, onF
 
   const forget = async (): Promise<void> => {
     const done = await run(
-      () => requestJson<OwnedForgetResponse>(`/owned/${id}/forget`, { method: 'POST' }),
+      () => runAction<OwnedForgetResponse>(() => actions.forgetOwned({ id })),
       (value) => (value.ok ? undefined : failureText(value, 200)),
     );
     if (done) {
@@ -132,7 +135,7 @@ export function useOwnedRequests({ session, bg, leftover, refresh, onChange, onF
 
   const setMode = async (mode: string): Promise<void> => {
     const done = await run(
-      () => requestJson<OwnedPermissionModeResponse>(`/owned/${id}/permission-mode`, { method: 'POST', body: { mode } }),
+      () => runAction<OwnedPermissionModeResponse>(() => actions.setOwnedPermissionMode({ id, mode })),
       (value) => (value.ok ? undefined : failureText(value, 200)),
     );
     if (done) {

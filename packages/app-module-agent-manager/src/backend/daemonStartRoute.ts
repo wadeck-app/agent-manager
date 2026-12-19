@@ -27,5 +27,7 @@ export function registerDaemonStartRoute(kit: RouteKit, starter: DaemonStarter):
         throw error;
       }
     }),
+    // Called by the page `$actions.startDaemon` (the shell fetcher): its errors are read from the top-level message.
+    { shellErrors: true },
   );
 }

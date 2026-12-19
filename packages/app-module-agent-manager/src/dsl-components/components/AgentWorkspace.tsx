@@ -1,6 +1,7 @@
+import { useMemo } from 'react';
 import { Scope } from '../ui/Scope.js';
 import type { ApiError, CustomGroupDto, SessionRowDto } from '../shared.js';
-import type { BackgroundTasksSourceValue, GrantsSourceValue, GuardrailsSourceValue, ModelsSourceValue, OwnedSourceValue, RulesSourceValue, SetDefaultTransport } from '../detail/permissions/GuardrailsFeedContext.js';
+import type { BackgroundTasksSourceValue, GrantsSourceValue, GuardrailsSourceValue, ModelsSourceValue, OwnedSourceValue, FeedActions, RulesSourceValue, SetDefaultTransport } from '../detail/permissions/GuardrailsFeedContext.js';
 import { Workspace } from '../workspace/Workspace.js';
 
 export interface AgentWorkspaceProps {
@@ -48,6 +49,18 @@ export interface AgentWorkspaceProps {
    * sends the request (module CSRF token). Without it the picker says the page is not wired when the user changes the default.
    */
   setDefaultTransport?: SetDefaultTransport;
+  /**
+   * The runners of the other writes of the page (`$ctx.<name>` of the `$actions` of the same name, sent by the shell fetcher: module CSRF token, PIN dialog): the owned bar (interrupt, stop,
+   * resume, forget, permission mode), the "Start the daemon" button and the Permissions tab (revoke, add a bypass). Without one, the component that needs it says the page is not wired.
+   */
+  interruptOwned?: FeedActions['interruptOwned'];
+  stopOwned?: FeedActions['stopOwned'];
+  resumeOwned?: FeedActions['resumeOwned'];
+  forgetOwned?: FeedActions['forgetOwned'];
+  setOwnedPermissionMode?: FeedActions['setOwnedPermissionMode'];
+  startDaemon?: FeedActions['startDaemon'];
+  revokeBypass?: FeedActions['revokeBypass'];
+  addBypass?: FeedActions['addBypass'];
 }
 
 /**
@@ -58,10 +71,12 @@ export interface AgentWorkspaceProps {
  * @registryCategory composite
  * @registryTags agents sessions master-detail
  */
-export function AgentWorkspace({ sessions, userStateError, customGroups, hiddenDead, ownedError, ownedErrorText, unreadableText, guardrailsErrorText, ownedDownText, ownedStateErrorText, daemonStaleText, guardrails, grants, rules, backgroundTasks, models, owned, onRefresh, setDefaultTransport }: AgentWorkspaceProps) {
+export function AgentWorkspace({ sessions, userStateError, customGroups, hiddenDead, ownedError, ownedErrorText, unreadableText, guardrailsErrorText, ownedDownText, ownedStateErrorText, daemonStaleText, guardrails, grants, rules, backgroundTasks, models, owned, onRefresh, setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass }: AgentWorkspaceProps) {
+  // One object for the feed, as stable as the runners (a new one at every render would re-render every reader of the feed).
+  const actions = useMemo(() => ({ setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass }), [setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass]);
   return (
     <Scope>
-      <Workspace sessions={sessions} userStateError={userStateError ?? ''} customGroups={customGroups} hiddenDead={hiddenDead ?? 0} ownedError={ownedError ?? null} ownedErrorText={ownedErrorText ?? ''} unreadableText={unreadableText ?? ''} guardrailsErrorText={guardrailsErrorText ?? ''} ownedDownText={ownedDownText ?? ''} ownedStateErrorText={ownedStateErrorText ?? ''} daemonStaleText={daemonStaleText ?? ''} guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} models={models} owned={owned} onRefresh={onRefresh} setDefaultTransport={setDefaultTransport} />
+      <Workspace sessions={sessions} userStateError={userStateError ?? ''} customGroups={customGroups} hiddenDead={hiddenDead ?? 0} ownedError={ownedError ?? null} ownedErrorText={ownedErrorText ?? ''} unreadableText={unreadableText ?? ''} guardrailsErrorText={guardrailsErrorText ?? ''} ownedDownText={ownedDownText ?? ''} ownedStateErrorText={ownedStateErrorText ?? ''} daemonStaleText={daemonStaleText ?? ''} guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} models={models} owned={owned} onRefresh={onRefresh} pageActions={actions} />
     </Scope>
   );
 }

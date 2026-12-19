@@ -268,7 +268,7 @@ export function registerOwnedRoutes(kit: RouteKit, source: OwnedSource): void {
       const receipt = await source.daemon.interrupt(id);
       return ok({ ok: true, sessionId: id, stillQueued: receipt.stillQueued, cancelled: receipt.cancelled ?? [] } satisfies OwnedInterruptOk);
     }),
-    { sensitive: true },
+    { sensitive: true, echoedParams: true },
   );
 
   kit.route(
@@ -280,7 +280,7 @@ export function registerOwnedRoutes(kit: RouteKit, source: OwnedSource): void {
       const applied = await source.daemon.setPermissionMode(id, mode);
       return ok({ ok: true, sessionId: id, mode: applied.mode } satisfies OwnedPermissionModeOk);
     }),
-    { sensitive: true },
+    { sensitive: true, echoedParams: true },
   );
 
   kit.route(
@@ -291,7 +291,7 @@ export function registerOwnedRoutes(kit: RouteKit, source: OwnedSource): void {
       requireNoBody(req.body);
       return ok({ ok: true, session: toOwnedDto(await source.daemon.stop(id)) } satisfies OwnedSessionOk);
     }),
-    { sensitive: true },
+    { sensitive: true, echoedParams: true },
   );
 
   kit.route(
@@ -302,7 +302,7 @@ export function registerOwnedRoutes(kit: RouteKit, source: OwnedSource): void {
       const acknowledge = parseResumeBody(req.body);
       return ok({ ok: true, session: toOwnedDto(await source.daemon.resume(id, acknowledge)) } satisfies OwnedSessionOk);
     }),
-    { sensitive: true },
+    { sensitive: true, echoedParams: true },
   );
 
   kit.route(
@@ -315,7 +315,7 @@ export function registerOwnedRoutes(kit: RouteKit, source: OwnedSource): void {
       return ok({ ok: true, id: forgotten.id, ...(forgotten.supervisorNote === undefined ? {} : { supervisorNote: forgotten.supervisorNote }) } satisfies OwnedForgetOk);
     }),
     // Sensitive since the bg host: forgetting a background session also removes it from the Claude Code supervisor (`claude rm`).
-    { sensitive: true },
+    { sensitive: true, echoedParams: true },
   );
 
   /*

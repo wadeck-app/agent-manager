@@ -21,7 +21,8 @@ import type {
   SubagentDto,
   TransportStatusDto,
 } from '../commons/api.js';
-import type { GuardrailBlocksDto, GuardrailsOverviewDto, SessionGrantsDto } from '../commons/guardrails.js';
+import { markMessage } from '../commons/errorMarks.js';
+import type { CliGrantDto, GrantAddedDto, GrantDto, GrantModeDto, GrantRevokedDto, GuardrailBlocksDto, GuardrailsOverviewDto, RuleCategoryDto, SessionGrantsDto, SessionRulesDto } from '../commons/guardrails.js';
 
 /*
  * Mock backends of the Agents page for states that fixtures cannot reach: the folded texts behind "Show full", "Show N more", "Show all (N lines, M characters)" and
@@ -338,11 +339,20 @@ interface ScenarioData {
 }
 
 // The routes the Agents page calls on load and on a selection, answered from `data`; every write answers a plain ok (the page is a mock).
+/** A guardrails overview with no grant, no session and no problem. */
+function emptyOverview(): GuardrailsOverviewDto {
+  return { ok: true, generatedAt: new Date().toISOString(), killSwitch: { active: false, path: '', errorText: '' }, projects: [], sourcesText: [], grants: [], sessions: [], configs: [], problems: [], hiddenEntries: 0, rulesNote: '', formatVersion: 1 };
+}
+
 function routesOf(data: ScenarioData): Record<string, ScenarioHandler> {
   const none = (): { body: { ok: true } } => ({ body: { ok: true } });
   const failedOnce = new Set<string>();
   const table: Record<string, ScenarioHandler> = {
     [`GET ${BASE}/csrf`]: () => ({ body: { ok: true, header: 'X-Agent-Manager-Csrf', token: 'mock-token' } }),
+    // The page sources of the Agents page (sessions-page.yaml): a scenario without a route for one of them leaves the page blank. The guardrails answer "nothing granted".
+    [`GET ${BASE}/guardrails/overview`]: () => ({ body: emptyOverview() }),
+    [`GET ${BASE}/guardrails/sessions/:id/grants`]: ({ params }: ScenarioRequest) => ({ body: { ok: true, code: '', sessionId: params['id'] ?? '', cwd: '/work/shop', cwdNote: '', grants: [], errorText: '' } satisfies SessionGrantsDto }),
+    [`GET ${BASE}/guardrails/sessions/:id/rules`]: ({ params }: ScenarioRequest) => ({ body: { ok: true, code: '', sessionId: params['id'] ?? '', cwd: '/work/shop', cwdNote: '', configPath: '', configPresent: false, configError: '', categories: [], errorText: '' } satisfies SessionRulesDto }),
     [`GET ${BASE}/sessions`]: () => ({ body: sessionsBody(data.rows, data.daemonStaleText, data.ownedError) }),
     [`GET ${BASE}/sessions/:id/log`]: ({ params, query }: ScenarioRequest) => {
       const id = params['id'] ?? '';
@@ -639,16 +649,34 @@ function endedScenario(): { routes: Record<string, ScenarioHandler> } {
 }
 
 const DAEMON_DOWN_ID = '00000000-0000-4000-8000-000000000061';
-const DAEMON_START_FAILS = { delayMs: 1500, status: 409, body: { ok: false, error: { code: 'cli-bundle-unknown', message: '~/.config/agent-manager/cli-bundle.json does not exist: the module does not know where the agent-manager CLI is', hint: 'run: agent-manager cli register, then try again. Or start it by hand: agent-manager start --detach' } } };
+const DAEMON_START_FAILS = { delayMs: 1500, ...refusal(409, 'cli-bundle-unknown', '~/.config/agent-manager/cli-bundle.json does not exist: the module does not know where the agent-manager CLI is', 'run: agent-manager cli register, then try again. Or start it by hand: agent-manager start --detach') };
 const DAEMON_START_HELD = { delayMs: 60 * 60_000, body: { ok: true, started: true, alreadyRunning: false, pid: 4242 } };
 const DAEMON_START_OK = { delayMs: 1500, body: { ok: true, started: true, alreadyRunning: false, pid: 4242, logFile: '~/.config/agent-manager/logs/daemon-2026-12-11.log' } };
 
-/** The daemon is down (GET /sessions says so) with one ended owned row; POST /daemon/start answers `start` (a mock: nothing is started). */
-function daemonStartScenario(start: { delayMs: number; status?: number; body: unknown }): { routes: Record<string, ScenarioHandler> } {
+/**
+ * The daemon is down (GET /sessions says so) with one ended owned row; POST /daemon/start answers `start` (a mock: nothing is started). `daemonUp`: a start that succeeds brings
+ * the daemon up (the next GET /sessions answers without `ownedError`, as the page sees it at its next poll); false: the mock daemon stays down.
+ */
+function daemonStartScenario(start: { delayMs: number; status?: number; body: unknown }, daemonUp = false): { routes: Record<string, ScenarioHandler> } {
   const ownedError: ApiError = { code: 'daemon-not-running', message: 'The agent-manager daemon is not running', hint: 'Start it with the button.' };
-  const rows = [row({ id: DAEMON_DOWN_ID, name: 'Daemon down', state: 'ended', status: 'exited', minutesAgo: 5, owned: true, host: 'stream-json', ownedState: 'exited', alive: false })];
-  const routes = routesOf({ rows, entries: { [DAEMON_DOWN_ID]: [userPrompt(1, `u-${DAEMON_DOWN_ID}-1`, 'Review the migration plan'), assistantText(2, `u-${DAEMON_DOWN_ID}-2`, 'I will list the risks first.')] }, owned: [{ ...ownedDto(DAEMON_DOWN_ID), name: 'Daemon down', status: 'exited', state: 'exited', resumable: true }], ownedError });
-  return { routes: { ...routes, [`POST ${BASE}/daemon/start`]: () => start } };
+  const data: ScenarioData = {
+    rows: [row({ id: DAEMON_DOWN_ID, name: 'Daemon down', state: 'ended', status: 'exited', minutesAgo: 5, owned: true, host: 'stream-json', ownedState: 'exited', alive: false })],
+    entries: { [DAEMON_DOWN_ID]: [userPrompt(1, `u-${DAEMON_DOWN_ID}-1`, 'Review the migration plan'), assistantText(2, `u-${DAEMON_DOWN_ID}-2`, 'I will list the risks first.')] },
+    owned: [{ ...ownedDto(DAEMON_DOWN_ID), name: 'Daemon down', status: 'exited', state: 'exited', resumable: true }],
+    ownedError,
+  };
+  const routes = routesOf(data);
+  return {
+    routes: {
+      ...routes,
+      [`POST ${BASE}/daemon/start`]: () => {
+        if (daemonUp && start.status === undefined) {
+          delete data.ownedError;
+        }
+        return start;
+      },
+    },
+  };
 }
 
 const ACTION_IDS = {
@@ -686,6 +714,297 @@ function ownedActionsScenario(): { routes: Record<string, ScenarioHandler> } {
       [`POST ${BASE}/owned/:id/resume`]: held,
       [`POST ${BASE}/owned/:id/stop`]: held,
       [`POST ${BASE}/owned/:id/interrupt`]: held,
+    },
+  };
+}
+
+/** The answer after the PIN and the plugin or the daemon took a moment: long enough to see the busy state of the button. */
+function withDelay<T extends object>(answer: T): T & { delayMs: number } {
+  return { delayMs: 800, ...answer };
+}
+
+/**
+ * A refusal as the shell fetcher gives it to a page action: the nested error of the route (`error`), and the top-level "message. hint" the fetcher throws
+ * (`forShellFetcher` of backend/routeKit.ts; a code the page acts on is marked in front of it).
+ */
+function refusal(status: number, code: string, message: string, hint: string): { status: number; body: { ok: false; error: { code: string; message: string; hint: string }; message: string } } {
+  return { status, body: { ok: false, error: { code, message, hint }, message: markMessage(code, `${message}. ${hint}`) } };
+}
+
+/**
+ * The body fields of a page action that the route does not know, once the echo of the URL placeholder is dropped (a page action sends `{ id }` in the body next to
+ * `{id}` of its URL; the route drops it, `echoedParams` in routeKit.ts). Empty when the body is fine, so the mock refuses a payload the real route would refuse.
+ */
+function unknownFields(body: unknown, echoed: string, known: readonly string[]): string[] {
+  if (typeof body !== 'object' || body === null) {
+    return [];
+  }
+  return Object.keys(body).filter((key) => key !== echoed && !known.includes(key));
+}
+
+const unknownBody = (fields: string[], known: readonly string[]): ReturnType<typeof refusal> =>
+  refusal(400, 'bad-request', `Unknown field(s) in the body: ${fields.map((key) => `'${key}'`).join(', ')}`, known.length === 0 ? 'This route takes no body.' : `The only field(s): ${known.join(', ')}.`);
+
+const WRITE_IDS = {
+  live: '00000000-0000-4000-8000-000000000090',
+  running: '00000000-0000-4000-8000-000000000091',
+  ended: '00000000-0000-4000-8000-000000000092',
+  leftover: '00000000-0000-4000-8000-000000000093',
+  refusedLive: '00000000-0000-4000-8000-000000000094',
+  refusedEnded: '00000000-0000-4000-8000-000000000095',
+};
+
+const PERMISSION_MODES = ['default', 'acceptEdits', 'plan', 'bypassPermissions'];
+
+const WRITES_LIVE: { input: Partial<RowInput>; dto: Partial<OwnedSessionDto> } = { input: {}, dto: { state: 'idle' } };
+const WRITES_RUNNING: { input: Partial<RowInput>; dto: Partial<OwnedSessionDto> } = { input: { state: 'working', status: 'busy', ownedState: 'running' }, dto: { state: 'running' } };
+const writesEnded = (dto: Partial<OwnedSessionDto> = {}): { input: Partial<RowInput>; dto: Partial<OwnedSessionDto> } => ({
+  input: { state: 'ended', status: 'exited', ownedState: 'exited', alive: false },
+  dto: { status: 'exited', state: 'exited', resumable: true, exit: exitOf({ by: 'user' }), ...dto },
+});
+
+/**
+ * The writes of the owned bar (Interrupt, Stop, Resume, Forget, permission mode), answered as the daemon would and CHANGING the data, so the page shows the result at its next
+ * read: Stop ends the session (the row and the daemon record say exited, Resume is offered), Resume brings it back (a session with a leftover process refuses until the
+ * request carries `acknowledgeLeftover`), Interrupt ends the running turn, Forget removes the session from the list, the permission mode is the one the select shows afterwards.
+ * The two "Refused" rows answer every write with a refusal (message and hint), to see the text under the buttons and in the dialogs. Mock: nothing is really stopped.
+ */
+function ownedWritesScenario(): { routes: Record<string, ScenarioHandler> } {
+  const rows: SessionRowDto[] = [];
+  const owned: OwnedSessionDto[] = [];
+  const entries: Record<string, LogEntry[]> = {};
+  const names = new Map<string, string>();
+  const refused = new Set<string>([WRITE_IDS.refusedLive, WRITE_IDS.refusedEnded]);
+  // The session in the state given: the row of the list and the daemon record are replaced together (the page reads both).
+  const place = (id: string, state: { input: Partial<RowInput>; dto: Partial<OwnedSessionDto> }, name = names.get(id) ?? id): OwnedSessionDto => {
+    names.set(id, name);
+    const nextRow = row({ id, name, state: 'idle', status: 'idle', minutesAgo: 1, owned: true, host: 'stream-json', ownedState: 'idle', ...state.input });
+    const nextDto: OwnedSessionDto = { ...ownedDto(id), name, ...state.dto };
+    const at = rows.findIndex((candidate) => candidate.sessionId === id);
+    if (at === -1) {
+      rows.push(nextRow);
+      owned.push(nextDto);
+      entries[id] = [userPrompt(1, `u-${id}-1`, 'Review the migration plan'), assistantText(2, `u-${id}-2`, 'I will list the risks first.')];
+    } else {
+      rows[at] = nextRow;
+      owned[owned.findIndex((candidate) => candidate.id === id)] = nextDto;
+    }
+    return nextDto;
+  };
+  place(WRITE_IDS.live, WRITES_LIVE, 'Write: live (stop, mode)');
+  place(WRITE_IDS.running, WRITES_RUNNING, 'Write: running (interrupt)');
+  place(WRITE_IDS.ended, writesEnded(), 'Write: ended (resume, forget)');
+  place(WRITE_IDS.leftover, writesEnded({ leftoverPid: 4321 }), 'Write: ended, old process may still run (resume asks)');
+  place(WRITE_IDS.refusedLive, WRITES_RUNNING, 'Refused: live (every write fails)');
+  place(WRITE_IDS.refusedEnded, writesEnded(), 'Refused: ended (every write fails)');
+
+  const dtoOf = (id: string): OwnedSessionDto | undefined => owned.find((candidate) => candidate.id === id);
+  // The refusals of the daemon: an unknown session, a session in a state that cannot take the action.
+  const gate = (id: string, live: boolean): ReturnType<typeof refusal> | undefined => {
+    const found = dtoOf(id);
+    if (found === undefined) {
+      return refusal(404, 'owned-not-found', `The daemon has no session ${id}`, 'Reload the page: the list is out of date.');
+    }
+    if (refused.has(id)) {
+      return refusal(409, 'daemon-refused', 'The daemon refused the request (mock of a failing daemon)', 'Retry in a moment; the refusal is the point of this row.');
+    }
+    if (live && found.status !== 'live') {
+      return refusal(409, 'session-not-live', 'The session is not live', 'Reload the page.');
+    }
+    if (!live && found.status === 'live') {
+      return refusal(409, 'session-live', 'The session is still live', 'Reload the page.');
+    }
+    return undefined;
+  };
+
+  return {
+    routes: {
+      ...routesOf({ rows, entries, owned }),
+      [`POST ${BASE}/owned/:id/interrupt`]: ({ params, body }: ScenarioRequest) => {
+        const id = params['id'] ?? '';
+        const extra = unknownFields(body, 'id', []);
+        const refuse = extra.length > 0 ? unknownBody(extra, []) : gate(id, true);
+        if (refuse !== undefined) {
+          return withDelay(refuse);
+        }
+        if (dtoOf(id)?.state === 'running') {
+          place(id, WRITES_LIVE);
+        }
+        return withDelay({ body: { ok: true, sessionId: id, stillQueued: [], cancelled: [] } });
+      },
+      [`POST ${BASE}/owned/:id/stop`]: ({ params, body }: ScenarioRequest) => {
+        const id = params['id'] ?? '';
+        const extra = unknownFields(body, 'id', []);
+        const refuse = extra.length > 0 ? unknownBody(extra, []) : gate(id, true);
+        if (refuse !== undefined) {
+          return withDelay(refuse);
+        }
+        return withDelay({ body: { ok: true, session: place(id, writesEnded()) } });
+      },
+      [`POST ${BASE}/owned/:id/resume`]: ({ params, body }: ScenarioRequest) => {
+        const id = params['id'] ?? '';
+        const extra = unknownFields(body, 'id', ['acknowledgeLeftover']);
+        const refuse = extra.length > 0 ? unknownBody(extra, ['acknowledgeLeftover']) : gate(id, false);
+        if (refuse !== undefined) {
+          return withDelay(refuse);
+        }
+        if (dtoOf(id)?.leftoverPid !== undefined && (body as { acknowledgeLeftover?: unknown } | undefined)?.acknowledgeLeftover !== true) {
+          return withDelay(refusal(409, 'leftover-running', `A claude process of the old daemon (pid ${dtoOf(id)?.leftoverPid}) may still run for this session`, 'Check that it is gone, then resume again and acknowledge it.'));
+        }
+        return withDelay({ body: { ok: true, session: place(id, WRITES_LIVE) } });
+      },
+      [`POST ${BASE}/owned/:id/forget`]: ({ params, body }: ScenarioRequest) => {
+        const id = params['id'] ?? '';
+        const extra = unknownFields(body, 'id', []);
+        const refuse = extra.length > 0 ? unknownBody(extra, []) : gate(id, false);
+        if (refuse !== undefined) {
+          return withDelay(refuse);
+        }
+        rows.splice(rows.findIndex((candidate) => candidate.sessionId === id), 1);
+        owned.splice(owned.findIndex((candidate) => candidate.id === id), 1);
+        return withDelay({ body: { ok: true, id } });
+      },
+      [`POST ${BASE}/owned/:id/permission-mode`]: ({ params, body }: ScenarioRequest) => {
+        const id = params['id'] ?? '';
+        const extra = unknownFields(body, 'id', ['mode']);
+        const mode = (body as { mode?: unknown } | undefined)?.mode;
+        const refuse = extra.length > 0 ? unknownBody(extra, ['mode']) : gate(id, true);
+        if (refuse !== undefined) {
+          return withDelay(refuse);
+        }
+        if (typeof mode !== 'string' || !PERMISSION_MODES.includes(mode)) {
+          return withDelay(refusal(400, 'bad-request', `'${String(mode)}' is not a permission mode`, `Use one of: ${PERMISSION_MODES.join(', ')}.`));
+        }
+        const found = dtoOf(id);
+        if (found !== undefined) {
+          found.permissionMode = mode;
+        }
+        return withDelay({ body: { ok: true, sessionId: id, mode } });
+      },
+    },
+  };
+}
+
+const BYPASS_IDS = {
+  writes: '00000000-0000-4000-8000-000000000096',
+  refused: '00000000-0000-4000-8000-000000000097',
+};
+
+const BYPASS_RULES: RuleCategoryDto[] = [
+  { name: 'kill', decision: 'ask', source: 'default', bypassable: true, hardcoded: false },
+  { name: 'rm', decision: 'deny', source: 'default', bypassable: true, hardcoded: false },
+  { name: 'secrets', decision: 'deny', source: 'hardcoded', bypassable: false, hardcoded: true },
+];
+
+/** The length of each duration of a bypass, in ms (`once` has no clock: the plugin keeps it until it is used, listed here with 10 minutes). */
+const GRANT_MS: Record<GrantModeDto, number> = { once: 10 * MINUTE, '10m': 10 * MINUTE, '30m': 30 * MINUTE, '4h': 240 * MINUTE };
+
+interface StoredGrant {
+  id: string;
+  category: string;
+  mode: GrantModeDto;
+  reason: string;
+  expiresAt: number;
+}
+
+/**
+ * The Permissions tab with its two PIN writes, answered as the plugin would and CHANGING the data: Add bypass puts the bypass in the list of the session (the grants route and
+ * the overview agree), Revoke removes it. "Bypass: writes" takes both; "Bypass: refused" answers each with the refusal of an expired PIN (message and hint), to see the text
+ * in the dialog and above the list. Mock: no PIN is asked and nothing is written.
+ */
+function bypassWritesScenario(): { routes: Record<string, ScenarioHandler> } {
+  const sessions = [
+    { id: BYPASS_IDS.writes, name: 'Bypass: writes' },
+    { id: BYPASS_IDS.refused, name: 'Bypass: refused' },
+  ];
+  const store = new Map<string, StoredGrant[]>();
+  let counter = 0;
+  const nextId = (): string => (0xaaaa1000 + (counter += 1)).toString(16);
+  const now = Date.now();
+  const grantOf = (category: string, mode: GrantModeDto, reason: string): StoredGrant => ({ id: nextId(), category, mode, reason, expiresAt: now + GRANT_MS[mode] });
+  store.set(BYPASS_IDS.writes, [grantOf('rm', '30m', 'clean the build folder')]);
+  store.set(BYPASS_IDS.refused, [grantOf('kill', '10m', 'stop the stuck dev server')]);
+  const pinExpired = (): ReturnType<typeof refusal> => refusal(409, 'pin-expired', 'The PIN was entered more than 10 minutes ago: enter it again and retry', 'The PIN may also be locked after wrong attempts (mock of a refusal).');
+  const toCli = (id: string, grant: StoredGrant): CliGrantDto => {
+    const remainingMs = Math.max(0, grant.expiresAt - Date.now());
+    return { id: grant.id, category: grant.category, mode: grant.mode === 'once' ? 'once' : 'ttl', sessionId: id, expiresAt: grant.expiresAt, remainingMs, remainingText: `${Math.ceil(remainingMs / MINUTE)} min`, usesLeft: grant.mode === 'once' ? 1 : null, reason: grant.reason, origin: 'ui' };
+  };
+  const overviewGrants = (): GrantDto[] =>
+    sessions.flatMap(({ id, name }) =>
+      (store.get(id) ?? []).map((grant) => ({ id: grant.id, category: grant.category, mode: grant.mode === 'once' ? 'once' : 'ttl', expiresAt: grant.expiresAt, remainingMs: Math.max(0, grant.expiresAt - Date.now()), sessionId: id, sessionName: name, project: '/work/shop', rationale: grant.reason, used: 0, maxUses: grant.mode === 'once' ? 1 : null })),
+    );
+  const overview = (): GuardrailsOverviewDto => ({
+    ok: true,
+    generatedAt: new Date().toISOString(),
+    killSwitch: { active: false, path: '', errorText: '' },
+    projects: [],
+    sourcesText: [],
+    grants: overviewGrants(),
+    sessions: [],
+    configs: [],
+    problems: [],
+    hiddenEntries: 0,
+    rulesNote: '',
+    formatVersion: 1,
+  });
+  const rules = (id: string): SessionRulesDto => ({ ok: true, code: '', sessionId: id, cwd: '/work/shop', cwdNote: '', configPath: '', configPresent: false, configError: '', categories: BYPASS_RULES, errorText: '' });
+  return {
+    routes: {
+      ...routesOf({
+        rows: sessions.map(({ id, name }) => row({ id, name, state: 'idle', status: 'idle', minutesAgo: 2 })),
+        entries: Object.fromEntries(sessions.map(({ id }) => [id, [userPrompt(1, `u-${id}-1`, 'Review the migration plan'), assistantText(2, `u-${id}-2`, 'I will list the risks first.')]])),
+      }),
+      [`GET ${BASE}/guardrails/overview`]: () => ({ body: overview() }),
+      [`GET ${BASE}/guardrails/sessions/:id/grants`]: ({ params }: ScenarioRequest) => {
+        const id = params['id'] ?? '';
+        const body: SessionGrantsDto = { ok: true, code: '', sessionId: id, cwd: '/work/shop', cwdNote: '', grants: (store.get(id) ?? []).map((grant) => toCli(id, grant)), errorText: '' };
+        return { body };
+      },
+      [`GET ${BASE}/guardrails/sessions/:id/rules`]: ({ params }: ScenarioRequest) => ({ body: rules(params['id'] ?? '') }),
+      [`POST ${BASE}/guardrails/grants/:id/revoke`]: ({ params, body }: ScenarioRequest) => {
+        const grantId = params['id'] ?? '';
+        const extra = unknownFields(body, 'id', ['sessionId']);
+        if (extra.length > 0) {
+          return withDelay(unknownBody(extra, ['sessionId']));
+        }
+        const sessionId = (body as { sessionId?: unknown } | undefined)?.sessionId;
+        if (typeof sessionId !== 'string' || sessionId === '') {
+          return withDelay(refusal(400, 'bad-request', `'sessionId' must be the session id, got ${JSON.stringify(sessionId) ?? 'nothing'}`, 'Send {"sessionId": "<full session id>"}.'));
+        }
+        if (sessionId === BYPASS_IDS.refused) {
+          return withDelay(pinExpired());
+        }
+        const list = store.get(sessionId) ?? [];
+        const found = list.find((grant) => grant.id === grantId);
+        if (found === undefined) {
+          return withDelay(refusal(404, 'grant-not-found', `The session has no active bypass ${grantId}`, 'It may have expired or been revoked already: refresh the list.'));
+        }
+        store.set(sessionId, list.filter((grant) => grant !== found));
+        const revoked: GrantRevokedDto = { ok: true, id: grantId, category: found.category, sessionId, cwd: '/work/shop', auditError: '' };
+        return withDelay({ body: revoked });
+      },
+      [`POST ${BASE}/guardrails/sessions/:id/grants`]: ({ params, body }: ScenarioRequest) => {
+        const sessionId = params['id'] ?? '';
+        const known = ['category', 'mode', 'rationale'];
+        const extra = unknownFields(body, 'sessionId', known);
+        if (extra.length > 0) {
+          return withDelay(unknownBody(extra, known));
+        }
+        if (sessionId === BYPASS_IDS.refused) {
+          return withDelay(pinExpired());
+        }
+        const { category, mode, rationale } = (body ?? {}) as { category?: unknown; mode?: unknown; rationale?: unknown };
+        if (typeof category !== 'string' || !BYPASS_RULES.some((rule) => rule.name === category && rule.bypassable)) {
+          return withDelay(refusal(400, 'bad-category', `'${String(category)}' is not a category a bypass can lift`, `Use one of: ${BYPASS_RULES.filter((rule) => rule.bypassable).map((rule) => rule.name).join(', ')}.`));
+        }
+        if (typeof mode !== 'string' || !(mode in GRANT_MS)) {
+          return withDelay(refusal(400, 'bad-mode', `'${String(mode)}' is not a duration`, `Use one of: ${Object.keys(GRANT_MS).join(', ')}.`));
+        }
+        const grant: StoredGrant = { ...grantOf(category, mode as GrantModeDto, typeof rationale === 'string' ? rationale : ''), expiresAt: Date.now() + GRANT_MS[mode as GrantModeDto] };
+        store.set(sessionId, [...(store.get(sessionId) ?? []), grant]);
+        const added: GrantAddedDto = { ok: true, id: grant.id, category, mode: mode as GrantModeDto, sessionId, cwd: '/work/shop', expiresAt: grant.expiresAt, origin: 'ui', auditError: '' };
+        return withDelay({ body: added });
+      },
     },
   };
 }
@@ -838,6 +1157,20 @@ export default defineScenarios([
     hint: 'Each action request never answers, so the state stays until you reload the page. Select the row, click the header button, then see: the banner above the composer, Send disabled (hover it for the reason), the field still typable (your draft is kept), except during a resume (see its row). "Action: hand over": click the hand-over icon (Hand over to Terminal, no dialog): banner "Handing over to Terminal ...". "Action: resume" (ended): click Resume: banner "Resuming the session ...", the field is disabled until the resume is done (placeholder "Resuming: you can type again when it is done"), and the composer no longer says "If the header above offers Resume". With the field typable (the other rows), press Enter: "Sending is paused: ..." appears under it until the action ends. "Action: stop": click Stop, then "Stop the session" in the dialog: banner "Stopping the session ...". "Action: interrupt" (a turn is running): click Interrupt (the square icon): banner "Interrupting the running turn ...". Reload the page to leave the state.',
     pages: PAGES,
     create: ownedActionsScenario,
+  },
+  {
+    id: 'owned-writes',
+    label: 'Owned session writes that change the state (stop, resume, interrupt, forget, permission mode) and refusals',
+    hint: 'Each write answers after about 0.8 s and changes the data, so the page shows the result at its next read. "Write: live (stop, mode)": change the permission mode (the select shows the new one), then Stop and confirm: the row becomes ended and offers Resume. "Write: running (interrupt)": Interrupt: the turn ends and the button goes away. "Write: ended (resume, forget)": Resume brings it back live; on an ended row Forget removes it from the list. "Write: ended, old process may still run (resume asks)": Resume anyway asks first; the request then carries the acknowledgement (without it the daemon refuses). "Refused: live" and "Refused: ended": every write fails; read the text under the buttons or inside the dialog (message and hint), the page also shows it as a notification. Reload the page to start again.',
+    pages: PAGES,
+    create: ownedWritesScenario,
+  },
+  {
+    id: 'bypass-writes',
+    label: 'Permissions tab writes (add and revoke a bypass) and a refused PIN',
+    hint: 'Select "Bypass: writes", open the Permissions tab: one bypass (rm, 30 min). "Add bypass" (choose kill or rm, a duration, a reason) puts a new row in the list; Revoke on a row (confirm) removes it and says it was revoked. "Bypass: refused": Add and Revoke both fail with "The PIN was entered more than 10 minutes ago ...": in the dialog for Add, above the list for Revoke (the page also shows it as a notification). Reload the page to start again.',
+    pages: PAGES,
+    create: bypassWritesScenario,
   },
   {
     id: 'ended-sessions',
@@ -1216,9 +1549,9 @@ export default defineScenarios([
   {
     id: 'daemon-start-ok',
     label: 'Daemon down: the start succeeds',
-    hint: 'Open "New session", click "Start the daemon": after about 1.5 s the button is disabled and the text says "The daemon started (pid 4242). This page updates within 5 seconds." The mock daemon stays down, so the banner stays: that is the moment between the start and the next poll.',
+    hint: 'Open "New session", click "Start the daemon": after about 1.5 s the button is disabled and the text says "The daemon started (pid 4242). This page updates within 5 seconds." The mock daemon is up from then on: at the next poll (within 5 s) the "daemon not running" banners go away and the ended row "Daemon down" offers Resume.',
     pages: PAGES,
-    create: () => daemonStartScenario(DAEMON_START_OK),
+    create: () => daemonStartScenario(DAEMON_START_OK, true),
   },
   {
     id: 'liveness-unproved',

@@ -197,6 +197,18 @@ describe('POST /guardrails/grants/:id/revoke (T-22)', () => {
     expect(typeof lines[0]?.['time']).toBe('number');
   });
 
+  it('called by a page action (the URL placeholder {id} is ALSO in the body): the echoed id is dropped, the session id is still read from the body', async () => {
+    putSession(box, 4242, { cwd: project });
+    const cli = fake('ok', [grant('a1b2c3d4')]);
+    const { status, body } = await post(mod(), 'a1b2c3d4', { id: 'a1b2c3d4', sessionId: SESSION });
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ ok: true, id: 'a1b2c3d4', sessionId: SESSION });
+    expect(JSON.parse(readFileSync(cli.grantsFile, 'utf8'))).toEqual([]);
+    // Another field is still refused.
+    const refused = await post(mod(), 'a1b2c3d4', { id: 'a1b2c3d4', sessionId: SESSION, cwd: '/etc' });
+    expect(refused.status).toBe(400);
+  });
+
   it('refuses a grant of ANOTHER session in the same folder: nothing is revoked, the refusal is audited', async () => {
     putSession(box, 4242, { cwd: project });
     const cli = fake('ok', [grant('b2c3d4e5', { session_id: OTHER })]);

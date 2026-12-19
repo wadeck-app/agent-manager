@@ -191,9 +191,23 @@ describe('the Agents page', () => {
   const page = (): Record<string, unknown> => parseView('sessions-page.yaml');
   const sections = (): Record<string, unknown>[] => (page()['sections'] as Record<string, unknown>[]) ?? [];
 
-  it('runs the default transport change as a $actions handler (sent by the shell fetcher), handed to the workspace as a prop, and the manifest declares the CSRF route the shell needs', () => {
-    expect(page()['$actions']).toEqual({ setDefaultTransport: { url: 'PUT /api/modules/agent-manager/reply/transport/default', notify: false } });
-    expect(sections().find((s) => s['$type'] === 'agent-manager:AgentWorkspace')?.['setDefaultTransport']).toBe('$ctx.setDefaultTransport');
+  it('runs the writes of the workspace as $actions handlers (sent by the shell fetcher), each handed to the workspace as a prop, and the manifest declares the CSRF route the shell needs', () => {
+    const strict = (url: string) => ({ url, notify: false, strictParams: true });
+    expect(page()['$actions']).toEqual({
+      setDefaultTransport: { url: 'PUT /api/modules/agent-manager/reply/transport/default', notify: false },
+      interruptOwned: strict('POST /api/modules/agent-manager/owned/{id}/interrupt'),
+      stopOwned: strict('POST /api/modules/agent-manager/owned/{id}/stop'),
+      resumeOwned: strict('POST /api/modules/agent-manager/owned/{id}/resume'),
+      forgetOwned: strict('POST /api/modules/agent-manager/owned/{id}/forget'),
+      setOwnedPermissionMode: strict('POST /api/modules/agent-manager/owned/{id}/permission-mode'),
+      startDaemon: { url: 'POST /api/modules/agent-manager/daemon/start', notify: false },
+      revokeBypass: strict('POST /api/modules/agent-manager/guardrails/grants/{id}/revoke'),
+      addBypass: strict('POST /api/modules/agent-manager/guardrails/sessions/{sessionId}/grants'),
+    });
+    const workspace = sections().find((s) => s['$type'] === 'agent-manager:AgentWorkspace');
+    for (const name of ['setDefaultTransport', 'interruptOwned', 'stopOwned', 'resumeOwned', 'forgetOwned', 'setOwnedPermissionMode', 'startDaemon', 'revokeBypass', 'addBypass']) {
+      expect(workspace?.[name]).toBe(`$ctx.${name}`);
+    }
     expect((manifest as { csrf?: unknown }).csrf).toEqual({ route: '/csrf' });
   });
 
@@ -202,7 +216,7 @@ describe('the Agents page', () => {
     const workspace = sections().filter((s) => s['$type'] === 'agent-manager:AgentWorkspace');
     expect(workspace).toHaveLength(1);
     // It gets the rows of the page source and the overview of the guardrails source (the page owns both polls; the component makes no request for them) and its own props only.
-    expect(workspace[0]).toEqual({ $type: 'agent-manager:AgentWorkspace', $if: '$sources.sessions.ok', sessions: '$sources.sessions.sessions', userStateError: '$sources.sessions.userStateError', customGroups: '$sources.sessions.customGroups', hiddenDead: '$sources.sessions.hiddenDead', ownedError: '$sources.sessions.ownedError', ownedErrorText: '$sources.sessions.ownedErrorText', unreadableText: '$sources.sessions.unreadableText', guardrailsErrorText: '$sources.sessions.guardrailsErrorText', ownedDownText: '$sources.sessions.ownedDownText', ownedStateErrorText: '$sources.sessions.ownedStateErrorText', daemonStaleText: '$sources.sessions.daemonStaleText', guardrails: '$sources.guardrails', grants: '$sources.grants', rules: '$sources.rules', backgroundTasks: '$sources.backgroundTasks', models: '$sources.models', owned: '$sources.owned', setDefaultTransport: '$ctx.setDefaultTransport' });
+    expect(workspace[0]).toEqual({ $type: 'agent-manager:AgentWorkspace', $if: '$sources.sessions.ok', sessions: '$sources.sessions.sessions', userStateError: '$sources.sessions.userStateError', customGroups: '$sources.sessions.customGroups', hiddenDead: '$sources.sessions.hiddenDead', ownedError: '$sources.sessions.ownedError', ownedErrorText: '$sources.sessions.ownedErrorText', unreadableText: '$sources.sessions.unreadableText', guardrailsErrorText: '$sources.sessions.guardrailsErrorText', ownedDownText: '$sources.sessions.ownedDownText', ownedStateErrorText: '$sources.sessions.ownedStateErrorText', daemonStaleText: '$sources.sessions.daemonStaleText', guardrails: '$sources.guardrails', grants: '$sources.grants', rules: '$sources.rules', backgroundTasks: '$sources.backgroundTasks', models: '$sources.models', owned: '$sources.owned', setDefaultTransport: '$ctx.setDefaultTransport', interruptOwned: '$ctx.interruptOwned', stopOwned: '$ctx.stopOwned', resumeOwned: '$ctx.resumeOwned', forgetOwned: '$ctx.forgetOwned', setOwnedPermissionMode: '$ctx.setOwnedPermissionMode', startDaemon: '$ctx.startDaemon', revokeBypass: '$ctx.revokeBypass', addBypass: '$ctx.addBypass' });
     expect(readFileSync(join(viewsDir, 'sessions-page.yaml'), 'utf8')).not.toMatch(/sessions-layout|layout-(groups|inbox|tree|cards|palette)-style|DataTable/);
   });
 

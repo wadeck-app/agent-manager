@@ -5,7 +5,7 @@ import { overview } from '@/dsl-components/logic/permissionsFixtures.js';
 import { stubFetch } from '@/dsl-components/owned/testFetch.js';
 import { DEFAULT_RATIONALE, permissionsOf, row } from '../deps.js';
 import type { CliGrantDto, RuleCategoryDto, SessionGrantsDto, SessionRulesDto } from '../deps.js';
-import { GuardrailsFeedProvider, type RulesSourceValue } from './GuardrailsFeedContext.js';
+import { GuardrailsFeedProvider, type PageActions, type RulesSourceValue } from './GuardrailsFeedContext.js';
 import { PermissionsPanel } from './PermissionsPanel.js';
 import type { CliGrantsState, SessionGrantsFeed } from './useSessionGrants.js';
 
@@ -39,16 +39,15 @@ const rules = (over: Partial<SessionRulesDto> = {}): SessionRulesDto => ({
 });
 
 /** `render` with the `rules` page source answered (the Workspace gives it to the panel; the panel requests nothing). */
-function render(ui: ReactElement, source: RulesSourceValue | undefined = rules(), onRefresh: (name?: string) => Promise<void> = vi.fn(async () => undefined)): RenderResult {
+function render(ui: ReactElement, source: RulesSourceValue | undefined = rules(), onRefresh: (name?: string) => Promise<void> = vi.fn(async () => undefined), actions: PageActions = {}): RenderResult {
   return renderBase(
-    <GuardrailsFeedProvider guardrails={overview([])} grants={undefined} rules={source} backgroundTasks={undefined} models={undefined} owned={undefined} onRefresh={onRefresh}>
+    <GuardrailsFeedProvider guardrails={overview([])} grants={undefined} rules={source} backgroundTasks={undefined} models={undefined} owned={undefined} onRefresh={onRefresh} actions={actions}>
       {ui}
     </GuardrailsFeedProvider>,
   );
 }
 
 const CSRF = { 'GET /csrf': { body: { header: 'x-agent-manager-csrf', token: 't' } } };
-const ADD = `POST /guardrails/sessions/${SID}/grants`;
 const added = { ok: true, id: 'c0ffee01', category: 'rm', mode: '10m', sessionId: SID, cwd: '/w/shop', expiresAt: Date.now() + 600_000, origin: 'ui', auditError: '' };
 
 const okCli = (grants: CliGrantDto[] = []): CliGrantsState => ({ kind: 'ok', data: data(grants) });
@@ -134,27 +133,27 @@ describe('Add bypass: the dialog', () => {
 
   // User, 2026-12-11: the justification is not required. Without one the journal says where the bypass came from.
   it('Add bypass is enabled with no reason and sends the default one', async () => {
-    const { calls } = stubFetch({ ...CSRF, [ADD]: { body: added } });
-    render(<PermissionsPanel session={session} feed={feed(okCli())} />);
+    const addBypass = vi.fn().mockResolvedValue(added);
+    render(<PermissionsPanel session={session} feed={feed(okCli())} />, rules(), vi.fn(async () => undefined), { addBypass });
     const dialog = await openDialog();
     await pickCategory(dialog, 'rm');
     expect(within(dialog).getByLabelText(/Reason/)).not.toBeRequired();
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
-    await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ category: 'rm', mode: 'once', rationale: DEFAULT_RATIONALE }));
+    await waitFor(() => expect(addBypass).toHaveBeenCalledWith({ sessionId: SID, category: 'rm', mode: 'once', rationale: DEFAULT_RATIONALE }));
   });
 
-  it('submits category, mode and reason only (through the PIN fetcher), then closes, says what was added and reloads the list', async () => {
+  it('runs the page action with session, category, mode and reason, then closes, says what was added and reloads the list', async () => {
     const reload = vi.fn();
-    const { calls } = stubFetch({ ...CSRF, [ADD]: { body: added } });
-    render(<PermissionsPanel session={session} feed={feed(okCli(), { reload })} />);
+    const addBypass = vi.fn().mockResolvedValue(added);
+    render(<PermissionsPanel session={session} feed={feed(okCli(), { reload })} />, rules(), vi.fn(async () => undefined), { addBypass });
     const dialog = await openDialog();
     await pickCategory(dialog, 'rm');
     fireEvent.click(within(dialog).getByRole('radio', { name: '10 min' }));
     fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: 'clean the build folder' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add a bypass' })).toBeNull());
-    expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ category: 'rm', mode: '10m', rationale: 'clean the build folder' });
+    expect(addBypass).toHaveBeenCalledWith({ sessionId: SID, category: 'rm', mode: '10m', rationale: 'clean the build folder' });
     expect(screen.getByRole('status')).toHaveTextContent('Added a rm bypass for 10 min (c0ffee01). It is listed below.');
     expect(reload).toHaveBeenCalled();
   });
@@ -166,14 +165,11 @@ describe('Add bypass: the dialog', () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    stubFetch({
-      ...CSRF,
-      [ADD]: async () => {
-        await gate;
-        return { body: added };
-      },
+    const addBypass = vi.fn(async () => {
+      await gate;
+      return added;
     });
-    render(<PermissionsPanel session={session} feed={feed(okCli())} />);
+    render(<PermissionsPanel session={session} feed={feed(okCli())} />, rules(), vi.fn(async () => undefined), { addBypass });
     const dialog = await openDialog();
     await pickCategory(dialog, 'rm');
     fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: 'clean the build folder' } });
@@ -184,8 +180,8 @@ describe('Add bypass: the dialog', () => {
   });
   it('a refusal (PIN expired, not bypassable ...) is an alert in the dialog with the server text; the dialog stays, nothing claims success', async () => {
     const reload = vi.fn();
-    stubFetch({ ...CSRF, [ADD]: { status: 409, body: { ok: false, error: { code: 'pin-expired', message: 'The PIN was entered more than 10 minutes ago: enter it again and retry', hint: 'The plugin said: elevation-required' } } } });
-    render(<PermissionsPanel session={session} feed={feed(okCli(), { reload })} />);
+    const addBypass = vi.fn().mockRejectedValue(Object.assign(new Error('The PIN was entered more than 10 minutes ago: enter it again and retry. The plugin said: elevation-required'), { status: 409 }));
+    render(<PermissionsPanel session={session} feed={feed(okCli(), { reload })} />, rules(), vi.fn(async () => undefined), { addBypass });
     const dialog = await openDialog();
     await pickCategory(dialog, 'rm');
     fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: 'because' } });
@@ -198,9 +194,35 @@ describe('Add bypass: the dialog', () => {
     expect(within(dialog).getByLabelText(/Reason/)).toHaveValue('because');
   });
 
-  it('an audit warning of the server is shown next to the success', async () => {
-    stubFetch({ ...CSRF, [ADD]: { body: { ...added, auditError: 'The audit line could not be written to /c/audit: EACCES. The bypass state is as the plugin left it.' } } });
+  it('a page that did not wire the action says how to wire it in the dialog, which stays open with the reason, and sends nothing', async () => {
+    const { calls } = stubFetch({ ...CSRF });
     render(<PermissionsPanel session={session} feed={feed(okCli())} />);
+    const dialog = await openDialog();
+    await pickCategory(dialog, 'rm');
+    fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: 'because' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/does not run \$actions\.addBypass/);
+    expect(screen.getByRole('dialog', { name: 'Add a bypass' })).toBeInTheDocument();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(within(dialog).getByLabelText(/Reason/)).toHaveValue('because');
+    expect(calls.filter((call) => call.method === 'POST')).toEqual([]);
+  });
+
+  it('an action that sent nothing (the same one still runs) says it was not sent, keeps the dialog and leaves the button not busy', async () => {
+    const addBypass = vi.fn().mockResolvedValue(undefined);
+    render(<PermissionsPanel session={session} feed={feed(okCli())} />, rules(), vi.fn(async () => undefined), { addBypass });
+    const dialog = await openDialog();
+    await pickCategory(dialog, 'rm');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/The request was not sent: the same action is still running/);
+    expect(screen.getByRole('dialog', { name: 'Add a bypass' })).toBeInTheDocument();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Add bypass' })).not.toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('an audit warning of the server is shown next to the success', async () => {
+    const addBypass = vi.fn().mockResolvedValue({ ...added, auditError: 'The audit line could not be written to /c/audit: EACCES. The bypass state is as the plugin left it.' });
+    render(<PermissionsPanel session={session} feed={feed(okCli())} />, rules(), vi.fn(async () => undefined), { addBypass });
     const dialog = await openDialog();
     await pickCategory(dialog, 'rm');
     fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: 'because' } });
@@ -219,12 +241,12 @@ describe('Add bypass: the dialog', () => {
   });
 
   it('Cancel sends nothing', async () => {
-    const { calls } = stubFetch({ ...CSRF });
-    render(<PermissionsPanel session={session} feed={feed(okCli())} />);
+    const addBypass = vi.fn().mockResolvedValue(added);
+    render(<PermissionsPanel session={session} feed={feed(okCli())} />, rules(), vi.fn(async () => undefined), { addBypass });
     const dialog = await openDialog();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog', { name: 'Add a bypass' })).toBeNull();
-    expect(calls.filter((call) => call.method === 'POST')).toEqual([]);
+    expect(addBypass).not.toHaveBeenCalled();
   });
 });
 

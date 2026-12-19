@@ -75,6 +75,12 @@ describe('POST /daemon/start (D78, T-35)', () => {
     expect(spawned).toEqual([]);
   });
 
+  it('its refusal also has the top-level "message. hint" the shell fetcher throws (the page runs it as the $actions handler startDaemon), next to the nested error', async () => {
+    const answer = await module().call('POST', '/daemon/start');
+    const { message, hint } = answer.body.error as { message: string; hint: string };
+    expect(answer.body.message).toBe(`${message}. ${hint}`);
+  });
+
   it.each([
     ['a file that is not JSON', (): void => writeFileSync(cliBundlePath(configDir), 'nope')],
     ['a bundle named otherwise', (): void => writeRecord({ bundle: process.execPath })],

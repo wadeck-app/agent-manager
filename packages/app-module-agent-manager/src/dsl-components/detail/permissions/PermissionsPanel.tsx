@@ -1,7 +1,7 @@
 import { Banner, ButtonAction, HorizontalStack, IconButton, Section, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
-import { useGuardrailsFeed } from './GuardrailsFeedContext.js';
-import { failureText, MODE_CHOICES, PAGE_BASE, PageLink, requestJson, useNow, type AgentRow, type CliGrantDto, type GrantAddedDto, type GrantRevokedDto } from '../deps.js';
+import { useFeedActions, useGuardrailsFeed } from './GuardrailsFeedContext.js';
+import { failureText, MODE_CHOICES, PAGE_BASE, PageLink, runAction, useNow, type AgentRow, type CliGrantDto, type GrantAddedDto, type GrantRevokedDto } from '../deps.js';
 import { BlockedSection } from './BlockedSection.js';
 import { CliGrantList } from './CliGrantList.js';
 import { AddBypassDialog } from './AddBypassDialog.js';
@@ -24,8 +24,9 @@ export function PermissionsPanel({ session, feed }: { session: AgentRow; feed: S
   const [adding, setAdding] = useState(false);
   const rules = useSessionRules(session.sessionId);
   const { refresh: refreshSource } = useGuardrailsFeed();
+  const actions = useFeedActions();
   const [outcome, setOutcome] = useState({ done: '', warning: '', failed: '' });
-  // The PIN dialog comes from the shell fetcher (the route is a sensitive route); the answer says what was removed, or why nothing was.
+  // The PIN dialog comes from the shell fetcher (the route is a sensitive route, sent by the page's `$actions.revokeBypass`); the answer says what was removed, or why nothing was.
   const refresh = (): void => {
     reload();
     refreshSource('rules');
@@ -40,7 +41,7 @@ export function PermissionsPanel({ session, feed }: { session: AgentRow; feed: S
   const revoke = async (grant: CliGrantDto): Promise<boolean> => {
     setBusy(true);
     setOutcome({ done: '', warning: '', failed: '' });
-    const result = await requestJson<GrantRevokedDto>(`/guardrails/grants/${grant.id}/revoke`, { method: 'POST', body: { sessionId: session.sessionId } });
+    const result = await runAction<GrantRevokedDto>(() => actions.revokeBypass({ id: grant.id, sessionId: session.sessionId }));
     setBusy(false);
     if (!result.ok || !result.value.ok) {
       setOutcome({ done: '', warning: '', failed: `The ${grant.category} bypass ${grant.id} was not revoked. ${result.ok ? failureText(result.value, 200) : result.text}` });

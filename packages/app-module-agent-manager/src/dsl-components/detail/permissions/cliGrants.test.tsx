@@ -24,8 +24,7 @@ function feed(cli: CliGrantsState, extra: Partial<SessionGrantsFeed> = {}): Sess
   return { overview: files, view: permissionsOf(files, SID, session.cwd), error: '', loading: false, reload: vi.fn(), cli, ...extra };
 }
 
-const CSRF = { 'GET /csrf': { body: { header: 'x-agent-manager-csrf', token: 't' } } };
-const REVOKE = 'POST /guardrails/grants/a1b2c3d4/revoke';
+const revokedOk = { ok: true, id: 'a1b2c3d4', category: 'rm', sessionId: SID, cwd: '/w/shop', auditError: '' };
 
 describe('the bypasses of the session from the admin CLI', () => {
   it('lists category, time left, the use limit (only when there is one) and the reason; the full id is in the tooltip, no "read from files" label', () => {
@@ -79,23 +78,23 @@ describe('the bypasses of the session from the admin CLI', () => {
   });
 
   it('Revoke asks for a confirmation that names the category and the time left; Cancel sends nothing', () => {
-    const { calls } = stubFetch({});
-    render(<PermissionsPanel session={session} feed={feed({ kind: 'ok', data: data([cliGrant('a1b2c3d4')]) })} />);
+    const revokeBypass = vi.fn().mockResolvedValue(revokedOk);
+    render(<PermissionsPanel session={session} feed={feed({ kind: 'ok', data: data([cliGrant('a1b2c3d4')]) })} />, { actions: { revokeBypass } });
     fireEvent.click(screen.getByRole('button', { name: 'Revoke the rm bypass' }));
     expect(screen.getByText('Revoke the rm bypass (10 min left)? The guardrail applies again to this session at once.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('button', { name: 'Confirm revoke' })).toBeNull();
-    expect(calls.filter((call) => call.method === 'POST')).toEqual([]);
+    expect(revokeBypass).not.toHaveBeenCalled();
   });
 
-  it('Confirm sends the revoke with the session id only (through the PIN fetcher), shows the result and reloads the list', async () => {
+  it('Confirm runs the page action with the bypass id and the session id, shows the result and reloads the list', async () => {
     const reload = vi.fn();
-    const { calls } = stubFetch({ ...CSRF, [REVOKE]: { body: { ok: true, id: 'a1b2c3d4', category: 'rm', sessionId: SID, cwd: '/w/shop', auditError: '' } } });
-    render(<PermissionsPanel session={session} feed={feed({ kind: 'ok', data: data([cliGrant('a1b2c3d4')]) }, { reload })} />);
+    const revokeBypass = vi.fn().mockResolvedValue(revokedOk);
+    render(<PermissionsPanel session={session} feed={feed({ kind: 'ok', data: data([cliGrant('a1b2c3d4')]) }, { reload })} />, { actions: { revokeBypass } });
     fireEvent.click(screen.getByRole('button', { name: 'Revoke the rm bypass' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm revoke' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Revoked the rm bypass (a1b2c3d4). The guardrail applies again to this session.');
-    expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ sessionId: SID });
+    expect(revokeBypass).toHaveBeenCalledWith({ id: 'a1b2c3d4', sessionId: SID });
     expect(reload).toHaveBeenCalled();
   });
 
@@ -105,14 +104,11 @@ describe('the bypasses of the session from the admin CLI', () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    stubFetch({
-      ...CSRF,
-      [REVOKE]: async () => {
-        await gate;
-        return { body: { ok: true, id: 'a1b2c3d4', category: 'rm', sessionId: SID, cwd: '/w/shop', auditError: '' } };
-      },
+    const revokeBypass = vi.fn(async () => {
+      await gate;
+      return revokedOk;
     });
-    render(<PermissionsPanel session={session} feed={feed({ kind: 'ok', data: data([cliGrant('a1b2c3d4')]) })} />);
+    render(<PermissionsPanel session={session} feed={feed({ kind: 'ok', data: data([cliGrant('a1b2c3d4')]) })} />, { actions: { revokeBypass } });
     fireEvent.click(screen.getByRole('button', { name: 'Revoke the rm bypass' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm revoke' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Revoke the rm bypass' })).toHaveAttribute('aria-busy', 'true'));
@@ -121,9 +117,9 @@ describe('the bypasses of the session from the admin CLI', () => {
   });
 
   it('a refusal (PIN cancelled, grant gone, plugin error) is an alert with the server text; the row stays and nothing claims success', async () => {
-    stubFetch({ ...CSRF, [REVOKE]: { status: 409, body: { ok: false, error: { code: 'grant-not-found', message: 'No active bypass a1b2c3d4 for session x', hint: 'Refresh the list.' } } } });
+    const revokeBypass = vi.fn().mockRejectedValue(Object.assign(new Error('No active bypass a1b2c3d4 for session x. Refresh the list.'), { status: 409 }));
     const reload = vi.fn();
-    render(<PermissionsPanel session={session} feed={feed({ kind: 'ok', data: data([cliGrant('a1b2c3d4')]) }, { reload })} />);
+    render(<PermissionsPanel session={session} feed={feed({ kind: 'ok', data: data([cliGrant('a1b2c3d4')]) }, { reload })} />, { actions: { revokeBypass } });
     fireEvent.click(screen.getByRole('button', { name: 'Revoke the rm bypass' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm revoke' }));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('The rm bypass a1b2c3d4 was not revoked. No active bypass a1b2c3d4 for session x. Refresh the list.'));
@@ -133,11 +129,32 @@ describe('the bypasses of the session from the admin CLI', () => {
   });
 
   it('a revoke whose audit line failed says so as a warning next to the success', async () => {
-    stubFetch({ ...CSRF, [REVOKE]: { body: { ok: true, id: 'a1b2c3d4', category: 'rm', sessionId: SID, cwd: '/w/shop', auditError: 'The audit line could not be written to /c/audit: EACCES. The bypass IS revoked.' } } });
-    render(<PermissionsPanel session={session} feed={feed({ kind: 'ok', data: data([cliGrant('a1b2c3d4')]) })} />);
+    const revokeBypass = vi.fn().mockResolvedValue({ ...revokedOk, auditError: 'The audit line could not be written to /c/audit: EACCES. The bypass IS revoked.' });
+    render(<PermissionsPanel session={session} feed={feed({ kind: 'ok', data: data([cliGrant('a1b2c3d4')]) })} />, { actions: { revokeBypass } });
     fireEvent.click(screen.getByRole('button', { name: 'Revoke the rm bypass' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm revoke' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Revoked the rm bypass (a1b2c3d4)');
     expect(screen.getByRole('alert')).toHaveTextContent('The audit line could not be written');
+  });
+
+  it('a page that did not wire the revoke says how to wire it as an alert, sends nothing, and the row stays', async () => {
+    const { calls } = stubFetch({});
+    render(<PermissionsPanel session={session} feed={feed({ kind: 'ok', data: data([cliGrant('a1b2c3d4')]) })} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke the rm bypass' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm revoke' }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/The rm bypass a1b2c3d4 was not revoked\..*does not run \$actions\.revokeBypass/));
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(document.querySelector('[data-cli-grant="a1b2c3d4"]')).not.toBeNull();
+    expect(calls).toHaveLength(0);
+  });
+
+  it('a revoke that sent nothing (the same action still runs) says it was not sent, claims no success and leaves the button not busy', async () => {
+    const revokeBypass = vi.fn().mockResolvedValue(undefined);
+    render(<PermissionsPanel session={session} feed={feed({ kind: 'ok', data: data([cliGrant('a1b2c3d4')]) })} />, { actions: { revokeBypass } });
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke the rm bypass' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm revoke' }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/The request was not sent: the same action is still running/));
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Revoke the rm bypass' })).not.toHaveAttribute('aria-busy', 'true');
   });
 });

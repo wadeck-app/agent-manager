@@ -34,6 +34,14 @@ export function failureText(body: unknown, status: number): string {
   return `The server answered HTTP ${status} without an explanation. Check that app-core is running and the module is registered.`;
 }
 
+/** A page action the page did not wire (see `useFeedActions`): its message says how to wire it and is shown as it is (it is not a network failure). */
+export class ActionNotWiredError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ActionNotWiredError';
+  }
+}
+
 /** What a failed fetch means to the user: the network, not the module. */
 export function networkText(error: unknown): string {
   const detail = String(error);
@@ -91,6 +99,10 @@ function thrownText(error: unknown): string {
  * Cancelled dialog, shell too old and PIN not set get their own instruction; anything else is the server's message.
  */
 export function shellFailureText(error: unknown): string {
+  if (error instanceof ActionNotWiredError) {
+    const { message: wiring } = error;
+    return wiring;
+  }
   const message = thrownText(error);
   const status = isRecord(error) || error instanceof Error ? Reflect.get(error, 'status') : undefined;
   if (message === '') {
@@ -115,6 +127,25 @@ export function shellFailureText(error: unknown): string {
 export function actionFailureText(error: unknown): string {
   const { text } = unmarkMessage(shellFailureText(error));
   return text;
+}
+
+/**
+ * Runs a page `$actions` handler (`await actions.stopOwned({ id })`) and gives its answer as the `Outcome` a `requestJson` call gave, so a component keeps its own handling.
+ * A rejection (the shell fetcher threw: a refusal of the route, the PIN dialog cancelled, the network) becomes `{ ok: false, text }` with the text of `actionFailureText`; a
+ * handler that sent nothing (it resolved `undefined`: the same action was still running, the first call must end first) says so. The page also announces a failure as a notification.
+ */
+export async function runAction<T>(run: () => Promise<unknown>): Promise<Outcome<T>> {
+  let value: unknown;
+  try {
+    value = await run();
+  } catch (error) {
+    const { text, code } = unmarkMessage(shellFailureText(error));
+    return { ok: false, text, ...(code === undefined ? {} : { code }) };
+  }
+  if (value === undefined) {
+    return { ok: false, text: 'The request was not sent: the same action is still running (another call of it has not ended). Wait for it, then retry.' };
+  }
+  return { ok: true, value: value as T };
 }
 
 function errorCode(body: unknown): string | undefined {

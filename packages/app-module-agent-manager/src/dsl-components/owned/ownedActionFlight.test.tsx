@@ -11,6 +11,7 @@ import type { AdoptReadinessDto, SessionRowDto } from '../shared.js';
 import { OWNED_ACTION_TEXT, OwnedActionProvider } from './OwnedAction.js';
 import { OwnedBar } from './OwnedBar.js';
 import { stubFetch } from './testFetch.js';
+import type { PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -27,13 +28,17 @@ function gate() {
   return { wait, release: () => release() };
 }
 
-function page(overrides: Parameters<typeof ownedRow>[0]) {
+// The shell fetcher throws the top-level message of a refusal ("message. hint"), with the status.
+const refused = (message: string, status = 500) => Object.assign(new Error(message), { status });
+
+function page(overrides: Parameters<typeof ownedRow>[0], actions: PageActions = {}) {
   const session = ownedRow({ sessionId: ID, ...overrides });
   render(
     <OwnedActionProvider>
       <OwnedBar session={session} onChange={vi.fn()} onForgotten={vi.fn()} />
       <Composer session={session} />
     </OwnedActionProvider>,
+    { actions },
   );
 }
 
@@ -79,14 +84,12 @@ describe('the composer while the header runs an action', () => {
 
   it('stop: the banner names the stop and goes when it ends', async () => {
     const g = gate();
-    stubFetch({
-      ...LIST,
-      [`POST /owned/${ID}/stop`]: async () => {
-        await g.wait;
-        return { body: { ok: true, session: dto({ state: 'exited' }) } };
-      },
+    stubFetch(LIST);
+    const stopOwned = vi.fn(async () => {
+      await g.wait;
+      return { ok: true, session: dto({ state: 'exited' }) };
     });
-    page({});
+    page({}, { stopOwned });
     await waitFor(() => expect(send()).toBeEnabled());
     await userEvent.click(screen.getByRole('button', { name: 'Stop' }));
     const dialog = await screen.findByRole('dialog');
@@ -99,14 +102,12 @@ describe('the composer while the header runs an action', () => {
 
   it('interrupt: the banner names the interrupt, and a failure removes it', async () => {
     const g = gate();
-    stubFetch({
-      ...LIST,
-      [`POST /owned/${ID}/interrupt`]: async () => {
-        await g.wait;
-        return { status: 500, body: { ok: false, error: { code: 'boom', message: 'no turn', hint: 'none' } } };
-      },
+    stubFetch(LIST);
+    const interruptOwned = vi.fn(async () => {
+      await g.wait;
+      throw refused('no turn. none');
     });
-    page({ ownedState: 'running' });
+    page({ ownedState: 'running' }, { interruptOwned });
     await waitFor(() => expect(send()).toBeEnabled());
     await userEvent.click(screen.getByRole('button', { name: 'Interrupt' }));
     await waitFor(() => expect(banner()).toHaveTextContent(OWNED_ACTION_TEXT.interrupt));
@@ -121,16 +122,45 @@ describe('the composer while the header runs an action', () => {
       ...LIST,
       'GET /owned': { body: { ok: true, generatedAt: 'now', daemon: {}, sessions: [dto({ state: 'exited', resumable: true })] } },
       [`GET /owned/${ID}`]: { body: { ok: true, session: dto({ state: 'exited', resumable: true }) } },
-      [`POST /owned/${ID}/resume`]: async () => {
-        await g.wait;
-        return { body: { ok: true, session: dto() } };
-      },
     });
-    page({ ownedState: 'exited', alive: false });
+    const resumeOwned = vi.fn(async () => {
+      await g.wait;
+      return { ok: true, session: dto() };
+    });
+    page({ ownedState: 'exited', alive: false }, { resumeOwned });
     await userEvent.click(await screen.findByRole('button', { name: /Resume/ }));
     await waitFor(() => expect(banner()).toHaveTextContent(OWNED_ACTION_TEXT.resume));
     g.release();
     await waitFor(() => expect(banner()).toBeNull());
+  });
+});
+
+describe('the composer when an action of the header sends nothing', () => {
+  it('a page that did not wire Stop: the banner goes, Send is back, the dialog says how to wire it and nothing is sent', async () => {
+    const { calls } = stubFetch(LIST);
+    page({});
+    await waitFor(() => expect(send()).toBeEnabled());
+    await userEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Stop the session' }));
+    expect(await within(screen.getByRole('dialog')).findByText(/does not run \$actions\.stopOwned/)).toBeInTheDocument();
+    expect(banner()).toBeNull();
+    expect(send()).toBeEnabled();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+  });
+
+  it('a Resume that sent nothing (same action still running): the banner goes, Send is not stuck, the text says it was not sent', async () => {
+    stubFetch({
+      ...LIST,
+      'GET /owned': { body: { ok: true, generatedAt: 'now', daemon: {}, sessions: [dto({ state: 'exited', resumable: true })] } },
+    });
+    const resumeOwned = vi.fn().mockResolvedValue(undefined);
+    page({ ownedState: 'exited', alive: false }, { resumeOwned });
+    await userEvent.click(await screen.findByRole('button', { name: /Resume/ }));
+    expect(await screen.findByText(/The request was not sent: the same action is still running/)).toBeInTheDocument();
+    expect(resumeOwned).toHaveBeenCalledWith({ id: ID });
+    expect(banner()).toBeNull();
+    expect(screen.getByRole('button', { name: /Resume/ })).not.toHaveAttribute('aria-busy', 'true');
   });
 });
 
@@ -169,14 +199,12 @@ describe('no gap between the end of the action and the row showing the result', 
 
   it('stop: Send never comes back on between the end of the request and the stopped row', async () => {
     const g = gate();
-    stubFetch({
-      ...LIST,
-      [`POST /owned/${ID}/stop`]: async () => {
-        await g.wait;
-        return { body: { ok: true, session: dto({ state: 'exited', status: 'exited' }) } };
-      },
+    stubFetch(LIST);
+    const stopOwned = vi.fn(async () => {
+      await g.wait;
+      return { ok: true, session: dto({ state: 'exited', status: 'exited' }) };
     });
-    render(<Live initial={ownedRow({ sessionId: ID })} />);
+    render(<Live initial={ownedRow({ sessionId: ID })} />, { actions: { stopOwned } });
     await waitFor(() => expect(send()).toBeEnabled());
     await userEvent.click(screen.getByRole('button', { name: 'Stop' }));
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Stop the session' }));
@@ -196,13 +224,13 @@ describe('no gap between the end of the action and the row showing the result', 
       ...LIST,
       'GET /owned': { body: { ok: true, generatedAt: 'now', daemon: {}, sessions: [dto({ state: 'exited', resumable: true })] } },
       [`GET /sessions/${ID}/reply/status`]: () => ({ body: statusFixture({ sessionAlive: alive }) }),
-      [`POST /owned/${ID}/resume`]: async () => {
-        await g.wait;
-        alive = true;
-        return { body: { ok: true, session: dto() } };
-      },
     });
-    render(<Live initial={ownedRow({ sessionId: ID, ownedState: 'exited', alive: false })} />);
+    const resumeOwned = vi.fn(async () => {
+      await g.wait;
+      alive = true;
+      return { ok: true, session: dto() };
+    });
+    render(<Live initial={ownedRow({ sessionId: ID, ownedState: 'exited', alive: false })} />, { actions: { resumeOwned } });
     await userEvent.click(await screen.findByRole('button', { name: /Resume/ }));
     await waitFor(() => expect(banner()).not.toBeNull());
     record();

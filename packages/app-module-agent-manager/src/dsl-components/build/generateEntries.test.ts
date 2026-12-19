@@ -9,7 +9,7 @@ describe('generated entries', () => {
 
   it('registers AgentWorkspace with its props (the rows come from the page source) and imports the component from the folder next to it', () => {
     expect(generated).toContain('AgentWorkspaceEntry');
-    expect(generated).toContain('"backgroundTasks","customGroups","daemonStaleText","grants","guardrails","guardrailsErrorText","hiddenDead","models","onRefresh","owned","ownedDownText","ownedError","ownedErrorText","ownedStateErrorText","rules","sessions","setDefaultTransport","unreadableText","userStateError"');
+    expect(generated).toContain('"addBypass","backgroundTasks","customGroups","daemonStaleText","forgetOwned","grants","guardrails","guardrailsErrorText","hiddenDead","interruptOwned","models","onRefresh","owned","ownedDownText","ownedError","ownedErrorText","ownedStateErrorText","resumeOwned","revokeBypass","rules","sessions","setDefaultTransport","setOwnedPermissionMode","startDaemon","stopOwned","unreadableText","userStateError"');
     expect(generated).not.toContain('../dsl-components/');
     expect(generated).toContain("from '../components/AgentWorkspace.js'");
   });

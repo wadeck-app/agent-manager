@@ -34,8 +34,24 @@ describe('the "daemon-start" scenarios (D78)', () => {
     expect(answer.delayMs).toBeGreaterThanOrEqual(HELD_AT_LEAST_MS);
   });
 
-  it('daemon-start-ok: the start succeeds with a pid', async () => {
-    const answer = await routesOf('daemon-start-ok')[`POST ${BASE}/daemon/start`]!(request);
+  it('daemon-start-ok: the start succeeds with a pid, and the daemon is up at the next read of the list (the banner of the page goes away)', async () => {
+    const table = routesOf('daemon-start-ok');
+    expect(((await table[`GET ${BASE}/sessions`]!(request)).body as SessionsOk).ownedError?.code).toBe('daemon-not-running');
+    const answer = await table[`POST ${BASE}/daemon/start`]!(request);
     expect(answer.body).toMatchObject({ ok: true, started: true, pid: 4242 });
+    expect(((await table[`GET ${BASE}/sessions`]!(request)).body as SessionsOk).ownedError).toBeNull();
+  });
+
+  it('daemon-start (the failing one) and daemon-start-loading leave the daemon down', async () => {
+    for (const id of ['daemon-start', 'daemon-start-loading']) {
+      const table = routesOf(id);
+      await table[`POST ${BASE}/daemon/start`]!(request);
+      expect(((await table[`GET ${BASE}/sessions`]!(request)).body as SessionsOk).ownedError?.code).toBe('daemon-not-running');
+    }
+  });
+
+  it('the failing start carries the text at the top level too (the shell fetcher throws it), with the code, message and hint nested as the route answers', async () => {
+    const answer = await routesOf('daemon-start')[`POST ${BASE}/daemon/start`]!(request);
+    expect(answer.body).toMatchObject({ ok: false, error: { code: 'cli-bundle-unknown' }, message: expect.stringMatching(/cli-bundle\.json does not exist.*agent-manager cli register/s) });
   });
 });

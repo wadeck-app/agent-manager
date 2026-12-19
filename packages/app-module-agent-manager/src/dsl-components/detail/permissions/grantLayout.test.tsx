@@ -2,10 +2,10 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { render } from './renderWithFeed.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { overview } from '@/dsl-components/logic/permissionsFixtures.js';
-import { stubFetch } from '@/dsl-components/owned/testFetch.js';
 
 import { permissionsOf, row } from '../deps.js';
 import type { CliGrantDto, SessionGrantsDto } from '../deps.js';
+import type { PageActions } from './GuardrailsFeedContext.js';
 import { PermissionsPanel } from './PermissionsPanel.js';
 
 afterEach(() => {
@@ -17,12 +17,11 @@ const session = row({ sessionId: SID, cwd: '/w/shop' });
 const EXPIRY = Date.now() + 600_000;
 const grant = (id: string, category: string, over: Partial<CliGrantDto> = {}): CliGrantDto => ({ id, category, mode: 'ttl', sessionId: SID, expiresAt: EXPIRY, remainingMs: 600_000, remainingText: '10 min', usesLeft: null, reason: 'clean the build folder', origin: null, ...over });
 const data = (grants: CliGrantDto[]): SessionGrantsDto => ({ ok: true, code: '', sessionId: SID, cwd: '/w/shop', cwdNote: '', grants, errorText: '' });
-const CSRF = { 'GET /csrf': { body: { header: 'x-agent-manager-csrf', token: 't' } } };
-const revoked = (id: string, category: string) => ({ body: { ok: true, id, category, sessionId: SID, cwd: '/w/shop', auditError: '' } });
+const revoked = (id: string, category: string) => ({ ok: true, id, category, sessionId: SID, cwd: '/w/shop', auditError: '' });
 
-function renderWith(grants: CliGrantDto[]) {
+function renderWith(grants: CliGrantDto[], actions: PageActions = {}) {
   const files = overview([]);
-  return render(<PermissionsPanel session={session} feed={{ overview: files, view: permissionsOf(files, SID, session.cwd), error: '', loading: false, reload: vi.fn(), cli: { kind: 'ok', data: data(grants) } }} />);
+  return render(<PermissionsPanel session={session} feed={{ overview: files, view: permissionsOf(files, SID, session.cwd), error: '', loading: false, reload: vi.fn(), cli: { kind: 'ok', data: data(grants) } }} />, { actions });
 }
 
 /** The closest element that holds both nodes. */
@@ -64,15 +63,16 @@ describe('the bypass row (the table is the only rendering)', () => {
     expect(screen.queryByRole('button', { name: /bypass details/ })).toBeNull();
   });
 
-  it('Revoke asks first, then sends the PIN-gated request for this bypass only', async () => {
-    const { calls } = stubFetch({ ...CSRF, 'POST /guardrails/grants/a1b2c3d4/revoke': revoked('a1b2c3d4', 'rm') });
-    renderWith([grant('a1b2c3d4', 'rm')]);
+  it('Revoke asks first, then runs the page action for this bypass only', async () => {
+    const revokeBypass = vi.fn().mockResolvedValue(revoked('a1b2c3d4', 'rm'));
+    renderWith([grant('a1b2c3d4', 'rm')], { revokeBypass });
     fireEvent.click(screen.getByRole('button', { name: 'Revoke the rm bypass' }));
-    expect(calls.filter((call) => call.method === 'POST')).toEqual([]);
+    expect(revokeBypass).not.toHaveBeenCalled();
     expect(screen.getByText('Revoke the rm bypass (10 min left)? The guardrail applies again to this session at once.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm revoke' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Revoked the rm bypass (a1b2c3d4)');
-    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1);
+    expect(revokeBypass).toHaveBeenCalledTimes(1);
+    expect(revokeBypass).toHaveBeenCalledWith({ id: 'a1b2c3d4', sessionId: SID });
   });
 });
 

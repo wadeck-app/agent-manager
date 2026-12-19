@@ -230,6 +230,6 @@ export function registerGrantsRoutes(kit: RouteKit, options: GrantsOptions, owne
       const outcome = await revokeGrant(options, found.session, id);
       return outcome.ok ? ok(outcome.revoked) : fail(outcome.status, outcome.code, outcome.message, outcome.hint);
     }),
-    { sensitive: true },
+    { sensitive: true, echoedParams: true },
   );
 }

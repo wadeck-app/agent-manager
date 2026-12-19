@@ -33,7 +33,15 @@ export const AgentWorkspaceEntry: ComponentRegistryEntry = {
 		const owned = (resolveExpressionValue(node['owned'], ctx)) as import('../components/AgentWorkspace.js').AgentWorkspaceProps['owned']
 		const onRefresh = coerceProp(resolveExpressionValue(node['onRefresh'], ctx) ?? ctx['$refresh'], 'AgentWorkspace.onRefresh', 'function', false) as import('../components/AgentWorkspace.js').AgentWorkspaceProps['onRefresh']
 		const setDefaultTransport = (resolveExpressionValue(node['setDefaultTransport'], ctx)) as import('../components/AgentWorkspace.js').AgentWorkspaceProps['setDefaultTransport']
-		return <AgentWorkspace sessions={sessions} userStateError={userStateError} customGroups={customGroups} hiddenDead={hiddenDead} ownedError={ownedError} ownedErrorText={ownedErrorText} unreadableText={unreadableText} guardrailsErrorText={guardrailsErrorText} ownedDownText={ownedDownText} ownedStateErrorText={ownedStateErrorText} daemonStaleText={daemonStaleText} guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} models={models} owned={owned} onRefresh={onRefresh} setDefaultTransport={setDefaultTransport} />
+		const interruptOwned = (resolveExpressionValue(node['interruptOwned'], ctx)) as import('../components/AgentWorkspace.js').AgentWorkspaceProps['interruptOwned']
+		const stopOwned = (resolveExpressionValue(node['stopOwned'], ctx)) as import('../components/AgentWorkspace.js').AgentWorkspaceProps['stopOwned']
+		const resumeOwned = (resolveExpressionValue(node['resumeOwned'], ctx)) as import('../components/AgentWorkspace.js').AgentWorkspaceProps['resumeOwned']
+		const forgetOwned = (resolveExpressionValue(node['forgetOwned'], ctx)) as import('../components/AgentWorkspace.js').AgentWorkspaceProps['forgetOwned']
+		const setOwnedPermissionMode = (resolveExpressionValue(node['setOwnedPermissionMode'], ctx)) as import('../components/AgentWorkspace.js').AgentWorkspaceProps['setOwnedPermissionMode']
+		const startDaemon = (resolveExpressionValue(node['startDaemon'], ctx)) as import('../components/AgentWorkspace.js').AgentWorkspaceProps['startDaemon']
+		const revokeBypass = (resolveExpressionValue(node['revokeBypass'], ctx)) as import('../components/AgentWorkspace.js').AgentWorkspaceProps['revokeBypass']
+		const addBypass = (resolveExpressionValue(node['addBypass'], ctx)) as import('../components/AgentWorkspace.js').AgentWorkspaceProps['addBypass']
+		return <AgentWorkspace sessions={sessions} userStateError={userStateError} customGroups={customGroups} hiddenDead={hiddenDead} ownedError={ownedError} ownedErrorText={ownedErrorText} unreadableText={unreadableText} guardrailsErrorText={guardrailsErrorText} ownedDownText={ownedDownText} ownedStateErrorText={ownedStateErrorText} daemonStaleText={daemonStaleText} guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} models={models} owned={owned} onRefresh={onRefresh} setDefaultTransport={setDefaultTransport} interruptOwned={interruptOwned} stopOwned={stopOwned} resumeOwned={resumeOwned} forgetOwned={forgetOwned} setOwnedPermissionMode={setOwnedPermissionMode} startDaemon={startDaemon} revokeBypass={revokeBypass} addBypass={addBypass} />
 	},
 }
 
@@ -90,7 +98,7 @@ export const allEntries: ComponentRegistryEntry[] = [
 
 // ─── Auto-detected metadata (allowedChildren, providesContext, requiresContext) ─
 // Generated from @slot JSDoc tags and createContext/useContext calls in component sources.
-AgentWorkspaceEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["backgroundTasks","customGroups","daemonStaleText","grants","guardrails","guardrailsErrorText","hiddenDead","models","onRefresh","owned","ownedDownText","ownedError","ownedErrorText","ownedStateErrorText","rules","sessions","setDefaultTransport","unreadableText","userStateError"] : [];
+AgentWorkspaceEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["addBypass","backgroundTasks","customGroups","daemonStaleText","forgetOwned","grants","guardrails","guardrailsErrorText","hiddenDead","interruptOwned","models","onRefresh","owned","ownedDownText","ownedError","ownedErrorText","ownedStateErrorText","resumeOwned","revokeBypass","rules","sessions","setDefaultTransport","setOwnedPermissionMode","startDaemon","stopOwned","unreadableText","userStateError"] : [];
 GuardrailsPageEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["overview"] : [];
 PageNoteEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["text"] : [];
 PageTitleEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["errorText","guardrails","subtitle","title","unreadableText"] : [];

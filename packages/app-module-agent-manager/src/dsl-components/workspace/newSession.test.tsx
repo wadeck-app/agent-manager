@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ownedDto, row } from '../logic/fixtures.js';
 import { stubFetch } from '../owned/testFetch.js';
+import type { PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { Workspace } from './Workspace.js';
 
 beforeEach(() => window.localStorage.clear());
@@ -13,7 +14,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 const ID = '33333333-3333-4333-8333-333333333333';
 
-function Page({ ownedError = null, address = {} }: { ownedError?: { code: string; message: string; hint: string } | null; address?: Record<string, string> }) {
+function Page({ ownedError = null, address = {}, pageActions }: { ownedError?: { code: string; message: string; hint: string } | null; address?: Record<string, string>; pageActions?: PageActions }) {
   const [params, setParams] = useState<Record<string, string>>(address);
   const service: UrlParamService = {
     get: (key) => params[key] ?? null,
@@ -27,7 +28,7 @@ function Page({ ownedError = null, address = {} }: { ownedError?: { code: string
   return (
     <UrlParamContext.Provider value={service}>
       {/* violations-suppress: shared/no-out-of-repo-path a Windows path as the user types it, never read from disk */}
-      <Workspace sessions={[row({ folder: 'shop', cwd: 'C:\\Projects\\shop' })]} userStateError="" hiddenDead={0} ownedError={ownedError} ownedErrorText={ownedError === null ? '' : `${ownedError.message}. ${ownedError.hint}`} />
+      <Workspace sessions={[row({ folder: 'shop', cwd: 'C:\\Projects\\shop' })]} userStateError="" hiddenDead={0} ownedError={ownedError} ownedErrorText={ownedError === null ? '' : `${ownedError.message}. ${ownedError.hint}`} {...(pageActions === undefined ? {} : { pageActions })} />
       <div data-testid="session-param">{params['session'] ?? ''}</div>
       <div data-testid="address">{JSON.stringify(params)}</div>
     </UrlParamContext.Provider>
@@ -73,6 +74,24 @@ describe('the New session entry of the toolbar', () => {
     expect(screen.getByRole('button', { name: 'Start the daemon' })).toBeInTheDocument();
     expect(document.querySelector('[data-daemon-command]')).toBeNull();
     expect(screen.getByRole('button', { name: 'Launch' })).toBeDisabled();
+  });
+
+  it('the Start the daemon button runs the startDaemon action the page passed to the workspace (no request of its own), and says so when the page passed none', async () => {
+    const { calls } = stubFetch({});
+    const startDaemon = vi.fn(async () => ({ ok: true, started: true, alreadyRunning: false, pid: 4242 }));
+    const down = { code: 'daemon-not-running', message: 'The agent-manager daemon is not running', hint: 'Run agent-manager start --detach' };
+    const { unmount } = render(<Page ownedError={down} pageActions={{ startDaemon }} />);
+    await userEvent.click(screen.getByRole('button', { name: 'New session' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start the daemon' }));
+    expect(await screen.findByText(/The daemon started \(pid 4242\)/)).toBeInTheDocument();
+    expect(startDaemon).toHaveBeenCalledTimes(1);
+    expect(calls.some((call) => call.path === '/daemon/start')).toBe(false);
+    unmount();
+    render(<Page ownedError={down} />);
+    await userEvent.click(screen.getByRole('button', { name: 'New session' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start the daemon' }));
+    expect(await screen.findByText(/does not run \$actions\.startDaemon/)).toBeInTheDocument();
+    expect(calls.some((call) => call.path === '/daemon/start')).toBe(false);
   });
 });
 

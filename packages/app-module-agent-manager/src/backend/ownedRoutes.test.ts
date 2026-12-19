@@ -132,6 +132,30 @@ describe('the daemon answers', () => {
     expect(fake.sessions).toEqual([]);
   });
 
+  it('called by a page action (the URL placeholder {id} is ALSO in the body): the echo of the path id is dropped, so interrupt, stop, forget, resume and permission-mode accept it', async () => {
+    const fake = await up();
+    const m = mod();
+    expect((await m.call('POST', `/owned/${SESSION}/interrupt`, { body: { id: SESSION } })).body).toMatchObject({ ok: true, sessionId: SESSION });
+    expect((await m.call('POST', `/owned/${SESSION}/permission-mode`, { body: { id: SESSION, mode: 'acceptEdits' } })).body).toEqual({ ok: true, sessionId: SESSION, mode: 'acceptEdits' });
+    expect(fake.requests.at(-1)).toMatchObject({ path: `/sessions/${SESSION}/permission-mode`, body: { mode: 'acceptEdits' } });
+    expect((await m.call('POST', `/owned/${SESSION}/stop`, { body: { id: SESSION } })).status).toBe(200);
+    expect((await m.call('POST', `/owned/${SESSION}/resume`, { body: { id: SESSION, acknowledgeLeftover: true } })).status).toBe(200);
+    // The daemon got the acknowledgement only: the echoed id was not forwarded.
+    expect(fake.requests.at(-1)).toMatchObject({ path: `/sessions/${SESSION}/resume`, body: { acknowledgeLeftover: true } });
+    expect(fake.requests.at(-1)?.body).not.toHaveProperty('id');
+    expect((await m.call('POST', `/owned/${SESSION}/forget`, { body: { id: SESSION } })).body).toEqual({ ok: true, id: SESSION });
+  });
+
+  it('only an exact echo is dropped: another value for id, or another field, is still refused and never reaches the daemon', async () => {
+    const fake = await up();
+    const m = mod();
+    const before = fake.requests.length;
+    expect((await m.call('POST', `/owned/${SESSION}/stop`, { body: { id: ID(8) } })).status).toBe(400);
+    expect((await m.call('POST', `/owned/${SESSION}/stop`, { body: { id: SESSION, force: true } })).status).toBe(400);
+    expect((await m.call('POST', `/owned/${SESSION}/resume`, { body: { id: SESSION, other: 1 } })).status).toBe(400);
+    expect(fake.requests.length).toBe(before);
+  });
+
   it('a refusal of the daemon keeps its status, code and fix; a failure of the daemon is a 502 with its fix', async () => {
     const fake = await up();
     const m = mod();

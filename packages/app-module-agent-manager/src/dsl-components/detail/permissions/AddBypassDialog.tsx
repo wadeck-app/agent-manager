@@ -1,6 +1,7 @@
 import { Banner, ButtonAction, FieldText, FormScope, SegmentedControl, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useId, useMemo, useState } from 'react';
-import { addableCategories, AppDialog, CategoryField, confirmLine, failureText, MODE_CHOICES, rationaleOf, rationaleProblem, requestJson, type AgentRow, type GrantAddedDto, type GrantModeDto } from '../deps.js';
+import { addableCategories, AppDialog, CategoryField, confirmLine, failureText, MODE_CHOICES, rationaleOf, rationaleProblem, runAction, type AgentRow, type GrantAddedDto, type GrantModeDto } from '../deps.js';
+import { useFeedActions } from './GuardrailsFeedContext.js';
 import type { RulesState } from './useSessionRules.js';
 
 export interface AddBypassDialogProps {
@@ -20,6 +21,7 @@ export interface AddBypassDialogProps {
  */
 export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: AddBypassDialogProps) {
   const formId = useId();
+  const actions = useFeedActions();
   const categories = useMemo(() => (rules.kind === 'ok' ? addableCategories(rules.data.categories) : []), [rules]);
   // The category that blocked this session the most is the likely one; with a single category on offer it is the choice; else the user picks (nothing is lifted by default).
   const blocked = session.guardrailBlocks?.categories.find((item) => categories.some((rule) => rule.name === item.category))?.category;
@@ -41,7 +43,7 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
     }
     setBusy(true);
     setError('');
-    const result = await requestJson<GrantAddedDto | { ok: false; error: { message: string; hint: string } }>(`/guardrails/sessions/${encodeURIComponent(session.sessionId)}/grants`, { method: 'POST', body: { category, mode, rationale: rationaleOf(reason) } });
+    const result = await runAction<GrantAddedDto | { ok: false; error: { message: string; hint: string } }>(() => actions.addBypass({ sessionId: session.sessionId, category, mode, rationale: rationaleOf(reason) }));
     setBusy(false);
     if (!result.ok) {
       setError(result.text);

@@ -7,16 +7,20 @@ import type { OwnedSessionDto } from '../shared.js';
 import { BG_NO_INTERRUPT, BG_NO_MODE, OwnedBar, RESUME_TEXT } from './OwnedBar.js';
 import { DaemonStateProvider } from './DaemonState.js';
 import { stubFetch } from './testFetch.js';
+import type { PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const listed = (...sessions: OwnedSessionDto[]) => ({ body: { ok: true, generatedAt: 'now', daemon: {}, sessions } });
 
-function bar(row = ownedRow({ sessionId: ID })) {
+// The shell fetcher throws the top-level message of a refusal ("message. hint"), with the status.
+const refused = (message: string, status = 409) => Object.assign(new Error(message), { status });
+
+function bar(row = ownedRow({ sessionId: ID }), actions: PageActions = {}) {
   const onChange = vi.fn();
   const onForgotten = vi.fn();
-  render(<OwnedBar session={row} onChange={onChange} onForgotten={onForgotten} />);
+  render(<OwnedBar session={row} onChange={onChange} onForgotten={onForgotten} />, { actions });
   return { onChange, onForgotten };
 }
 
@@ -42,37 +46,84 @@ describe('OwnedBar: a live Web session', () => {
     expect(screen.queryByRole('button', { name: 'Interrupt' })).toBeNull();
   });
 
-  it('Interrupt is offered while a turn runs and posts to the owned route', async () => {
-    const { calls } = stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, state: 'running' })), [`POST /owned/${ID}/interrupt`]: { body: { ok: true, sessionId: ID, stillQueued: [], cancelled: [] } } });
-    bar(ownedRow({ sessionId: ID, ownedState: 'running' }));
+  it('Interrupt is offered while a turn runs and runs the page action with the session id', async () => {
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, state: 'running' })) });
+    const interruptOwned = vi.fn().mockResolvedValue({ ok: true, sessionId: ID, stillQueued: [], cancelled: [] });
+    bar(ownedRow({ sessionId: ID, ownedState: 'running' }), { interruptOwned });
     await userEvent.click(await screen.findByRole('button', { name: 'Interrupt' }));
     expect(await screen.findByText('The running turn was interrupted.')).toBeInTheDocument();
-    expect(calls.find((call) => call.method === 'POST')?.headers['X-Agent-Manager-Csrf']).toBe('test-token');
+    expect(interruptOwned).toHaveBeenCalledWith({ id: ID });
+  });
+
+  it('a page that did not wire the action says so under the buttons and sends nothing', async () => {
+    const { calls } = stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, state: 'running' })) });
+    bar(ownedRow({ sessionId: ID, ownedState: 'running' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Interrupt' }));
+    expect(await screen.findByText(/does not run \$actions\.interruptOwned/)).toBeInTheDocument();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    expect(screen.getByRole('button', { name: 'Interrupt' })).toBeEnabled();
+  });
+
+  it('an action that sent nothing (the same one still runs) says it was not sent and leaves nothing busy', async () => {
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, state: 'running' })) });
+    const interruptOwned = vi.fn().mockResolvedValue(undefined);
+    bar(ownedRow({ sessionId: ID, ownedState: 'running' }), { interruptOwned });
+    await userEvent.click(await screen.findByRole('button', { name: 'Interrupt' }));
+    expect(await screen.findByText(/The request was not sent: the same action is still running/)).toBeInTheDocument();
+    expect(screen.queryByText('The running turn was interrupted.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Interrupt' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Interrupt' })).not.toHaveAttribute('aria-busy', 'true');
   });
 
   it('Stop asks first, says what ends, then posts and reports the state the daemon returned', async () => {
     const exited = ownedDto({ id: ID, status: 'exited', state: 'exited' });
-    const { calls } = stubFetch({ 'GET /owned': listed(ownedDto({ id: ID })), [`POST /owned/${ID}/stop`]: { body: { ok: true, session: exited } } });
-    const { onChange } = bar();
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID })) });
+    const stopOwned = vi.fn().mockResolvedValue({ ok: true, session: exited });
+    const { onChange } = bar(undefined, { stopOwned });
     await userEvent.click(await screen.findByRole('button', { name: /Stop/ }));
     const dialog = screen.getByRole('dialog', { name: 'Stop this session?' });
     expect(dialog).toHaveTextContent('The session ends');
     // Nothing was sent by opening the dialog, and the focus starts on Cancel.
-    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    expect(stopOwned).not.toHaveBeenCalled();
     // The library Dialog moves the focus on the next animation frame.
     await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus());
     await userEvent.click(within(dialog).getByRole('button', { name: 'Stop the session' }));
     await waitFor(() => expect(onChange).toHaveBeenCalledWith({ kind: 'updated', session: exited }));
+    expect(stopOwned).toHaveBeenCalledWith({ id: ID });
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('a refused Stop stays in the dialog with the daemon text', async () => {
-    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID })), [`POST /owned/${ID}/stop`]: { status: 409, body: { ok: false, error: { code: 'session-not-live', message: 'The session is not live', hint: 'Reload the page' } } } });
-    const { onChange } = bar();
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID })) });
+    const stopOwned = vi.fn().mockRejectedValue(refused('The session is not live. Reload the page'));
+    const { onChange } = bar(undefined, { stopOwned });
     await userEvent.click(await screen.findByRole('button', { name: /Stop/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Stop the session' }));
     expect(await screen.findByText('The session is not live. Reload the page')).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('a page that did not wire Stop says so inside the dialog, which stays open, and sends nothing', async () => {
+    const { calls } = stubFetch({ 'GET /owned': listed(ownedDto({ id: ID })) });
+    const { onChange } = bar();
+    await userEvent.click(await screen.findByRole('button', { name: /Stop/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Stop the session' }));
+    expect(await within(screen.getByRole('dialog')).findByText(/does not run \$actions\.stopOwned/)).toBeInTheDocument();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('a Stop that sent nothing says it was not sent, inside the dialog, and the buttons are back', async () => {
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID })) });
+    const stopOwned = vi.fn().mockResolvedValue(undefined);
+    const { onChange } = bar(undefined, { stopOwned });
+    await userEvent.click(await screen.findByRole('button', { name: /Stop/ }));
+    const dialog = screen.getByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Stop the session' }));
+    expect(await within(dialog).findByText(/The request was not sent: the same action is still running/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeEnabled();
+    expect(within(dialog).getByRole('button', { name: 'Stop the session' })).not.toHaveAttribute('aria-busy', 'true');
     expect(onChange).not.toHaveBeenCalled();
   });
 
@@ -83,18 +134,16 @@ describe('OwnedBar: a live Web session', () => {
     });
     let attempt = 0;
     const exited = ownedDto({ id: ID, status: 'exited', state: 'exited' });
-    stubFetch({
-      'GET /owned': listed(ownedDto({ id: ID })),
-      [`POST /owned/${ID}/stop`]: async () => {
-        attempt += 1;
-        if (attempt === 1) {
-          await gate;
-          return { status: 409, body: { ok: false, error: { code: 'session-not-live', message: 'The session is not live', hint: 'Reload the page' } } };
-        }
-        return { body: { ok: true, session: exited } };
-      },
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID })) });
+    const stopOwned = vi.fn(async () => {
+      attempt += 1;
+      if (attempt === 1) {
+        await gate;
+        throw refused('The session is not live. Reload the page');
+      }
+      return { ok: true, session: exited };
     });
-    bar();
+    bar(undefined, { stopOwned });
     await userEvent.click(await screen.findByRole('button', { name: /Stop/ }));
     const dialog = screen.getByRole('dialog', { name: 'Stop this session?' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Stop the session' }));
@@ -114,13 +163,36 @@ describe('OwnedBar: a live Web session', () => {
   });
 
   it('changes the permission mode through the owned route and says so', async () => {
-    const { calls } = stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, permissionMode: 'default' })), [`POST /owned/${ID}/permission-mode`]: { body: { ok: true, sessionId: ID, mode: 'plan' } } });
-    bar();
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, permissionMode: 'default' })) });
+    const setOwnedPermissionMode = vi.fn().mockResolvedValue({ ok: true, sessionId: ID, mode: 'plan' });
+    bar(undefined, { setOwnedPermissionMode });
     const mode = await screen.findByLabelText('Permission mode');
     await waitFor(() => expect(mode).toHaveValue('default'));
     await userEvent.selectOptions(mode, 'plan');
     expect(await screen.findByText('The permission mode is now plan.')).toBeInTheDocument();
-    expect(calls.find((call) => call.method === 'POST')).toMatchObject({ path: `/owned/${ID}/permission-mode`, body: { mode: 'plan' } });
+    expect(setOwnedPermissionMode).toHaveBeenCalledWith({ id: ID, mode: 'plan' });
+  });
+
+  it('a page that did not wire the permission mode says so under the buttons and sends nothing', async () => {
+    const { calls } = stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, permissionMode: 'default' })) });
+    bar();
+    const mode = await screen.findByLabelText('Permission mode');
+    await waitFor(() => expect(mode).toHaveValue('default'));
+    await userEvent.selectOptions(mode, 'plan');
+    expect(await screen.findByText(/does not run \$actions\.setOwnedPermissionMode/)).toBeInTheDocument();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+  });
+
+  it('a permission mode that sent nothing says it was not sent and the select stays usable', async () => {
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, permissionMode: 'default' })) });
+    const setOwnedPermissionMode = vi.fn().mockResolvedValue(undefined);
+    bar(undefined, { setOwnedPermissionMode });
+    const mode = await screen.findByLabelText('Permission mode');
+    await waitFor(() => expect(mode).toHaveValue('default'));
+    await userEvent.selectOptions(mode, 'plan');
+    expect(await screen.findByText(/The request was not sent: the same action is still running/)).toBeInTheDocument();
+    expect(screen.queryByText('The permission mode is now plan.')).toBeNull();
+    expect(mode).toBeEnabled();
   });
 
   it('a mode the list does not know is shown as it is, never replaced', async () => {
@@ -162,18 +234,16 @@ describe('OwnedBar: an interrupted session', () => {
 
   it('says honestly what Resume restores and what it does not, and Resume posts then reports the new state', async () => {
     const resumed = ownedDto({ id: ID, state: 'idle', status: 'live' });
-    const { calls } = stubFetch({
-      'GET /owned': listed(ownedDto({ id: ID, status: 'interrupted', state: 'interrupted', resumable: true })),
-      [`POST /owned/${ID}/resume`]: { body: { ok: true, session: resumed } },
-    });
-    const { onChange } = bar(interrupted());
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, status: 'interrupted', state: 'interrupted', resumable: true })) });
+    const resumeOwned = vi.fn().mockResolvedValue({ ok: true, session: resumed });
+    const { onChange } = bar(interrupted(), { resumeOwned });
     expect(screen.getByText(/the daemon that ran it ended while it was live/)).toBeInTheDocument();
     expect(screen.getByText(RESUME_TEXT)).toHaveTextContent('NOT replayed');
     expect(document.querySelector('[data-owned-state="interrupted"]')).toHaveTextContent('Interrupted');
     await userEvent.click(await screen.findByRole('button', { name: 'Resume' }));
     await waitFor(() => expect(onChange).toHaveBeenCalledWith({ kind: 'updated', session: resumed }));
-    // The shell fetcher sends {} for a write without a body; the point is that no acknowledgeLeftover goes along.
-    expect(calls.find((call) => call.method === 'POST')?.body).toEqual({});
+    // The point is that no acknowledgeLeftover goes along.
+    expect(resumeOwned).toHaveBeenCalledWith({ id: ID });
     expect(await screen.findByText(/Send your message again if the lost turn still matters/)).toBeInTheDocument();
   });
 
@@ -185,14 +255,12 @@ describe('OwnedBar: an interrupted session', () => {
       release = resolve;
     });
     const resumed = ownedDto({ id: ID, state: 'idle', status: 'live' });
-    stubFetch({
-      'GET /owned': listed(ownedDto({ id: ID, status: 'interrupted', state: 'interrupted', resumable: true })),
-      [`POST /owned/${ID}/resume`]: async () => {
-        await gate;
-        return { body: { ok: true, session: resumed } };
-      },
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, status: 'interrupted', state: 'interrupted', resumable: true })) });
+    const resumeOwned = vi.fn(async () => {
+      await gate;
+      return { ok: true, session: resumed };
     });
-    bar(interrupted());
+    bar(interrupted(), { resumeOwned });
     await userEvent.click(await screen.findByRole('button', { name: 'Resume' }));
     await waitFor(() => expect(screen.getByRole('button', { name: /Resume/ })).toHaveAttribute('aria-busy', 'true'));
     release();
@@ -234,16 +302,34 @@ describe('OwnedBar: an interrupted session', () => {
   });
 
   it('with a leftover claude process, Resume becomes Resume anyway behind a confirmation that names the pid, and sends the acknowledgement', async () => {
-    const { calls } = stubFetch({
-      'GET /owned': listed(ownedDto({ id: ID, status: 'interrupted', state: 'interrupted', resumable: true, leftoverPid: 4242 })),
-      [`POST /owned/${ID}/resume`]: { body: { ok: true, session: ownedDto({ id: ID }) } },
-    });
-    bar(interrupted());
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, status: 'interrupted', state: 'interrupted', resumable: true, leftoverPid: 4242 })) });
+    const resumeOwned = vi.fn().mockResolvedValue({ ok: true, session: ownedDto({ id: ID }) });
+    bar(interrupted(), { resumeOwned });
     await userEvent.click(await screen.findByRole('button', { name: 'Resume anyway' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('pid 4242');
-    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    expect(resumeOwned).not.toHaveBeenCalled();
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Resume anyway' }));
-    await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ acknowledgeLeftover: true }));
+    await waitFor(() => expect(resumeOwned).toHaveBeenCalledWith({ id: ID, acknowledgeLeftover: true }));
+  });
+
+  it('a page that did not wire Resume says so under the buttons and sends nothing', async () => {
+    const { calls } = stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, status: 'interrupted', state: 'interrupted', resumable: true })) });
+    const { onChange } = bar(interrupted());
+    await userEvent.click(await screen.findByRole('button', { name: 'Resume' }));
+    expect(await screen.findByText(/does not run \$actions\.resumeOwned/)).toBeInTheDocument();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('a Resume that sent nothing says it was not sent and the button is not busy', async () => {
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, status: 'interrupted', state: 'interrupted', resumable: true })) });
+    const resumeOwned = vi.fn().mockResolvedValue(undefined);
+    const { onChange } = bar(interrupted(), { resumeOwned });
+    await userEvent.click(await screen.findByRole('button', { name: 'Resume' }));
+    expect(await screen.findByText(/The request was not sent: the same action is still running/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Resume' })).not.toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('button', { name: 'Resume' })).toBeEnabled();
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('a session that cannot be resumed says why (the daemon note) and offers Forget, never a dead Resume', async () => {
@@ -255,14 +341,39 @@ describe('OwnedBar: an interrupted session', () => {
   });
 
   it('Forget asks first, then posts and tells the page to leave the session', async () => {
-    const { calls } = stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, status: 'interrupted', state: 'interrupted', resumable: true })), [`POST /owned/${ID}/forget`]: { body: { ok: true, id: ID } } });
-    const { onChange, onForgotten } = bar(interrupted());
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, status: 'interrupted', state: 'interrupted', resumable: true })) });
+    const forgetOwned = vi.fn().mockResolvedValue({ ok: true, id: ID });
+    const { onChange, onForgotten } = bar(interrupted(), { forgetOwned });
     await userEvent.click(await screen.findByRole('button', { name: 'Forget' }));
     expect(screen.getByRole('dialog', { name: 'Forget this session?' })).toHaveTextContent('transcript file of Claude Code stays on disk');
-    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    expect(forgetOwned).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Forget it' }));
     await waitFor(() => expect(onForgotten).toHaveBeenCalled());
+    expect(forgetOwned).toHaveBeenCalledWith({ id: ID });
     expect(onChange).toHaveBeenCalledWith({ kind: 'forgotten', id: ID });
+  });
+
+  it('a page that did not wire Forget says so inside the dialog, which stays open, and forgets nothing', async () => {
+    const { calls } = stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, status: 'interrupted', state: 'interrupted', resumable: true })) });
+    const { onChange, onForgotten } = bar(interrupted());
+    await userEvent.click(await screen.findByRole('button', { name: 'Forget' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Forget it' }));
+    expect(await within(screen.getByRole('dialog')).findByText(/does not run \$actions\.forgetOwned/)).toBeInTheDocument();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onForgotten).not.toHaveBeenCalled();
+  });
+
+  it('a Forget that sent nothing says it was not sent, inside the dialog', async () => {
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, status: 'interrupted', state: 'interrupted', resumable: true })) });
+    const forgetOwned = vi.fn().mockResolvedValue(undefined);
+    const { onForgotten } = bar(interrupted(), { forgetOwned });
+    await userEvent.click(await screen.findByRole('button', { name: 'Forget' }));
+    const dialog = screen.getByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Forget it' }));
+    expect(await within(dialog).findByText(/The request was not sent: the same action is still running/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeEnabled();
+    expect(onForgotten).not.toHaveBeenCalled();
   });
 });
 
@@ -372,13 +483,14 @@ describe('OwnedBar: a Background session', () => {
 
   it('Stop names claude stop and respawn, then posts to the owned stop route', async () => {
     const exited = bgDto({ status: 'exited', state: 'exited', resumable: true });
-    const { calls } = stubFetch({ 'GET /owned': listed(bgDto()), [`POST /owned/${ID}/stop`]: { body: { ok: true, session: exited } } });
-    const { onChange } = bar(bgRow());
+    stubFetch({ 'GET /owned': listed(bgDto()) });
+    const stopOwned = vi.fn().mockResolvedValue({ ok: true, session: exited });
+    const { onChange } = bar(bgRow(), { stopOwned });
     await userEvent.click(await screen.findByRole('button', { name: /Stop/ }));
     expect(screen.getByRole('dialog', { name: 'Stop this session?' })).toHaveTextContent(/claude stop.*claude respawn/);
     await userEvent.click(screen.getByRole('button', { name: 'Stop the session' }));
     await waitFor(() => expect(onChange).toHaveBeenCalledWith({ kind: 'updated', session: exited }));
-    expect(calls.some((call) => call.path === `/owned/${ID}/stop`)).toBe(true);
+    expect(stopOwned).toHaveBeenCalledWith({ id: ID });
   });
 
   it('inline: the Resume (claude respawn) button is accessible for a background session', async () => {
@@ -391,12 +503,10 @@ describe('OwnedBar: a Background session', () => {
 
   it('an ended one offers Resume (claude respawn) and Forget, which says it also removes the session from the supervisor', async () => {
     const live = bgDto();
-    const { calls } = stubFetch({
-      'GET /owned': listed(bgDto({ status: 'exited', state: 'exited', resumable: true })),
-      [`POST /owned/${ID}/resume`]: { body: { ok: true, session: live } },
-      [`POST /owned/${ID}/forget`]: { body: { ok: true, id: ID } },
-    });
-    const { onChange, onForgotten } = bar(bgRow({ ownedState: 'exited', alive: false, state: 'ended' }));
+    stubFetch({ 'GET /owned': listed(bgDto({ status: 'exited', state: 'exited', resumable: true })) });
+    const resumeOwned = vi.fn().mockResolvedValue({ ok: true, session: live });
+    const forgetOwned = vi.fn().mockResolvedValue({ ok: true, id: ID });
+    const { onChange, onForgotten } = bar(bgRow({ ownedState: 'exited', alive: false, state: 'ended' }), { resumeOwned, forgetOwned });
     await userEvent.click(await screen.findByRole('button', { name: /Resume \(claude respawn\)/ }));
     await waitFor(() => expect(onChange).toHaveBeenCalledWith({ kind: 'updated', session: live }));
     expect(await screen.findByText(/restarted with claude respawn/)).toBeInTheDocument();
@@ -404,23 +514,26 @@ describe('OwnedBar: a Background session', () => {
     expect(screen.getByRole('dialog', { name: 'Forget this session?' })).toHaveTextContent(/claude rm.*removed from the Claude Code supervisor/);
     await userEvent.click(screen.getByRole('button', { name: 'Forget it' }));
     await waitFor(() => expect(onForgotten).toHaveBeenCalled());
-    expect(calls.filter((call) => call.method === 'POST').map((call) => call.path)).toEqual([`/owned/${ID}/resume`, `/owned/${ID}/forget`]);
+    expect(resumeOwned).toHaveBeenCalledWith({ id: ID });
+    expect(forgetOwned).toHaveBeenCalledWith({ id: ID });
   });
 });
 
 describe('OwnedBar: the daemon is not running', () => {
   function barDown(row: ReturnType<typeof ownedRow>) {
     const { calls } = stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, status: 'exited', state: 'exited', resumable: true })) });
+    const stopOwned = vi.fn().mockResolvedValue({ ok: true });
     render(
       <DaemonStateProvider down>
         <OwnedBar session={row} onChange={vi.fn()} onForgotten={vi.fn()} />
       </DaemonStateProvider>,
+      { actions: { stopOwned } },
     );
-    return calls;
+    return { calls, stopOwned };
   }
 
   it('Interrupt, Stop and the permission mode of a live Web session are off, with the fix, and nothing is sent', async () => {
-    const calls = barDown(ownedRow({ sessionId: ID, ownedState: 'running' }));
+    const { calls, stopOwned } = barDown(ownedRow({ sessionId: ID, ownedState: 'running' }));
     const interrupt = await screen.findByRole('button', { name: 'Interrupt' });
     const stop = screen.getByRole('button', { name: /Stop/ });
     expect(interrupt).toBeDisabled();
@@ -428,6 +541,7 @@ describe('OwnedBar: the daemon is not running', () => {
     await userEvent.click(stop);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    expect(stopOwned).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Permission mode')).toBeDisabled();
   });
 
@@ -452,8 +566,9 @@ describe('OwnedBar: the one-line header mode row', () => {
 
 describe('OwnedBar: YOLO in the header (#192)', () => {
   it('asks for a confirmation that says what it lifts; Cancel sends nothing', async () => {
-    const { calls } = stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, permissionMode: 'default' })) });
-    bar();
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, permissionMode: 'default' })) });
+    const setOwnedPermissionMode = vi.fn().mockResolvedValue({ ok: true });
+    bar(undefined, { setOwnedPermissionMode });
     const mode = await screen.findByLabelText('Permission mode');
     await waitFor(() => expect(mode).toHaveValue('default'));
     await userEvent.selectOptions(mode, 'bypassPermissions');
@@ -462,24 +577,26 @@ describe('OwnedBar: YOLO in the header (#192)', () => {
     expect(dialog).toHaveTextContent(/guardrails plugin still applies, but only to what its rules cover/i);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    expect(setOwnedPermissionMode).not.toHaveBeenCalled();
     expect(mode).toHaveValue('default');
   });
 
   it('Confirm posts the mode through the PIN-class route and says so', async () => {
-    const { calls } = stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, permissionMode: 'default' })), [`POST /owned/${ID}/permission-mode`]: { body: { ok: true, sessionId: ID, mode: 'bypassPermissions' } } });
-    bar();
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, permissionMode: 'default' })) });
+    const setOwnedPermissionMode = vi.fn().mockResolvedValue({ ok: true, sessionId: ID, mode: 'bypassPermissions' });
+    bar(undefined, { setOwnedPermissionMode });
     const mode = await screen.findByLabelText('Permission mode');
     await waitFor(() => expect(mode).toHaveValue('default'));
     await userEvent.selectOptions(mode, 'bypassPermissions');
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Turn YOLO on/ }));
     expect(await screen.findByText('The permission mode is now bypassPermissions.')).toBeInTheDocument();
-    expect(calls.find((call) => call.method === 'POST')).toMatchObject({ path: `/owned/${ID}/permission-mode`, body: { mode: 'bypassPermissions' } });
+    expect(setOwnedPermissionMode).toHaveBeenCalledWith({ id: ID, mode: 'bypassPermissions' });
   });
 
   it('a refusal of Claude Code (the session was not started to allow it) is shown in the dialog with its text', async () => {
-    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, permissionMode: 'default' })), [`POST /owned/${ID}/permission-mode`]: { status: 409, body: { ok: false, error: { code: 'control-refused', message: 'set_permission_mode refused: bypass not available', hint: 'launch the session in YOLO from the New session dialog' } } } });
-    bar();
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, permissionMode: 'default' })) });
+    const setOwnedPermissionMode = vi.fn().mockRejectedValue(refused('set_permission_mode refused: bypass not available. launch the session in YOLO from the New session dialog'));
+    bar(undefined, { setOwnedPermissionMode });
     const mode = await screen.findByLabelText('Permission mode');
     await waitFor(() => expect(mode).toHaveValue('default'));
     await userEvent.selectOptions(mode, 'bypassPermissions');
@@ -488,14 +605,15 @@ describe('OwnedBar: YOLO in the header (#192)', () => {
   });
 
   it('a session already in YOLO shows a red marker next to the select, and leaving it needs no confirmation', async () => {
-    const { calls } = stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, permissionMode: 'bypassPermissions' })), [`POST /owned/${ID}/permission-mode`]: { body: { ok: true, sessionId: ID, mode: 'plan' } } });
-    bar();
+    stubFetch({ 'GET /owned': listed(ownedDto({ id: ID, permissionMode: 'bypassPermissions' })) });
+    const setOwnedPermissionMode = vi.fn().mockResolvedValue({ ok: true, sessionId: ID, mode: 'plan' });
+    bar(undefined, { setOwnedPermissionMode });
     const mode = await screen.findByLabelText('Permission mode');
     await waitFor(() => expect(mode).toHaveValue('bypassPermissions'));
     expect(document.querySelector('[data-yolo-active]')).toHaveTextContent('YOLO');
     await userEvent.selectOptions(mode, 'plan');
     expect(await screen.findByText('The permission mode is now plan.')).toBeInTheDocument();
-    expect(calls.find((call) => call.method === 'POST')).toMatchObject({ body: { mode: 'plan' } });
+    expect(setOwnedPermissionMode).toHaveBeenCalledWith({ id: ID, mode: 'plan' });
   });
 });
 

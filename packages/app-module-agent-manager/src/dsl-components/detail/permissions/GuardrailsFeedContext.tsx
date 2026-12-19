@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { ActionNotWiredError } from '@/dsl-components/data/http.js';
 import type { BackgroundTasksOk, GuardrailsOverviewDto, ModelsOk, OwnedListOk, SessionGrantsDto, SessionRulesDto } from '../deps.js';
 
 /** What the page source `guardrails` (GET /guardrails/overview, polled by the view) says, read by the Permissions feed of the detail pane. */
@@ -25,13 +26,37 @@ export interface GuardrailsFeed {
   actions: FeedActions;
 }
 
-/** The page's `$actions.setDefaultTransport` runner (`$ctx.setDefaultTransport`): resolves with the response, rejects with an Error whose message is the text for the user. */
-export type SetDefaultTransport = (body: { transportId: string }) => Promise<unknown>;
+/**
+ * The runner of a page `$actions` handler (`$ctx.<name>`): resolves with the response, rejects with an Error whose message is the text for the user, resolves with
+ * `undefined` when it sent nothing (a call of the same action was still running, or the user declined its confirmation). The payload fields fill the `{placeholders}`
+ * of the action URL and are ALSO sent as the body (the routes drop the ones that repeat a path parameter: `echoedParams` in routeKit.ts).
+ */
+export type ActionRunner<Body = void> = (body: Body) => Promise<unknown>;
+
+/** The page's `$actions.setDefaultTransport` runner (`$ctx.setDefaultTransport`). */
+export type SetDefaultTransport = ActionRunner<{ transportId: string }>;
 
 /** The page `$actions` the components below call; each rejects with an explicit "not wired" Error when the page did not pass its runner. */
 export interface FeedActions {
   setDefaultTransport: SetDefaultTransport;
+  /** POST /owned/{id}/interrupt, /stop, /forget: `id` is the session id (path only). */
+  interruptOwned: ActionRunner<{ id: string }>;
+  stopOwned: ActionRunner<{ id: string }>;
+  forgetOwned: ActionRunner<{ id: string }>;
+  /** POST /owned/{id}/resume: `acknowledgeLeftover` only after the user accepted that an old claude process may still run. */
+  resumeOwned: ActionRunner<{ id: string; acknowledgeLeftover?: true }>;
+  /** POST /owned/{id}/permission-mode. */
+  setOwnedPermissionMode: ActionRunner<{ id: string; mode: string }>;
+  /** POST /daemon/start (no payload). */
+  startDaemon: ActionRunner<void>;
+  /** POST /guardrails/grants/{id}/revoke (PIN): `id` is the bypass id. */
+  revokeBypass: ActionRunner<{ id: string; sessionId: string }>;
+  /** POST /guardrails/sessions/{sessionId}/grants (PIN). */
+  addBypass: ActionRunner<{ sessionId: string; category: string; mode: string; rationale: string }>;
 }
+
+/** The runners a page passes (the ones it does not run are absent, and calling one rejects with how to wire it). */
+export type PageActions = Partial<FeedActions>;
 
 /** The page sources the feed can re-run. */
 export type FeedSource = 'guardrails' | 'grants' | 'rules' | 'backgroundTasks' | 'models' | 'owned';
@@ -64,15 +89,25 @@ interface ProviderProps {
   models: ModelsSourceValue | undefined;
   owned: OwnedSourceValue | undefined;
   onRefresh: ((source?: string) => Promise<void>) | undefined;
-  onSetDefaultTransport?: SetDefaultTransport | undefined;
+  actions?: PageActions | undefined;
   children: ReactNode;
 }
 
 function notWired(action: string): () => Promise<never> {
-  return () => Promise.reject(new Error(`This page does not run $actions.${action}: declare it under $actions and pass \`${action}: $ctx.${action}\` to agent-manager:AgentWorkspace (see sessions-page.yaml).`));
+  return () => Promise.reject(new ActionNotWiredError(`This page does not run $actions.${action}: declare it under $actions and pass \`${action}: $ctx.${action}\` to agent-manager:AgentWorkspace (see sessions-page.yaml).`));
 }
 
-const NOT_WIRED: FeedActions = { setDefaultTransport: notWired('setDefaultTransport') };
+const NOT_WIRED: FeedActions = {
+  setDefaultTransport: notWired('setDefaultTransport'),
+  interruptOwned: notWired('interruptOwned'),
+  stopOwned: notWired('stopOwned'),
+  forgetOwned: notWired('forgetOwned'),
+  resumeOwned: notWired('resumeOwned'),
+  setOwnedPermissionMode: notWired('setOwnedPermissionMode'),
+  startDaemon: notWired('startDaemon'),
+  revokeBypass: notWired('revokeBypass'),
+  addBypass: notWired('addBypass'),
+};
 
 /**
  * The page `$actions` the components call. Unlike `useGuardrailsFeed` it does not throw without a provider (a composer rendered alone): calling an action that was not
@@ -83,7 +118,7 @@ export function useFeedActions(): FeedActions {
 }
 
 /** Feeds the detail pane from the `guardrails` source of the page: the view owns the request and the poll, nothing below fetches the overview. */
-export function GuardrailsFeedProvider({ guardrails, grants, rules, backgroundTasks, models, owned, onRefresh, onSetDefaultTransport, children }: ProviderProps) {
+export function GuardrailsFeedProvider({ guardrails, grants, rules, backgroundTasks, models, owned, onRefresh, actions: pageActions, children }: ProviderProps) {
   // The last good answer stays visible while a later one fails (the badge must not blink to "nothing").
   const [lastGood, setLastGood] = useState<GuardrailsOverviewDto | undefined>(undefined);
   if (guardrails !== undefined && guardrails.ok && guardrails !== lastGood) {
@@ -94,7 +129,17 @@ export function GuardrailsFeedProvider({ guardrails, grants, rules, backgroundTa
   const refresh = useCallback((source: FeedSource) => {
     void onRefresh?.(source);
   }, [onRefresh]);
-  const actions = useMemo<FeedActions>(() => ({ setDefaultTransport: onSetDefaultTransport ?? NOT_WIRED.setDefaultTransport }), [onSetDefaultTransport]);
+  // An action the page did not pass stays "not wired" (a key present with undefined must not hide it).
+  const actions = useMemo<FeedActions>(() => {
+    const wired: FeedActions = { ...NOT_WIRED };
+    for (const key of Object.keys(NOT_WIRED) as (keyof FeedActions)[]) {
+      const runner = pageActions?.[key];
+      if (runner !== undefined) {
+        Object.assign(wired, { [key]: runner });
+      }
+    }
+    return wired;
+  }, [pageActions]);
   const value = useMemo(() => ({ overview: lastGood, error, loading, grants, rules, backgroundTasks, models, owned, refresh, actions }), [lastGood, error, loading, grants, rules, backgroundTasks, models, owned, refresh, actions]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
