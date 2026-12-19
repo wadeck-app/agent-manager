@@ -11,6 +11,8 @@
     "check": "app-core-cli check .",
     "entries": "tsx src/dsl-components/build/generate-entries.ts",
     "css": "tsx src/dsl-components/build/build-css.ts",
+    "storybook": "npm run css && storybook dev -p 6006 --no-open",
+    "typecheck:stories": "tsc --noEmit -p tsconfig.stories.json",
     "bundle": "npm run entries && npm run css && app-core-cli package .",
     "test": "vitest run --bail=1",
     "test:watch": "vitest",
