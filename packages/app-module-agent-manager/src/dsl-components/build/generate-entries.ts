@@ -10,8 +10,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { buildEntriesFile, generateKnownKeysManifest } from '@wadeck-app/dsl-renderer/build/entriesGenerator';
-import { COMPONENTS_DIR, LIB_ENTRIES, LIB_KNOWN_KEYS, PACKAGE_DIR } from './paths.js';
+import { buildEntriesFile } from '@wadeck-app/dsl-renderer/build/entriesGenerator';
+import { COMPONENTS_DIR, LIB_ENTRIES, PACKAGE_DIR } from './paths.js';
 
 /**
  * Runs the generator with fs.readdirSync answering in byte order: dsl-renderer never sorts the component files, so the entries would
@@ -53,18 +53,8 @@ export function generateEntries(): string {
   return relocateImports(withByteOrderListing(() => buildEntriesFile(PACKAGE_DIR, [{ pkg: 'app-module-agent-manager', absDir: COMPONENTS_DIR }], undefined, { usePackageImports: true })));
 }
 
-/** The content of known-keys.json (same discovery as the entries), nothing written. */
-export function generateKnownKeys(): string {
-  if (!fs.existsSync(COMPONENTS_DIR)) {
-    throw new Error(`generate-entries: no components directory at ${COMPONENTS_DIR}.`);
-  }
-  return `${JSON.stringify(withByteOrderListing(() => generateKnownKeysManifest([COMPONENTS_DIR])), null, 2)}\n`;
-}
-
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
   fs.mkdirSync(path.dirname(LIB_ENTRIES), { recursive: true });
   fs.writeFileSync(LIB_ENTRIES, generateEntries(), 'utf8');
   process.stdout.write(`generated ${path.relative(process.cwd(), LIB_ENTRIES)}\n`);
-  fs.writeFileSync(LIB_KNOWN_KEYS, generateKnownKeys(), 'utf8');
-  process.stdout.write(`generated ${path.relative(process.cwd(), LIB_KNOWN_KEYS)}\n`);
 }
