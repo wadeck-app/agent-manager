@@ -7,7 +7,6 @@ import type { ViewOptions } from '../logic/viewOptions.js';
 import { DensityControl } from '../ui/DensityControl.js';
 import { ShortcutsHelp } from '../ui/ShortcutsHelp.js';
 import { Scope } from '../ui/Scope.js';
-import { ResponsiveVisibility } from '@/dsl-forks/ResponsiveVisibility.js';
 import { ListLayoutMenu } from './ListLayoutMenu.js';
 import { MoreMenu } from './MoreMenu.js';
 import { SearchBox, type SearchBoxProps } from './SearchBox.js';
@@ -103,7 +102,9 @@ export function Toolbar({ count, hiddenDead, show, onShow, mode, onMode, options
     <HeaderActions>
       <Scope>
         {/* The same wrapper whether the detail is open or not: a swap would remount the search box and lose its focus. */}
-        <ResponsiveVisibility {...(detailOpen ? { hiddenBelow: 'lg' as const } : {})}>{toolbarContent}</ResponsiveVisibility>
+        <HorizontalStack fill gap="gap-0" align="items-stretch" breakWords {...(detailOpen ? { hiddenBelow: 'lg' as const } : {})}>
+          {toolbarContent}
+        </HorizontalStack>
       </Scope>
     </HeaderActions>
   );
