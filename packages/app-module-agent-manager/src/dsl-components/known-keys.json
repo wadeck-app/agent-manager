@@ -1,0 +1,93 @@
+{
+  "AgentWorkspace": {
+    "knownKeys": [
+      "customGroups",
+      "daemonStaleText",
+      "guardrailsErrorText",
+      "hiddenDead",
+      "ownedDownText",
+      "ownedError",
+      "ownedErrorText",
+      "ownedStateErrorText",
+      "sessions",
+      "unreadableText",
+      "userStateError"
+    ],
+    "category": "composite",
+    "tags": [
+      "agents",
+      "sessions",
+      "master-detail"
+    ],
+    "uses": [
+      "Scope",
+      "Workspace"
+    ]
+  },
+  "GuardrailsPage": {
+    "knownKeys": [
+      "overview"
+    ],
+    "category": "composite",
+    "tags": [
+      "guardrails",
+      "bypass",
+      "denials",
+      "read-only"
+    ],
+    "uses": [
+      "Body",
+      "Scope"
+    ]
+  },
+  "PageNote": {
+    "knownKeys": [
+      "text"
+    ],
+    "category": "atomic",
+    "tags": [
+      "note",
+      "text"
+    ],
+    "uses": [
+      "Card",
+      "Scope",
+      "Text"
+    ]
+  },
+  "PageTitle": {
+    "knownKeys": [
+      "errorText",
+      "guardrails",
+      "subtitle",
+      "title",
+      "unreadableText"
+    ],
+    "category": "atomic",
+    "tags": [
+      "header",
+      "title",
+      "notices"
+    ],
+    "uses": [
+      "NoticesButton",
+      "PageHeader"
+    ]
+  },
+  "SessionsTable": {
+    "knownKeys": [
+      "emptyText",
+      "hiddenText",
+      "rows"
+    ],
+    "category": "composite",
+    "tags": [
+      "sessions",
+      "table"
+    ],
+    "uses": [
+      "DataTable",
+      "Text"
+    ]
+  }
+}
