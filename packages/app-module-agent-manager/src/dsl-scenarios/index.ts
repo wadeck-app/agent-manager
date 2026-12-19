@@ -4,7 +4,8 @@ import type { ScenarioRequest } from '@wadeck-app/app-core-sdk/scenarios';
 import type {
   AdoptCheckDto,
   ApiError,
-  BackgroundTasksResponse,
+  ApiFailure,
+  BackgroundTasksOk,
   HcPermissionOk,
   LogEntry,
   LogOk,
@@ -332,7 +333,7 @@ interface ScenarioData {
   ownedError?: ApiError;
   replyStatuses?: Record<string, ReplyStatusOk>;
   /** The answer of GET /sessions/:id/background-tasks by session id (absent: no task, the whole transcript read). */
-  background?: Record<string, BackgroundTasksResponse>;
+  background?: Record<string, Omit<BackgroundTasksOk, 'sessionId'> | ApiFailure>;
   hcPermissions?: Record<string, HcPermissionOk | { ok: false; error: { code: string; message: string; hint: string } }>;
 }
 
@@ -374,7 +375,19 @@ function routesOf(data: ScenarioData): Record<string, ScenarioHandler> {
       const id = params['id'] ?? '';
       return { body: data.hcPermissions?.[id] ?? { ok: false, error: { code: 'no-terminal', message: 'This session was not started in a herdr-core terminal', hint: 'Start it with hc.' } } };
     },
-    [`GET ${BASE}/sessions/:id/background-tasks`]: ({ params }: ScenarioRequest) => ({ body: data.background?.[params['id'] ?? ''] ?? { ok: true, tasks: [], reachedStart: true, note: '' } }),
+    [`GET ${BASE}/sessions/:id/background-tasks`]: ({ params }: ScenarioRequest) => {
+      const id = params['id'] ?? '';
+      const found = data.background?.[id];
+      // As the route answers: the session id of an ok answer, and `errorText` on a failure (the page source asks with `inlineErrors=true`).
+      if (found === undefined) {
+        return { body: { ok: true, sessionId: id, tasks: [], reachedStart: true, note: '' } };
+      }
+      if (found.ok) {
+        return { body: { ...found, sessionId: id } };
+      }
+      const { message, hint } = found.error;
+      return { body: { ...found, errorText: `${message}. ${hint}` } };
+    },
     [`GET ${BASE}/owned`]: () => ({ body: ownedList(data.owned ?? []) }),
     [`GET ${BASE}/owned/:id/permissions`]: () => ({ body: { ok: true, permissions: [] } }),
     [`POST ${BASE}/sessions/:id/seen`]: none,
@@ -745,7 +758,7 @@ const BACKGROUND_IDS = {
 function backgroundScenario(): { routes: Record<string, ScenarioHandler> } {
   const startedAt = Date.now() - 95 * MINUTE;
   const older = 'Older tasks could not be checked: the transcript is too large to read back to its start, so a task started before the part read is not listed.';
-  const background: Record<string, BackgroundTasksResponse> = {
+  const background: Record<string, Omit<BackgroundTasksOk, 'sessionId'> | ApiFailure> = {
     [BACKGROUND_IDS.tasks]: {
       ok: true,
       reachedStart: true,

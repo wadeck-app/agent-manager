@@ -167,8 +167,8 @@ describe('dsl-views', () => {
   });
 
   it.each(viewFiles)('%s: every source polls every 5 s (the registry changes without any event in M1b)', (file) => {
-    // `grants` has no `poll` and is `pollAlone`: the tick of the other sources does not run the plugin's admin CLI.
-    const sources = Object.entries((parseView(file)['$sources'] ?? {}) as Record<string, { poll?: string }>).filter(([name]) => name !== 'grants');
+    // A `pollAlone` source (grants, rules, backgroundTasks) has no `poll`: the tick of the other sources does not reload it (it follows the selected session and `refresh(name)`).
+    const sources = Object.entries((parseView(file)['$sources'] ?? {}) as Record<string, { poll?: string; pollAlone?: boolean }>).filter(([, source]) => source.pollAlone !== true);
     expect(sources.length).toBeGreaterThan(0);
     for (const [, source] of sources) {
       expect(source.poll).toBe('5s');
@@ -196,7 +196,7 @@ describe('the Agents page', () => {
     const workspace = sections().filter((s) => s['$type'] === 'agent-manager:AgentWorkspace');
     expect(workspace).toHaveLength(1);
     // It gets the rows of the page source and the overview of the guardrails source (the page owns both polls; the component makes no request for them) and its own props only.
-    expect(workspace[0]).toEqual({ $type: 'agent-manager:AgentWorkspace', $if: '$sources.sessions.ok', sessions: '$sources.sessions.sessions', userStateError: '$sources.sessions.userStateError', customGroups: '$sources.sessions.customGroups', hiddenDead: '$sources.sessions.hiddenDead', ownedError: '$sources.sessions.ownedError', ownedErrorText: '$sources.sessions.ownedErrorText', unreadableText: '$sources.sessions.unreadableText', guardrailsErrorText: '$sources.sessions.guardrailsErrorText', ownedDownText: '$sources.sessions.ownedDownText', ownedStateErrorText: '$sources.sessions.ownedStateErrorText', daemonStaleText: '$sources.sessions.daemonStaleText', guardrails: '$sources.guardrails', grants: '$sources.grants' });
+    expect(workspace[0]).toEqual({ $type: 'agent-manager:AgentWorkspace', $if: '$sources.sessions.ok', sessions: '$sources.sessions.sessions', userStateError: '$sources.sessions.userStateError', customGroups: '$sources.sessions.customGroups', hiddenDead: '$sources.sessions.hiddenDead', ownedError: '$sources.sessions.ownedError', ownedErrorText: '$sources.sessions.ownedErrorText', unreadableText: '$sources.sessions.unreadableText', guardrailsErrorText: '$sources.sessions.guardrailsErrorText', ownedDownText: '$sources.sessions.ownedDownText', ownedStateErrorText: '$sources.sessions.ownedStateErrorText', daemonStaleText: '$sources.sessions.daemonStaleText', guardrails: '$sources.guardrails', grants: '$sources.grants', rules: '$sources.rules', backgroundTasks: '$sources.backgroundTasks' });
     expect(readFileSync(join(viewsDir, 'sessions-page.yaml'), 'utf8')).not.toMatch(/sessions-layout|layout-(groups|inbox|tree|cards|palette)-style|DataTable/);
   });
 

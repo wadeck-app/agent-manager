@@ -33,6 +33,7 @@ describe('GET /sessions/:sessionId/background-tasks', () => {
     expect(answer.status).toBe(200);
     expect(answer.body).toEqual({
       ok: true,
+      sessionId: id,
       tasks: [{ id: 'toolu_a', name: 'Bash', summary: 'npm run watch', startedAt: Date.parse(ts(1)) }],
       reachedStart: true,
       note: '',
@@ -42,7 +43,7 @@ describe('GET /sessions/:sessionId/background-tasks', () => {
   it('a session with no background task answers an empty list that says the whole transcript was read', async () => {
     const id = putSession(box, process.pid);
     writeLines(transcriptFile(box, id), [userLine(0, 'go'), textLine(1, 'hi')]);
-    expect((await tasks(id)).body).toEqual({ ok: true, tasks: [], reachedStart: true, note: '' });
+    expect((await tasks(id)).body).toEqual({ ok: true, sessionId: id, tasks: [], reachedStart: true, note: '' });
   });
 
   it('a transcript too large to read back to its start says that older tasks could not be checked', async () => {
@@ -71,5 +72,28 @@ describe('GET /sessions/:sessionId/background-tasks', () => {
     const answer = await tasks(id);
     expect(answer.body).toMatchObject({ ok: false, error: { message: expect.any(String), hint: expect.any(String) } });
     expect(answer.body).not.toHaveProperty('tasks');
+  });
+
+  describe('with ?inlineErrors=true (the page source of the view)', () => {
+    const inlined = (id: string) => makeModule({ dataDir: box.data }).call('GET', `/sessions/${id}/background-tasks`, { query: { inlineErrors: 'true' } });
+
+    it('an unknown session is answered 200 as data with the text to show (a failed source would blank the page)', async () => {
+      const answer = await inlined(ID(999));
+      expect(answer.status).toBe(200);
+      expect(answer.body).toMatchObject({ ok: false, error: { code: 'unknown-session' }, errorText: expect.stringMatching(/No session .* in the registry.*\. /) });
+    });
+
+    it('a missing transcript is the same failure with its errorText, message then hint', async () => {
+      const id = putSession(box, process.pid);
+      const body = (await inlined(id)).body as { status?: number; error: { message: string; hint: string }; errorText: string };
+      const { message, hint } = body.error;
+      expect(body.errorText).toBe(`${message}. ${hint}`);
+    });
+
+    it('a good answer is unchanged', async () => {
+      const id = putSession(box, process.pid);
+      writeLines(transcriptFile(box, id), [userLine(0, 'go'), textLine(1, 'hi')]);
+      expect((await inlined(id)).body).toEqual({ ok: true, sessionId: id, tasks: [], reachedStart: true, note: '' });
+    });
   });
 });

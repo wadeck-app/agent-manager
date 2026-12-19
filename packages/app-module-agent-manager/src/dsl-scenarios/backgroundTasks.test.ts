@@ -31,6 +31,6 @@ describe('the "background-tasks" scenario holds each state of the Background tas
     const other = scenarios.find((candidate) => candidate.id === 'daemon-stale');
     const table = other!.create().routes;
     const answer = await table[`GET ${BASE}/sessions/:id/background-tasks`]!(request({ id: 'x' }));
-    expect(answer.body).toEqual({ ok: true, tasks: [], reachedStart: true, note: '' });
+    expect(answer.body).toEqual({ ok: true, sessionId: 'x', tasks: [], reachedStart: true, note: '' });
   });
 });

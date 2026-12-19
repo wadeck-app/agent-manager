@@ -1,8 +1,10 @@
-import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
-import { useState } from 'react';
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
+import { useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { overview } from '@/dsl-components/logic/permissionsFixtures.js';
-import { permissionsOf, row, useBackgroundTasks, type BackgroundTasksState } from '../deps.js';
+import { permissionsOf, row, type BackgroundTasksOk } from '../deps.js';
+import { GuardrailsFeedProvider, type BackgroundTasksSourceValue } from '../permissions/GuardrailsFeedContext.js';
+import { useBackgroundTasks, type BackgroundTasksState } from './useBackgroundTasks.js';
 import { hoverTip, liveTooltip } from '../status/liveTooltip.js';
 import type { SessionGrantsFeed } from '../permissions/useSessionGrants.js';
 import { BackgroundTasks } from './BackgroundTasks.js';
@@ -103,32 +105,66 @@ describe('the right rail', () => {
   });
 });
 
-describe('useBackgroundTasks', () => {
-  const answer = (body: unknown) => ({ ok: true, status: 200, json: async () => body }) as unknown as Response;
+const OTHER = '00000000-0000-4000-8000-000000000002';
+const okBody = (over: Partial<BackgroundTasksOk> = {}): BackgroundTasksOk => ({ ok: true, sessionId: SID, tasks: [{ id: 't1', name: 'Bash', summary: 's' }], reachedStart: true, note: '', ...over });
 
-  it('reads the route, and again when the refresh key moves', async () => {
-    const fetchMock = vi.fn(async (_url: string) => answer({ ok: true, tasks: [{ id: 't1', name: 'Bash', summary: 's' }], reachedStart: true, note: '' }));
+function hostOf(source: BackgroundTasksSourceValue | undefined, onRefresh = vi.fn(async () => undefined)) {
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <GuardrailsFeedProvider guardrails={overview([])} grants={undefined} rules={undefined} backgroundTasks={source} onRefresh={onRefresh}>
+      {children}
+    </GuardrailsFeedProvider>
+  );
+  return { wrapper, onRefresh };
+}
+
+describe('useBackgroundTasks: the page source `backgroundTasks`', () => {
+  it('throws with an actionable message without the GuardrailsFeedProvider', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(() => renderHook(() => useBackgroundTasks(SID, null))).toThrow(/GuardrailsFeedProvider/);
+  });
+
+  it('is loading until the source answers (or is skipped: no session in the URL), and requests nothing itself', () => {
+    const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
-    const { result, rerender } = renderHook(({ key }: { key: string }) => useBackgroundTasks(SID, key), { initialProps: { key: 'c1' } });
+    const { result } = renderHook(() => useBackgroundTasks(SID, 'c1'), { wrapper: hostOf(undefined).wrapper });
     expect(result.current).toEqual({ status: 'loading' });
-    await waitFor(() => expect(result.current).toMatchObject({ status: 'ready', tasks: [{ id: 't1' }] }));
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain(`/sessions/${SID}/background-tasks`);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('is ready with the answer of this session, whatever the case of the id', () => {
+    const { result } = renderHook(() => useBackgroundTasks(SID, null), { wrapper: hostOf(okBody({ sessionId: SID.toUpperCase() })).wrapper });
+    expect(result.current).toEqual({ status: 'ready', tasks: [{ id: 't1', name: 'Bash', summary: 's' }], note: '' });
+  });
+
+  it('is loading while the answer on hand belongs to another session (the selection just changed), never its tasks', () => {
+    const { result } = renderHook(() => useBackgroundTasks(SID, null), { wrapper: hostOf(okBody({ sessionId: OTHER })).wrapper });
+    expect(result.current).toEqual({ status: 'loading' });
+  });
+
+  it('a failure served as data is a failure with its text, not an empty list', () => {
+    const body: BackgroundTasksSourceValue = { ok: false, errorText: 'Cannot read. Check the file' };
+    const { result } = renderHook(() => useBackgroundTasks(SID, null), { wrapper: hostOf(body).wrapper });
+    expect(result.current).toEqual({ status: 'failed', text: 'Cannot read. Check the file' });
+  });
+
+  it('a failure with no text is said, never read as no task', () => {
+    const { result } = renderHook(() => useBackgroundTasks(SID, null), { wrapper: hostOf({ ok: false } as unknown as BackgroundTasksSourceValue).wrapper });
+    expect(result.current).toMatchObject({ status: 'failed', text: expect.stringMatching(/does not say why/) });
+  });
+
+  it('an ok answer with no task list is a failure, never an empty list', () => {
+    const { result } = renderHook(() => useBackgroundTasks(SID, null), { wrapper: hostOf({ ok: true, sessionId: SID, entries: [] } as unknown as BackgroundTasksSourceValue).wrapper });
+    expect(result.current).toMatchObject({ status: 'failed', text: expect.stringMatching(/no task list/) });
+  });
+
+  it('asks the page to re-run the source when the refresh key moves, not for its first value nor while it is null', async () => {
+    const { wrapper, onRefresh } = hostOf(okBody());
+    const { rerender } = renderHook(({ key }: { key: string | null }) => useBackgroundTasks(SID, key), { wrapper, initialProps: { key: null as string | null } });
+    await act(async () => rerender({ key: 'c1' }));
+    expect(onRefresh).not.toHaveBeenCalled();
+    await act(async () => rerender({ key: 'c1' }));
+    expect(onRefresh).not.toHaveBeenCalled();
     await act(async () => rerender({ key: 'c2' }));
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-  });
-
-  it('an error answer becomes a failure with message and hint, not an empty list', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => answer({ ok: false, error: { code: 'transcript-unreadable', message: 'Cannot read', hint: 'Check the file' } })));
-    const { result } = renderHook(() => useBackgroundTasks(SID, null));
-    await waitFor(() => expect(result.current).toEqual({ status: 'failed', text: 'Cannot read. Check the file' }));
+    expect(onRefresh.mock.calls).toEqual([['backgroundTasks']]);
   });
 });
-
-describe('useBackgroundTasks: a malformed answer', () => {
-  it('an ok answer with no task list is a failure, never an empty list', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ok: true, entries: [] }) }) as unknown as Response));
-    const { result } = renderHook(() => useBackgroundTasks(SID, null));
-    await waitFor(() => expect(result.current).toMatchObject({ status: 'failed', text: expect.stringMatching(/no task list/) }));
-  });
-});
-

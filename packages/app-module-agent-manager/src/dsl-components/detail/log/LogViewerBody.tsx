@@ -1,5 +1,5 @@
 import { ButtonAction, Icon, HorizontalStack, VerticalStack, useAbTest, useRegisterAbTests, Text } from '@wadeck-app/dsl-ui';
-import { ThreadDialog, useBackgroundTasks, useChatLayout, useMediaQuery, useMinWidth, useNow } from '../deps.js';
+import { ThreadDialog, useChatLayout, useMediaQuery, useMinWidth, useNow } from '../deps.js';
 import { ScrollLog } from '@/dsl-forks/detail/log/ScrollLog.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CHAT_LAYOUTS } from './chatLayouts.js';
@@ -21,6 +21,7 @@ import { LogScrollNotes } from './LogScrollNotes.js';
 import { LogSessionContext } from './LogSessionContext.js';
 import { publishLogStatus } from '../status/useSessionStatus.js';
 import { SubagentAside, type RailTab } from './SubagentAside.js';
+import { useBackgroundTasks } from './useBackgroundTasks.js';
 import { useSessionGrants } from '../permissions/useSessionGrants.js';
 import { PANEL_COLLAPSE_BELOW_PX, PANEL_OPEN_MIN_PX, useSubagentPrefs } from './subagentPrefs.js';
 import { flattenSubagents } from './subagentModel.js';

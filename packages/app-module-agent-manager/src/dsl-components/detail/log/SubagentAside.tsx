@@ -1,5 +1,6 @@
 import { Banner, Divider, HorizontalStack, Icon, IconButton, ScrollArea, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
-import { AUTO_ML_FROM_PX, type BackgroundTasksState, recentChipLabel, recentChipRows, recentChipTooltip, useMediaQuery, useMinWidth, useNow, type AgentRow } from '../deps.js';
+import { AUTO_ML_FROM_PX, recentChipLabel, recentChipRows, recentChipTooltip, useMediaQuery, useMinWidth, useNow, type AgentRow } from '../deps.js';
+import type { BackgroundTasksState } from './useBackgroundTasks.js';
 import { PermissionsPanel } from '../permissions/PermissionsPanel.js';
 import type { SessionGrantsFeed } from '../permissions/useSessionGrants.js';
 import { AsidePanelShell } from '@/dsl-forks/AsidePanelShell.js';

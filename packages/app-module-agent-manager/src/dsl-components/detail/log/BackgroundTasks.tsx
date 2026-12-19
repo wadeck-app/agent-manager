@@ -1,4 +1,4 @@
-import type { BackgroundTasksState } from '../deps.js';
+import type { BackgroundTasksState } from './useBackgroundTasks.js';
 import { Notice, Text, VerticalStack } from '../deps.js';
 import { BackgroundTaskRow } from './BackgroundTaskRow.js';
 

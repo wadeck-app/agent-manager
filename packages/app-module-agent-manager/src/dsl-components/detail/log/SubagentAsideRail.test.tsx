@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { render } from '../permissions/renderWithFeed.js';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { overview } from '@/dsl-components/logic/permissionsFixtures.js';

@@ -1,6 +1,6 @@
 import { Scope } from '../ui/Scope.js';
 import type { ApiError, CustomGroupDto, SessionRowDto } from '../shared.js';
-import type { GrantsSourceValue, GuardrailsSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
+import type { BackgroundTasksSourceValue, GrantsSourceValue, GuardrailsSourceValue, RulesSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
 import { Workspace } from '../workspace/Workspace.js';
 
 export interface AgentWorkspaceProps {
@@ -30,6 +30,10 @@ export interface AgentWorkspaceProps {
   guardrails?: GuardrailsSourceValue;
   /** `$sources.grants`: the answer of GET /guardrails/sessions/{session}/grants for the session of `?session=` (the plugin's admin CLI), read by the Permissions tab. Absent while loading and when no session is selected; `ok: false` is said in that tab. */
   grants?: GrantsSourceValue;
+  /** `$sources.rules`: the answer of GET /guardrails/sessions/{session}/rules for the session of `?session=` (each read starts the plugin's admin CLI, so it is not on the 5 s tick), read by the Permissions tab. Absent while loading and when no session is selected; `ok: false` is said in that tab. */
+  rules?: RulesSourceValue;
+  /** `$sources.backgroundTasks`: the answer of GET /sessions/{session}/background-tasks for the session of `?session=` (not on the 5 s tick: the log asks for a new read when its cursor moves), read by the log of the selected agent. Absent while loading and when no session is selected. */
+  backgroundTasks?: BackgroundTasksSourceValue;
   /**
    * Re-runs the page's sources (here the `guardrails` one, after a bypass was added or revoked). Defaults to the page's `$refresh`, so a page needs no wiring.
    * @ctxDefault $refresh
@@ -45,10 +49,10 @@ export interface AgentWorkspaceProps {
  * @registryCategory composite
  * @registryTags agents sessions master-detail
  */
-export function AgentWorkspace({ sessions, userStateError, customGroups, hiddenDead, ownedError, ownedErrorText, unreadableText, guardrailsErrorText, ownedDownText, ownedStateErrorText, daemonStaleText, guardrails, grants, onRefresh }: AgentWorkspaceProps) {
+export function AgentWorkspace({ sessions, userStateError, customGroups, hiddenDead, ownedError, ownedErrorText, unreadableText, guardrailsErrorText, ownedDownText, ownedStateErrorText, daemonStaleText, guardrails, grants, rules, backgroundTasks, onRefresh }: AgentWorkspaceProps) {
   return (
     <Scope>
-      <Workspace sessions={sessions} userStateError={userStateError ?? ''} customGroups={customGroups} hiddenDead={hiddenDead ?? 0} ownedError={ownedError ?? null} ownedErrorText={ownedErrorText ?? ''} unreadableText={unreadableText ?? ''} guardrailsErrorText={guardrailsErrorText ?? ''} ownedDownText={ownedDownText ?? ''} ownedStateErrorText={ownedStateErrorText ?? ''} daemonStaleText={daemonStaleText ?? ''} guardrails={guardrails} grants={grants} onRefresh={onRefresh} />
+      <Workspace sessions={sessions} userStateError={userStateError ?? ''} customGroups={customGroups} hiddenDead={hiddenDead ?? 0} ownedError={ownedError ?? null} ownedErrorText={ownedErrorText ?? ''} unreadableText={unreadableText ?? ''} guardrailsErrorText={guardrailsErrorText ?? ''} ownedDownText={ownedDownText ?? ''} ownedStateErrorText={ownedStateErrorText ?? ''} daemonStaleText={daemonStaleText ?? ''} guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} onRefresh={onRefresh} />
     </Scope>
   );
 }

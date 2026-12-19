@@ -591,6 +591,8 @@ export interface BackgroundTaskDto {
 
 export interface BackgroundTasksOk {
   ok: true;
+  /** The session the list is about (the page source of the view keeps the previous session's answer until the next one arrives: the view compares it). */
+  sessionId: string;
   tasks: BackgroundTaskDto[];
   /** True when the whole transcript was read: a task older than what was read cannot hide. */
   reachedStart: boolean;

@@ -1,5 +1,6 @@
 import { descriptionOf, focusByKeyboard, hoverTip, liveTooltip } from '../status/liveTooltip.js';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { render } from './renderWithFeed.js';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { overview } from '@/dsl-components/logic/permissionsFixtures.js';

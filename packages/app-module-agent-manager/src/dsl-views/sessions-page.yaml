@@ -28,6 +28,20 @@ $sources:
     params:
       inlineErrors: 'true'
       session: $urlParam.session
+  # The categories of the plugin for the folder of the selected session (Permissions tab). Same rule as `grants`: each read starts the plugin's admin CLI, so it follows the selected session and `refresh('rules')`, never the 5 s tick.
+  rules:
+    pollAlone: true
+    url: GET /api/modules/agent-manager/guardrails/sessions/{session}/rules
+    params:
+      inlineErrors: 'true'
+      session: $urlParam.session
+  # The background tasks of the selected session (log of the detail). Not on the 5 s tick: the log asks for a new read with `refresh('backgroundTasks')` when its cursor moves.
+  backgroundTasks:
+    pollAlone: true
+    url: GET /api/modules/agent-manager/sessions/{session}/background-tasks
+    params:
+      inlineErrors: 'true'
+      session: $urlParam.session
 
 $type: PageContent
 # `full`: the page frame adds no width cap of its own (the default "xl" stopped the workspace at 1152 px, whatever the screen). The workspace (AgentWorkspace) stretches over the frame padding itself.
@@ -61,3 +75,7 @@ sections:
     guardrails: $sources.guardrails
     # The CLI bypasses of the selected session (the component never requests them itself).
     grants: $sources.grants
+    # The rules of the plugin for the folder of the selected session (Permissions tab; the component never requests them itself).
+    rules: $sources.rules
+    # The background tasks of the selected session (log; the component never requests them itself).
+    backgroundTasks: $sources.backgroundTasks

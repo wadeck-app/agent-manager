@@ -1,5 +1,6 @@
 import { Banner, ButtonAction, HorizontalStack, IconButton, Section, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
+import { useGuardrailsFeed } from './GuardrailsFeedContext.js';
 import { failureText, MODE_CHOICES, PAGE_BASE, PageLink, requestJson, useNow, type AgentRow, type CliGrantDto, type GrantAddedDto, type GrantRevokedDto } from '../deps.js';
 import { BlockedSection } from './BlockedSection.js';
 import { CliGrantList } from './CliGrantList.js';
@@ -21,13 +22,13 @@ export function PermissionsPanel({ session, feed }: { session: AgentRow; feed: S
   const { overview, view, error, loading, reload, cli } = feed;
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [rulesTick, setRulesTick] = useState(0);
-  const rules = useSessionRules(session.sessionId, rulesTick);
+  const rules = useSessionRules(session.sessionId);
+  const { refresh: refreshSource } = useGuardrailsFeed();
   const [outcome, setOutcome] = useState({ done: '', warning: '', failed: '' });
   // The PIN dialog comes from the shell fetcher (the route is a sensitive route); the answer says what was removed, or why nothing was.
   const refresh = (): void => {
     reload();
-    setRulesTick((value) => value + 1);
+    refreshSource('rules');
   };
   const added = (result: GrantAddedDto): void => {
     setAdding(false);

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { requestJson, type SessionRulesDto } from '../deps.js';
+import { useMemo } from 'react';
+import type { SessionRulesDto } from '../deps.js';
+import { useGuardrailsFeed, type RulesSourceValue } from './GuardrailsFeedContext.js';
 
 /** What GET /guardrails/sessions/:sessionId/rules (the plugin's admin CLI) said. */
 export type RulesState =
@@ -8,28 +9,31 @@ export type RulesState =
   /** Any failure, never an empty list: `text` is the message with its fix. */
   | { kind: 'error'; text: string };
 
+const malformed = (): RulesState => ({
+  kind: 'error',
+  text: 'The answer of GET /guardrails/sessions/:sessionId/rules has no ok flag and categories list. Reload the page; if it persists, update agent-manager and restart app-core.',
+});
+
+/** The state of one answer of the `rules` source. An answer without session id is the route's own failure served as data (`inlineErrors`): it carries `errorText` only. */
+function stateOf(body: RulesSourceValue, sessionId: string): RulesState {
+  if (!('sessionId' in body)) {
+    return typeof body.errorText === 'string' && body.errorText !== '' ? { kind: 'error', text: body.errorText } : malformed();
+  }
+  // The source follows the session of the URL: right after the selection changes, the answer on hand is the previous session's, which is `loading` here.
+  if (typeof body.sessionId === 'string' && body.sessionId.toLowerCase() !== sessionId.toLowerCase()) {
+    return { kind: 'loading' };
+  }
+  if (typeof body.ok !== 'boolean' || !Array.isArray(body.categories)) {
+    return malformed();
+  }
+  return body.ok ? { kind: 'ok', data: body } : { kind: 'error', text: body.errorText };
+}
+
 /**
- * The categories of the guardrails for the folder of the session, read when the session is selected and again when `tick` changes (the refresh button, a bypass
- * that was just added). Not on the 30 s timer: each read starts the plugin's script, and the rules change when a file is edited, not by the minute.
+ * The categories of the guardrails for the folder of the session: the page source `rules` (read at mount, when the session of the URL changes and when the panel asks
+ * `refresh('rules')`; never on the 5 s tick, because each read starts the plugin's script). Nothing here requests.
  */
-export function useSessionRules(sessionId: string, tick: number): RulesState {
-  const [state, setState] = useState<{ sessionId: string; value: RulesState }>({ sessionId, value: { kind: 'loading' } });
-  useEffect(() => {
-    const controller = new AbortController();
-    void requestJson<SessionRulesDto>(`/guardrails/sessions/${encodeURIComponent(sessionId)}/rules`, { signal: controller.signal }).then((result) => {
-      if (controller.signal.aborted) {
-        return;
-      }
-      if (!result.ok) {
-        setState({ sessionId, value: { kind: 'error', text: result.text } });
-      } else if (typeof result.value.ok !== 'boolean' || !Array.isArray(result.value.categories)) {
-        setState({ sessionId, value: { kind: 'error', text: 'The answer of GET /guardrails/sessions/:sessionId/rules has no ok flag and categories list. Reload the page; if it persists, update agent-manager and restart app-core.' } });
-      } else {
-        setState({ sessionId, value: result.value.ok ? { kind: 'ok', data: result.value } : { kind: 'error', text: result.value.errorText } });
-      }
-    });
-    return () => controller.abort();
-  }, [sessionId, tick]);
-  // The answer of another session (the user selected a new one) is not this session's.
-  return state.sessionId === sessionId ? state.value : { kind: 'loading' };
+export function useSessionRules(sessionId: string): RulesState {
+  const { rules } = useGuardrailsFeed();
+  return useMemo(() => (rules === undefined ? { kind: 'loading' } : stateOf(rules, sessionId)), [rules, sessionId]);
 }
