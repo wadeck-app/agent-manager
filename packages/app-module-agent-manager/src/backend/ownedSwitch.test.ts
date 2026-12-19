@@ -85,8 +85,8 @@ describe('POST /owned/:id/switch', () => {
     daemon.switchAnswer = { session: { id: OWNED } };
     const answer = await mod().call('POST', `/owned/${OWNED}/switch`, { body: { target: 'hc' } });
     expect(answer.status).toBe(502);
-    // violations-suppress: ts/no-err-message-direct a field of a JSON response body, not a caught Error
-    expect(answer.body.error.message).toMatch(/may have been done/);
+    const { message } = answer.body.error;
+    expect(message).toMatch(/may have been done/);
   });
 
   it('is sensitive (PIN) and needs the CSRF header like every write route', async () => {

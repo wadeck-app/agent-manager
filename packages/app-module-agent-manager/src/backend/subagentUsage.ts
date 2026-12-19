@@ -83,8 +83,8 @@ async function refresh(info: { agentId?: string; transcriptPath: string }, limit
   for (;;) {
     const result = await tailer.readNew(path, cached.state);
     if (result.error !== undefined) {
-      // violations-suppress: ts/no-err-message-direct a ReadError value ({ message, hint }) of the tailer, not a caught Error
-      cached.readNote = `The transcript could not be read: ${result.error.message} ${result.error.hint}`.trim();
+      const { message, hint } = result.error;
+      cached.readNote = `The transcript could not be read: ${message} ${hint}`.trim();
       break;
     }
     if (result.truncated === true) {

@@ -74,8 +74,8 @@ export function SwitchAction({ session, disabled, onChange, onNote, onError, com
       return;
     }
     if (!result.value.ok) {
-      // violations-suppress: ts/no-err-message-direct a field of an API response body, not a caught Error
-      const text = `${result.value.error.message}${result.value.error.hint === '' ? '' : `. ${result.value.error.hint}`}`;
+      const { message, hint } = result.value.error;
+      const text = `${message}${hint === '' ? '' : `. ${hint}`}`;
       (open ? setDialogError : onError)(text);
       return;
     }

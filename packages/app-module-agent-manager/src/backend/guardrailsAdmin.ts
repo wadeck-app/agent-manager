@@ -201,7 +201,9 @@ interface RawRun {
 function run(script: string, args: readonly string[], timeoutMs: number, maxStdoutBytes: number, stdin?: string): Promise<RawRun> {
   return new Promise((resolve, reject) => {
     // No shell: the arguments reach the script as they are. windowsHide: no console flashes on Windows. stdin is always a pipe: closed at once (nothing to read, like /dev/null) or written once (the token).
-    const child = spawn(process.execPath, [script, ...args], { shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+    // The timeout belongs to the child: the aborted signal kills it (SIGKILL) and makes it emit 'error', so this function holds no timer to clear.
+    const timeoutSignal = AbortSignal.timeout(timeoutMs);
+    const child = spawn(process.execPath, [script, ...args], { shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], signal: timeoutSignal, killSignal: 'SIGKILL' });
     // A child that ends before reading it (a refusal) closes the pipe: its exit code and JSON say why, so an EPIPE here is not news.
     child.stdin.on('error', () => undefined);
     child.stdin.end(stdin);
@@ -212,16 +214,10 @@ function run(script: string, args: readonly string[], timeoutMs: number, maxStdo
     const finish = (action: () => void): void => {
       if (!settled) {
         settled = true;
-        clearTimeout(timer);
         action();
       }
     };
     const tail = (): string => errTail.toString('utf8').trim();
-    // violations-suppress: app-module/no-raw-timers one call-local timer, at most 10 s, cleared on every way out of the promise: nothing outlives the call
-    const timer = setTimeout(() => {
-      child.kill('SIGKILL');
-      finish(() => reject(new GuardrailsAdminError('timeout', `The w-guardrails admin CLI did not answer within ${timeoutMs / 1000} s and was stopped`, 'Run the command yourself to see where it blocks; another process may hold the bypass lock. Retry in a few seconds.', tail())));
-    }, timeoutMs);
     child.stdout.on('data', (chunk: Buffer) => {
       outBytes += chunk.length;
       if (outBytes > maxStdoutBytes) {
@@ -235,6 +231,10 @@ function run(script: string, args: readonly string[], timeoutMs: number, maxStdo
       errTail = Buffer.concat([errTail, chunk]).subarray(-STDERR_TAIL_BYTES);
     });
     child.on('error', (error) => {
+      if (timeoutSignal.aborted) {
+        finish(() => reject(new GuardrailsAdminError('timeout', `The w-guardrails admin CLI did not answer within ${timeoutMs / 1000} s and was stopped`, 'Run the command yourself to see where it blocks; another process may hold the bypass lock. Retry in a few seconds.', tail())));
+        return;
+      }
       finish(() => reject(new GuardrailsAdminError('spawn-failed', `The w-guardrails admin CLI could not be started: ${getErrorMessage(error)}`, `Check that '${process.execPath}' can run '${script}'.`)));
     });
     child.on('close', (code, signal) => {

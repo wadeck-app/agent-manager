@@ -1,6 +1,7 @@
 import { closeSync, mkdirSync, openSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { CliBundleError, defaultConfigDir, getErrorMessage, readCliBundle } from '@wadeck-app/agent-manager-core';
 import type { CliBundleRecord } from '@wadeck-app/agent-manager-core';
 import { DaemonError, START_COMMAND } from './daemon/daemonApi.js';
@@ -72,9 +73,6 @@ export class DaemonStartError extends Error {
     this.name = 'DaemonStartError';
   }
 }
-
-// violations-suppress: app-module/no-raw-timers one timer of at most pollMs, it ends with the promise: nothing outlives the call
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 export interface DaemonStarter {
   /** One start at a time: a call made while one is in flight gets that one's result. */

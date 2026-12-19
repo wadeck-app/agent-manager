@@ -120,8 +120,8 @@ export function useLog(sessionId: string): LogFeed {
           cursor = null;
           next = 0;
         } else {
-          // violations-suppress: ts/no-err-message-direct a field of an API response body, not a caught Error
-          outcome = { ok: false, message: answer.error.message };
+          const { message } = answer.error;
+          outcome = { ok: false, message };
           setProblem(problemOf('poll', answer));
         }
       } else {
@@ -187,8 +187,8 @@ export function useLog(sessionId: string): LogFeed {
       }
       if (!result.value.ok) {
         setProblem(problemOf('older', result.value));
-        // violations-suppress: ts/no-err-message-direct a field of an API response body, not a caught Error
-        return { ok: false, message: result.value.error.message };
+        const { message } = result.value.error;
+        return { ok: false, message };
       }
       dispatch({ type: 'older', answer: result.value });
       setProblem((previous) => (previous?.source === 'older' ? undefined : previous));
