@@ -43,7 +43,6 @@ export function useRecipientChecks(rows: readonly AgentRow[]): ReadonlyMap<strin
     void Promise.all(Array.from({ length: Math.min(CHECK_CONCURRENCY, wanted.length) }, worker));
     return () => controller.abort();
     // `rows` is read through `key`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   return useMemo(() => {
     const out = new Map<string, Eligibility>();

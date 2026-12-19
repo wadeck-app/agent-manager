@@ -139,7 +139,6 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
     const frame = window.requestAnimationFrame(() => scroller.current?.querySelector('[data-hot="true"]')?.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' }));
     return () => window.cancelAnimationFrame(frame);
     // Only a new "shown" event moves the log: the rows and the agent are read as they are at that moment.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locate.pulse]);
 
   return (

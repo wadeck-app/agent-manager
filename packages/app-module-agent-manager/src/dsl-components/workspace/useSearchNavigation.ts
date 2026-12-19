@@ -89,7 +89,6 @@ export function useSearchNavigation({ mode, options, tab, rows, shownRows, group
   const orderedRows = useMemo(() => {
     const position = new Map(orderedIds().map((id, index) => [id, index]));
     return [...rows].sort((a, b) => (position.get(agentId(a)) ?? Number.MAX_SAFE_INTEGER) - (position.get(agentId(b)) ?? Number.MAX_SAFE_INTEGER));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, shownRows, mode, options, tab, groups]);
 
   return { searchNote, clearSearchNote: () => setSearchNote(''), orderedIds, moveBy, openFirst, orderedRows };

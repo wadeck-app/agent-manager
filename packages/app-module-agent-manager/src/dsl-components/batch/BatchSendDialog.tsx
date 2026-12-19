@@ -44,7 +44,7 @@ export function BatchSendDialog({ rows, onClose }: BatchSendDialogProps) {
   const [error, setError] = useState('');
 
   const eligibleOf = (row: AgentRow): 'checking' | 'ok' | 'skipped' => checks.get(agentId(row))?.state ?? 'checking';
-  const included = useMemo(() => rows.filter((row) => eligibleOf(row) === 'ok' && !unticked.has(agentId(row))), [rows, checks, unticked]); // eslint-disable-line react-hooks/exhaustive-deps
+  const included = useMemo(() => rows.filter((row) => eligibleOf(row) === 'ok' && !unticked.has(agentId(row))), [rows, checks, unticked]);
   const skipped = rows.filter((row) => eligibleOf(row) === 'skipped').length;
   const checking = rows.some((row) => eligibleOf(row) === 'checking');
   const block = sendBlockText(text, included.length, checking);

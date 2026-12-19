@@ -62,7 +62,6 @@ function TurnOn() {
   useEffect(() => {
     selection?.setMode(true);
     // Once, on mount.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return null;
 }

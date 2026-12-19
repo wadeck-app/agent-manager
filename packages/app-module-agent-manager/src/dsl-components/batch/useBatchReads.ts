@@ -78,7 +78,7 @@ export function useBatchRules(rows: readonly AgentRow[]): BatchRules {
       }
     });
     return () => controller.abort();
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key]);
   return state;
 }
 
@@ -131,6 +131,6 @@ export function useBatchGrants(rows: readonly AgentRow[]): BatchGrants {
       }
     });
     return () => controller.abort();
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key]);
   return state;
 }

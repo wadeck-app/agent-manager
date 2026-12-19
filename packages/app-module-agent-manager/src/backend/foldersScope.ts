@@ -113,7 +113,6 @@ async function realDirectory(path: string): Promise<string | undefined> {
 }
 
 /** The folders that hold the accounts of a machine: listing one would show every account name. Besides the parent of the home folder, the usual ones. */
-// violations-suppress: shared/no-out-of-repo-path the names of the folders that hold accounts, compared with paths, never read from disk
 const ACCOUNT_PARENTS = ['/home', '/Users'];
 
 /** Windows: the same folder of accounts on any drive (resolve() of '/home' would use the drive of the current folder, which differs between machines). */
