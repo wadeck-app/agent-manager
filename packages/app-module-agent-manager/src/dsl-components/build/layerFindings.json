@@ -8,5 +8,6 @@
   "dsl-renderer/no-handwritten-css": 0,
   "dsl-renderer/no-look-pinning-tests": 0,
   "dsl-renderer/component-size": 0,
-  "dsl-renderer/component-has-story": 1
+  "dsl-renderer/component-has-story": 0,
+  "dsl-renderer/no-glue-in-business": 5
 }
