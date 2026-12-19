@@ -36,6 +36,8 @@ export const SKIPPED_LINE_TYPES: ReadonlySet<string> = new Set([
   'agent-name',
   'ai-title',
   'tools-used',
+  // Written when a tool call starts: it repeats the tool_use of the assistant line just before (toolUseId, name, input) and precedes its result, so it adds nothing to show.
+  'call-started',
 ]);
 
 /** Where a normalised line goes, and what it needs from the tailer. */

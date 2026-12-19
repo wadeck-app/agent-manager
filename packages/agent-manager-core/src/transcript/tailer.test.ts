@@ -327,6 +327,14 @@ describe('TranscriptTailer: skipping', () => {
     expect(result.state.counts.lines).toBe(19);
   });
 
+  it('skips the call-started marker Claude Code writes between a tool_use and its result: it repeats the tool call (name, input), nothing new, so it is no "Unrecognised entry"', async () => {
+    // The real shape (session 5b53bdd3, 2026-12-19): the line follows the assistant message that holds the tool_use, and precedes the user tool_result.
+    const marker = { type: 'call-started', sessionId: 's', timestamp: '2026-12-19T15:22:04.769Z', toolUseId: 'toolu_1', name: 'Bash', input: { command: 'ls' }, promptUuid: 'p', lastRowUuid: 'r' };
+    const result = await new TranscriptTailer().readNew(tempFile(jsonl([marker])));
+    expect(result.entries).toEqual([]);
+    expect(result.state.counts).toMatchObject({ lines: 1, skipped: { 'call-started': 1 }, unknown: 0 });
+  });
+
   it('still counts an attachment whose key order differs (parsed, then skipped)', async () => {
     const line = { uuid: 'u', type: 'attachment', attachment: { type: 'total_tokens_reminder' } };
     const result = await new TranscriptTailer().readNew(tempFile(jsonl([line])));
