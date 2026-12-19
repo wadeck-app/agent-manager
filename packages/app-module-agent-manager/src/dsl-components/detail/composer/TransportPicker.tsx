@@ -1,6 +1,6 @@
 import { ButtonAction, HorizontalStack, IconButton, Notice, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useEffect, useRef, useState } from 'react';
-import { actionFailureText, failureText, requestJson } from '../deps.js';
+import { actionFailureText, failureText, runAction } from '../deps.js';
 import { useFeedActions } from '../permissions/GuardrailsFeedContext.js';
 import type { ReplyDefaultTransportSetResponse, ReplyStatusOk, ReplyTransportSetResponse } from '../deps.js';
 import { PanelPopover } from '../deps.js';
@@ -51,7 +51,8 @@ export function TransportPicker({ sessionId, status, onChanged, onOpenChange }: 
   };
   const setSession = (transportId: string | null): Promise<void> =>
     change(async () => {
-      const result = await requestJson<ReplyTransportSetResponse>(`/sessions/${encodeURIComponent(sessionId)}/reply/transport`, { method: 'PUT', body: { transportId } });
+      // The page's `$actions.setSessionTransport`, sent by the shell fetcher (module CSRF token); runAction turns a rejection, or a call that was not sent, into the text shown in the popover.
+      const result = await runAction<ReplyTransportSetResponse>(() => actions.setSessionTransport({ sessionId, transportId }));
       if (!result.ok) {
         return result;
       }
@@ -93,6 +94,8 @@ export function TransportPicker({ sessionId, status, onChanged, onOpenChange }: 
         focusOnOpen="button:not([disabled])"
         side="top"
         align="end"
+        // A fixed width (520px, never wider than the window): a panel sized by its content grew to the length of a long error text and ran off the viewport. The Notice wraps in it.
+        width="lg"
       >
         <VerticalStack gap="gap-2" padding="sm">
           <Tooltip content="The setting is kept by the module, the same as the transport command of the CLI.">

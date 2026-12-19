@@ -57,48 +57,145 @@ $sources:
 
 # The writes the shell fetcher sends for the workspace (module CSRF token and PIN dialog by the shell: manifest `csrf`). The workspace gets each as a prop, `$ctx.<name>`; the body is the payload it passes.
 $actions:
-  # Sets the default reply transport of the composer (TransportPicker). The route is a PUT. No success message: the picker shows the new default. A failure is announced by the page and also written in the popover.
+  # Sets the default reply transport of the composer (TransportPicker). The route is a PUT. No success message: the picker shows the new default. A failure is written in the popover.
   setDefaultTransport:
     url: PUT /api/modules/agent-manager/reply/transport/default
     notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
   # The owned bar of the selected agent (OwnedBar). The payload is `{ id }` (the session id): it fills {id} (strictParams: encoded, an empty id fails before any request) and the route drops the echo in the body (echoedParams).
-  # No success message: the bar writes its own note. A failure is announced by the page (an action cannot silence it) and also written under the buttons or in the dialog.
+  # No success message: the bar writes its own note. A failure is written under the buttons or in the dialog.
   interruptOwned:
     url: POST /api/modules/agent-manager/owned/{id}/interrupt
     notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
     strictParams: true
   stopOwned:
     url: POST /api/modules/agent-manager/owned/{id}/stop
     notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
     strictParams: true
   # Payload `{ id }` or `{ id, acknowledgeLeftover: true }` (only after the user accepted that an old claude process may still run).
   resumeOwned:
     url: POST /api/modules/agent-manager/owned/{id}/resume
     notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
     strictParams: true
   forgetOwned:
     url: POST /api/modules/agent-manager/owned/{id}/forget
     notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
     strictParams: true
   # Payload `{ id, mode }`: `mode` is the body.
   setOwnedPermissionMode:
     url: POST /api/modules/agent-manager/owned/{id}/permission-mode
     notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
     strictParams: true
   # The "Start the daemon" button (no payload, no body). The button shows its own loading, done and failed states.
   startDaemon:
     url: POST /api/modules/agent-manager/daemon/start
     notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
   # The Permissions tab (PIN: the shell fetcher asks for it). Revoke: payload `{ id, sessionId }`, `id` (the bypass) fills {id}, `sessionId` is the body.
   revokeBypass:
     url: POST /api/modules/agent-manager/guardrails/grants/{id}/revoke
     notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
     strictParams: true
   # Add bypass: payload `{ sessionId, category, mode, rationale }`, `sessionId` fills {sessionId}, the rest is the body.
   addBypass:
     url: POST /api/modules/agent-manager/guardrails/sessions/{sessionId}/grants
     notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
     strictParams: true
+  # The reply box (PIN). Payload `{ sessionId, text, messageId, priority, confirmNow?, images? }`: `sessionId` fills {sessionId}, the rest is the body (`messageId` makes a retry safe: the server never delivers one id twice).
+  # No success message: the message shows in the log. A failure is written on the message (Retry).
+  sendReply:
+    url: POST /api/modules/agent-manager/sessions/{sessionId}/reply
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+  # "Use here" and "Follow the default" of the transport picker. Payload `{ sessionId, transportId }` (`transportId: null` follows the default again).
+  setSessionTransport:
+    url: PUT /api/modules/agent-manager/sessions/{sessionId}/reply/transport
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+  # The batch dialogs (PIN, one prompt for the batch). The payload is the body; `requestId` makes a second try of the same batch safe (nothing is sent, granted or revoked twice).
+  sendBatchReply:
+    url: POST /api/modules/agent-manager/sessions/batch/reply
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+  addBatchBypass:
+    url: POST /api/modules/agent-manager/guardrails/batch/grants
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+  removeBatchBypass:
+    url: POST /api/modules/agent-manager/guardrails/batch/revoke
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+  # The marks, pin and seen markers of the list and of the detail header (module-local, no PIN). Payload `{ sessionId, ... }`: `sessionId` fills {sessionId}, the rest is the body. The list shows the change at once and takes it back with a message when the write fails.
+  markSession:
+    url: POST /api/modules/agent-manager/sessions/{sessionId}/marks
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+  setSessionPin:
+    url: POST /api/modules/agent-manager/sessions/{sessionId}/pin
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+  setSessionSeen:
+    url: POST /api/modules/agent-manager/sessions/{sessionId}/seen
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+  # The custom groups of the list. Move: payload `{ sessionId, groupId, beforeSessionId? }` (`groupId: null` takes the session out of its group). Update: `{ id, name?, color?, collapsed?, sort?, bodyColor? }`, `id` is the group.
+  moveToGroup:
+    url: POST /api/modules/agent-manager/sessions/{sessionId}/group
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+  createGroup:
+    url: POST /api/modules/agent-manager/groups
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+  updateGroup:
+    url: POST /api/modules/agent-manager/groups/{id}
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+  deleteGroup:
+    url: POST /api/modules/agent-manager/groups/{id}/delete
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+  reorderGroups:
+    url: POST /api/modules/agent-manager/groups/order
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
 
 $type: PageContent
 # `full`: the page frame adds no width cap of its own (the default "xl" stopped the workspace at 1152 px, whatever the screen). The workspace (AgentWorkspace) stretches over the frame padding itself.
@@ -151,3 +248,17 @@ sections:
     startDaemon: $ctx.startDaemon
     revokeBypass: $ctx.revokeBypass
     addBypass: $ctx.addBypass
+    # The runners of the reply box, the batch dialogs and the list writes (the components never request them themselves).
+    sendReply: $ctx.sendReply
+    setSessionTransport: $ctx.setSessionTransport
+    sendBatchReply: $ctx.sendBatchReply
+    addBatchBypass: $ctx.addBatchBypass
+    removeBatchBypass: $ctx.removeBatchBypass
+    markSession: $ctx.markSession
+    setSessionPin: $ctx.setSessionPin
+    setSessionSeen: $ctx.setSessionSeen
+    moveToGroup: $ctx.moveToGroup
+    createGroup: $ctx.createGroup
+    updateGroup: $ctx.updateGroup
+    deleteGroup: $ctx.deleteGroup
+    reorderGroups: $ctx.reorderGroups

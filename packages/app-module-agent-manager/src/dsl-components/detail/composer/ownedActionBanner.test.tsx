@@ -1,6 +1,6 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hoverTip, liveTooltip } from '../status/liveTooltip.js';
 import { OwnedActionProvider, OWNED_ACTION_TEXT, row, useReportOwnedAction } from '../deps.js';
@@ -9,10 +9,19 @@ import { resetPending } from '../pending.js';
 import { Composer } from './Composer.js';
 import { resetDrafts } from './draftStore.js';
 import { statusFixture } from './fixtures.js';
+import type { FeedActions } from '../permissions/GuardrailsFeedContext.js';
+import { render as renderWithFeed } from '../permissions/renderWithFeed.js';
 
 let posts: ReplyRequest[];
 let status = statusFixture();
 const json = (body: unknown): Response => new Response(JSON.stringify(body), { status: 200 });
+
+// The page's `$actions.sendReply` runner (`$ctx.sendReply`): it records the body and answers as delivered.
+const sendReply = vi.fn<FeedActions['sendReply']>(({ sessionId: _session, ...body }) => {
+  posts.push(body);
+  return Promise.resolve({ ok: true, deliveryState: 'sent', deliveryUi: 'delivered', transportId: 'socket', messageId: body.messageId, duplicate: false, auditWarning: '', imagesSaved: 0 });
+});
+const render = (ui: ReactElement) => renderWithFeed(ui, { actions: { sendReply } });
 
 beforeEach(() => {
   posts = [];
@@ -22,14 +31,7 @@ beforeEach(() => {
   sessionStorage.clear();
   vi.stubGlobal(
     'fetch',
-    vi.fn((url: string, init?: RequestInit) => {
-      if (init?.method === 'POST') {
-        const body = JSON.parse(String(init.body)) as ReplyRequest;
-        posts.push(body);
-        return Promise.resolve(json({ ok: true, deliveryState: 'sent', deliveryUi: 'delivered', transportId: 'socket', messageId: body.messageId, duplicate: false, auditWarning: '', imagesSaved: 0 }));
-      }
-      return Promise.resolve(json(status));
-    }),
+    vi.fn(() => Promise.resolve(json(status))),
   );
 });
 afterEach(() => vi.unstubAllGlobals());

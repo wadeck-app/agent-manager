@@ -1,8 +1,11 @@
 import { hoverTip, liveTooltip } from '../detail/status/liveTooltip.js';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render as renderPlain, screen, waitFor, within } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { statusFixture } from '../detail/composer/fixtures.js';
+import type { FeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
+import { render as renderWithFeed } from '../detail/permissions/renderWithFeed.js';
 import type { GroupsApi } from '../lists/common.js';
 import { SelectionProvider, useSelection } from '../lists/selection.js';
 import { row } from '../logic/fixtures.js';
@@ -24,6 +27,14 @@ let batchAnswer: (body: { ids: string[] }) => unknown;
 let postGate: Promise<void> | undefined;
 let statusOf: (id: string) => Response;
 
+// The page's `$actions.sendBatchReply` runner (`$ctx.sendBatchReply`): it records the body, waits for `postGate` and answers `batchAnswer`; a failure throws, as the shell fetcher does.
+const sendBatchReply = vi.fn<FeedActions['sendBatchReply']>(async (body) => {
+  posts.push({ path: '/sessions/batch/reply', body });
+  await postGate;
+  return batchAnswer(body);
+});
+const render = (ui: ReactElement) => renderWithFeed(ui, { actions: { sendBatchReply } });
+
 beforeEach(() => {
   posts = [];
   postGate = undefined;
@@ -31,12 +42,7 @@ beforeEach(() => {
   statusOf = (id) => (id === agentId(offline) ? json(statusFixture({ transportAvailable: false })) : json(statusFixture()));
   vi.stubGlobal(
     'fetch',
-    vi.fn((url: string, init?: RequestInit) => {
-      if (init?.method === 'POST') {
-        const body = JSON.parse(String(init.body)) as { ids: string[]; text: string; requestId: string };
-        posts.push({ path: url, body });
-        return (postGate ?? Promise.resolve()).then(() => json(batchAnswer(body)));
-      }
+    vi.fn((url: string) => {
       const id = /sessions\/([^/]+)\/reply\/status/.exec(url)?.[1];
       return Promise.resolve(id === undefined ? json({}, 404) : statusOf(id));
     }),
@@ -237,23 +243,39 @@ describe('the batch send dialog', () => {
 
   it('a request that fails before an answer is shown with the PIN or network reason and the form stays, so the same request can be sent again', async () => {
     const user = userEvent.setup();
+    // The shell fetcher rejects with the message of the route when the PIN dialog is cancelled.
     batchAnswer = () => {
-      throw new Error('unused');
+      throw Object.assign(new Error('Sensitive action cancelled. Enter the PIN to send.'), { status: 401 });
     };
     const dialog = await open([billing], ['billing-owner']);
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: string, init?: RequestInit) => {
-        if (init?.method === 'POST') {
-          return Promise.resolve(json({ ok: false, error: { code: 'pin-cancelled', message: 'Sensitive action cancelled', hint: 'Enter the PIN to send.' } }, 401));
-        }
-        return Promise.resolve(json(statusFixture()));
-      }),
-    );
     await user.type(within(dialog).getByRole('textbox', { name: 'Message' }), 'hello');
     await user.click(within(dialog).getByRole('button', { name: 'Send to 1' }));
     expect(await within(dialog).findByText(/Sensitive action cancelled/)).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Send to 1' })).toBeEnabled();
+  });
+
+  it('a send the page did not run (another batch send is still running) says so, keeps the form, and a page that did not wire the action says how', async () => {
+    const user = userEvent.setup();
+    const dialog = await open([billing], ['billing-owner']);
+    sendBatchReply.mockResolvedValueOnce(undefined);
+    await user.type(within(dialog).getByRole('textbox', { name: 'Message' }), 'hello');
+    await user.click(within(dialog).getByRole('button', { name: 'Send to 1' }));
+    expect(await within(dialog).findByText(/The request was not sent: the same action is still running/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Send to 1' })).toBeEnabled();
+    expect(within(dialog).getByRole('textbox', { name: 'Message' })).toHaveValue('hello');
+  });
+
+  it('a page that did not wire sendBatchReply says how to wire it, and nothing is sent', async () => {
+    const user = userEvent.setup();
+    renderPlain(<Harness rows={[billing]} />);
+    tick('billing-owner');
+    fireEvent.click(screen.getByRole('button', { name: 'Send a message...' }));
+    const dialog = screen.getByRole('dialog');
+    await waitFor(() => expect(within(dialog).queryByText('Checking its transport...')).toBeNull());
+    await user.type(within(dialog).getByRole('textbox', { name: 'Message' }), 'hello');
+    await user.click(within(dialog).getByRole('button', { name: 'Send to 1' }));
+    expect(await within(dialog).findByText(/does not run \$actions\.sendBatchReply/)).toBeInTheDocument();
+    expect(posts).toHaveLength(0);
   });
 
   it('more than 20 ticked recipients: the Send button is off and the text says how many to untick', async () => {

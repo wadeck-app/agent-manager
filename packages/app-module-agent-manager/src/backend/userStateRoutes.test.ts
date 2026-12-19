@@ -185,6 +185,19 @@ describe('routes: GET /sessions (states, pins, seen markers) and the pin and see
     expect(titles((await call('GET', '/sessions')).body)).toEqual(['working']);
   });
 
+  it('called by the page actions (the URL placeholder {sessionId} is ALSO in the body): pin, seen and marks drop the echo; another session id is still refused; the refusals carry the top-level "message. hint" of the shell fetcher', async () => {
+    put(process.pid, { status: 'idle' });
+    const { call } = makeModule({ dataDir: data });
+    const id = ID(process.pid);
+    expect((await call('POST', `/sessions/${id}/pin`, { body: { sessionId: id, pinned: true } })).body).toMatchObject({ ok: true, pinned: true });
+    expect((await call('POST', `/sessions/${id}/seen`, { body: { sessionId: id } })).status).toBe(200);
+    expect((await call('POST', `/sessions/${id}/marks`, { body: { sessionId: id, flag: true } })).body).toMatchObject({ ok: true, flag: true, unread: false });
+    const stray = await call('POST', `/sessions/${id}/seen`, { body: { sessionId: ID(2) } });
+    expect(stray.status).toBe(400);
+    expect(stray.body.message).toContain(stray.body.hint);
+    expect((await call('POST', `/sessions/${id}/pin`, { body: { sessionId: ID(2), pinned: true } })).status).toBe(400);
+  });
+
   it('pinning twice keeps one pin; the id is case-insensitive', async () => {
     const { call } = makeModule({ dataDir: data });
     const id = 'ABCDEF01-0000-4000-8000-000000000001';

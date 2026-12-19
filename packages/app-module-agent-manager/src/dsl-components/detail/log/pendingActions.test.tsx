@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { render } from '@/dsl-components/detail/permissions/renderWithFeed.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LogEntry, ReplyMessageDto } from '../deps.js';
+import type { FeedActions } from '../permissions/GuardrailsFeedContext.js';
 import { row } from '../deps.js';
 import { addPending, getPending, rememberImages, resetPending, syncDelivery } from '../pending.js';
 import { answer, userPrompt } from './entryFixtures.js';
@@ -13,17 +14,17 @@ const SID = session.sessionId;
 let entries: LogEntry[];
 let posts: { url: string; body: Record<string, unknown> }[];
 
-// The log answers GET; POST /reply is recorded and answered as delivered.
+// The page's `$actions.sendReply` runner (`$ctx.sendReply`): the retry is recorded and answered as delivered.
+const sendReply = vi.fn<FeedActions['sendReply']>(({ sessionId, ...body }) => {
+  posts.push({ url: `/sessions/${sessionId}/reply`, body });
+  return Promise.resolve({ ok: true, deliveryUi: 'delivered' });
+});
+
+// The log answers GET.
 function serve(): void {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (url: string, init?: RequestInit) => {
-      if (init?.method === 'POST') {
-        posts.push({ url: String(url), body: JSON.parse(String(init.body)) as Record<string, unknown> });
-        return { ok: true, status: 200, json: async () => ({ ok: true, deliveryUi: 'delivered' }) } as unknown as Response;
-      }
-      return { ok: true, status: 200, json: async () => answer(entries) } as unknown as Response;
-    }),
+    vi.fn(async () => ({ ok: true, status: 200, json: async () => answer(entries) }) as unknown as Response),
   );
 }
 
@@ -43,7 +44,7 @@ const dto = (patch: Partial<ReplyMessageDto>): ReplyMessageDto => ({ messageId: 
 describe('a failed or unconfirmed message can be dismissed or sent again', () => {
   it('dismiss removes the bubble and the audit record is not adopted again after a reload', async () => {
     serve();
-    render(<LogViewer session={session} />);
+    render(<LogViewer session={session} />, { actions: { sendReply } });
     await screen.findByText('earlier prompt');
     act(() => syncDelivery(SID, [dto({ messageId: 'bad', text: 'unreached' })], Date.now()));
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
@@ -59,7 +60,7 @@ describe('a failed or unconfirmed message can be dismissed or sent again', () =>
 
   it('no action buttons while the message is only delivered', async () => {
     serve();
-    render(<LogViewer session={session} />);
+    render(<LogViewer session={session} />, { actions: { sendReply } });
     await screen.findByText('earlier prompt');
     act(() => addPending({ messageId: 'm-2', sessionId: SID, text: 'ok', imageCount: 0, sentAt: Date.now(), state: 'delivered', priority: 'next' }));
     expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
@@ -67,7 +68,7 @@ describe('a failed or unconfirmed message can be dismissed or sent again', () =>
 
   it('retry sends the same text and priority (confirmNow for now) as a NEW message id and dismisses the old one', async () => {
     serve();
-    render(<LogViewer session={session} />);
+    render(<LogViewer session={session} />, { actions: { sendReply } });
     await screen.findByText('earlier prompt');
     act(() => addPending({ messageId: 'old-1', sessionId: SID, text: 'stop it', imageCount: 0, sentAt: Date.now(), state: 'failed', priority: 'now', error: 'refused' }));
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -78,9 +79,21 @@ describe('a failed or unconfirmed message can be dismissed or sent again', () =>
     expect(getPending(SID)).toHaveLength(1);
   });
 
+  it('a retry the page did not run (another reply is still running) leaves a failed message that says why, and nothing was sent', async () => {
+    serve();
+    sendReply.mockResolvedValueOnce(undefined);
+    render(<LogViewer session={session} />, { actions: { sendReply } });
+    await screen.findByText('earlier prompt');
+    act(() => addPending({ messageId: 'old-2', sessionId: SID, text: 'try again', imageCount: 0, sentAt: Date.now(), state: 'failed', priority: 'next', error: 'refused' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(getPending(SID).map((message) => message.error)).toContain('The request was not sent: the same action is still running (another call of it has not ended). Wait for it, then retry.'));
+    expect(getPending(SID)).toHaveLength(1);
+    expect(posts).toHaveLength(0);
+  });
+
   it('retry of a message whose images are no longer in memory is not offered (no silent text-only resend)', async () => {
     serve();
-    render(<LogViewer session={session} />);
+    render(<LogViewer session={session} />, { actions: { sendReply } });
     await screen.findByText('earlier prompt');
     act(() => addPending({ messageId: 'img-1', sessionId: SID, text: 'look', imageCount: 2, sentAt: Date.now(), state: 'failed', priority: 'next', error: 'refused' }));
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
@@ -89,7 +102,7 @@ describe('a failed or unconfirmed message can be dismissed or sent again', () =>
 
   it('retry with images still in memory sends them', async () => {
     serve();
-    render(<LogViewer session={session} />);
+    render(<LogViewer session={session} />, { actions: { sendReply } });
     await screen.findByText('earlier prompt');
     rememberImages('img-2', [{ id: 'i1', name: 'a.png', mime: 'image/png', dataBase64: 'AAAA' } as never]);
     act(() => addPending({ messageId: 'img-2', sessionId: SID, text: 'look', imageCount: 1, sentAt: Date.now(), state: 'failed', priority: 'next', error: 'refused' }));

@@ -1,9 +1,12 @@
 import { UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { useState, type ReactNode } from 'react';
+import { cloneElement, isValidElement, useState, type ReactNode } from 'react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { statusFixture } from '../detail/composer/fixtures.js';
+import type { PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
+import { pageActionRunners } from '../owned/testActions.js';
+import type { Call } from '../owned/testFetch.js';
 import { failureText } from '../data/http.js';
 import { row } from '../logic/fixtures.js';
 import { MODE_STORAGE_KEY } from '../logic/mode.js';
@@ -13,13 +16,18 @@ import { TrailSlot } from '../ui/TrailSlot.js';
 import { expectNoticeDetails } from '../ui/noticeTestKit.js';
 import { AgentWorkspace } from './AgentWorkspace.js';
 
+// The writes of the page (pin, seen, marks...) are `$actions` runners, answered by the `post` of stubFetch; the `$ctx` props reach the workspace through Page.
+let pageActions: PageActions = {};
+// The writes the page sent: the path after the module base, and the body of the payload.
+let writes: Call[] = [];
+
 /** The page: the URL parameters are state. The tests of the lists run in the Groups mode (the default of the page is Tree): pass `mode: ''` to get the default. */
 function Page({ children, initial = {} }: { children: ReactNode; initial?: Record<string, string> }) {
   const [params, setParams] = useState<Record<string, string>>({ mode: 'groups', ...initial });
   const service: UrlParamService = { get: (key) => params[key] ?? null, set: (key, value) => setParams((current) => ({ ...current, [key]: value })) };
   return (
     <UrlParamContext.Provider value={service}>
-      <TrailSlot>{children}</TrailSlot>
+      <TrailSlot>{isValidElement(children) ? cloneElement(children as React.ReactElement<Record<string, unknown>>, { ...pageActions }) : children}</TrailSlot>
       <div data-testid="url">{params['session'] ?? ''}</div>
       <div data-testid="show">{params['show'] ?? ''}</div>
       <div data-testid="mode">{params['mode'] ?? ''}</div>
@@ -47,10 +55,16 @@ const EMPTY_LOG = {
 
 /** Routes the calls of the page: the log and the reply status of the detail pane, and the pin / seen actions (`post` answers them). */
 function stubFetch(post: (url: string, body: unknown) => Response = () => json({ ok: true }), status = statusFixture()): ReturnType<typeof vi.fn> {
+  writes = [];
+  // Every write route is answered by `post`, as a refusal (status >= 400) or a body.
+  const everyRoute = new Proxy({}, {
+    get: (_target, key: string) => async (call: Call) => {
+      const answer = post(`/api/modules/agent-manager${call.path}`, call.body);
+      return { status: answer.status, body: await answer.json() };
+    },
+  });
+  pageActions = pageActionRunners(everyRoute, writes);
   const mock = vi.fn(async (url: string, init?: RequestInit) => {
-    if (init?.method === 'POST') {
-      return post(url, init.body === undefined ? undefined : JSON.parse(init.body as string));
-    }
     if (url.includes('/reply/status')) {
       return json(status);
     }
@@ -160,7 +174,7 @@ describe('AgentWorkspace', () => {
   });
 
   it('pins at once (the list answers before the server), and a refused pin is reverted and shown with its hint', async () => {
-    const mock = stubFetch(() => json({ error: 'BAD_REQUEST', message: 'state file is not valid JSON', hint: 'Fix or delete it.' }, false, 500));
+    stubFetch(() => json({ error: 'BAD_REQUEST', message: 'state file is not valid JSON', hint: 'Fix or delete it.' }, false, 500));
     render(
       <Page initial={{ session: SHOP.sessionId }}>
         <AgentWorkspace sessions={[SHOP, DOCS]} />
@@ -168,9 +182,7 @@ describe('AgentWorkspace', () => {
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Pin' }));
     await expectNoticeDetails(/Could not pin the session: state file is not valid JSON. Fix or delete it./);
-    const post = mock.mock.calls.find((call) => (call[1] as RequestInit | undefined)?.method === 'POST');
-    expect(post?.[0]).toBe(`/api/modules/agent-manager/sessions/${SHOP.sessionId}/pin`);
-    expect(JSON.parse((post?.[1] as RequestInit).body as string)).toEqual({ pinned: true });
+    expect(writes.map((call) => [call.method, call.path, call.body])).toEqual([['POST', `/sessions/${SHOP.sessionId}/pin`, { sessionId: SHOP.sessionId, pinned: true }]]);
     // Reverted: the button offers the pin again.
     expect(screen.getByRole('button', { name: 'Pin' })).toBeInTheDocument();
   });
@@ -231,18 +243,18 @@ describe('AgentWorkspace', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       const done = row({ folder: 'docs', state: 'done', seen: false, statusUpdatedAt: 5 });
-      const mock = stubFetch();
+      stubFetch();
       render(
         <Page initial={{ session: done.sessionId }}>
           <AgentWorkspace sessions={[done]} />
         </Page>,
       );
       await screen.findByRole('heading', { name: 'docs' });
-      expect(mock.mock.calls.some((call) => String(call[0]).endsWith('/seen'))).toBe(false);
+      expect(writes.some((call) => call.path.endsWith('/seen'))).toBe(false);
       await act(async () => {
         await vi.advanceTimersByTimeAsync(1600);
       });
-      expect(mock.mock.calls.some((call) => String(call[0]).endsWith(`${done.sessionId}/seen`))).toBe(true);
+      expect(writes.some((call) => call.path.endsWith(`${done.sessionId}/seen`))).toBe(true);
     } finally {
       vi.useRealTimers();
     }

@@ -1,5 +1,6 @@
 import { descriptionOf, focusByKeyboard, hoverTip, liveTooltip } from '../status/liveTooltip.js';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render as renderPlain, screen, waitFor } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { row } from '../deps.js';
@@ -8,32 +9,38 @@ import { getPending, resetPending } from '../pending.js';
 import { Composer } from './Composer.js';
 import { resetDrafts } from './draftStore.js';
 import { statusFixture } from './fixtures.js';
+import type { FeedActions } from '../permissions/GuardrailsFeedContext.js';
+import { render as renderWithFeed } from '../permissions/renderWithFeed.js';
 
 type Handler = (body: ReplyRequest) => unknown;
 let posts: ReplyRequest[];
 let status = statusFixture();
 let onPost: Handler;
+// True: a send never answers (the page is reloaded before it ends).
+let hold = false;
 
 const json = (body: unknown, httpStatus = 200): Response => new Response(JSON.stringify(body), { status: httpStatus });
 const okReply = (body: ReplyRequest): unknown => ({ ok: true, deliveryState: 'sent', deliveryUi: 'delivered', transportId: 'socket', messageId: body.messageId, duplicate: false, auditWarning: '', imagesSaved: body.images?.length ?? 0 });
+
+// The page's `$actions.sendReply` runner (`$ctx.sendReply`): it records the body (the session id fills the URL of the page action) and answers `onPost`; a send that fails rejects, as the shell fetcher does.
+const sendReply = vi.fn<FeedActions['sendReply']>(({ sessionId: _session, ...body }) => {
+  posts.push(body);
+  return hold ? new Promise<never>(() => undefined) : Promise.resolve(onPost(body));
+});
+const render = (ui: ReactElement) => renderWithFeed(ui, { actions: { sendReply } });
 
 beforeEach(() => {
   posts = [];
   status = statusFixture();
   onPost = okReply;
+  hold = false;
+  sendReply.mockClear();
   resetDrafts();
   resetPending();
   sessionStorage.clear();
   vi.stubGlobal(
     'fetch',
-    vi.fn((url: string, init?: RequestInit) => {
-      if (init?.method === 'POST') {
-        const body = JSON.parse(String(init.body)) as ReplyRequest;
-        posts.push(body);
-        return Promise.resolve(json(onPost(body)));
-      }
-      return Promise.resolve(json(status));
-    }),
+    vi.fn(() => Promise.resolve(json(status))),
   );
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -219,10 +226,42 @@ describe('Composer errors and delivery', () => {
     await waitFor(() => expect(box).toHaveValue(''));
   });
 
+  it('sends through the page action sendReply: the session id fills its URL, the body carries the text, the message id and the priority', async () => {
+    const user = userEvent.setup();
+    const box = await ready();
+    await user.type(box, 'hello agent{Enter}');
+    await waitFor(() => expect(sendReply).toHaveBeenCalledTimes(1));
+    expect(sendReply).toHaveBeenCalledWith({ sessionId: session.sessionId, text: 'hello agent', messageId: expect.stringMatching(/^m-/), priority: 'next' });
+  });
+
+  it('a send the page did not run (another reply is still running) is a failed message with the reason and the way out, and the draft stays', async () => {
+    const user = userEvent.setup();
+    const box = await ready();
+    sendReply.mockResolvedValueOnce(undefined);
+    await user.type(box, 'second{Enter}');
+    await screen.findByText(/not sent.*The request was not sent: the same action is still running.*Wait for it, then retry/);
+    expect(getPending(session.sessionId)[0]).toMatchObject({ state: 'failed' });
+    expect(box).toHaveValue('second');
+  });
+
+  it('a page that did not wire sendReply says how, and the message is failed (nothing is sent)', async () => {
+    const user = userEvent.setup();
+    renderPlain(<Composer session={session} />);
+    const box = screen.getByRole<HTMLTextAreaElement>('textbox');
+    await waitFor(() => expect(box).toBeEnabled());
+    await user.type(box, 'lost{Enter}');
+    await screen.findByText(/does not run \$actions\.sendReply/);
+    expect(getPending(session.sessionId)[0]).toMatchObject({ state: 'failed' });
+    expect(posts).toHaveLength(0);
+  });
+
   it('shows an unreachable server as an error and keeps the draft', async () => {
     const user = userEvent.setup();
     const box = await ready();
-    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))));
+    // The shell fetcher rejects with the failure of the network.
+    onPost = () => {
+      throw new TypeError('Failed to fetch');
+    };
     await user.type(box, 'hi{Enter}');
     await screen.findByText(/Cannot reach the app-core server/);
     expect(box).toHaveValue('hi');
@@ -489,20 +528,10 @@ describe('Composer placeholder on a phone', () => {
 });
 
 describe('Composer reload while a send is in flight (#218)', () => {
-  // A POST that never answers (the page is reloaded before): the bodies are kept, the fetch for the status stays normal.
+  // A send that never answers (the page is reloaded before): the bodies are kept, the fetch for the status stays normal.
   function holdPosts(): ReplyRequest[] {
-    const held: ReplyRequest[] = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: string, init?: RequestInit) => {
-        if (init?.method === 'POST') {
-          held.push(JSON.parse(String(init.body)) as ReplyRequest);
-          return new Promise<Response>(() => undefined);
-        }
-        return Promise.resolve(json(status));
-      }),
-    );
-    return held;
+    hold = true;
+    return posts;
   }
   // A reload: the components and the in-memory stores are gone, sessionStorage stays.
   function reload(): void {

@@ -61,6 +61,23 @@ export interface AgentWorkspaceProps {
   startDaemon?: FeedActions['startDaemon'];
   revokeBypass?: FeedActions['revokeBypass'];
   addBypass?: FeedActions['addBypass'];
+  /**
+   * The runners of the writes of the reply box, the batch dialogs and the session list (same rule): send a reply, "Use here" of the transport picker, the batch send, add and remove of bypasses,
+   * and the pin, seen, marks and custom group changes of the list.
+   */
+  sendReply?: FeedActions['sendReply'];
+  setSessionTransport?: FeedActions['setSessionTransport'];
+  sendBatchReply?: FeedActions['sendBatchReply'];
+  addBatchBypass?: FeedActions['addBatchBypass'];
+  removeBatchBypass?: FeedActions['removeBatchBypass'];
+  markSession?: FeedActions['markSession'];
+  setSessionPin?: FeedActions['setSessionPin'];
+  setSessionSeen?: FeedActions['setSessionSeen'];
+  moveToGroup?: FeedActions['moveToGroup'];
+  createGroup?: FeedActions['createGroup'];
+  updateGroup?: FeedActions['updateGroup'];
+  deleteGroup?: FeedActions['deleteGroup'];
+  reorderGroups?: FeedActions['reorderGroups'];
 }
 
 /**
@@ -71,9 +88,9 @@ export interface AgentWorkspaceProps {
  * @registryCategory composite
  * @registryTags agents sessions master-detail
  */
-export function AgentWorkspace({ sessions, userStateError, customGroups, hiddenDead, ownedError, ownedErrorText, unreadableText, guardrailsErrorText, ownedDownText, ownedStateErrorText, daemonStaleText, guardrails, grants, rules, backgroundTasks, models, owned, onRefresh, setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass }: AgentWorkspaceProps) {
+export function AgentWorkspace({ sessions, userStateError, customGroups, hiddenDead, ownedError, ownedErrorText, unreadableText, guardrailsErrorText, ownedDownText, ownedStateErrorText, daemonStaleText, guardrails, grants, rules, backgroundTasks, models, owned, onRefresh, setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass, sendReply, setSessionTransport, sendBatchReply, addBatchBypass, removeBatchBypass, markSession, setSessionPin, setSessionSeen, moveToGroup, createGroup, updateGroup, deleteGroup, reorderGroups }: AgentWorkspaceProps) {
   // One object for the feed, as stable as the runners (a new one at every render would re-render every reader of the feed).
-  const actions = useMemo(() => ({ setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass }), [setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass]);
+  const actions = useMemo(() => ({ setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass, sendReply, setSessionTransport, sendBatchReply, addBatchBypass, removeBatchBypass, markSession, setSessionPin, setSessionSeen, moveToGroup, createGroup, updateGroup, deleteGroup, reorderGroups }), [setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass, sendReply, setSessionTransport, sendBatchReply, addBatchBypass, removeBatchBypass, markSession, setSessionPin, setSessionSeen, moveToGroup, createGroup, updateGroup, deleteGroup, reorderGroups]);
   return (
     <Scope>
       <Workspace sessions={sessions} userStateError={userStateError ?? ''} customGroups={customGroups} hiddenDead={hiddenDead ?? 0} ownedError={ownedError ?? null} ownedErrorText={ownedErrorText ?? ''} unreadableText={unreadableText ?? ''} guardrailsErrorText={guardrailsErrorText ?? ''} ownedDownText={ownedDownText ?? ''} ownedStateErrorText={ownedStateErrorText ?? ''} daemonStaleText={daemonStaleText ?? ''} guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} models={models} owned={owned} onRefresh={onRefresh} pageActions={actions} />

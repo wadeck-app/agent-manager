@@ -1,6 +1,9 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render as renderPlain, screen, waitFor, within } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { stubFetch, type Call, type FakeAnswer } from '../owned/testFetch.js';
+import type { PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
+import { render as renderWithFeed } from '../detail/permissions/renderWithFeed.js';
+import { stubFetch as stubRoutes, type Call, type FakeAnswer } from '../owned/testFetch.js';
 import { row } from '../logic/fixtures.js';
 import type { BatchGrantResult, BatchRevokeResult, CliGrantDto, RuleCategoryDto, SessionGrantsDto, SessionRulesDto } from '../shared.js';
 import { BatchAddBypassDialog } from './BatchAddBypassDialog.js';
@@ -9,6 +12,37 @@ import { BatchRemoveBypassDialog } from './BatchRemoveBypassDialog.js';
 afterEach(() => {
   vi.unstubAllGlobals();
 });
+
+type Route = FakeAnswer | ((call: Call) => FakeAnswer | Promise<FakeAnswer>);
+
+// The page's `$actions.addBatchBypass` and `$actions.removeBatchBypass` runners (`$ctx.<name>`), answered from the same route table as the reads: the call is recorded in `calls`,
+// a success is the body, a refusal (status 400 and up) rejects with the "message. hint" of the route, as the shell fetcher does.
+let actions: PageActions = {};
+
+/** The reads go through the stubbed `fetch`, the two writes through the page action runners. */
+function stubFetch(routes: Record<string, Route>): { calls: Call[] } {
+  const stub = stubRoutes(routes);
+  const runner =
+    (path: string) =>
+    async (body: unknown): Promise<unknown> => {
+      const call: Call = { method: 'POST', path, query: '', body, headers: {} };
+      stub.calls.push(call);
+      const route = routes[`POST ${path}`];
+      if (route === undefined) {
+        throw new Error(`unrouted test action POST ${path}`);
+      }
+      const answer = typeof route === 'function' ? await route(call) : route;
+      if ((answer.status ?? 200) >= 400) {
+        const { message, hint } = (answer.body as { error: { message: string; hint: string } }).error;
+        throw Object.assign(new Error(`${message}. ${hint}`), { status: answer.status });
+      }
+      return answer.body;
+    };
+  actions = { addBatchBypass: runner('/guardrails/batch/grants'), removeBatchBypass: runner('/guardrails/batch/revoke') };
+  return stub;
+}
+
+const render = (ui: ReactElement) => renderWithFeed(ui, { actions });
 
 const CSRF = { 'GET /csrf': { body: { header: 'x-agent-manager-csrf', token: 't' } } };
 const rule = (name: string, over: Partial<RuleCategoryDto> = {}): RuleCategoryDto => ({ name, decision: 'deny', source: 'default', bypassable: true, hardcoded: false, ...over });
@@ -284,6 +318,16 @@ describe('BatchAddBypassDialog', () => {
     expect(ids[0]).toBe(ids[1]);
   });
 
+  it('a page that did not wire addBatchBypass says how to wire it, and nothing is sent (the form stays)', async () => {
+    const { calls } = stubFetch({ ...CSRF, ...rulesRoutes() });
+    renderPlain(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
+    const dialog = await screen.findByRole('dialog');
+    await fillAndSubmit(dialog);
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/does not run \$actions\.addBatchBypass/);
+    expect(post(calls, '/guardrails/batch/grants')).toBeUndefined();
+    expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
+  });
+
   it('more than 20 sessions: the button is off and says to untick', async () => {
     const many = Array.from({ length: 21 }, (_, index) => row({ displayName: `agent-${index}`, cwd: '/w/shop' }));
     stubFetch({ ...CSRF, [RULES(many[0]?.sessionId ?? '')]: { body: rulesOf('x', '/w/shop', [rule('rm')]) } });
@@ -385,6 +429,18 @@ describe('BatchRemoveBypassDialog', () => {
     const list = screen.getByRole('list', { name: 'Results' });
     expect(within(list).getAllByRole('listitem').map((item) => item.getAttribute('data-result-status'))).toEqual(['revoked', 'refused']);
     expect(within(list).getByText(/It may have been used up/)).toBeInTheDocument();
+  });
+
+  it('a removal the page did not run (another removal is still running) says so, and the dialog stays on its form', async () => {
+    stubFetch({ ...CSRF, ...grantsRoutes() });
+    actions = { removeBatchBypass: () => Promise.resolve(undefined) };
+    render(<BatchRemoveBypassDialog rows={rows} onClose={vi.fn()} />);
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByRole('group', { name: 'rm' });
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Select all rm bypasses' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove 2 bypasses' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/The request was not sent: the same action is still running/);
+    expect(within(dialog).getByRole('button', { name: 'Remove 2 bypasses' })).toBeEnabled();
   });
 
   it('one bypass can be unticked inside a ticked category', async () => {

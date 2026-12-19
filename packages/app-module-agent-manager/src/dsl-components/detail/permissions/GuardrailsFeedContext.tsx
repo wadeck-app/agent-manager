@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { ActionNotWiredError } from '@/dsl-components/data/http.js';
-import type { BackgroundTasksOk, GuardrailsOverviewDto, ModelsOk, OwnedListOk, SessionGrantsDto, SessionRulesDto } from '../deps.js';
+import type { GroupColor, GroupSort } from '@/dsl-components/shared.js';
+import type { BackgroundTasksOk, GuardrailsOverviewDto, ModelsOk, OwnedListOk, ReplyRequest, SessionGrantsDto, SessionRulesDto } from '../deps.js';
 
 /** What the page source `guardrails` (GET /guardrails/overview, polled by the view) says, read by the Permissions feed of the detail pane. */
 export interface GuardrailsFeed {
@@ -53,6 +54,32 @@ export interface FeedActions {
   revokeBypass: ActionRunner<{ id: string; sessionId: string }>;
   /** POST /guardrails/sessions/{sessionId}/grants (PIN). */
   addBypass: ActionRunner<{ sessionId: string; category: string; mode: string; rationale: string }>;
+  /** POST /sessions/{sessionId}/reply (PIN): the body of the reply (`messageId` makes a retry safe) next to the session id. */
+  sendReply: ActionRunner<{ sessionId: string } & ReplyRequest>;
+  /** PUT /sessions/{sessionId}/reply/transport: `transportId` null follows the default again. */
+  setSessionTransport: ActionRunner<{ sessionId: string; transportId: string | null }>;
+  /** POST /sessions/batch/reply (PIN): `requestId` makes a retry of the same send safe. */
+  sendBatchReply: ActionRunner<{ ids: string[]; text: string; requestId: string }>;
+  /** POST /guardrails/batch/grants (PIN): `requestId` makes a retry safe. */
+  addBatchBypass: ActionRunner<{ requestId: string; category: string; mode: string; rationale: string; sessions: string[] }>;
+  /** POST /guardrails/batch/revoke (PIN): `requestId` makes a retry safe. */
+  removeBatchBypass: ActionRunner<{ requestId: string; items: { sessionId: string; grantId: string }[] }>;
+  /** POST /sessions/{sessionId}/marks: the flag and/or the unread mark. */
+  markSession: ActionRunner<{ sessionId: string; flag?: boolean; unread?: boolean }>;
+  /** POST /sessions/{sessionId}/pin. */
+  setSessionPin: ActionRunner<{ sessionId: string; pinned: boolean }>;
+  /** POST /sessions/{sessionId}/seen (no other field). */
+  setSessionSeen: ActionRunner<{ sessionId: string }>;
+  /** POST /sessions/{sessionId}/group: `groupId` null takes the session out of its group; `beforeSessionId` places it before that member. */
+  moveToGroup: ActionRunner<{ sessionId: string; groupId: string | null; beforeSessionId?: string | null }>;
+  /** POST /groups. */
+  createGroup: ActionRunner<{ name: string; color?: GroupColor }>;
+  /** POST /groups/{id}: `id` is the group, the other fields are the change. */
+  updateGroup: ActionRunner<{ id: string; name?: string; color?: GroupColor | null; collapsed?: boolean; sort?: GroupSort; bodyColor?: GroupColor | null }>;
+  /** POST /groups/{id}/delete. */
+  deleteGroup: ActionRunner<{ id: string }>;
+  /** POST /groups/order. */
+  reorderGroups: ActionRunner<{ ids: string[] }>;
 }
 
 /** The runners a page passes (the ones it does not run are absent, and calling one rejects with how to wire it). */
@@ -107,7 +134,32 @@ const NOT_WIRED: FeedActions = {
   startDaemon: notWired('startDaemon'),
   revokeBypass: notWired('revokeBypass'),
   addBypass: notWired('addBypass'),
+  sendReply: notWired('sendReply'),
+  setSessionTransport: notWired('setSessionTransport'),
+  sendBatchReply: notWired('sendBatchReply'),
+  addBatchBypass: notWired('addBatchBypass'),
+  removeBatchBypass: notWired('removeBatchBypass'),
+  markSession: notWired('markSession'),
+  setSessionPin: notWired('setSessionPin'),
+  setSessionSeen: notWired('setSessionSeen'),
+  moveToGroup: notWired('moveToGroup'),
+  createGroup: notWired('createGroup'),
+  updateGroup: notWired('updateGroup'),
+  deleteGroup: notWired('deleteGroup'),
+  reorderGroups: notWired('reorderGroups'),
 };
+
+/** The runners the page passed over the "not wired" ones: an action the page did not pass stays "not wired" (a key present with undefined must not hide it). */
+export function wireActions(pageActions: PageActions | undefined): FeedActions {
+  const wired: FeedActions = { ...NOT_WIRED };
+  for (const key of Object.keys(NOT_WIRED) as (keyof FeedActions)[]) {
+    const runner = pageActions?.[key];
+    if (runner !== undefined) {
+      Object.assign(wired, { [key]: runner });
+    }
+  }
+  return wired;
+}
 
 /**
  * The page `$actions` the components call. Unlike `useGuardrailsFeed` it does not throw without a provider (a composer rendered alone): calling an action that was not
@@ -129,17 +181,7 @@ export function GuardrailsFeedProvider({ guardrails, grants, rules, backgroundTa
   const refresh = useCallback((source: FeedSource) => {
     void onRefresh?.(source);
   }, [onRefresh]);
-  // An action the page did not pass stays "not wired" (a key present with undefined must not hide it).
-  const actions = useMemo<FeedActions>(() => {
-    const wired: FeedActions = { ...NOT_WIRED };
-    for (const key of Object.keys(NOT_WIRED) as (keyof FeedActions)[]) {
-      const runner = pageActions?.[key];
-      if (runner !== undefined) {
-        Object.assign(wired, { [key]: runner });
-      }
-    }
-    return wired;
-  }, [pageActions]);
+  const actions = useMemo<FeedActions>(() => wireActions(pageActions), [pageActions]);
   const value = useMemo(() => ({ overview: lastGood, error, loading, grants, rules, backgroundTasks, models, owned, refresh, actions }), [lastGood, error, loading, grants, rules, backgroundTasks, models, owned, refresh, actions]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

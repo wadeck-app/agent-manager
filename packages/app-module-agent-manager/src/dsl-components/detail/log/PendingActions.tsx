@@ -2,6 +2,7 @@ import { ButtonAction, HorizontalStack, Text } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import { retryPending } from '../composer/retryPending.js';
 import { Tooltip } from '../deps.js';
+import { useFeedActions } from '../permissions/GuardrailsFeedContext.js';
 import { canRetry, dismissPending, type PendingMessage } from '../pending.js';
 
 /**
@@ -9,13 +10,14 @@ import { canRetry, dismissPending, type PendingMessage } from '../pending.js';
  * forgotten for good, also after a reload). Retry is offered only when everything needed to send it as it was is still known. Plain words (D67), no icon.
  */
 export function PendingActions({ message }: { message: PendingMessage }) {
+  const { sendReply } = useFeedActions();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const retry = canRetry(message);
   const send = async (): Promise<void> => {
     setBusy(true);
     setProblem('');
-    const outcome = await retryPending(message);
+    const outcome = await retryPending(message, sendReply);
     setBusy(false);
     if (!outcome.ok) {
       setProblem(outcome.error);

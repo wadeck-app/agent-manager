@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { useFeedActions } from '../permissions/GuardrailsFeedContext.js';
 import { addPending, getPending, removePending, rememberImages, updatePending } from '../pending.js';
 import { clearInFlight, getInFlight, setInFlight } from './draftStore.js';
 import { newMessageId, postReply, type SendInput, type SendOutcome } from './postReply.js';
@@ -15,6 +16,7 @@ function fingerprint(input: SendInput): string {
  */
 export function useSendReply(sessionId: string): { send: (input: SendInput) => Promise<SendOutcome>; sending: boolean } {
   const [sending, setSending] = useState(false);
+  const { sendReply } = useFeedActions();
   const retry = useRef<{ print: string; messageId: string } | undefined>(undefined);
   // After a reload the id of the send that was in flight comes back from the storage (images do not survive a reload, so only a text-only send matches).
   const restored = useRef(false);
@@ -43,7 +45,7 @@ export function useSendReply(sessionId: string): { send: (input: SendInput) => P
       }
       rememberImages(messageId, input.images);
       setSending(true);
-      const outcome = await postReply(sessionId, messageId, input);
+      const outcome = await postReply(sendReply, sessionId, messageId, input);
       setSending(false);
       if (!outcome.ok) {
         updatePending(sessionId, messageId, { state: 'failed', error: outcome.error });
@@ -54,7 +56,7 @@ export function useSendReply(sessionId: string): { send: (input: SendInput) => P
       updatePending(sessionId, messageId, { state: outcome.response.deliveryUi === 'sending' ? 'sending' : outcome.response.deliveryUi });
       return outcome;
     },
-    [sessionId],
+    [sessionId, sendReply],
   );
 
   return { send, sending };

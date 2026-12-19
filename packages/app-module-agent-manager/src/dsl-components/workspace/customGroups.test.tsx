@@ -5,9 +5,11 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seedCsrfToken } from '../data/http.js';
 import { row } from '../logic/fixtures.js';
-import { stubFetch } from '../owned/testFetch.js';
+import type { PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
+import { pageActionRunners } from '../owned/testActions.js';
+import { stubFetch as stubRoutes } from '../owned/testFetch.js';
 import type { CustomGroupDto, SessionRowDto } from '../shared.js';
-import { useCustomGroups, type SendGroupRequest } from './useCustomGroups.js';
+import { useCustomGroups, type GroupWrite, type SendGroupRequest } from './useCustomGroups.js';
 import { expectNoticeDetails } from '../ui/noticeTestKit.js';
 import { TrailSlot } from '../ui/TrailSlot.js';
 import { Workspace } from './Workspace.js';
@@ -18,6 +20,14 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+// The writes of the page are `$actions` handlers: the runners come from sessions-page.yaml and are answered from the same routes as the reads (a refusal rejects with its message).
+let pageActions: PageActions = {};
+function stubFetch(routes: Parameters<typeof stubRoutes>[0]): ReturnType<typeof stubRoutes> {
+  const stub = stubRoutes(routes);
+  pageActions = pageActionRunners(routes, stub.calls);
+  return stub;
+}
+
 const group = (id: string, order: number): CustomGroupDto => ({ id, name: `Group ${id}`, color: null, collapsed: false, order, sort: 'manual', bodyColor: null });
 
 function Page({ sessions, customGroups, mode = '' }: { sessions: SessionRowDto[]; customGroups: CustomGroupDto[]; mode?: string }) {
@@ -26,7 +36,7 @@ function Page({ sessions, customGroups, mode = '' }: { sessions: SessionRowDto[]
   return (
     <UrlParamContext.Provider value={service}>
       <TrailSlot>
-        <Workspace sessions={sessions} customGroups={customGroups} userStateError="" hiddenDead={0} ownedError={null} ownedErrorText="" />
+        <Workspace sessions={sessions} customGroups={customGroups} userStateError="" hiddenDead={0} ownedError={null} ownedErrorText="" pageActions={pageActions} />
       </TrailSlot>
     </UrlParamContext.Provider>
   );
@@ -84,7 +94,8 @@ describe('the custom groups in the workspace', () => {
     expect(header).toHaveTextContent('1');
     expect(within(container.querySelector<HTMLElement>('[data-custom-group="a"]')!).getByText('shop-agent')).toBeInTheDocument();
     await waitFor(() => expect(calls.some((call) => call.path === `/sessions/${one.sessionId}/group`)).toBe(true));
-    expect(calls.find((call) => call.path.endsWith('/group'))?.body).toEqual({ groupId: 'a', beforeSessionId: null });
+    // The page action sends the session id in the body too (it fills the URL; the route drops that echo).
+    expect(calls.find((call) => call.path.endsWith('/group'))?.body).toEqual({ sessionId: one.sessionId, groupId: 'a', beforeSessionId: null });
   });
 
   it('a refused move goes back to the server layout and says why', async () => {
@@ -157,9 +168,9 @@ describe('useCustomGroups', () => {
   });
 
   it('rename, collapse, reorder and delete show at once and send the right request', async () => {
-    const sent: [string, unknown][] = [];
-    const send: SendGroupRequest = (path, body) => {
-      sent.push([path, body]);
+    const sent: GroupWrite[] = [];
+    const send: SendGroupRequest = (write) => {
+      sent.push(write);
       return Promise.resolve({ ok: true, value: undefined });
     };
     const { result } = renderHook(() => useCustomGroups([a, b], [group('g', 0), group('h', 1)], send));
@@ -171,9 +182,9 @@ describe('useCustomGroups', () => {
     expect(result.current.api.groups.map((g) => g.id)).toEqual(['h']);
     expect(result.current.rows[0]?.customGroupId).toBeNull();
     expect(sent).toEqual([
-      ['/groups/g', { name: 'Renamed', collapsed: true }],
-      ['/groups/order', { ids: ['h', 'g'] }],
-      ['/groups/g/delete', undefined],
+      { action: 'updateGroup', payload: { id: 'g', name: 'Renamed', collapsed: true } },
+      { action: 'reorderGroups', payload: { ids: ['h', 'g'] } },
+      { action: 'deleteGroup', payload: { id: 'g' } },
     ]);
   });
 

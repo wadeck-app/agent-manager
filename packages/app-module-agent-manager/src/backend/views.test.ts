@@ -192,20 +192,35 @@ describe('the Agents page', () => {
   const sections = (): Record<string, unknown>[] => (page()['sections'] as Record<string, unknown>[]) ?? [];
 
   it('runs the writes of the workspace as $actions handlers (sent by the shell fetcher), each handed to the workspace as a prop, and the manifest declares the CSRF route the shell needs', () => {
-    const strict = (url: string) => ({ url, notify: false, strictParams: true });
+    // Each caller writes its own failure (dialog, popover, message): the page adds no second notification.
+    const strict = (url: string) => ({ url, notify: false, notifyFailure: false, strictParams: true });
+    const lax = (url: string) => ({ url, notify: false, notifyFailure: false });
     expect(page()['$actions']).toEqual({
-      setDefaultTransport: { url: 'PUT /api/modules/agent-manager/reply/transport/default', notify: false },
+      setDefaultTransport: lax('PUT /api/modules/agent-manager/reply/transport/default'),
       interruptOwned: strict('POST /api/modules/agent-manager/owned/{id}/interrupt'),
       stopOwned: strict('POST /api/modules/agent-manager/owned/{id}/stop'),
       resumeOwned: strict('POST /api/modules/agent-manager/owned/{id}/resume'),
       forgetOwned: strict('POST /api/modules/agent-manager/owned/{id}/forget'),
       setOwnedPermissionMode: strict('POST /api/modules/agent-manager/owned/{id}/permission-mode'),
-      startDaemon: { url: 'POST /api/modules/agent-manager/daemon/start', notify: false },
+      startDaemon: lax('POST /api/modules/agent-manager/daemon/start'),
       revokeBypass: strict('POST /api/modules/agent-manager/guardrails/grants/{id}/revoke'),
       addBypass: strict('POST /api/modules/agent-manager/guardrails/sessions/{sessionId}/grants'),
+      sendReply: strict('POST /api/modules/agent-manager/sessions/{sessionId}/reply'),
+      setSessionTransport: strict('PUT /api/modules/agent-manager/sessions/{sessionId}/reply/transport'),
+      sendBatchReply: lax('POST /api/modules/agent-manager/sessions/batch/reply'),
+      addBatchBypass: lax('POST /api/modules/agent-manager/guardrails/batch/grants'),
+      removeBatchBypass: lax('POST /api/modules/agent-manager/guardrails/batch/revoke'),
+      markSession: strict('POST /api/modules/agent-manager/sessions/{sessionId}/marks'),
+      setSessionPin: strict('POST /api/modules/agent-manager/sessions/{sessionId}/pin'),
+      setSessionSeen: strict('POST /api/modules/agent-manager/sessions/{sessionId}/seen'),
+      moveToGroup: strict('POST /api/modules/agent-manager/sessions/{sessionId}/group'),
+      createGroup: lax('POST /api/modules/agent-manager/groups'),
+      updateGroup: strict('POST /api/modules/agent-manager/groups/{id}'),
+      deleteGroup: strict('POST /api/modules/agent-manager/groups/{id}/delete'),
+      reorderGroups: lax('POST /api/modules/agent-manager/groups/order'),
     });
     const workspace = sections().find((s) => s['$type'] === 'agent-manager:AgentWorkspace');
-    for (const name of ['setDefaultTransport', 'interruptOwned', 'stopOwned', 'resumeOwned', 'forgetOwned', 'setOwnedPermissionMode', 'startDaemon', 'revokeBypass', 'addBypass']) {
+    for (const name of ['setDefaultTransport', 'interruptOwned', 'stopOwned', 'resumeOwned', 'forgetOwned', 'setOwnedPermissionMode', 'startDaemon', 'revokeBypass', 'addBypass', 'sendReply', 'setSessionTransport', 'sendBatchReply', 'addBatchBypass', 'removeBatchBypass', 'markSession', 'setSessionPin', 'setSessionSeen', 'moveToGroup', 'createGroup', 'updateGroup', 'deleteGroup', 'reorderGroups']) {
       expect(workspace?.[name]).toBe(`$ctx.${name}`);
     }
     expect((manifest as { csrf?: unknown }).csrf).toEqual({ route: '/csrf' });
@@ -216,7 +231,7 @@ describe('the Agents page', () => {
     const workspace = sections().filter((s) => s['$type'] === 'agent-manager:AgentWorkspace');
     expect(workspace).toHaveLength(1);
     // It gets the rows of the page source and the overview of the guardrails source (the page owns both polls; the component makes no request for them) and its own props only.
-    expect(workspace[0]).toEqual({ $type: 'agent-manager:AgentWorkspace', $if: '$sources.sessions.ok', sessions: '$sources.sessions.sessions', userStateError: '$sources.sessions.userStateError', customGroups: '$sources.sessions.customGroups', hiddenDead: '$sources.sessions.hiddenDead', ownedError: '$sources.sessions.ownedError', ownedErrorText: '$sources.sessions.ownedErrorText', unreadableText: '$sources.sessions.unreadableText', guardrailsErrorText: '$sources.sessions.guardrailsErrorText', ownedDownText: '$sources.sessions.ownedDownText', ownedStateErrorText: '$sources.sessions.ownedStateErrorText', daemonStaleText: '$sources.sessions.daemonStaleText', guardrails: '$sources.guardrails', grants: '$sources.grants', rules: '$sources.rules', backgroundTasks: '$sources.backgroundTasks', models: '$sources.models', owned: '$sources.owned', setDefaultTransport: '$ctx.setDefaultTransport', interruptOwned: '$ctx.interruptOwned', stopOwned: '$ctx.stopOwned', resumeOwned: '$ctx.resumeOwned', forgetOwned: '$ctx.forgetOwned', setOwnedPermissionMode: '$ctx.setOwnedPermissionMode', startDaemon: '$ctx.startDaemon', revokeBypass: '$ctx.revokeBypass', addBypass: '$ctx.addBypass' });
+    expect(workspace[0]).toEqual({ $type: 'agent-manager:AgentWorkspace', $if: '$sources.sessions.ok', sessions: '$sources.sessions.sessions', userStateError: '$sources.sessions.userStateError', customGroups: '$sources.sessions.customGroups', hiddenDead: '$sources.sessions.hiddenDead', ownedError: '$sources.sessions.ownedError', ownedErrorText: '$sources.sessions.ownedErrorText', unreadableText: '$sources.sessions.unreadableText', guardrailsErrorText: '$sources.sessions.guardrailsErrorText', ownedDownText: '$sources.sessions.ownedDownText', ownedStateErrorText: '$sources.sessions.ownedStateErrorText', daemonStaleText: '$sources.sessions.daemonStaleText', guardrails: '$sources.guardrails', grants: '$sources.grants', rules: '$sources.rules', backgroundTasks: '$sources.backgroundTasks', models: '$sources.models', owned: '$sources.owned', setDefaultTransport: '$ctx.setDefaultTransport', interruptOwned: '$ctx.interruptOwned', stopOwned: '$ctx.stopOwned', resumeOwned: '$ctx.resumeOwned', forgetOwned: '$ctx.forgetOwned', setOwnedPermissionMode: '$ctx.setOwnedPermissionMode', startDaemon: '$ctx.startDaemon', revokeBypass: '$ctx.revokeBypass', addBypass: '$ctx.addBypass', sendReply: '$ctx.sendReply', setSessionTransport: '$ctx.setSessionTransport', sendBatchReply: '$ctx.sendBatchReply', addBatchBypass: '$ctx.addBatchBypass', removeBatchBypass: '$ctx.removeBatchBypass', markSession: '$ctx.markSession', setSessionPin: '$ctx.setSessionPin', setSessionSeen: '$ctx.setSessionSeen', moveToGroup: '$ctx.moveToGroup', createGroup: '$ctx.createGroup', updateGroup: '$ctx.updateGroup', deleteGroup: '$ctx.deleteGroup', reorderGroups: '$ctx.reorderGroups' });
     expect(readFileSync(join(viewsDir, 'sessions-page.yaml'), 'utf8')).not.toMatch(/sessions-layout|layout-(groups|inbox|tree|cards|palette)-style|DataTable/);
   });
 

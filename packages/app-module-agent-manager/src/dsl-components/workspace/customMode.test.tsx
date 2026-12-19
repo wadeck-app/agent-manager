@@ -5,7 +5,9 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seedCsrfToken } from '../data/http.js';
 import { row } from '../logic/fixtures.js';
-import { stubFetch } from '../owned/testFetch.js';
+import type { PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
+import { pageActionRunners } from '../owned/testActions.js';
+import { stubFetch as stubRoutes } from '../owned/testFetch.js';
 import type { CustomGroupDto, SessionRowDto } from '../shared.js';
 import { applyPatch, reflected } from './useOptimisticRows.js';
 import { TrailSlot } from '../ui/TrailSlot.js';
@@ -17,6 +19,14 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+// The writes of the page are `$actions` runners built from sessions-page.yaml, answered from the same routes as the reads.
+let pageActions: PageActions = {};
+function stubFetch(routes: Parameters<typeof stubRoutes>[0]): ReturnType<typeof stubRoutes> {
+  const stub = stubRoutes(routes);
+  pageActions = pageActionRunners(routes, stub.calls);
+  return stub;
+}
+
 const group = (id: string, name: string, order: number): CustomGroupDto => ({ id, name, color: null, collapsed: false, order, sort: 'manual', bodyColor: null });
 
 function Page({ sessions, customGroups }: { sessions: SessionRowDto[]; customGroups: CustomGroupDto[] }) {
@@ -25,7 +35,7 @@ function Page({ sessions, customGroups }: { sessions: SessionRowDto[]; customGro
   return (
     <UrlParamContext.Provider value={service}>
       <TrailSlot>
-        <Workspace sessions={sessions} customGroups={customGroups} userStateError="" hiddenDead={0} ownedError={null} ownedErrorText="" />
+        <Workspace sessions={sessions} customGroups={customGroups} userStateError="" hiddenDead={0} ownedError={null} ownedErrorText="" pageActions={pageActions} />
       </TrailSlot>
     </UrlParamContext.Provider>
   );
@@ -60,7 +70,7 @@ describe('the Custom mode in the workspace', () => {
     await userEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Flag' }));
     expect(await screen.findByRole('img', { name: 'Flagged' })).toBeInTheDocument();
     await waitFor(() => expect(calls.some((call) => call.path.endsWith('/marks'))).toBe(true));
-    expect(calls.find((call) => call.path.endsWith('/marks'))?.body).toEqual({ flag: true });
+    expect(calls.find((call) => call.path.endsWith('/marks'))?.body).toEqual({ sessionId: agent.sessionId, flag: true });
   });
 
   it('selecting an agent marked unread reads it: the mark is cleared at once and on the server', async () => {
@@ -71,7 +81,7 @@ describe('the Custom mode in the workspace', () => {
     // shown as finished and unseen until it is selected
     expect(rowElement.querySelector('[data-herdr-light="dot"]')).not.toBeNull();
     await userEvent.click(rowElement);
-    await waitFor(() => expect(calls.find((call) => call.path.endsWith('/marks'))?.body).toEqual({ unread: false }));
+    await waitFor(() => expect(calls.find((call) => call.path.endsWith('/marks'))?.body).toEqual({ sessionId: agent.sessionId, unread: false }));
     await waitFor(() => expect(rowElement.querySelector('[data-herdr-light="ring"]')).not.toBeNull());
   });
 });

@@ -344,6 +344,31 @@ describe('transport switching routes', () => {
     expect(socket.sent).toHaveLength(0);
   });
 
+  it('called by the page actions (the URL placeholder {sessionId} is ALSO in the body): the echoed session id is dropped for the reply and the session transport, another value is still refused', async () => {
+    const id = putSession(box, process.pid);
+    const [socket, hc] = both() as [FakeTransport, FakeTransport];
+    const m = makeModule({ dataDir: box.data, options: { transports: [socket, hc] } });
+    const set = await m.call('PUT', `/sessions/${id}/reply/transport`, { body: { sessionId: id, transportId: 'hc' } });
+    expect(set).toMatchObject({ status: 200, body: { ok: true, sessionOverrideTransportId: 'hc' } });
+    const sent = await m.call('POST', `/sessions/${id}/reply`, { body: { sessionId: id, text: 'hello', messageId: 'page-1' } });
+    expect(sent.body).toMatchObject({ ok: true, transportId: 'hc', messageId: 'page-1' });
+    expect(hc.sent.map((message) => message.text)).toEqual(['hello']);
+    const other = await m.call('POST', `/sessions/${id}/reply`, { body: { sessionId: ID(2), text: 'again' } });
+    expect(other).toMatchObject({ status: 400, body: { ok: false, error: { message: expect.stringContaining("'sessionId'") } } });
+    expect((await m.call('PUT', `/sessions/${id}/reply/transport`, { body: { sessionId: ID(2), transportId: 'socket' } })).status).toBe(400);
+    expect(hc.sent).toHaveLength(1);
+  });
+
+  it('the session-transport refusal also has the top-level "message. hint" the shell fetcher throws, and so has the refusal of a reply (sensitive route)', async () => {
+    const id = putSession(box, process.pid);
+    const m = withBoth();
+    const transport = await m.call('PUT', `/sessions/${id}/reply/transport`, { body: { sessionId: id, transportId: 'pigeon' } });
+    expect(transport.body.message).toContain(transport.body.error.hint);
+    const reply = await m.call('POST', `/sessions/${id}/reply`, { body: { sessionId: id } });
+    expect(reply.status).toBe(400);
+    expect(reply.body.message).toContain(reply.body.error.hint);
+  });
+
   it('PUT default changes the default for the sessions without override', async () => {
     const id = putSession(box, process.pid);
     const m = withBoth();

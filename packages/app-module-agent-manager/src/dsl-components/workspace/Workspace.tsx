@@ -1,6 +1,6 @@
 import { SplitPane, UrlParamContext, useFillContentArea, useUrlParam, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useCallback, useContext, useMemo, useRef, useState } from 'react';
-import type { BackgroundTasksSourceValue, GrantsSourceValue, GuardrailsSourceValue, ModelsSourceValue, OwnedSourceValue, PageActions, RulesSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
+import { wireActions, type BackgroundTasksSourceValue, type GrantsSourceValue, type GuardrailsSourceValue, type ModelsSourceValue, type OwnedSourceValue, type PageActions, type RulesSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
 import { NewSessionDialog } from '../launch/NewSessionDialog.js';
 import { closeLaunchUrl, launchUrlOpen } from '../logic/launchUrl.js';
 import { filterSessions, parseQuery } from '../logic/fuzzy.js';
@@ -62,7 +62,8 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
   // The user's own launch, stop, resume and forget show at once, before the next poll.
   const ownedRows = useOwnedRows(optimistic.rows);
   const { busy, track } = useInFlight();
-  const actions = useSessionActions(optimistic, track);
+  // The list writes (pin, seen, marks, groups) are page `$actions` handlers; this hook sits above the feed provider, so it wires them itself (an action the page did not pass says how to wire it).
+  const actions = useSessionActions(optimistic, track, useMemo(() => wireActions(pageActions), [pageActions]));
   const { actionError, setActionError } = actions;
   // The custom groups: the user's own move, rename or reorder shows at once; a refusal is said in the banner and the list goes back to what the server has.
   const grouped = useCustomGroups(ownedRows.rows, customGroups, actions.sendGroupRequest);

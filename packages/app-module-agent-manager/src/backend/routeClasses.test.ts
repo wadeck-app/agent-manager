@@ -32,12 +32,12 @@ describe('PIN class of the routes (T-01, T-12)', () => {
     expect(answer.body).toMatchObject({ ok: false, error: { code: 'csrf-required' } });
   });
 
-  it("a refusal of a sensitive route carries a top-level 'message. hint' (the shell fetcher throws only that); other routes keep their body", async () => {
+  it("a refusal of a sensitive route carries a top-level 'message. hint' (the shell fetcher throws only that), and so does a list write (pin, seen, marks, groups), now sent by the shell fetcher too", async () => {
     const m = makeModule();
     const sensitive = await m.call('POST', '/sessions/a/reply', { body: {}, headers: { 'sec-fetch-site': undefined } });
     expect(sensitive.body).toMatchObject({ ok: false, error: { code: 'csrf-required' }, message: expect.stringMatching(/no Sec-Fetch-Site header.*a script must not call this route/) });
-    const plain = await m.call('POST', '/sessions/a/seen', { headers: { 'sec-fetch-site': undefined } });
-    expect(plain.body).not.toHaveProperty('message');
+    const listWrite = await m.call('POST', '/sessions/a/seen', { headers: { 'sec-fetch-site': undefined } });
+    expect(listWrite.body).toMatchObject({ ok: false, error: { code: 'csrf-required' }, message: expect.stringMatching(/no Sec-Fetch-Site header/) });
   });
 
   it('RouteKit.route passes the options through to registerRoute', () => {

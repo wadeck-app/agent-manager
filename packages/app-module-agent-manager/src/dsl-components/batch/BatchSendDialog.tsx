@@ -1,7 +1,8 @@
 import { Banner, ButtonAction, Card, Checkbox, CopyButton, FieldTextarea, Icon, Text, Tooltip, VerticalStack, HorizontalStack } from '@wadeck-app/dsl-ui';
 import { useMemo, useState } from 'react';
-import { requestJson } from '../data/http.js';
+import { runAction } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
+import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { agentId } from '../logic/states.js';
 import type { BatchRecipientResult, BatchRecipientState, BatchReplyResponse } from '../shared.js';
 import { prose } from '../logic/prose.js';
@@ -35,6 +36,7 @@ export interface BatchSendDialogProps {
  */
 export function BatchSendDialog({ rows, onClose }: BatchSendDialogProps) {
   const checks = useRecipientChecks(rows);
+  const actions = useFeedActions();
   const [text, setText] = useState('');
   // The recipients the user unticked among the ones that can receive it.
   const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set());
@@ -62,7 +64,7 @@ export function BatchSendDialog({ rows, onClose }: BatchSendDialogProps) {
   const send = async (ids: readonly string[], id: string): Promise<void> => {
     setPhase('sending');
     setError('');
-    const result = await requestJson<BatchReplyResponse>('/sessions/batch/reply', { method: 'POST', body: { ids, text, requestId: id } });
+    const result = await runAction<BatchReplyResponse>(() => actions.sendBatchReply({ ids: [...ids], text, requestId: id }));
     if (!result.ok) {
       // No answer: the batch may have been sent in part. The same request id makes a second try safe (a recipient that got it is not messaged again).
       setError(`${result.text} Some recipients may already have the message: sending again with the same button is safe, a recipient that got it is not messaged twice.`);

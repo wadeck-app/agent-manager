@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReplyStatusOk } from '../deps.js';
@@ -7,6 +7,8 @@ import { resetPending } from '../pending.js';
 import { Composer } from './Composer.js';
 import { resetDrafts } from './draftStore.js';
 import { statusFixture } from './fixtures.js';
+import type { FeedActions } from '../permissions/GuardrailsFeedContext.js';
+import { render } from '../permissions/renderWithFeed.js';
 
 // "Use here" made the popover flicker for 1-2 frames (user). The popover must stay mounted, with every row, from the click to the new status.
 let current: ReplyStatusOk;
@@ -17,6 +19,12 @@ function both(selected: 'socket' | 'hc'): ReplyStatusOk {
   return { ...base, transports: [{ ...socket, selected: selected === 'socket' }, { ...hc, selected: selected === 'hc', isDefault: false }] };
 }
 
+// The page's `$actions.setSessionTransport` runner (`$ctx.setSessionTransport`): the module then serves the new status.
+const setSessionTransport = vi.fn<FeedActions['setSessionTransport']>(() => {
+  current = both('hc');
+  return Promise.resolve({ ok: true });
+});
+
 beforeEach(() => {
   current = both('socket');
   resetDrafts();
@@ -24,20 +32,14 @@ beforeEach(() => {
   sessionStorage.clear();
   vi.stubGlobal(
     'fetch',
-    vi.fn((_url: string, init?: RequestInit) => {
-      if (init?.method === 'PUT') {
-        current = both('hc');
-        return Promise.resolve(new Response(JSON.stringify({ ok: true })));
-      }
-      return Promise.resolve(new Response(JSON.stringify(current)));
-    }),
+    vi.fn(() => Promise.resolve(new Response(JSON.stringify(current)))),
   );
 });
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Use here', () => {
   it('keeps the popover and its rows mounted until the new status shows', async () => {
-    render(<Composer session={row({ displayName: 'billing-owner' })} />);
+    render(<Composer session={row({ displayName: 'billing-owner' })} />, { actions: { setSessionTransport } });
     fireEvent.click(await screen.findByRole('button', { name: 'Transport: socket' }));
     const panel = screen.getByRole('dialog', { name: 'Transport' });
     const hcRow = panel.querySelector('[data-transport="hc"]') as HTMLElement;

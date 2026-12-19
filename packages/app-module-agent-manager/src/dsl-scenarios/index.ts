@@ -6,6 +6,9 @@ import type {
   ApiError,
   ApiFailure,
   BackgroundTasksOk,
+  BatchRecipientResult,
+  CustomGroupDto,
+  BatchReplyOk,
   HcPermissionOk,
   LogEntry,
   LogOk,
@@ -22,7 +25,8 @@ import type {
   TransportStatusDto,
 } from '../commons/api.js';
 import { markMessage } from '../commons/errorMarks.js';
-import type { CliGrantDto, GrantAddedDto, GrantDto, GrantModeDto, GrantRevokedDto, GuardrailBlocksDto, GuardrailsOverviewDto, RuleCategoryDto, SessionGrantsDto, SessionRulesDto } from '../commons/guardrails.js';
+import { checkGroupName, GROUP_COLORS, GROUP_SORTS, isGroupColor, isGroupSort, MAX_GROUPS, placeMember } from '../commons/groups.js';
+import type { BatchGrantResult, BatchGrantsOk, BatchRevokeOk, BatchRevokeResult, CliGrantDto, GrantAddedDto, GrantDto, GrantModeDto, GrantRevokedDto, GuardrailBlocksDto, GuardrailsOverviewDto, RuleCategoryDto, SessionGrantsDto, SessionRulesDto } from '../commons/guardrails.js';
 
 /*
  * Mock backends of the Agents page for states that fixtures cannot reach: the folded texts behind "Show full", "Show N more", "Show all (N lines, M characters)" and
@@ -457,6 +461,9 @@ const SEND_STATUS_ID = '00000000-0000-4000-8000-000000000016';
 /** How long after the POST the mock transcript shows the message (the real delay is a few seconds). */
 const ECHO_AFTER_MS = 7000;
 
+/** The fields of a reply the real route reads (backend/replyRoutes.ts `BODY_FIELDS`). */
+const REPLY_FIELDS = ['text', 'images', 'priority', 'confirmNow', 'messageId'];
+
 interface SentReply {
   messageId: string;
   text: string;
@@ -527,8 +534,21 @@ function sendStatusScenario(): { routes: Record<string, ScenarioHandler> } {
       },
       [`GET ${BASE}/sessions/:id/reply/status`]: () => ({ body: { ...replyStatus(id, [transport({})]), messages: sent.map(record) } }),
       [`POST ${BASE}/sessions/:id/reply`]: ({ body }: ScenarioRequest) => {
-        const request = body as { text?: string; messageId?: string; priority?: string };
+        // A page action sends the session id in the body too: the real route drops that echo, and refuses any other field.
+        const extra = unknownFields(body, 'sessionId', REPLY_FIELDS);
+        if (extra.length > 0) {
+          return unknownBody(extra, REPLY_FIELDS);
+        }
+        const request = body as { text?: string; messageId?: string; priority?: string; confirmNow?: boolean };
         const text = request.text ?? '';
+        if (request.priority === 'now' && request.confirmNow !== true) {
+          return refusal(400, 'bad-request', "priority 'now' needs confirmNow: true", 'Ask the user first (it aborts the running tool call), then send confirmNow: true.');
+        }
+        // The same message id is never sent twice: the answer says so (a retry of a failed send is safe).
+        const earlier = sent.find((candidate) => candidate.messageId === request.messageId);
+        if (earlier !== undefined) {
+          return { delayMs: 800, body: { ok: true, deliveryState: 'sent', deliveryUi: 'delivered', transportId: 'socket', deliveredAs: 'peer', handle: '', messageId: earlier.messageId, duplicate: true, auditWarning: '', imagesSaved: 0 } };
+        }
         if (text.includes('[fail]')) {
           return {
             status: 502,
@@ -571,12 +591,15 @@ const TRANSPORT_SWITCH_ID = '00000000-0000-4000-8000-000000000060';
 
 /**
  * A live Web session whose composer has two transports (socket, hc). PUT /reply/transport sets the override of the session, which the next GET /reply/status
- * shows as selected (null follows the default, socket). As the real route: without `probe=all` only the selected transport is probed (the other reads
- * "Checking..."), with it every transport is. Mock: nothing is stored anywhere.
+ * shows as selected (null follows the default, socket at first). PUT /reply/transport/default ("Make default") changes that default, which the next status shows
+ * (an unknown transport is refused as the real route does). As the real route: without `probe=all` only the selected transport is probed (the other reads
+ * "Checking..."), with it every transport is. Mock: nothing is stored anywhere but in this scenario.
  */
 function transportSwitchScenario(): { routes: Record<string, ScenarioHandler> } {
   const id = TRANSPORT_SWITCH_ID;
+  const known = ['socket', 'hc'];
   let override: string | null = null;
+  let defaultId = 'socket';
   const base = routesOf({
     rows: [row({ id, name: 'Transport switch', state: 'idle', status: 'idle', minutesAgo: 1, owned: true, host: 'stream-json', ownedState: 'idle' })],
     entries: { [id]: [userPrompt(1, `u-${id}-1`, 'Review the migration plan'), assistantText(2, `u-${id}-2`, 'I will list the risks first.')] },
@@ -586,20 +609,38 @@ function transportSwitchScenario(): { routes: Record<string, ScenarioHandler> } 
     routes: {
       ...base,
       [`GET ${BASE}/sessions/:id/reply/status`]: ({ query }: ScenarioRequest) => {
-        const selectedId = override ?? 'socket';
+        const selectedId = override ?? defaultId;
         const probeAll = query.get('probe') === 'all';
         const hc = transport({ transportId: 'hc', description: 'herdr-core terminal (typed)', kind: 'typed', deliveredAs: 'typed', deliveredAsText: 'typed prompt (as the user)', reason: 'The terminal t21 answers', isDefault: false });
         const transports = [transport({}), hc].map((entry) => ({
           ...entry,
           selected: entry.transportId === selectedId,
+          isDefault: entry.transportId === defaultId,
           sessionOverride: override !== null && entry.transportId === override,
           probed: probeAll || entry.transportId === selectedId,
         }));
-        return { body: { ...replyStatus(id, transports), selectedTransportId: selectedId, selectedFrom: override === null ? 'default' : 'session', sessionOverrideTransportId: override } };
+        return { body: { ...replyStatus(id, transports), selectedTransportId: selectedId, defaultTransportId: defaultId, selectedFrom: override === null ? 'default' : 'session', sessionOverrideTransportId: override } };
+      },
+      [`PUT ${BASE}/reply/transport/default`]: ({ body }: ScenarioRequest) => {
+        const requested = (body as { transportId?: unknown } | undefined)?.transportId;
+        if (typeof requested !== 'string' || !known.includes(requested)) {
+          return refusal(400, 'unknown-transport', `'${String(requested)}' is not a transport of this module`, `The transports are ${known.join(', ')}.`);
+        }
+        defaultId = requested;
+        return { body: { ok: true, defaultTransportId: defaultId } };
       },
       [`PUT ${BASE}/sessions/:id/reply/transport`]: ({ body }: ScenarioRequest) => {
-        override = (body as { transportId?: string | null } | undefined)?.transportId ?? null;
-        return { body: { ok: true, sessionId: id, selectedTransportId: override ?? 'socket', sessionOverrideTransportId: override, defaultTransportId: 'socket' } };
+        // The page action sends the session id in the body too (the real route drops that echo); any other field is refused.
+        const extra = unknownFields(body, 'sessionId', ['transportId']);
+        if (extra.length > 0) {
+          return unknownBody(extra, ['transportId']);
+        }
+        const requested = (body as { transportId?: unknown } | undefined)?.transportId;
+        if (requested !== null && (typeof requested !== 'string' || !known.includes(requested))) {
+          return refusal(400, 'unknown-transport', `'${String(requested)}' is not a transport of this module`, `The transports are ${known.join(', ')}.`);
+        }
+        override = requested;
+        return { body: { ok: true, sessionId: id, selectedTransportId: override ?? defaultId, sessionOverrideTransportId: override, defaultTransportId: defaultId } };
       },
     },
   };
@@ -1009,6 +1050,479 @@ function bypassWritesScenario(): { routes: Record<string, ScenarioHandler> } {
   };
 }
 
+const BATCH_IDS = {
+  alpha: '00000000-0000-4000-8000-000000000100',
+  beta: '00000000-0000-4000-8000-000000000101',
+  gamma: '00000000-0000-4000-8000-000000000102',
+  delta: '00000000-0000-4000-8000-000000000103',
+  epsilon: '00000000-0000-4000-8000-000000000104',
+};
+
+type BatchBehaviour = 'ok' | 'queued' | 'refuses' | 'fails' | 'expired';
+
+const BATCH_SESSIONS: { id: string; name: string; behaviour: BatchBehaviour; seed: { category: string; mode: GrantModeDto; reason: string } }[] = [
+  { id: BATCH_IDS.alpha, name: 'Batch: alpha', behaviour: 'ok', seed: { category: 'rm', mode: '30m', reason: 'clean the build folder' } },
+  { id: BATCH_IDS.beta, name: 'Batch: beta (queued)', behaviour: 'queued', seed: { category: 'rm', mode: '30m', reason: 'clean the build folder' } },
+  { id: BATCH_IDS.gamma, name: 'Batch: gamma (refuses)', behaviour: 'refuses', seed: { category: 'kill', mode: '10m', reason: 'stop the stuck dev server' } },
+  { id: BATCH_IDS.delta, name: 'Batch: delta (fails)', behaviour: 'fails', seed: { category: 'rm', mode: '10m', reason: 'clean the cache' } },
+  { id: BATCH_IDS.epsilon, name: 'Batch: epsilon (PIN expired)', behaviour: 'expired', seed: { category: 'rm', mode: '10m', reason: 'clean the logs' } },
+];
+
+/**
+ * The three batch writes (send a message, add a bypass, remove bypasses) over five sessions, answered per session as the real routes do and CHANGING the data: a delivered
+ * message appears in the reply status of its session, a granted bypass in its grants, a revoked one leaves them. Each session has its own behaviour: "alpha" accepts everything,
+ * "beta" queues the message, "gamma" refuses, "delta" fails, "epsilon" makes the whole batch fail with "PIN expired" (the dialog then shows the error and keeps its form). The same
+ * requestId answers the first results again and does nothing twice (the safe retry the dialogs rely on). Mock: nothing is sent, granted or revoked for real.
+ */
+function batchWritesScenario(): { routes: Record<string, ScenarioHandler> } {
+  const byId = new Map(BATCH_SESSIONS.map((session) => [session.id, session] as const));
+  const messages = new Map<string, ReplyStatusOk['messages']>();
+  const grants = new Map<string, StoredGrant[]>();
+  const answers = new Map<string, unknown>();
+  let counter = 0;
+  const nextId = (): string => (0xbbbb1000 + (counter += 1)).toString(16);
+  for (const session of BATCH_SESSIONS) {
+    grants.set(session.id, [{ id: nextId(), ...session.seed, expiresAt: Date.now() + GRANT_MS[session.seed.mode] }]);
+  }
+  const pinExpired = (): ReturnType<typeof refusal> => refusal(409, 'pin-expired', 'The PIN was entered more than 10 minutes ago: enter it again and retry', 'The PIN may also be locked after wrong attempts (mock of a refusal).');
+  const badRequest = (message: string, hint: string): ReturnType<typeof refusal> & { delayMs: number } => withDelay(refusal(400, 'bad-request', message, hint));
+  const expiredIn = (sessionIds: readonly string[]): boolean => sessionIds.some((id) => byId.get(id.toLowerCase())?.behaviour === 'expired');
+  const toCli = (id: string, grant: StoredGrant): CliGrantDto => {
+    const remainingMs = Math.max(0, grant.expiresAt - Date.now());
+    return { id: grant.id, category: grant.category, mode: grant.mode === 'once' ? 'once' : 'ttl', sessionId: id, expiresAt: grant.expiresAt, remainingMs, remainingText: `${Math.ceil(remainingMs / MINUTE)} min`, usesLeft: grant.mode === 'once' ? 1 : null, reason: grant.reason, origin: 'ui' };
+  };
+  const stringList = (value: unknown): string[] | undefined => (Array.isArray(value) && value.length > 0 && value.every((item) => typeof item === 'string') ? (value as string[]) : undefined);
+
+  return {
+    routes: {
+      ...routesOf({
+        rows: BATCH_SESSIONS.map(({ id, name }) => row({ id, name, state: 'idle', status: 'idle', minutesAgo: 2, owned: true, host: 'stream-json', ownedState: 'idle' })),
+        entries: Object.fromEntries(BATCH_SESSIONS.map(({ id }) => [id, [userPrompt(1, `u-${id}-1`, 'Review the migration plan'), assistantText(2, `u-${id}-2`, 'I will list the risks first.')]])),
+        owned: BATCH_SESSIONS.map(({ id, name }) => ({ ...ownedDto(id), name })),
+      }),
+      [`GET ${BASE}/sessions/:id/reply/status`]: ({ params }: ScenarioRequest) => {
+        const id = params['id'] ?? '';
+        return { body: { ...replyStatus(id, [transport({})]), messages: messages.get(id) ?? [] } };
+      },
+      [`GET ${BASE}/guardrails/sessions/:id/grants`]: ({ params }: ScenarioRequest) => {
+        const id = params['id'] ?? '';
+        const body: SessionGrantsDto = { ok: true, code: '', sessionId: id, cwd: '/work/shop', cwdNote: '', grants: (grants.get(id) ?? []).map((grant) => toCli(id, grant)), errorText: '' };
+        return { body };
+      },
+      [`GET ${BASE}/guardrails/sessions/:id/rules`]: ({ params }: ScenarioRequest) => ({ body: { ok: true, code: '', sessionId: params['id'] ?? '', cwd: '/work/shop', cwdNote: '', configPath: '', configPresent: false, configError: '', categories: BYPASS_RULES, errorText: '' } satisfies SessionRulesDto }),
+      // Registered by the real module before /sessions/:sessionId/reply; the scenario router also prefers the static segment.
+      [`POST ${BASE}/sessions/batch/reply`]: ({ body }: ScenarioRequest) => {
+        const known = ['ids', 'text', 'requestId'];
+        const extra = unknownFields(body, '', known);
+        if (extra.length > 0) {
+          return unknownBody(extra, known);
+        }
+        const { ids, text, requestId } = (body ?? {}) as { ids?: unknown; text?: unknown; requestId?: unknown };
+        const recipients = stringList(ids);
+        if (recipients === undefined) {
+          return badRequest("'ids' must be a non-empty array of session ids", 'Send {"ids": ["<session id>"], "text": "...", "requestId": "..."}.');
+        }
+        if (typeof text !== 'string' || text.trim() === '' || typeof requestId !== 'string' || requestId === '') {
+          return badRequest("'text' and 'requestId' must be non-empty text", 'Send {"ids": ["<session id>"], "text": "...", "requestId": "..."}.');
+        }
+        if (expiredIn(recipients)) {
+          return withDelay(pinExpired());
+        }
+        const results = recipients.map((recipient): BatchRecipientResult => {
+          const session = byId.get(recipient.toLowerCase());
+          if (session === undefined) {
+            return { id: recipient, name: recipient, state: 'refused', reason: `No session ${recipient} in the registry. Wait for the next refresh (5 s).` };
+          }
+          // A recipient that already got this requestId is never messaged again: its first answer is given back.
+          const earlier = answers.get(`reply|${requestId}|${session.id}`) as BatchRecipientResult | undefined;
+          if (earlier !== undefined) {
+            return earlier;
+          }
+          const base = { id: session.id, name: session.name };
+          let result: BatchRecipientResult;
+          if (session.behaviour === 'refuses') {
+            result = { ...base, state: 'refused', reason: 'The session socket is closed (the session is shutting down). Resume it, then send the message again.' };
+          } else if (session.behaviour === 'fails') {
+            result = { ...base, state: 'failed', reason: 'The transport failed: Unexpected failure: ECONNRESET. Look at the app-core output and report it.' };
+          } else {
+            const queued = session.behaviour === 'queued';
+            messages.set(session.id, [
+              ...(messages.get(session.id) ?? []),
+              { messageId: `${requestId}-${session.id.slice(-3)}`, sentAt: Date.now(), text, imageCount: 0, transportId: 'socket', priority: 'next', state: 'sent', ui: queued ? 'sending' : 'delivered', reason: queued ? 'Held in the mailbox of the session' : 'Written to the session socket', hint: '' },
+            ]);
+            result = { ...base, state: queued ? 'queued' : 'sent', reason: '' };
+          }
+          answers.set(`reply|${requestId}|${session.id}`, result);
+          return result;
+        });
+        const counts: BatchReplyOk['counts'] = { sent: 0, queued: 0, refused: 0, 'maybe-sent': 0, failed: 0 };
+        for (const result of results) {
+          counts[result.state] += 1;
+        }
+        const answer: BatchReplyOk = { ok: true, results, counts };
+        return withDelay({ body: answer });
+      },
+      [`POST ${BASE}/guardrails/batch/grants`]: ({ body }: ScenarioRequest) => {
+        const known = ['requestId', 'category', 'mode', 'rationale', 'sessions'];
+        const extra = unknownFields(body, '', known);
+        if (extra.length > 0) {
+          return withDelay(unknownBody(extra, known));
+        }
+        const { requestId, category, mode, rationale, sessions } = (body ?? {}) as { requestId?: unknown; category?: unknown; mode?: unknown; rationale?: unknown; sessions?: unknown };
+        const targets = stringList(sessions);
+        if (typeof requestId !== 'string' || requestId === '' || targets === undefined) {
+          return badRequest("'requestId' and 'sessions' are required", 'Send {"requestId": "...", "category": "rm", "mode": "10m", "rationale": "...", "sessions": ["<session id>"]}.');
+        }
+        if (typeof category !== 'string' || !BYPASS_RULES.some((rule) => rule.name === category && rule.bypassable)) {
+          return withDelay(refusal(400, 'bad-category', `'${String(category)}' is not a category a bypass can lift`, `Use one of: ${BYPASS_RULES.filter((rule) => rule.bypassable).map((rule) => rule.name).join(', ')}.`));
+        }
+        if (typeof mode !== 'string' || !(mode in GRANT_MS)) {
+          return withDelay(refusal(400, 'bad-mode', `'${String(mode)}' is not a duration`, `Use one of: ${Object.keys(GRANT_MS).join(', ')}.`));
+        }
+        if (expiredIn(targets)) {
+          return withDelay(pinExpired());
+        }
+        const earlier = answers.get(`grants|${requestId}`) as BatchGrantsOk | undefined;
+        if (earlier !== undefined) {
+          return withDelay({ body: { ...earlier, replayed: true } });
+        }
+        const results = targets.map((target): BatchGrantResult => {
+          const session = byId.get(target.toLowerCase());
+          if (session === undefined) {
+            return { sessionId: target, name: target, status: 'refused', code: 'unknown-session', text: `No session ${target} in the registry. Wait for the next refresh (5 s).` };
+          }
+          const base = { sessionId: session.id, name: session.name };
+          if (session.behaviour === 'refuses') {
+            return { ...base, status: 'refused', code: 'not-bypassable', text: `The rules of /work/shop do not let a bypass lift ${category} for this session. Change the rules, or pick another category.` };
+          }
+          if (session.behaviour === 'fails') {
+            return { ...base, status: 'failed', code: 'plugin-failed', text: 'The guardrails plugin did not answer. Check that w-guardrails is installed, then retry.' };
+          }
+          const grant: StoredGrant = { id: nextId(), category, mode: mode as GrantModeDto, reason: typeof rationale === 'string' ? rationale : '', expiresAt: Date.now() + GRANT_MS[mode as GrantModeDto] };
+          grants.set(session.id, [...(grants.get(session.id) ?? []), grant]);
+          return { ...base, status: 'granted', code: '', text: `Granted ${category} (${mode})`, id: grant.id, cwd: '/work/shop' };
+        });
+        const counts: BatchGrantsOk['counts'] = { granted: 0, refused: 0, failed: 0, 'not-attempted': 0 };
+        for (const result of results) {
+          counts[result.status] += 1;
+        }
+        const answer: BatchGrantsOk = { ok: true, requestId, category, mode: mode as GrantModeDto, replayed: false, results, counts };
+        answers.set(`grants|${requestId}`, answer);
+        return withDelay({ body: answer });
+      },
+      [`POST ${BASE}/guardrails/batch/revoke`]: ({ body }: ScenarioRequest) => {
+        const known = ['requestId', 'items'];
+        const extra = unknownFields(body, '', known);
+        if (extra.length > 0) {
+          return withDelay(unknownBody(extra, known));
+        }
+        const { requestId, items } = (body ?? {}) as { requestId?: unknown; items?: unknown };
+        const wanted = Array.isArray(items) && items.length > 0 && items.every((item) => typeof item === 'object' && item !== null && typeof (item as { sessionId?: unknown }).sessionId === 'string' && typeof (item as { grantId?: unknown }).grantId === 'string') ? (items as { sessionId: string; grantId: string }[]) : undefined;
+        if (typeof requestId !== 'string' || requestId === '' || wanted === undefined) {
+          return badRequest("'requestId' and 'items' are required", 'Send {"requestId": "...", "items": [{"sessionId": "<session id>", "grantId": "<bypass id>"}]}.');
+        }
+        if (expiredIn(wanted.map((item) => item.sessionId))) {
+          return withDelay(pinExpired());
+        }
+        const earlier = answers.get(`revoke|${requestId}`) as BatchRevokeOk | undefined;
+        if (earlier !== undefined) {
+          return withDelay({ body: { ...earlier, replayed: true } });
+        }
+        const results = wanted.map((item): BatchRevokeResult => {
+          const session = byId.get(item.sessionId.toLowerCase());
+          const base = { sessionId: item.sessionId, name: session?.name ?? item.sessionId, grantId: item.grantId, category: '' };
+          if (session === undefined) {
+            return { ...base, status: 'refused', code: 'unknown-session', text: `No session ${item.sessionId} in the registry. Wait for the next refresh (5 s).` };
+          }
+          if (session.behaviour === 'refuses') {
+            return { ...base, status: 'refused', code: 'grant-refused', text: 'The plugin refused to remove this bypass (it was made by the CLI of another user). Nothing was changed.' };
+          }
+          if (session.behaviour === 'fails') {
+            return { ...base, status: 'failed', code: 'plugin-failed', text: 'The guardrails plugin did not answer. Check that w-guardrails is installed, then retry.' };
+          }
+          const list = grants.get(session.id) ?? [];
+          const found = list.find((grant) => grant.id === item.grantId);
+          if (found === undefined) {
+            return { ...base, status: 'refused', code: 'grant-not-found', text: `The session has no active bypass ${item.grantId}. It may have expired or been revoked already: refresh the list.` };
+          }
+          grants.set(session.id, list.filter((grant) => grant !== found));
+          return { ...base, category: found.category, status: 'revoked', code: '', text: `Revoked ${found.category}` };
+        });
+        const counts: BatchRevokeOk['counts'] = { revoked: 0, refused: 0, failed: 0 };
+        for (const result of results) {
+          counts[result.status] += 1;
+        }
+        const answer: BatchRevokeOk = { ok: true, requestId, replayed: false, results, counts };
+        answers.set(`revoke|${requestId}`, answer);
+        return withDelay({ body: answer });
+      },
+    },
+  };
+}
+
+const LIST_IDS = {
+  one: '00000000-0000-4000-8000-000000000110',
+  two: '00000000-0000-4000-8000-000000000111',
+  three: '00000000-0000-4000-8000-000000000112',
+  done: '00000000-0000-4000-8000-000000000113',
+  refused: '00000000-0000-4000-8000-000000000114',
+};
+
+/**
+ * The list writes of the page (pin, seen, flag and unread marks, custom groups: create, rename, collapse, reorder, move, delete), answered as the real routes do and CHANGING
+ * the list the page reads next: a pinned row moves to Pinned, a seen finished row goes back to idle, the marks and the group of a row show on it. The page sends the session or
+ * the group id in the body too (the real routes drop that echo and refuse any other unknown field). "List: refused (every write fails)" answers each session write with the
+ * text of an unwritable state file (message and hint), and a group called "Full" is refused as a full list. Mock: nothing is written anywhere.
+ */
+function listWritesScenario(): { routes: Record<string, ScenarioHandler> } {
+  const base: SessionRowDto[] = [
+    row({ id: LIST_IDS.one, name: 'List: one', state: 'idle', status: 'idle', minutesAgo: 1 }),
+    row({ id: LIST_IDS.two, name: 'List: two', state: 'working', status: 'busy', minutesAgo: 2 }),
+    row({ id: LIST_IDS.three, name: 'List: three', state: 'idle', status: 'idle', minutesAgo: 3 }),
+    { ...row({ id: LIST_IDS.done, name: 'List: done (not seen)', state: 'done', status: 'idle', minutesAgo: 4 }), seen: false },
+    row({ id: LIST_IDS.refused, name: 'List: refused (every write fails)', state: 'idle', status: 'idle', minutesAgo: 5 }),
+  ];
+  const pins: string[] = [];
+  const marks = new Map<string, { flag: boolean; unread: boolean }>();
+  const seenIds = new Set<string>();
+  const groups: { dto: CustomGroupDto; members: string[] }[] = [];
+  let counter = 0;
+  const nextGroupId = (): string => `00000000-0000-4000-8000-0000000002${String((counter += 1)).padStart(2, '0')}`;
+
+  const view = (): SessionRowDto[] =>
+    base.map((original) => {
+      const pinAt = pins.indexOf(original.sessionId);
+      const mark = marks.get(original.sessionId);
+      const group = groups.find((candidate) => candidate.members.includes(original.sessionId));
+      return {
+        ...original,
+        pinned: pinAt >= 0,
+        pinOrder: pinAt,
+        flagged: mark?.flag ?? false,
+        unread: mark?.unread ?? false,
+        customGroupId: group?.dto.id ?? null,
+        customGroupOrder: group === undefined ? -1 : group.members.indexOf(original.sessionId),
+        // Looking at a finished session sends it back to idle until its status changes again.
+        ...(original.state === 'done' && seenIds.has(original.sessionId) ? { state: 'idle' as const, seen: true } : {}),
+      };
+    });
+
+  const unwritable = (): ReturnType<typeof refusal> => refusal(500, 'user-state-unwritable', 'The state file ~/.config/agent-manager/agents-user-state.json cannot be written (EACCES)', 'Check the permissions of that folder, then retry.');
+  // The session of a write: refused for the "refused" row, unknown (404) when the list has no such row.
+  const sessionOf = (params: Record<string, string>): { id: string } | ReturnType<typeof refusal> => {
+    const id = params['id'] ?? '';
+    if (id === LIST_IDS.refused) {
+      return unwritable();
+    }
+    if (!base.some((original) => original.sessionId === id)) {
+      return refusal(404, 'unknown-session', `No session ${id} in the registry`, 'It may have been removed since the page was loaded: wait for the next refresh (5 s).');
+    }
+    return { id };
+  };
+  const refused = (value: { id: string } | ReturnType<typeof refusal>): value is ReturnType<typeof refusal> => 'status' in value;
+  const groupNamed = (id: string): { dto: CustomGroupDto; members: string[] } | undefined => groups.find((candidate) => candidate.dto.id === id);
+  const noGroup = (id: string): ReturnType<typeof refusal> => refusal(404, 'bad-request', `No group ${id}`, 'It may have been deleted since the page was loaded (from another tab): wait for the next refresh (5 s).');
+  const orderGroups = (): void => {
+    groups.forEach((group, order) => {
+      group.dto.order = order;
+    });
+  };
+
+  return {
+    routes: {
+      ...routesOf({ rows: base, entries: Object.fromEntries(base.map((original) => [original.sessionId, [userPrompt(1, `u-${original.sessionId}-1`, 'Review the migration plan'), assistantText(2, `u-${original.sessionId}-2`, 'I will list the risks first.')]])) }),
+      [`GET ${BASE}/sessions`]: () => ({ body: { ...sessionsBody(view()), customGroups: groups.map((group) => ({ ...group.dto })) } }),
+      [`POST ${BASE}/sessions/:id/pin`]: ({ params, body }: ScenarioRequest) => {
+        const found = sessionOf(params);
+        if (refused(found)) {
+          return found;
+        }
+        const extra = unknownFields(body, 'sessionId', ['pinned']);
+        if (extra.length > 0) {
+          return unknownBody(extra, ['pinned']);
+        }
+        const pinned = (body as { pinned?: unknown } | undefined)?.pinned;
+        if (typeof pinned !== 'boolean') {
+          return refusal(400, 'bad-request', `'pinned' must be true or false, got ${JSON.stringify(pinned) ?? 'nothing'}`, 'Send {"pinned": true} to pin or {"pinned": false} to unpin.');
+        }
+        const rest = pins.filter((id) => id !== found.id);
+        pins.splice(0, pins.length, ...(pinned ? [...rest, found.id] : rest));
+        return { body: { ok: true, sessionId: found.id, pinned, pinnedCount: pins.length } };
+      },
+      [`POST ${BASE}/sessions/:id/seen`]: ({ params, body }: ScenarioRequest) => {
+        const found = sessionOf(params);
+        if (refused(found)) {
+          return found;
+        }
+        const extra = unknownFields(body, 'sessionId', []);
+        if (extra.length > 0) {
+          return unknownBody(extra, []);
+        }
+        seenIds.add(found.id);
+        return { body: { ok: true, sessionId: found.id, seenAt: new Date().toISOString() } };
+      },
+      [`POST ${BASE}/sessions/:id/marks`]: ({ params, body }: ScenarioRequest) => {
+        const found = sessionOf(params);
+        if (refused(found)) {
+          return found;
+        }
+        const extra = unknownFields(body, 'sessionId', ['flag', 'unread']);
+        if (extra.length > 0) {
+          return unknownBody(extra, ['flag', 'unread']);
+        }
+        const fields = (body ?? {}) as { flag?: unknown; unread?: unknown };
+        if (fields.flag === undefined && fields.unread === undefined) {
+          return refusal(400, 'bad-request', 'The body has no mark to change', 'Send flag and/or unread (true or false).');
+        }
+        for (const name of ['flag', 'unread'] as const) {
+          if (fields[name] !== undefined && typeof fields[name] !== 'boolean') {
+            return refusal(400, 'bad-request', `'${name}' must be true or false, got ${JSON.stringify(fields[name])}`, 'Send true to set the mark and false to remove it.');
+          }
+        }
+        const before = marks.get(found.id);
+        const next = { flag: typeof fields.flag === 'boolean' ? fields.flag : (before?.flag ?? false), unread: typeof fields.unread === 'boolean' ? fields.unread : (before?.unread ?? false) };
+        marks.set(found.id, next);
+        return { body: { ok: true, sessionId: found.id, ...next } };
+      },
+      [`POST ${BASE}/sessions/:id/group`]: ({ params, body }: ScenarioRequest) => {
+        const found = sessionOf(params);
+        if (refused(found)) {
+          return found;
+        }
+        const extra = unknownFields(body, 'sessionId', ['groupId', 'beforeSessionId']);
+        if (extra.length > 0) {
+          return unknownBody(extra, ['groupId', 'beforeSessionId']);
+        }
+        const fields = (body ?? {}) as { groupId?: unknown; beforeSessionId?: unknown };
+        if (!('groupId' in fields)) {
+          return refusal(400, 'bad-request', "'groupId' is missing", 'Send a group id to move the session into that group, or null to take it out of its group.');
+        }
+        const before = typeof fields.beforeSessionId === 'string' ? fields.beforeSessionId : null;
+        if (fields.groupId === null && before !== null) {
+          return refusal(400, 'bad-request', "'beforeSessionId' needs a 'groupId'", 'The ungrouped agents are ordered by the page (state, workspace): there is no position to give.');
+        }
+        if (before === found.id) {
+          return refusal(400, 'bad-request', "'beforeSessionId' is the session itself", 'Name the member the session must be placed before.');
+        }
+        const target = fields.groupId === null ? undefined : groupNamed(String(fields.groupId));
+        if (fields.groupId !== null && target === undefined) {
+          return noGroup(String(fields.groupId));
+        }
+        const placed = target === undefined ? [] : placeMember(target.members, found.id, before);
+        if (target !== undefined && placed === undefined) {
+          return refusal(409, 'bad-request', `The session ${before ?? ''} is not in the group ${target.dto.name}`, 'The group changed since the page was loaded (another tab): wait for the next refresh (5 s), then move again.');
+        }
+        for (const group of groups) {
+          group.members = group.members.filter((member) => member !== found.id);
+        }
+        if (target !== undefined && placed !== undefined) {
+          target.members = placed;
+        }
+        return { body: { ok: true, sessionId: found.id, groupId: target?.dto.id ?? null, beforeSessionId: before } };
+      },
+      [`POST ${BASE}/groups`]: ({ body }: ScenarioRequest) => {
+        const extra = unknownFields(body, '', ['name', 'color']);
+        if (extra.length > 0) {
+          return unknownBody(extra, ['name', 'color']);
+        }
+        const fields = (body ?? {}) as { name?: unknown; color?: unknown };
+        const name = checkGroupName(fields.name);
+        if (!name.ok) {
+          return refusal(400, 'bad-request', name.text, 'Type 1 to 60 characters.');
+        }
+        if (fields.color !== undefined && fields.color !== null && !isGroupColor(fields.color)) {
+          return refusal(400, 'bad-request', `'color' must be one of ${GROUP_COLORS.join(', ')} or null, got ${JSON.stringify(fields.color)}`, 'Send null to remove the color.');
+        }
+        if (name.name === 'Full' || groups.length >= MAX_GROUPS) {
+          return refusal(409, 'bad-request', `Too many groups (limit ${MAX_GROUPS})`, 'Delete a group you no longer use.');
+        }
+        const dto: CustomGroupDto = { id: nextGroupId(), name: name.name, color: fields.color === undefined ? null : fields.color, collapsed: false, order: groups.length, sort: 'manual', bodyColor: null };
+        groups.push({ dto, members: [] });
+        return { body: { ok: true, group: { ...dto } } };
+      },
+      // Before /groups/:id (a static segment first, as the real module registers them): 'order' is never a group id.
+      [`POST ${BASE}/groups/order`]: ({ body }: ScenarioRequest) => {
+        const extra = unknownFields(body, '', ['ids']);
+        if (extra.length > 0) {
+          return unknownBody(extra, ['ids']);
+        }
+        const ids = (body as { ids?: unknown } | undefined)?.ids;
+        if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string')) {
+          return refusal(400, 'bad-request', "'ids' must be an array of group ids", 'Send every group id once, in the new order.');
+        }
+        const known = groups.map((group) => group.dto.id);
+        if (ids.length !== known.length || new Set(ids).size !== ids.length || !ids.every((id) => known.includes(id))) {
+          return refusal(409, 'bad-request', 'The ids are not exactly the current groups', 'Another tab created or deleted a group: wait for the next refresh (5 s), then reorder again.');
+        }
+        const reordered = (ids as string[]).flatMap((id) => groups.filter((group) => group.dto.id === id));
+        groups.splice(0, groups.length, ...reordered);
+        orderGroups();
+        return { body: { ok: true, ids } };
+      },
+      [`POST ${BASE}/groups/:id`]: ({ params, body }: ScenarioRequest) => {
+        const group = groupNamed(params['id'] ?? '');
+        if (group === undefined) {
+          return noGroup(params['id'] ?? '');
+        }
+        const known = ['name', 'color', 'collapsed', 'sort', 'bodyColor'];
+        const extra = unknownFields(body, 'id', known);
+        if (extra.length > 0) {
+          return unknownBody(extra, known);
+        }
+        const fields = Object.fromEntries(Object.entries(body ?? {}).filter(([key]) => key !== 'id'));
+        if (Object.keys(fields).length === 0) {
+          return refusal(400, 'bad-request', 'The body has no field to change', 'Send name, color (or null), collapsed, sort and/or bodyColor (or null).');
+        }
+        const next = { ...group.dto };
+        if (fields['name'] !== undefined) {
+          const name = checkGroupName(fields['name']);
+          if (!name.ok) {
+            return refusal(400, 'bad-request', name.text, 'Type 1 to 60 characters.');
+          }
+          next.name = name.name;
+        }
+        for (const key of ['color', 'bodyColor'] as const) {
+          const value = fields[key];
+          if (value !== undefined) {
+            if (value !== null && !isGroupColor(value)) {
+              return refusal(400, 'bad-request', `'${key}' must be one of ${GROUP_COLORS.join(', ')} or null, got ${JSON.stringify(value)}`, 'Send null to remove the color.');
+            }
+            next[key] = value;
+          }
+        }
+        if (fields['collapsed'] !== undefined) {
+          if (typeof fields['collapsed'] !== 'boolean') {
+            return refusal(400, 'bad-request', `'collapsed' must be true or false, got ${JSON.stringify(fields['collapsed'])}`, 'Send true or false.');
+          }
+          next.collapsed = fields['collapsed'];
+        }
+        if (fields['sort'] !== undefined) {
+          if (!isGroupSort(fields['sort'])) {
+            return refusal(400, 'bad-request', `'sort' must be one of ${GROUP_SORTS.join(', ')}, got ${JSON.stringify(fields['sort'])}`, 'manual keeps the order of the drag and drop; the others sort the agents of the group by themselves.');
+          }
+          next.sort = fields['sort'];
+        }
+        Object.assign(group.dto, next);
+        return { body: { ok: true, group: { ...group.dto } } };
+      },
+      [`POST ${BASE}/groups/:id/delete`]: ({ params, body }: ScenarioRequest) => {
+        const id = params['id'] ?? '';
+        const group = groupNamed(id);
+        if (group === undefined) {
+          return noGroup(id);
+        }
+        const extra = unknownFields(body, 'id', []);
+        if (extra.length > 0) {
+          return unknownBody(extra, []);
+        }
+        groups.splice(groups.indexOf(group), 1);
+        orderGroups();
+        return { body: { ok: true, id, ungrouped: group.members.length } };
+      },
+    },
+  };
+}
+
 const COLLAPSED_RAIL_ID = '00000000-0000-4000-8000-000000000030';
 const COLLAPSED_RAIL_SUBAGENTS = 265;
 
@@ -1171,6 +1685,20 @@ export default defineScenarios([
     hint: 'Select "Bypass: writes", open the Permissions tab: one bypass (rm, 30 min). "Add bypass" (choose kill or rm, a duration, a reason) puts a new row in the list; Revoke on a row (confirm) removes it and says it was revoked. "Bypass: refused": Add and Revoke both fail with "The PIN was entered more than 10 minutes ago ...": in the dialog for Add, above the list for Revoke (the page also shows it as a notification). Reload the page to start again.',
     pages: PAGES,
     create: bypassWritesScenario,
+  },
+  {
+    id: 'batch-writes',
+    label: 'Batch writes (send a message, add and remove bypasses) over five sessions with different answers',
+    hint: 'Select the five "Batch: ..." rows (checkbox of each row) and use the batch bar. "Send a message": every recipient gets its own line: alpha "sent", beta "queued", gamma "refused" (with the reason), delta "failed" (with the reason); the Retry button sends again only the refused and failed ones, and the delivered messages show in the reply status of alpha and beta. "Add a bypass" (pick kill or rm, a reason): alpha and beta are granted (open their Permissions tab to see the new bypass), gamma is refused, delta fails; pressing the button again with the same form grants nothing twice. "Remove bypasses": tick the bypasses; alpha and beta are revoked, gamma is refused, delta fails. Include "Batch: epsilon (PIN expired)" in any of the three: the whole batch fails with "The PIN was entered more than 10 minutes ago ..." and the dialog keeps its form. Reload the page to start again.',
+    pages: PAGES,
+    create: batchWritesScenario,
+  },
+  {
+    id: 'list-writes',
+    label: 'List writes: pin, seen, flag and unread marks, custom groups (create, rename, collapse, reorder, move, delete)',
+    hint: 'Switch to the Custom mode. Pin a row (header or "..." menu): it moves to Pinned, unpin puts it back. Open "List: done (not seen)": after a moment it counts as seen and goes back to idle. Flag a row or mark it unread: the mark shows on the row. Create a group from the list (a group called "Full" is refused as a full list), rename it, collapse it, drag it above another group, drag rows into it and before one of its members, delete it: its rows become ungrouped. Every change shows at once and stays after the next poll (the mock changes the data it serves). "List: refused (every write fails)": pin, flag, drag it into a group: the change is taken back and the banner says "Could not ...: The state file ... cannot be written (EACCES). Check the permissions of that folder, then retry." Reload the page to start again.',
+    pages: PAGES,
+    create: listWritesScenario,
   },
   {
     id: 'ended-sessions',

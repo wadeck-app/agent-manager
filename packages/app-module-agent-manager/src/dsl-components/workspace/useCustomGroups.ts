@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { FeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import type { GroupsApi } from '../lists/common.js';
 import { applyLayout, layoutOf, layoutsEqual, moveInLayout, type GroupLayout } from '../logic/customGroups.js';
 import type { CustomGroupDto, SessionRowDto } from '../shared.js';
@@ -6,8 +7,12 @@ import type { CustomGroupDto, SessionRowDto } from '../shared.js';
 /** How long a local change is trusted before the server data wins whatever it says (same rule as the pins: a failed poll must not freeze a stale layout). */
 export const LAYOUT_TTL_MS = 20_000;
 
-/** Sends one write request: resolves with the parsed answer, or `ok: false` once the page has shown why (never throws). */
-export type SendGroupRequest = (path: string, body: unknown, failure: string) => Promise<{ ok: true; value: unknown } | { ok: false }>;
+/** One write of the custom groups: the page action (`$actions` of the same name) and its payload. */
+type GroupAction = 'moveToGroup' | 'createGroup' | 'updateGroup' | 'deleteGroup' | 'reorderGroups';
+export type GroupWrite = { [Action in GroupAction]: { action: Action; payload: Parameters<FeedActions[Action]>[0] } }[GroupAction];
+
+/** Sends one write: resolves with the parsed answer, or `ok: false` once the page has shown why (never throws). */
+export type SendGroupRequest = (write: GroupWrite, failure: string) => Promise<{ ok: true; value: unknown } | { ok: false }>;
 
 export interface CustomGroups {
   /** The rows with the groups of the layout in force (the user's pending changes on top of the last server answer). */
@@ -64,8 +69,8 @@ export function useCustomGroups(rows: readonly SessionRowDto[], groups: readonly
     return op.id;
   }, []);
   /** Sends the request of an operation; the operation is undone alone when it fails. */
-  const settle = useCallback((id: number, path: string, body: unknown, failure: string): void => {
-    void sendRef.current(path, body, failure).then((result) => {
+  const settle = useCallback((id: number, write: GroupWrite, failure: string): void => {
+    void sendRef.current(write, failure).then((result) => {
       if (!result.ok) {
         setOps((current) => current.filter((op) => op.id !== id));
       }
@@ -80,10 +85,10 @@ export function useCustomGroups(rows: readonly SessionRowDto[], groups: readonly
           return;
         }
         const id = push((current) => moveInLayout(current, sessionId, groupId, beforeId) ?? current);
-        settle(id, `/sessions/${sessionId.toLowerCase()}/group`, groupId === null ? { groupId: null } : { groupId, beforeSessionId: beforeId }, 'Could not move the agent');
+        settle(id, { action: 'moveToGroup', payload: { sessionId: sessionId.toLowerCase(), ...(groupId === null ? { groupId: null } : { groupId, beforeSessionId: beforeId }) } }, 'Could not move the agent');
       },
       create: async (name, color = null) => {
-        const result = await sendRef.current('/groups', color === null ? { name } : { name, color }, 'Could not create the group');
+        const result = await sendRef.current({ action: 'createGroup', payload: color === null ? { name } : { name, color } }, 'Could not create the group');
         const created = result.ok ? groupOf(result.value) : undefined;
         if (created !== undefined) {
           push((current) => (current.groups.some((group) => group.id === created.id) ? current : { groups: [...current.groups, created], members: { ...current.members, [created.id]: [] } }));
@@ -92,7 +97,7 @@ export function useCustomGroups(rows: readonly SessionRowDto[], groups: readonly
       },
       update: (id, patch) => {
         const op = push((current) => ({ ...current, groups: current.groups.map((group) => (group.id === id ? { ...group, ...patch } : group)) }));
-        settle(op, `/groups/${id}`, patch, 'Could not change the group');
+        settle(op, { action: 'updateGroup', payload: { id, ...patch } }, 'Could not change the group');
       },
       remove: (id) => {
         const op = push((current) => {
@@ -100,7 +105,7 @@ export function useCustomGroups(rows: readonly SessionRowDto[], groups: readonly
           delete members[id];
           return { groups: current.groups.filter((group) => group.id !== id), members };
         });
-        settle(op, `/groups/${id}/delete`, undefined, 'Could not delete the group');
+        settle(op, { action: 'deleteGroup', payload: { id } }, 'Could not delete the group');
       },
       reorder: (ids) => {
         const known = new Set(latest.current.groups.map((group) => group.id));
@@ -115,7 +120,7 @@ export function useCustomGroups(rows: readonly SessionRowDto[], groups: readonly
           });
           return ordered.length === current.groups.length ? { ...current, groups: ordered } : current;
         });
-        settle(op, '/groups/order', { ids }, 'Could not reorder the groups');
+        settle(op, { action: 'reorderGroups', payload: { ids } }, 'Could not reorder the groups');
       },
     }),
     [layout.groups, push, settle],

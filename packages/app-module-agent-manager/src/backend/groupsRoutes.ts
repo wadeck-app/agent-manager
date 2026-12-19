@@ -91,7 +91,7 @@ export function registerGroupsRoutes(kit: RouteKit): void {
       }),
     );
     return ok({ ok: true, group: groupDto(created as UserGroup) });
-  });
+  }, { shellErrors: true });
 
   // Registered before '/groups/:id' (a static segment first): 'order' is never a group id (those are UUIDs).
   kit.route('POST', '/groups/order', async (req) => {
@@ -112,7 +112,7 @@ export function registerGroupsRoutes(kit: RouteKit): void {
       }),
     );
     return ok({ ok: true, ids: wanted });
-  });
+  }, { shellErrors: true });
 
   kit.route('POST', '/groups/:id', async (req) => {
     const id = parseGroupId(req.params?.['id']);
@@ -138,7 +138,7 @@ export function registerGroupsRoutes(kit: RouteKit): void {
       }),
     );
     return ok({ ok: true, group: groupDto(result as UserGroup) });
-  });
+  }, { shellErrors: true, echoedParams: true });
 
   kit.route('POST', '/groups/:id/delete', async (req) => {
     const id = parseGroupId(req.params?.['id']);
@@ -151,7 +151,7 @@ export function registerGroupsRoutes(kit: RouteKit): void {
       }),
     );
     return ok({ ok: true, id, ungrouped: freed });
-  });
+  }, { shellErrors: true, echoedParams: true });
 
   kit.route('POST', '/sessions/:sessionId/group', async (req) => {
     const sessionId = parseSessionId(req.params?.['sessionId']);
@@ -198,7 +198,7 @@ export function registerGroupsRoutes(kit: RouteKit): void {
       }),
     );
     return ok({ ok: true, sessionId, groupId, beforeSessionId: before });
-  });
+  }, { shellErrors: true, echoedParams: true });
 }
 
 /**
@@ -232,5 +232,5 @@ export function registerMarksRoutes(kit: RouteKit): void {
       }),
     );
     return ok({ ok: true, sessionId, ...result });
-  });
+  }, { shellErrors: true, echoedParams: true });
 }

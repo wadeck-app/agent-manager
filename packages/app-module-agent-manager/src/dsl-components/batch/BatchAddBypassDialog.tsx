@@ -1,7 +1,8 @@
 import { Banner, ButtonAction, CopyButton, FieldText, FormScope, SegmentedControl, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useId, useState } from 'react';
-import { requestJson } from '../data/http.js';
+import { runAction } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
+import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { MODE_CHOICES, rationaleOf, rationaleProblem } from '../logic/grantForm.js';
 import type { BatchGrantResult, BatchGrantsOk, GrantModeDto } from '../shared.js';
 import { AppDialog } from '../ui/AppDialog.js';
@@ -31,6 +32,7 @@ export interface BatchAddBypassDialogProps {
 export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProps) {
   const formId = useId();
   const rules = useBatchRules(rows);
+  const actions = useFeedActions();
   const [chosen, setChosen] = useState<string | undefined>(undefined);
   const [mode, setMode] = useState<GrantModeDto>('once');
   const [reason, setReason] = useState('');
@@ -54,7 +56,7 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
   const send = async (ids: readonly string[], id: string): Promise<void> => {
     setBusy(true);
     setError('');
-    const result = await requestJson<BatchGrantsOk>('/guardrails/batch/grants', { method: 'POST', body: { requestId: id, category, mode, rationale: rationaleOf(reason), sessions: ids } });
+    const result = await runAction<BatchGrantsOk>(() => actions.addBatchBypass({ requestId: id, category, mode, rationale: rationaleOf(reason), sessions: [...ids] }));
     setBusy(false);
     if (!result.ok) {
       // No answer: the batch may have been done in part. The same requestId makes the next click safe (the server answers the earlier results, nothing is granted twice).

@@ -1,7 +1,8 @@
 import { Banner, ButtonAction, Checkbox, CopyButton, FormScope, HorizontalStack, Icon, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useId, useMemo, useState } from 'react';
-import { requestJson } from '../data/http.js';
+import { runAction } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
+import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import type { BatchRevokeOk, BatchRevokeResult, BatchRevokeStatus, CliGrantDto } from '../shared.js';
 import { AppDialog } from '../ui/AppDialog.js';
 import { bypassesOf, groupGrants, MAX_BATCH_GRANT_SESSIONS, MAX_BATCH_REVOKE_ITEMS, revokeConfirmLine, revokeResultsText, revokeSummaryText, sessionsOf, type GrantEntry } from './batchBypass.js';
@@ -39,6 +40,7 @@ export interface BatchRemoveBypassDialogProps {
 export function BatchRemoveBypassDialog({ rows, onClose }: BatchRemoveBypassDialogProps) {
   const formId = useId();
   const grants = useBatchGrants(rows);
+  const actions = useFeedActions();
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [requestId, setRequestId] = useState(newRequestId);
   const [busy, setBusy] = useState(false);
@@ -80,7 +82,7 @@ export function BatchRemoveBypassDialog({ rows, onClose }: BatchRemoveBypassDial
     }
     setBusy(true);
     setError('');
-    const result = await requestJson<BatchRevokeOk>('/guardrails/batch/revoke', { method: 'POST', body: { requestId, items: chosen.map((entry) => ({ sessionId: entry.sessionId, grantId: entry.grant.id })) } });
+    const result = await runAction<BatchRevokeOk>(() => actions.removeBatchBypass({ requestId, items: chosen.map((entry) => ({ sessionId: entry.sessionId, grantId: entry.grant.id })) }));
     setBusy(false);
     if (!result.ok) {
       // The same requestId makes the next click safe: the server answers the earlier results, nothing is revoked twice.

@@ -1,5 +1,6 @@
 import { descriptionOf, focusByKeyboard, hoverTip, liveTooltip } from '../status/liveTooltip.js';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render as renderPlain, screen, waitFor, within } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReplyRequest, ReplyStatusOk } from '../deps.js';
@@ -9,16 +10,25 @@ import { Composer } from './Composer.js';
 import { resetDrafts } from './draftStore.js';
 import { statusFixture } from './fixtures.js';
 import { render as renderWithFeed } from '../permissions/renderWithFeed.js';
-import type { SetDefaultTransport } from '../permissions/GuardrailsFeedContext.js';
+import type { FeedActions, SetDefaultTransport } from '../permissions/GuardrailsFeedContext.js';
 
-type Put = { url: string; body: unknown; token: string | undefined };
-const CSRF_HEADER = 'X-Agent-Manager-Csrf';
+type Put = { sessionId: string; transportId: string | null };
 let puts: Put[];
 let status: ReplyStatusOk;
-let putAnswer: () => { status: number; body: unknown };
+// What the page action answers (the body), or throws (a refusal: the shell fetcher rejects with the message of the route).
+let putAnswer: () => unknown;
 let replyAnswer: (body: ReplyRequest) => unknown;
 
-const json = (body: unknown, httpStatus = 200): Response => new Response(JSON.stringify(body), { status: httpStatus });
+// The page's `$actions.setSessionTransport` and `$actions.sendReply` runners (what `$ctx.<name>` is in the real page): the requests of the page are not sent from here.
+const setSessionTransport = vi.fn<FeedActions['setSessionTransport']>((body) => {
+  puts.push(body);
+  return Promise.resolve(putAnswer());
+});
+const sendReply = vi.fn<FeedActions['sendReply']>(({ sessionId: _session, ...body }) => Promise.resolve(replyAnswer(body)));
+const pageActions = { sendReply, setSessionTransport };
+const render = (ui: ReactElement) => renderWithFeed(ui, { actions: pageActions });
+
+const json = (body: unknown): Response => new Response(JSON.stringify(body));
 
 /** socket (peer, available, in use) and hc (typed, not available: a dialog blocks the terminal). */
 function twoTransports(patch: Partial<ReplyStatusOk> = {}): ReplyStatusOk {
@@ -37,25 +47,15 @@ function twoTransports(patch: Partial<ReplyStatusOk> = {}): ReplyStatusOk {
 beforeEach(() => {
   puts = [];
   status = twoTransports();
-  putAnswer = () => ({ status: 200, body: { ok: true } });
+  putAnswer = () => ({ ok: true });
+  setSessionTransport.mockClear();
   replyAnswer = (body) => ({ ok: true, deliveryState: 'sent', deliveryUi: 'delivered', transportId: 'socket', messageId: body.messageId, duplicate: false, auditWarning: '', imagesSaved: 0 });
   resetDrafts();
   resetPending();
   sessionStorage.clear();
   vi.stubGlobal(
     'fetch',
-    vi.fn((url: string, init?: RequestInit) => {
-      if (init?.method === 'PUT') {
-        const headers = init.headers as Record<string, string> | undefined;
-        puts.push({ url, body: JSON.parse(String(init.body)), token: headers?.[CSRF_HEADER] });
-        const answer = putAnswer();
-        return Promise.resolve(json(answer.body, answer.status));
-      }
-      if (init?.method === 'POST') {
-        return Promise.resolve(json(replyAnswer(JSON.parse(String(init.body)) as ReplyRequest)));
-      }
-      return Promise.resolve(json(status));
-    }),
+    vi.fn(() => Promise.resolve(json(status))),
   );
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -64,7 +64,7 @@ const session = row({ displayName: 'billing-owner' });
 
 /** The page's `$actions.setDefaultTransport` runner is `setDefault` (what `$ctx.setDefaultTransport` is in the real page). */
 async function openPicker(setDefault?: SetDefaultTransport): Promise<HTMLElement> {
-  renderWithFeed(<Composer session={session} />, setDefault === undefined ? {} : { setDefaultTransport: setDefault });
+  renderWithFeed(<Composer session={session} />, { actions: pageActions, ...(setDefault === undefined ? {} : { setDefaultTransport: setDefault }) });
   const button = await screen.findByRole('button', { name: 'Transport: socket' });
   fireEvent.click(button);
   return screen.getByRole('dialog', { name: 'Transport' });
@@ -113,7 +113,7 @@ describe('the transport selector', () => {
     expect(within(hc).getByRole('button', { name: 'Copy the command to fix hc' })).toBeInTheDocument();
   });
 
-  it('"Use here" sends the PUT with the write token, "Make default" runs the page action (no PUT of its own), then the status is asked again', async () => {
+  it('"Use here" and "Make default" run the page actions (no request of their own), then the status is asked again', async () => {
     status = twoTransports();
     status.transports[1] = { ...status.transports[1]!, available: true, reason: 'hc is reachable', fix: '' };
     const setDefault = vi.fn<SetDefaultTransport>(async (body) => ({ ok: true, defaultTransportId: body.transportId }));
@@ -122,8 +122,8 @@ describe('the transport selector', () => {
     const hc = panel.querySelector('[data-transport="hc"]') as HTMLElement;
     fireEvent.click(within(hc).getByRole('button', { name: 'Use here' }));
     await waitFor(() => expect(puts).toHaveLength(1));
-    expect(puts[0]).toMatchObject({ url: expect.stringMatching(/\/sessions\/.+\/reply\/transport$/), body: { transportId: 'hc' }, token: 'test-token' });
-    await waitFor(() => expect((globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(calls + 1));
+    expect(puts[0]).toEqual({ sessionId: session.sessionId, transportId: 'hc' });
+    await waitFor(() => expect((globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(calls));
     const callsAfterUse = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.length;
     fireEvent.click(within(hc).getByRole('button', { name: 'Make default' }));
     await waitFor(() => expect(setDefault).toHaveBeenCalledWith({ transportId: 'hc' }));
@@ -160,13 +160,13 @@ describe('the transport selector', () => {
     expect(puts).toHaveLength(0);
   });
 
-  it('"Follow the default" appears only with an override and sends transportId null', async () => {
+  it('"Follow the default" appears only with an override and runs the page action with transportId null', async () => {
     status = twoTransports({ sessionOverrideTransportId: 'socket' });
     status.transports[0] = { ...status.transports[0]!, sessionOverride: true };
     await openPicker();
     fireEvent.click(screen.getByRole('button', { name: 'Follow the default (socket)' }));
     await waitFor(() => expect(puts).toHaveLength(1));
-    expect(puts[0]?.body).toEqual({ transportId: null });
+    expect(puts[0]).toEqual({ sessionId: session.sessionId, transportId: null });
   });
 
   // Captured on a real browser (#240): the first "Use here" made the "Follow the default" button appear, the popover grew by 34 px and was drawn one frame at the old anchor (the flicker).
@@ -182,10 +182,39 @@ describe('the transport selector', () => {
   it('a refused change is written in the popover with its hint', async () => {
     status = twoTransports();
     status.transports[1] = { ...status.transports[1]!, available: true, reason: 'reachable', fix: '' };
-    putAnswer = () => ({ status: 400, body: { ok: false, error: { code: 'unknown-transport', message: "'hc' is not a transport", hint: 'valid ids: socket' } } });
+    // The shell fetcher rejects with the top-level "message. hint" of the route.
+    putAnswer = () => {
+      throw Object.assign(new Error("'hc' is not a transport. valid ids: socket"), { status: 400 });
+    };
     const panel = await openPicker();
     fireEvent.click(within(panel.querySelector('[data-transport="hc"]') as HTMLElement).getByRole('button', { name: 'Use here' }));
     expect(await within(panel).findByRole('alert')).toHaveTextContent("'hc' is not a transport. valid ids: socket");
+    // Usable again: nothing stays busy after a failure.
+    expect(within(panel.querySelector('[data-transport="hc"]') as HTMLElement).getByRole('button', { name: 'Use here' })).toBeEnabled();
+  });
+
+  it('an answer that says it failed ({ ok: false, error }) is written in the popover with its hint', async () => {
+    status = twoTransports();
+    status.transports[1] = { ...status.transports[1]!, available: true, reason: 'reachable', fix: '' };
+    putAnswer = () => ({ ok: false, error: { code: 'registry-unreadable', message: 'The session registry cannot be read', hint: 'fix ~/.claude/sessions' } });
+    const panel = await openPicker();
+    fireEvent.click(within(panel.querySelector('[data-transport="hc"]') as HTMLElement).getByRole('button', { name: 'Use here' }));
+    expect(await within(panel).findByRole('alert')).toHaveTextContent('The session registry cannot be read. fix ~/.claude/sessions');
+  });
+
+  it('"Use here" the page did not run (another change is still running) says so, and a page that did not wire the action says how', async () => {
+    status = twoTransports();
+    status.transports[1] = { ...status.transports[1]!, available: true, reason: 'reachable', fix: '' };
+    setSessionTransport.mockResolvedValueOnce(undefined);
+    const panel = await openPicker();
+    const use = (): HTMLElement => within(panel.querySelector('[data-transport="hc"]') as HTMLElement).getByRole('button', { name: 'Use here' });
+    fireEvent.click(use());
+    expect(await within(panel).findByRole('alert')).toHaveTextContent('The request was not sent: the same action is still running');
+    cleanup();
+    renderPlain(<Composer session={session} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Transport: socket' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Transport' }).querySelector('[data-transport="hc"]') as HTMLElement).getByRole('button', { name: 'Use here' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('does not run $actions.setSessionTransport');
   });
 
   it('a typed transport in use has NO second cue next to the send button: the transport control below already says it', async () => {
