@@ -1,5 +1,6 @@
 import { useContext, useEffect, useId, useRef, useState } from 'react';
-import { failureText, requestJson } from '../data/http.js';
+import { failureText, runAction } from '../data/http.js';
+import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { useFolderCheck, type FolderCheck } from '../data/useFolders.js';
 import { useModels } from '../data/useModels.js';
 import { cwdProblem, launchBody, nameProblem, readLaunchPrefs, saveLaunchPrefs, selectedTool, type LaunchPrefs, type LaunchToolId } from '../logic/launchForm.js';
@@ -29,6 +30,7 @@ export function useLaunchForm({ ownedError, onClose, onLaunched }: LaunchFormInp
     throw new Error('The New session dialog keeps its state in the address and needs UrlParamContext (the page must be inside the RouterProvider of the shell).');
   }
   const formId = useId();
+  const actions = useFeedActions();
   // The older versions valid for the provider of the daemon (GET /models), or why there are none: the tooltip of the Model field says it.
   const models = useModels();
   // A storage that cannot be read, or a remembered value that is not valid, is said in the banner (the defaults show meanwhile).
@@ -98,7 +100,7 @@ export function useLaunchForm({ ownedError, onClose, onLaunched }: LaunchFormInp
     }
     setLaunching(true);
     setError('');
-    const result = await requestJson<OwnedSessionResponse>('/owned/launch', { method: 'POST', body: launchBody({ ...prefs, cwd, name }) });
+    const result = await runAction<OwnedSessionResponse>(() => actions.launchOwned(launchBody({ ...prefs, cwd, name })));
     setLaunching(false);
     if (!result.ok) {
       setError(result.text);

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { failureText, requestJson } from '../data/http.js';
+import { failureText, runAction } from '../data/http.js';
+import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import type { AgentRow } from '../data/types.js';
 import { isBgOwned, isWebOwned } from '../logic/owned.js';
 import type { HcPermissionDecisionResponse, HcPermissionPromptDto } from '../shared.js';
@@ -26,6 +27,7 @@ export function wantsHcCard(session: Pick<AgentRow, 'alive' | 'state' | 'launche
  */
 export function HcPermissionCard({ session }: { session: AgentRow }) {
   const enabled = wantsHcCard(session);
+  const actions = useFeedActions();
   const { answer, error, errorCode, refresh } = useHcPermission(session.sessionId, enabled);
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
   const [inFlight, setInFlight] = useState<'allow' | 'deny' | undefined>(undefined);
@@ -44,7 +46,7 @@ export function HcPermissionCard({ session }: { session: AgentRow }) {
     setInFlight(decision);
     setFailure('');
     setFeedback(undefined);
-    const result = await requestJson<HcPermissionDecisionResponse>(`/sessions/${encodeURIComponent(session.sessionId)}/hc-permission`, { method: 'POST', body: { decision, promptId: prompt.promptId } });
+    const result = await runAction<HcPermissionDecisionResponse>(() => actions.decideHcPermission({ sessionId: session.sessionId, decision, promptId: prompt.promptId }));
     setInFlight(undefined);
     const what = prompt.tool ?? prompt.header;
     if (!result.ok || !result.value.ok) {

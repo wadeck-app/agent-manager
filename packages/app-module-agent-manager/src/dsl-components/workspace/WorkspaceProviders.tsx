@@ -41,17 +41,18 @@ export function WorkspaceProviders({ existingIds, daemonDown, onAdopted, liveThr
     <SelectionProvider existing={existingIds}>
       <SelectionKeys />
       <DaemonStateProvider down={daemonDown}>
-        <AdoptProvider onAdopted={onAdopted}>
-          <LiveThreadsProvider count={liveThreads}>
-            <RowLookProvider look={rowLook} setLook={onRowLook}>
-              <ChatLayoutProvider layout={chatLayout} setLayout={onChatLayout}>
-                <GuardrailsFeedProvider guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} models={models} owned={owned} onRefresh={onRefresh} actions={actions}>
+        {/* Above the adoption dialog: it runs the page actions of the feed (`adoptOwned`), and it is rendered by AdoptProvider, not inside its children. */}
+        <GuardrailsFeedProvider guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} models={models} owned={owned} onRefresh={onRefresh} actions={actions}>
+          <AdoptProvider onAdopted={onAdopted}>
+            <LiveThreadsProvider count={liveThreads}>
+              <RowLookProvider look={rowLook} setLook={onRowLook}>
+                <ChatLayoutProvider layout={chatLayout} setLayout={onChatLayout}>
                   {children}
-                </GuardrailsFeedProvider>
-              </ChatLayoutProvider>
-            </RowLookProvider>
-          </LiveThreadsProvider>
-        </AdoptProvider>
+                </ChatLayoutProvider>
+              </RowLookProvider>
+            </LiveThreadsProvider>
+          </AdoptProvider>
+        </GuardrailsFeedProvider>
       </DaemonStateProvider>
     </SelectionProvider>
   );

@@ -5,7 +5,7 @@ import { UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ownedDto, row } from '../logic/fixtures.js';
-import { stubFetch } from '../owned/testFetch.js';
+import { currentActions, stubFetch } from '../owned/testActions.js';
 import type { PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { Workspace } from './Workspace.js';
 
@@ -44,7 +44,7 @@ describe('the New session entry of the toolbar', () => {
       // violations-suppress: shared/no-out-of-repo-path a path as a plain value (an example or a test input), never read from disk
       'GET /folders/recent': { body: { ok: true, warnings: [], folders: [{ name: 'shop', path: 'C:\\Projects\\shop', hasGit: false, isRecent: true, isKnownProject: true, isLink: false, lastUsedAt: 1, uses: 1, exists: true }] } },
     });
-    render(<Page />);
+    render(<Page pageActions={currentActions()} />);
     await userEvent.click(screen.getByRole('button', { name: 'New session' }));
     expect(screen.getByRole('dialog', { name: 'New session' })).toBeInTheDocument();
     // The folder of the one listed session is offered.
@@ -123,7 +123,7 @@ describe('the New session dialog lives in the address (F5)', () => {
 
   it('launching closes the dialog and removes its parameters from the address', async () => {
     stubFetch({ 'POST /owned/launch': { body: { ok: true, session: ownedDto({ id: ID, cwd: '/work/shop' }) } } });
-    render(<Page address={{ new: '1', folder: '/work/shop' }} />);
+    render(<Page address={{ new: '1', folder: '/work/shop' }} pageActions={currentActions()} />);
     await userEvent.click(screen.getByRole('button', { name: 'Launch' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New session' })).toBeNull());
     expect(addressOf()).toMatchObject({ new: '', session: ID });

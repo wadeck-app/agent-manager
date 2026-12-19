@@ -9,15 +9,20 @@ import type {
   BatchRecipientResult,
   CustomGroupDto,
   BatchReplyOk,
+  HcPermissionDecisionOk,
   HcPermissionOk,
   LogEntry,
   LogOk,
   LogToolCallEntry,
   OwnedAdoptOk,
+  OwnedDecisionOk,
+  OwnedPermissionDto,
+  OwnedPermissionsOk,
   OwnedExitDto,
   OwnedListOk,
   EntryOk,
   OwnedSessionDto,
+  OwnedSwitchOk,
   ReplyStatusOk,
   SessionRowDto,
   SessionsOk,
@@ -25,6 +30,7 @@ import type {
   TransportStatusDto,
 } from '../commons/api.js';
 import { markMessage } from '../commons/errorMarks.js';
+import { forkNameOf } from '../commons/forkName.js';
 import { checkGroupName, GROUP_COLORS, GROUP_SORTS, isGroupColor, isGroupSort, MAX_GROUPS, placeMember } from '../commons/groups.js';
 import type { BatchGrantResult, BatchGrantsOk, BatchRevokeOk, BatchRevokeResult, CliGrantDto, GrantAddedDto, GrantDto, GrantModeDto, GrantRevokedDto, GuardrailBlocksDto, GuardrailsOverviewDto, RuleCategoryDto, SessionGrantsDto, SessionRulesDto } from '../commons/guardrails.js';
 
@@ -414,6 +420,9 @@ function routesOf(data: ScenarioData): Record<string, ScenarioHandler> {
 
 const PAGES = ['/agents'];
 
+const ADOPT_FIELDS = ['force'];
+const ADOPT_KILL_FIELDS = ['confirm', 'force'];
+
 interface AdoptScenarioInput {
   id: string;
   name: string;
@@ -443,8 +452,43 @@ function adoptScenario(input: AdoptScenarioInput): { routes: Record<string, Scen
     routes: {
       ...base,
       [`GET ${BASE}/owned/:id/adopt-check`]: () => ({ body: { ok: true, check: input.check } }),
-      [`POST ${BASE}/owned/:id/adopt`]: () => ({ delayMs: 500, ...adopted() }),
-      [`POST ${BASE}/owned/:id/adopt-kill`]: () => ({ delayMs: 500, ...adopted() }),
+      // The page action sends `{ id }` (the placeholder of its URL) in the body too: the real route drops it (`echoedParams`), so it is a known field here.
+      [`POST ${BASE}/owned/:id/adopt`]: ({ body }: ScenarioRequest) => {
+        const extra = unknownFields(body, 'id', ADOPT_FIELDS);
+        if (extra.length > 0) {
+          return { delayMs: 500, ...unknownBody(extra, ADOPT_FIELDS) };
+        }
+        const { blocked } = input.check;
+        if (blocked !== undefined) {
+          return { delayMs: 500, ...refusal(409, blocked.code, blocked.reason.replace(/\.$/, ''), blocked.fix) };
+        }
+        // The daemon ends a process only in a herdr-core terminal: another terminal is the user's to exit (the dialog waits and offers the kill action).
+        if (input.check.state === 'other-terminal') {
+          return { delayMs: 500, ...refusal(409, 'adopt-process-alive', `The session runs in another terminal (pid ${input.check.pid ?? 'unknown'}): agent-manager never ends it by itself`, 'Exit that process, then adopt again.') };
+        }
+        return { delayMs: 500, ...adopted() };
+      },
+      [`POST ${BASE}/owned/:id/adopt-kill`]: ({ body }: ScenarioRequest) => {
+        const extra = unknownFields(body, 'id', ADOPT_KILL_FIELDS);
+        if (extra.length > 0) {
+          return { delayMs: 500, ...unknownBody(extra, ADOPT_KILL_FIELDS) };
+        }
+        const { confirm } = (body ?? {}) as { confirm?: unknown };
+        if (typeof confirm !== 'string' || confirm.trim() === '') {
+          return { delayMs: 500, ...refusal(400, 'invalid-field', 'confirm is required', 'send {"confirm":"<the short session id or the pid>"}') };
+        }
+        const { blocked, kill } = input.check;
+        if (blocked !== undefined) {
+          return { delayMs: 500, ...refusal(409, blocked.code, blocked.reason.replace(/\.$/, ''), blocked.fix) };
+        }
+        if (kill === undefined || !kill.available) {
+          return { delayMs: 500, ...refusal(409, 'adopt-kill-refused', kill?.reason ?? 'There is no process of another terminal to end for this session', 'Exit the process by hand, or adopt without ending it.') };
+        }
+        if (!kill.confirmWith.includes(confirm.trim())) {
+          return { delayMs: 500, ...refusal(409, 'adopt-confirm-mismatch', `'${confirm.trim().slice(0, 40)}' is neither the short session id nor the pid`, `Type ${kill.confirmWith.join(' or ')} to confirm.`) };
+        }
+        return { delayMs: 500, ...adopted() };
+      },
     },
   };
 }
@@ -781,6 +825,11 @@ function unknownFields(body: unknown, echoed: string, known: readonly string[]):
     return [];
   }
   return Object.keys(body).filter((key) => key !== echoed && !known.includes(key));
+}
+
+/** The fields of a request body (empty when it is not an object), to read them one by one without a cast. */
+function fieldsOf(body: unknown): Record<string, unknown> {
+  return typeof body === 'object' && body !== null && !Array.isArray(body) ? Object.fromEntries(Object.entries(body)) : {};
 }
 
 const unknownBody = (fields: string[], known: readonly string[]): ReturnType<typeof refusal> =>
@@ -1643,6 +1692,380 @@ function queuedMessagesScenario(): { routes: Record<string, ScenarioHandler> } {
   return { routes: routesOf({ rows: [row({ id: QUEUED_ID, name: 'Queued messages', state: 'working', status: 'busy', minutesAgo: 0 })], entries: { [QUEUED_ID]: entries } }) };
 }
 
+/**
+ * The rows and records of a mock daemon that a write changes. `place` puts a session in the state given, replacing its row of the list and its daemon record together (the page
+ * reads both); a session the daemon never listed is added.
+ */
+interface OwnedStore {
+  rows: SessionRowDto[];
+  owned: OwnedSessionDto[];
+  entries: Record<string, LogEntry[]>;
+  place: (id: string, state: { input: Partial<RowInput>; dto: Partial<OwnedSessionDto> }, name?: string) => OwnedSessionDto;
+  dtoOf: (id: string) => OwnedSessionDto | undefined;
+  rowOf: (id: string) => SessionRowDto | undefined;
+  /** Changes fields of the row of the list only (the daemon record is not touched). */
+  patchRow: (id: string, patch: Partial<SessionRowDto>) => void;
+}
+
+function ownedStore(): OwnedStore {
+  const rows: SessionRowDto[] = [];
+  const owned: OwnedSessionDto[] = [];
+  const entries: Record<string, LogEntry[]> = {};
+  const names = new Map<string, string>();
+  const place: OwnedStore['place'] = (id, state, name = names.get(id) ?? id) => {
+    names.set(id, name);
+    const nextRow = row({ id, name, state: 'idle', status: 'idle', minutesAgo: 1, owned: true, host: 'stream-json', ownedState: 'idle', ...state.input });
+    const nextDto: OwnedSessionDto = { ...ownedDto(id), name, ...state.dto };
+    const at = rows.findIndex((candidate) => candidate.sessionId === id);
+    if (at === -1) {
+      rows.push(nextRow);
+      owned.push(nextDto);
+      entries[id] = [userPrompt(1, `u-${id}-1`, 'Review the migration plan'), assistantText(2, `u-${id}-2`, 'I will list the risks first.')];
+    } else {
+      rows[at] = nextRow;
+      owned[owned.findIndex((candidate) => candidate.id === id)] = nextDto;
+    }
+    return nextDto;
+  };
+  return {
+    rows,
+    owned,
+    entries,
+    place,
+    dtoOf: (id) => owned.find((candidate) => candidate.id === id),
+    rowOf: (id) => rows.find((candidate) => candidate.sessionId === id),
+    patchRow: (id, patch) => {
+      const at = rows.findIndex((candidate) => candidate.sessionId === id);
+      if (at !== -1) {
+        rows[at] = { ...rows[at]!, ...patch };
+      }
+    },
+  };
+}
+
+/** The id of the n-th session a mock daemon starts (above every fixed id of this file). */
+const startedId = (n: number): string => `00000000-0000-4000-8000-${String(900 + n).padStart(12, '0')}`;
+
+const unknownSession = (id: string): ReturnType<typeof refusal> => refusal(404, 'session-not-found', `The daemon has no session ${id}`, 'Reload the page: the list is out of date.');
+const daemonRefused = (): ReturnType<typeof refusal> => refusal(409, 'daemon-refused', 'The daemon refused the request (mock of a failing daemon)', 'Retry in a moment; the refusal is the point of this row.');
+
+const LAUNCH_IDS = {
+  source: '00000000-0000-4000-8000-000000000100',
+  refused: '00000000-0000-4000-8000-000000000101',
+};
+const LAUNCH_FIELDS = ['hostKind', 'tool', 'cwd', 'model', 'permissionMode', 'name'];
+const FORK_FIELDS = ['sourceSessionId', 'name', 'model', 'permissionMode', 'atMessageId', 'atMessageQuote'];
+/** The folder the mock daemon refuses to start a session in. */
+const REFUSED_CWD = '/work/refused';
+/** The cap of live threads of one source (the daemon refuses a fourth). */
+const MAX_LIVE_THREADS = 3;
+
+const optionalText = (value: unknown): string | undefined => (typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined);
+
+/**
+ * The New session, Fork and Thread dialogs: POST /owned/launch and POST /owned/fork (a thread is a fork with `atMessageId`), answered as the daemon would and ADDING the session
+ * they start (the list and the daemon record both show it). A folder `/work/refused` is refused at launch, the row "Launch: refused source" refuses every fork, a fourth live
+ * thread of one source is refused, and a thread on a message the transcript does not hold is refused. Mock: nothing is started.
+ */
+function launchWritesScenario(): { routes: Record<string, ScenarioHandler> } {
+  const store = ownedStore();
+  store.place(LAUNCH_IDS.source, WRITES_LIVE, 'Launch: source (fork, thread)');
+  store.place(LAUNCH_IDS.refused, WRITES_LIVE, 'Launch: refused source (every fork fails)');
+  let started = 0;
+  const start = (state: { input: Partial<RowInput>; dto: Partial<OwnedSessionDto> }, name: string): OwnedSessionDto => {
+    started += 1;
+    return store.place(startedId(started), state, name);
+  };
+  return {
+    routes: {
+      ...routesOf({ rows: store.rows, entries: store.entries, owned: store.owned }),
+      [`POST ${BASE}/owned/launch`]: ({ body }: ScenarioRequest) => {
+        const extra = unknownFields(body, '', LAUNCH_FIELDS);
+        if (extra.length > 0) {
+          return withDelay(unknownBody(extra, LAUNCH_FIELDS));
+        }
+        const request = fieldsOf(body);
+        const cwd = optionalText(request['cwd']);
+        if (cwd === undefined) {
+          return withDelay(refusal(400, 'invalid-field', 'cwd is required', 'Give the absolute path of an existing folder.'));
+        }
+        const hostKind = request['hostKind'];
+        if (hostKind !== 'stream-json' && hostKind !== 'hc') {
+          return withDelay(refusal(400, 'invalid-field', `hostKind ${JSON.stringify(hostKind)} is not valid`, "Use 'stream-json' (Web) or 'hc' (a herdr-core terminal)."));
+        }
+        if (cwd === REFUSED_CWD) {
+          return withDelay(refusal(409, 'daemon-refused', `The daemon refused to start a session in ${cwd} (mock)`, 'Choose another folder.'));
+        }
+        const model = optionalText(request['model']);
+        const permissionMode = optionalText(request['permissionMode']);
+        const name = optionalText(request['name']) ?? cwd.split('/').filter((part) => part !== '').pop() ?? cwd;
+        const session = start({ input: { host: hostKind }, dto: { hostKind, cwd, state: 'idle', ...(model === undefined ? {} : { model }), ...(permissionMode === undefined ? {} : { permissionMode }), ...(hostKind === 'hc' ? { hcAddress: 't7' } : {}) } }, name);
+        return withDelay({ body: { ok: true, session } });
+      },
+      [`POST ${BASE}/owned/fork`]: ({ body }: ScenarioRequest) => {
+        const extra = unknownFields(body, '', FORK_FIELDS);
+        if (extra.length > 0) {
+          return withDelay(unknownBody(extra, FORK_FIELDS));
+        }
+        const request = fieldsOf(body);
+        const sourceId = optionalText(request['sourceSessionId']);
+        if (sourceId === undefined) {
+          return withDelay(refusal(400, 'invalid-field', 'sourceSessionId is required', 'Send the id of the session to fork.'));
+        }
+        const source = store.dtoOf(sourceId);
+        if (source === undefined) {
+          return withDelay(unknownSession(sourceId));
+        }
+        if (sourceId === LAUNCH_IDS.refused) {
+          return withDelay(daemonRefused());
+        }
+        const anchor = optionalText(request['atMessageId']);
+        if (anchor !== undefined) {
+          if (!(store.entries[sourceId] ?? []).some((entry) => 'uuid' in entry && entry.uuid === anchor)) {
+            return withDelay(refusal(404, 'fork-anchor-not-found', `The transcript of ${sourceId} has no message ${anchor}`, 'Reload the log and start the thread on a message that is listed.'));
+          }
+          if (store.owned.filter((candidate) => candidate.forkedFrom === sourceId && candidate.forkedAtMessage !== undefined).length >= MAX_LIVE_THREADS) {
+            return withDelay(refusal(409, 'too-many-threads', `This session already has ${MAX_LIVE_THREADS} live threads`, 'Stop one of its threads first.'));
+          }
+        }
+        const model = optionalText(request['model']);
+        const permissionMode = optionalText(request['permissionMode']);
+        // What came from the record and not from the body: the answer says so, nothing is defaulted silently.
+        const inherited = {
+          ...(model === undefined && source.model !== undefined ? { model: source.model } : {}),
+          ...(permissionMode === undefined && source.permissionMode !== undefined ? { permissionMode: source.permissionMode } : {}),
+        };
+        const quote = optionalText(request['atMessageQuote']);
+        const name = optionalText(request['name']) ?? forkNameOf(source.name ?? sourceId, anchor === undefined ? 'fork of' : 'thread of');
+        const finalModel = model ?? source.model;
+        const finalMode = permissionMode ?? source.permissionMode;
+        const session = start(
+          {
+            input: {},
+            dto: {
+              cwd: source.cwd,
+              state: 'idle',
+              forkedFrom: sourceId,
+              ...(anchor === undefined ? {} : { forkedAtMessage: anchor }),
+              ...(quote === undefined ? {} : { forkedAtQuote: quote }),
+              ...(finalModel === undefined ? {} : { model: finalModel }),
+              ...(finalMode === undefined ? {} : { permissionMode: finalMode }),
+            },
+          },
+          name,
+        );
+        return withDelay({ body: { ok: true, session, inherited } });
+      },
+    },
+  };
+}
+
+const DECISION_IDS = {
+  web: '00000000-0000-4000-8000-000000000110',
+  terminal: '00000000-0000-4000-8000-000000000111',
+  webRefused: '00000000-0000-4000-8000-000000000112',
+  terminalRefused: '00000000-0000-4000-8000-000000000113',
+};
+
+const DECISION_FIELDS = ['decision', 'message'];
+const HC_DECISION_FIELDS = ['decision', 'promptId'];
+
+/** The dialog of a session in a herdr-core terminal that waits for a permission. */
+const HC_PROMPT = {
+  promptId: 'prompt-1',
+  terminal: 't21',
+  tool: 'Bash',
+  header: 'Bash command',
+  description: 'Clean the build folders',
+  body: 'rm -rf build dist .cache',
+  notice: '',
+  question: 'Do you want to proceed?',
+  options: [
+    { number: 1, label: 'Yes' },
+    { number: 2, label: 'No' },
+  ],
+  statusMessage: 'approve Bash: rm -rf build dist .cache',
+};
+
+const pendingRequests = (): OwnedPermissionDto[] => [
+  { requestId: 'req-1', toolName: 'Bash', description: 'Remove the build folder', input: { command: 'rm -rf build' }, receivedAt: Date.now() - 2 * MINUTE },
+  { requestId: 'req-2', toolName: 'Write', description: 'Write the migration', input: { file_path: 'src/billing/migration.ts', content: '// migration' }, receivedAt: Date.now() - MINUTE },
+];
+
+/**
+ * The permission cards: the decisions on the requests of a Web session (POST /owned/:id/permissions/:requestId) and on the dialog of a session in a herdr-core terminal
+ * (POST /sessions/:id/hc-permission), answered as the daemon and hc would and CHANGING what waits: an answered request leaves the list (the row counts one less and is idle
+ * again after the last), an answered dialog is gone (the terminal works again), an answer to a request or dialog that is gone is refused. The two "refused" rows answer every
+ * decision with a refusal. Mock: nothing is typed anywhere.
+ */
+function decisionWritesScenario(): { routes: Record<string, ScenarioHandler> } {
+  const store = ownedStore();
+  const waiting = new Map<string, OwnedPermissionDto[]>();
+  const waitingState = { input: { state: 'needs-you', status: 'waiting', ownedState: 'requires_action' } satisfies Partial<RowInput>, dto: { state: 'requires_action', pendingPermissions: 2 } satisfies Partial<OwnedSessionDto> };
+  const addWeb = (id: string, name: string): void => {
+    store.place(id, waitingState, name);
+    store.patchRow(id, { pendingPermissions: 2 });
+    waiting.set(id, pendingRequests());
+  };
+  const hc = new Map<string, HcPermissionOk>();
+  const addTerminal = (id: string, name: string): void => {
+    store.rows.push(row({ id, name, state: 'needs-you', status: 'waiting', minutesAgo: 1, reason: 'permission prompt' }));
+    store.entries[id] = [userPrompt(1, `u-${id}-1`, 'Clean the build folders'), assistantText(2, `u-${id}-2`, 'I need to run a shell command.')];
+    hc.set(id, { ok: true, sessionId: id, state: 'prompt', prompt: HC_PROMPT });
+  };
+  addWeb(DECISION_IDS.web, 'Decision: Web (allow, deny)');
+  addTerminal(DECISION_IDS.terminal, 'Decision: terminal (allow, deny)');
+  addWeb(DECISION_IDS.webRefused, 'Decision: Web refused');
+  addTerminal(DECISION_IDS.terminalRefused, 'Decision: terminal refused');
+  const refusedWeb = new Set([DECISION_IDS.webRefused]);
+  const refusedTerminal = new Set([DECISION_IDS.terminalRefused]);
+  const settleWeb = (id: string): void => {
+    const left = waiting.get(id)?.length ?? 0;
+    store.patchRow(id, { pendingPermissions: left, ...(left === 0 ? { ownedState: 'idle' as const, state: 'idle' as const, status: 'idle' } : {}) });
+    const dto = store.dtoOf(id);
+    if (dto !== undefined) {
+      dto.pendingPermissions = left;
+      dto.state = left === 0 ? 'idle' : 'requires_action';
+    }
+  };
+  return {
+    routes: {
+      ...routesOf({ rows: store.rows, entries: store.entries, owned: store.owned }),
+      [`GET ${BASE}/owned/:id/permissions`]: ({ params }: ScenarioRequest) => {
+        const id = params['id'] ?? '';
+        return { body: { ok: true, sessionId: id, permissions: waiting.get(id) ?? [] } satisfies OwnedPermissionsOk };
+      },
+      [`GET ${BASE}/sessions/:id/hc-permission`]: ({ params }: ScenarioRequest) => {
+        const id = params['id'] ?? '';
+        return { body: hc.get(id) ?? { ok: false, error: { code: 'no-terminal', message: 'This session was not started in a herdr-core terminal', hint: 'Start it with hc.' } } };
+      },
+      // The page action sends `{ id, requestId }` (the placeholders of its URL) in the body too: both are known fields here, as `echoedParams` drops them in the real route.
+      [`POST ${BASE}/owned/:id/permissions/:requestId`]: ({ params, body }: ScenarioRequest) => {
+        const id = params['id'] ?? '';
+        const requestId = params['requestId'] ?? '';
+        const extra = unknownFields(body, 'id', [...DECISION_FIELDS, 'requestId']);
+        if (extra.length > 0) {
+          return withDelay(unknownBody(extra, DECISION_FIELDS));
+        }
+        const request = fieldsOf(body);
+        const decision = request['decision'];
+        if (decision !== 'allow' && decision !== 'deny') {
+          return withDelay(refusal(400, 'invalid-decision', `decision ${JSON.stringify(decision)} is not valid`, 'use "allow" or "deny"'));
+        }
+        if (decision === 'allow' && request['message'] !== undefined) {
+          return withDelay(refusal(400, 'invalid-field', 'message is only used with "deny"', 'remove message, or use {"decision":"deny","message":"..."}'));
+        }
+        const pending = waiting.get(id);
+        if (pending === undefined) {
+          return withDelay(unknownSession(id));
+        }
+        if (refusedWeb.has(id)) {
+          return withDelay(daemonRefused());
+        }
+        const at = pending.findIndex((candidate) => candidate.requestId === requestId);
+        if (at === -1) {
+          return withDelay(refusal(404, 'unknown-permission-request', `The session ${id} has no pending request ${requestId}`, 'It was answered already (another page, the end of the session): the list is read again.'));
+        }
+        pending.splice(at, 1);
+        settleWeb(id);
+        return withDelay({ body: { ok: true, sessionId: id, requestId, decision } satisfies OwnedDecisionOk });
+      },
+      // The page action sends `{ sessionId }` (the placeholder of its URL) in the body too: a known field here, as `echoedParams` drops it in the real route.
+      [`POST ${BASE}/sessions/:id/hc-permission`]: ({ params, body }: ScenarioRequest) => {
+        const id = params['id'] ?? '';
+        const extra = unknownFields(body, 'sessionId', HC_DECISION_FIELDS);
+        if (extra.length > 0) {
+          return withDelay(unknownBody(extra, HC_DECISION_FIELDS));
+        }
+        const request = fieldsOf(body);
+        const decision = request['decision'];
+        if (decision !== 'allow' && decision !== 'deny') {
+          return withDelay(refusal(400, 'invalid-decision', `'decision' must be "allow" (once) or "deny", got ${JSON.stringify(decision)}`, "'Always allow' is never offered through the terminal: choose it in the terminal itself if you want it."));
+        }
+        const state = hc.get(id);
+        if (state === undefined) {
+          return withDelay(unknownSession(id));
+        }
+        if (refusedTerminal.has(id)) {
+          return withDelay(refusal(409, 'terminal-gone', 'The herdr-core terminal t21 is gone: nothing was typed', 'Refresh the session list.'));
+        }
+        if (state.state !== 'prompt') {
+          return withDelay(refusal(409, 'already-answered', 'The dialog was answered already: nothing was typed', 'Refresh the session list.'));
+        }
+        if (request['promptId'] !== state.prompt.promptId) {
+          return withDelay(refusal(409, 'prompt-changed', 'The dialog changed since you read it: nothing was typed', 'Read the new dialog, then decide again.'));
+        }
+        hc.set(id, { ok: true, sessionId: id, state: 'none', terminal: state.prompt.terminal, status: 'working' });
+        store.patchRow(id, { state: 'working', status: 'busy', reason: '' });
+        const done: HcPermissionDecisionOk = { ok: true, sessionId: id, decision, promptId: state.prompt.promptId, terminal: state.prompt.terminal, keys: decision === 'allow' ? ['enter'] : ['esc'], tool: 'Bash', effect: 'closed', note: '', statusAfter: 'working' };
+        return withDelay({ body: done });
+      },
+    },
+  };
+}
+
+const SWITCH_IDS = {
+  free: '00000000-0000-4000-8000-000000000120',
+  busy: '00000000-0000-4000-8000-000000000121',
+  refused: '00000000-0000-4000-8000-000000000122',
+};
+const SWITCH_FIELDS = ['target', 'force'];
+
+/**
+ * The hand-over (POST /owned/:id/switch): a Web session moves to a herdr-core terminal and back, the row and the daemon record both say where it runs. "Switch: free" moves at
+ * once; "Switch: busy (asks first)" is refused with its reasons (and the code the page asks the user to confirm on) until the request carries `force`; "Switch: refused" refuses
+ * every hand-over. Mock: nothing is stopped or started.
+ */
+function switchWritesScenario(): { routes: Record<string, ScenarioHandler> } {
+  const store = ownedStore();
+  const freeState = { input: { readiness: { state: 'free', reasons: [] } } satisfies Partial<RowInput>, dto: { state: 'idle' } satisfies Partial<OwnedSessionDto> };
+  store.place(SWITCH_IDS.free, freeState, 'Switch: free');
+  store.place(SWITCH_IDS.busy, { input: { state: 'working', status: 'busy', ownedState: 'running', readiness: { state: 'busy', reasons: REASONS.slice(0, 2) } }, dto: { state: 'running' } }, 'Switch: busy (asks first)');
+  store.place(SWITCH_IDS.refused, freeState, 'Switch: refused');
+  return {
+    routes: {
+      ...routesOf({ rows: store.rows, entries: store.entries, owned: store.owned }),
+      [`POST ${BASE}/owned/:id/switch`]: ({ params, body }: ScenarioRequest) => {
+        const id = params['id'] ?? '';
+        const extra = unknownFields(body, 'id', SWITCH_FIELDS);
+        if (extra.length > 0) {
+          return withDelay(unknownBody(extra, SWITCH_FIELDS));
+        }
+        const request = fieldsOf(body);
+        const target = request['target'];
+        if (target === undefined) {
+          return withDelay(refusal(400, 'invalid-field', 'target is required', 'send {"target":"hc"} or {"target":"stream-json"}'));
+        }
+        if (target !== 'stream-json' && target !== 'hc') {
+          return withDelay(refusal(400, 'invalid-switch-target', `the target ${JSON.stringify(target)} is not valid`, "use 'stream-json' (Web) or 'hc' (a herdr-core terminal)"));
+        }
+        const force = request['force'];
+        if (force !== undefined && typeof force !== 'boolean') {
+          return withDelay(refusal(400, 'invalid-field', 'force must be true or false', 'send force: true only after the user confirmed what is running, or leave it out'));
+        }
+        const found = store.dtoOf(id);
+        const current = store.rowOf(id);
+        if (found === undefined || current === undefined) {
+          return withDelay(unknownSession(id));
+        }
+        if (id === SWITCH_IDS.refused) {
+          return withDelay(daemonRefused());
+        }
+        if (found.hostKind === target) {
+          return withDelay(refusal(409, 'switch-same-host', `The session already runs on ${target === 'hc' ? 'a herdr-core terminal' : 'the Web host'}`, 'Reload the page: the list is out of date.'));
+        }
+        const readiness = current.adoptReadiness;
+        if (readiness.state !== 'free' && force !== true) {
+          return withDelay(refusal(409, 'switch-not-ready', `The session is not free: ${readiness.reasons.join('; ')}`, 'Send force: true after the user confirmed these reasons.'));
+        }
+        const from = found.hostKind;
+        const session = store.place(id, { input: { host: target, readiness: { state: 'free', reasons: [] } }, dto: { hostKind: target, state: 'idle', ...(target === 'hc' ? { hcAddress: 't7' } : {}) } });
+        return withDelay({ body: { ok: true, session, from, to: target, forced: force === true, readiness, notes: [] } satisfies OwnedSwitchOk });
+      },
+    },
+  };
+}
+
 export default defineScenarios([
   {
     id: 'queued-messages',
@@ -1699,6 +2122,27 @@ export default defineScenarios([
     hint: 'Switch to the Custom mode. Pin a row (header or "..." menu): it moves to Pinned, unpin puts it back. Open "List: done (not seen)": after a moment it counts as seen and goes back to idle. Flag a row or mark it unread: the mark shows on the row. Create a group from the list (a group called "Full" is refused as a full list), rename it, collapse it, drag it above another group, drag rows into it and before one of its members, delete it: its rows become ungrouped. Every change shows at once and stays after the next poll (the mock changes the data it serves). "List: refused (every write fails)": pin, flag, drag it into a group: the change is taken back and the banner says "Could not ...: The state file ... cannot be written (EACCES). Check the permissions of that folder, then retry." Reload the page to start again.',
     pages: PAGES,
     create: listWritesScenario,
+  },
+  {
+    id: 'launch-writes',
+    label: 'Launch, fork and thread (New session, Fork, Thread dialogs) and their refusals',
+    hint: 'Open "New session" (toolbar): type a folder and Start: the new Web session appears in the list and is selected after about 0.8 s. The folder /work/refused is refused: the dialog shows the daemon text and its fix and stays open. Select "Launch: source (fork, thread)", click Fork: the dialog is filled with "fork of ..." and Fork adds a session; hover a message of the log, click the thread icon, Start thread: a "thread of ..." session is added (a fourth live thread of the same source is refused with the cap, a message the transcript does not hold is refused). "Launch: refused source (every fork fails)": Fork fails with the daemon text and the dialog stays open. The answers are mocks: nothing is started.',
+    pages: PAGES,
+    create: launchWritesScenario,
+  },
+  {
+    id: 'decision-writes',
+    label: 'Permission cards: allow and deny (Web session and herdr-core terminal) and refusals',
+    hint: 'Select "Decision: Web (allow, deny)": two requests wait (the first in full, the other behind it). Allow once or Deny (with a reason): the request leaves the card and the next one shows; after the second one the card says the answer and the row is idle again. "Decision: terminal (allow, deny)": the card shows the dialog of the terminal; Allow once or Deny answers it (enter or esc typed) and the row works again. The two "refused" rows fail every decision: the card shows "The ... request was not allowed" with the daemon text and its fix, and the request stays. The answers are mocks: nothing is typed anywhere.',
+    pages: PAGES,
+    create: decisionWritesScenario,
+  },
+  {
+    id: 'switch-writes',
+    label: 'Hand-over Web <-> terminal (free, busy that asks first, refused)',
+    hint: 'Select "Switch: free" and click the hand-over icon of the header: it moves to a Terminal session at once (the icon and the badge change; click again to go back). "Switch: busy (asks first)": the dialog lists the reasons; "Hand over anyway" moves it. "Switch: refused": the hand-over fails with the daemon text and its fix under the buttons. The answers are mocks: nothing is stopped or started.',
+    pages: PAGES,
+    create: switchWritesScenario,
   },
   {
     id: 'ended-sessions',

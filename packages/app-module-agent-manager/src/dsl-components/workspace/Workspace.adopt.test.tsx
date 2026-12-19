@@ -7,7 +7,7 @@ import { answer } from '../detail/log/entryFixtures.js';
 import { resetPending } from '../detail/pending.js';
 import { ownedDto, row } from '../logic/fixtures.js';
 import { ADOPT_POLL_MS } from '../logic/adoptExternal.js';
-import { stubFetch } from '../owned/testFetch.js';
+import { currentActions, stubFetch } from '../owned/testActions.js';
 import { Workspace } from './Workspace.js';
 
 afterEach(() => {
@@ -27,7 +27,7 @@ function Page({ sessions }: { sessions: ReturnType<typeof row>[] }) {
   const service: UrlParamService = { get: (key) => params[key] ?? null, set: (key, value) => setParams((current) => ({ ...current, [key]: value })) };
   return (
     <UrlParamContext.Provider value={service}>
-      <Workspace sessions={sessions} userStateError="" hiddenDead={0} ownedError={null} ownedErrorText="" />
+      <Workspace sessions={sessions} userStateError="" hiddenDead={0} ownedError={null} ownedErrorText="" pageActions={currentActions()} />
     </UrlParamContext.Provider>
   );
 }
@@ -55,7 +55,7 @@ describe('the adoption dialog survives the session leaving the list', () => {
     const ready = await screen.findByRole('dialog', { name: 'Adopt this session into Web?' });
     await userEvent.click(within(ready).getByRole('button', { name: 'Adopt' }));
     await screen.findByRole('dialog', { name: 'Session adopted' });
-    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ force: false }]);
+    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ id: EXT, force: false }]);
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     // The adopted session is in the page at once (the daemon's answer), selected.
     await waitFor(() => expect(document.querySelector(`[data-session-id="${EXT}"]`)).not.toBeNull());

@@ -1,16 +1,16 @@
 import { hoverTip, liveTooltip } from '../detail/status/liveTooltip.js';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { render as renderWithFeed } from '../detail/permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LAUNCH_STORAGE_KEY } from '../logic/launchForm.js';
 import { ownedDto } from '../logic/fixtures.js';
-import { stubFetch } from '../owned/testFetch.js';
+import { renderWithActions as renderWithFeed, stubFetch } from '../owned/testActions.js';
 import type { ApiError } from '../shared.js';
 import { UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
 import { DAEMON_START_COMMAND } from './DaemonNotRunning.js';
 import { NewSessionDialog } from './NewSessionDialog.js';
+import { render as renderBare } from '../detail/permissions/renderWithFeed.js';
 
 // The page reads the model versions at mount (page source `models`): the stand-in does the same through the stubbed fetch.
 const render = (ui: ReactElement) => renderWithFeed(ui, { load: ['models'] });
@@ -162,7 +162,7 @@ describe('New session dialog: launching', () => {
     await waitFor(() => expect(onLaunched).toHaveBeenCalledWith(dto));
   });
 
-  it('posts only the chosen fields through the CSRF client, then hands the session over and closes', async () => {
+  it('runs the page action launchOwned with only the chosen fields (the shell fetcher adds the CSRF token and the PIN), then hands the session over and closes', async () => {
     const dto = ownedDto({ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', cwd: '/work/shop' });
     const { calls } = stubFetch({ 'POST /owned/launch': { body: { ok: true, session: dto } } });
     const { onLaunched, onClose } = open();
@@ -175,7 +175,9 @@ describe('New session dialog: launching', () => {
     const writes = calls.filter((call) => call.method === 'POST');
     expect(writes).toHaveLength(1);
     expect(writes[0]).toMatchObject({ path: '/owned/launch', body: { hostKind: 'stream-json', cwd: '/work/shop', model: 'haiku' } });
-    expect(writes[0]?.headers['X-Agent-Manager-Csrf']).toBe('test-token');
+    expect(Object.keys(writes[0]?.body as object).sort()).toEqual(['cwd', 'hostKind', 'model']);
+    // No CSRF header from the component: the module token is the shell's job now.
+    expect(writes[0]?.headers).toEqual({});
   });
 
   it('a refused launch stays in the dialog with what the daemon said and its hint, and Launch is available again', async () => {
@@ -322,5 +324,29 @@ describe('New session dialog: an older model id before the /models answer (#200)
     open({}, { new: '1', host: 'web', model: ID });
     expect(await screen.findByText(new RegExp(`${ID}.*Older versions were not checked`))).toBeInTheDocument();
     expect(screen.getByLabelText('Model')).toHaveValue('');
+  });
+});
+
+describe('New session dialog: the page action launchOwned', () => {
+  it('a page that did not wire it says how to wire it in the dialog, sends nothing, and Launch can be pressed again', async () => {
+    const { calls } = stubFetch({});
+    renderBare(<UrlParamContext.Provider value={addressOf()}><NewSessionDialog ownedError={null} ownedErrorText="" onClose={vi.fn()} onLaunched={vi.fn()} /></UrlParamContext.Provider>);
+    await userEvent.type(folder(), '/work/shop');
+    await userEvent.click(launchButton());
+    expect(await screen.findByText(/does not run \$actions\.launchOwned/)).toBeInTheDocument();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    expect(launchButton()).toBeEnabled();
+  });
+
+  it('an action that sent nothing (a launch is still running) is said in the dialog, which stays open and can launch again', async () => {
+    stubFetch({});
+    const launchOwned = vi.fn().mockResolvedValue(undefined);
+    const onLaunched = vi.fn();
+    renderWithFeed(<UrlParamContext.Provider value={addressOf()}><NewSessionDialog ownedError={null} ownedErrorText="" onClose={vi.fn()} onLaunched={onLaunched} /></UrlParamContext.Provider>, { load: ['models'], actions: { launchOwned } });
+    await userEvent.type(folder(), '/work/shop');
+    await userEvent.click(launchButton());
+    expect(await screen.findByText(/The request was not sent: the same action is still running/)).toBeInTheDocument();
+    expect(onLaunched).not.toHaveBeenCalled();
+    expect(launchButton()).toBeEnabled();
   });
 });

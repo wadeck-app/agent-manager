@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { failureText, requestJson } from '../data/http.js';
+import { failureText, runAction } from '../data/http.js';
+import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import type { AgentRow } from '../data/types.js';
 import { isLiveWeb } from '../logic/owned.js';
 import type { OwnedDecisionResponse, OwnedPermissionDto } from '../shared.js';
@@ -17,6 +18,7 @@ export const FEEDBACK_MS = 6000;
  */
 export function PermissionCard({ session }: { session: AgentRow }) {
   const enabled = isLiveWeb(session);
+  const actions = useFeedActions();
   const fast = session.ownedState === 'requires_action' || session.pendingPermissions > 0;
   const { permissions, error: pollError, refresh } = usePermissions(session.sessionId, enabled, fast);
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
@@ -41,7 +43,7 @@ export function PermissionCard({ session }: { session: AgentRow }) {
     setFeedback('');
     const text = message.trim();
     const body = decision === 'deny' && text !== '' ? { decision, message: text } : { decision };
-    const result = await requestJson<OwnedDecisionResponse>(`/owned/${encodeURIComponent(session.sessionId)}/permissions/${encodeURIComponent(request.requestId)}`, { method: 'POST', body });
+    const result = await runAction<OwnedDecisionResponse>(() => actions.decideOwnedPermission({ id: session.sessionId, requestId: request.requestId, ...body }));
     setInFlight(undefined);
     const title = request.displayName ?? request.toolName;
     if (!result.ok || !result.value.ok) {

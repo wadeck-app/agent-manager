@@ -1,13 +1,13 @@
 import { hoverTip, liveTooltip } from '../detail/status/liveTooltip.js';
 import { screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { render as renderWithFeed } from '../detail/permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ownedDto, ownedRow, row } from '../logic/fixtures.js';
-import { stubFetch } from '../owned/testFetch.js';
+import { renderWithActions as renderWithFeed, stubFetch } from '../owned/testActions.js';
 import { DaemonStateProvider } from '../owned/DaemonState.js';
 import { ForkDialog } from './ForkDialog.js';
+import { render as renderBare } from '../detail/permissions/renderWithFeed.js';
 
 // The page reads the model versions at mount (page source `models`): the stand-in does the same through the stubbed fetch.
 const render = (ui: ReactElement) => renderWithFeed(ui, { load: ['models'] });
@@ -222,5 +222,27 @@ describe('Fork dialog: YOLO and versions (#192, #188)', () => {
     expect(document.querySelector('[data-yolo-warning]')).toBeNull();
     await userEvent.selectOptions(screen.getByLabelText('Permission mode'), 'bypassPermissions');
     expect(document.querySelector('[data-yolo-warning]')).toHaveTextContent(/every tool runs without asking/i);
+  });
+});
+
+describe('Fork dialog: the page action forkOwned', () => {
+  it('a page that did not wire it says how to wire it in the dialog, sends nothing, and Fork can be pressed again', async () => {
+    const { calls } = stubFetch({});
+    renderBare(<ForkDialog session={row({ sessionId: SOURCE, displayName: 'shop' })} onClose={vi.fn()} onForked={vi.fn()} />);
+    await userEvent.click(forkButton());
+    expect(await screen.findByText(/does not run \$actions\.forkOwned/)).toBeInTheDocument();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    expect(forkButton()).toBeEnabled();
+  });
+
+  it('an action that sent nothing (the same one still runs) is said in the dialog, which stays open, and Fork is usable again', async () => {
+    stubFetch({});
+    const forkOwned = vi.fn().mockResolvedValue(undefined);
+    const onForked = vi.fn();
+    renderWithFeed(<ForkDialog session={row({ sessionId: SOURCE, displayName: 'shop' })} onClose={vi.fn()} onForked={onForked} />, { load: ['models'], actions: { forkOwned } });
+    await userEvent.click(forkButton());
+    expect(await screen.findByText(/The request was not sent: the same action is still running/)).toBeInTheDocument();
+    expect(onForked).not.toHaveBeenCalled();
+    expect(forkButton()).toBeEnabled();
   });
 });

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { failureText, requestJson } from '../data/http.js';
+import { failureText, runAction } from '../data/http.js';
+import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import type { AgentRow } from '../data/types.js';
 import { FORK_MEANING, forkBody, forkBusyWarning, forkNameDefault, modelAliasOf } from '../logic/forkForm.js';
 import { MAX_NAME_CHARS } from '../logic/launchForm.js';
@@ -27,6 +28,7 @@ export interface ForkDialogProps {
  * not tell its model id or its mode): only a choice of the user is sent. A working source gets a warning: the fork starts from the transcript as written so far.
  */
 export function ForkDialog({ session, onClose, onForked }: ForkDialogProps) {
+  const actions = useFeedActions();
   // The record of an owned session (model, mode at launch); a discovered session has none.
   const needsRecord = isOwned(session) && (session.host === 'stream-json' || session.host === 'bg');
   const { dto, error: readError } = useOwnedSession(session.sessionId, session.ownedState, needsRecord);
@@ -60,7 +62,7 @@ export function ForkDialog({ session, onClose, onForked }: ForkDialogProps) {
     }
     setForking(true);
     setError('');
-    const result = await requestJson<OwnedSessionResponse>('/owned/fork', { method: 'POST', body: forkBody({ sourceSessionId: session.sessionId, name, model, permissionMode: mode }) });
+    const result = await runAction<OwnedSessionResponse>(() => actions.forkOwned(forkBody({ sourceSessionId: session.sessionId, name, model, permissionMode: mode })));
     setForking(false);
     if (!result.ok) {
       setError(result.text);

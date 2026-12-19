@@ -1,8 +1,10 @@
 /// <reference types="vite/client" />
 import { load } from 'js-yaml';
 import sessionsPageYaml from '@/dsl-views/sessions-page.yaml?raw';
+import { markMessage } from '@/commons/errorMarks.js';
 import type { PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
-import type { Call, FakeAnswer } from './testFetch.js';
+import { render as renderWithFeed } from '../detail/permissions/renderWithFeed.js';
+import { stubFetch as stubRoutes, type Call, type FakeAnswer } from './testFetch.js';
 
 type Route = FakeAnswer | ((call: Call) => FakeAnswer | Promise<FakeAnswer>);
 
@@ -24,14 +26,15 @@ function actionsOfPage(): Record<string, ActionSpec> {
   return page.$actions;
 }
 
-/** What the shell fetcher throws for a refusal: the top-level `message` of the body, else "message. hint" of the nested error. */
+/** What the shell fetcher throws for a refusal: the top-level `message` of the body, else "message. hint" of the nested error (with the machine code the page acts on in front, as the route kit writes it). */
 function thrownMessage(body: unknown): string {
-  const record = (body ?? {}) as { message?: unknown; hint?: unknown; error?: { message?: unknown; hint?: unknown } };
+  const record = (body ?? {}) as { message?: unknown; hint?: unknown; error?: { code?: unknown; message?: unknown; hint?: unknown } };
   if (typeof record.message === 'string') {
     return typeof record.hint === 'string' ? `${record.message.replace(/\.$/, '')}. ${record.hint}` : record.message;
   }
-  const { message, hint } = record.error ?? {};
-  return typeof message === 'string' ? (typeof hint === 'string' ? `${message.replace(/\.$/, '')}. ${hint}` : message) : 'The server refused the request.';
+  const { code, message, hint } = record.error ?? {};
+  const text = typeof message === 'string' ? (typeof hint === 'string' ? `${message.replace(/\.$/, '')}. ${hint}` : message) : 'The server refused the request.';
+  return markMessage(typeof code === 'string' ? code : undefined, text);
 }
 
 /**
@@ -69,3 +72,24 @@ export function pageActionRunners(routes: Record<string, Route>, calls: Call[]):
     }),
   );
 }
+
+// The runners of the last `stubFetch` below: what the page hands to the workspace as `$ctx.<name>`.
+let latest: PageActions = {};
+
+/**
+ * `stubFetch` of the reads AND the page's write runners, answered from the SAME routes: the writes are `$actions` of the page (sent by the shell fetcher), the reads still go through
+ * `fetch`. Both record in the same `calls`, as "POST /owned/launch" with the body the action sends (the payload: the placeholders of its URL are in it too).
+ */
+export function stubFetch(routes: Record<string, Route>): ReturnType<typeof stubRoutes> {
+  const stub = stubRoutes(routes);
+  latest = pageActionRunners(routes, stub.calls);
+  return stub;
+}
+
+/** `render` of renderWithFeed with the runners of the last `stubFetch` above as the page's actions (the ones in `options.actions` win). */
+export function renderWithActions(ui: Parameters<typeof renderWithFeed>[0], options: NonNullable<Parameters<typeof renderWithFeed>[1]> = {}): ReturnType<typeof renderWithFeed> {
+  return renderWithFeed(ui, { ...options, actions: { ...latest, ...options.actions } });
+}
+
+/** The runners of the last `stubFetch` above, for a test that renders a whole `Workspace` (it takes them as its `pageActions` prop). */
+export const currentActions = (): PageActions => latest;

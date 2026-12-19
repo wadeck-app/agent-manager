@@ -1,15 +1,15 @@
 import { screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { render as renderWithFeed } from '../detail/permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ownedDto, ownedRow, row } from '../logic/fixtures.js';
 import { threadNameOf } from '../shared.js';
 import { shortMessage } from '../logic/threadForm.js';
-import { stubFetch } from '../owned/testFetch.js';
+import { renderWithActions as renderWithFeed, stubFetch } from '../owned/testActions.js';
 import { DaemonStateProvider } from '../owned/DaemonState.js';
 import { LiveThreadsProvider } from '../owned/LiveThreads.js';
 import { ThreadDialog } from './ThreadDialog.js';
+import { render as renderBare } from '../detail/permissions/renderWithFeed.js';
 
 // The page reads the model versions at mount (page source `models`): the stand-in does the same through the stubbed fetch.
 const render = (ui: ReactElement) => renderWithFeed(ui, { load: ['models'] });
@@ -185,5 +185,27 @@ describe('Thread dialog: the cap of live threads', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Thread limit reached: 3 of 3 threads in use. Stop one of them to start another.');
     expect(startButton()).toBeDisabled();
     expect(calls.some((call) => call.path === '/owned/fork')).toBe(false);
+  });
+});
+
+describe('Thread dialog: the page action forkOwned', () => {
+  it('a page that did not wire it says how to wire it in the dialog, sends nothing, and Start thread can be pressed again', async () => {
+    const { calls } = stubFetch({});
+    renderBare(<ThreadDialog session={row({ sessionId: SOURCE, displayName: 'shop' })} anchor={{ uuid: ANCHOR, text: MESSAGE }} onClose={vi.fn()} onStarted={vi.fn()} />);
+    await userEvent.click(startButton());
+    expect(await screen.findByText(/does not run \$actions\.forkOwned/)).toBeInTheDocument();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    expect(startButton()).toBeEnabled();
+  });
+
+  it('an action that sent nothing (a fork is still running) is said in the dialog, which stays open', async () => {
+    stubFetch({});
+    const forkOwned = vi.fn().mockResolvedValue(undefined);
+    const onStarted = vi.fn();
+    renderWithFeed(<ThreadDialog session={row({ sessionId: SOURCE, displayName: 'shop' })} anchor={{ uuid: ANCHOR, text: MESSAGE }} onClose={vi.fn()} onStarted={onStarted} />, { load: ['models'], actions: { forkOwned } });
+    await userEvent.click(startButton());
+    expect(await screen.findByText(/The request was not sent: the same action is still running/)).toBeInTheDocument();
+    expect(onStarted).not.toHaveBeenCalled();
+    expect(startButton()).toBeEnabled();
   });
 });

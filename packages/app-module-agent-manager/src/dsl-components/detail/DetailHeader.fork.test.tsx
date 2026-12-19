@@ -1,11 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { render } from './permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import { UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ownedDto, ownedRow, row } from '../logic/fixtures.js';
-import { stubFetch } from '../owned/testFetch.js';
+import { currentActions, renderWithActions as render, stubFetch } from '../owned/testActions.js';
 import { Workspace } from '../workspace/Workspace.js';
 import { DetailHeader } from './DetailHeader.js';
 
@@ -92,7 +91,7 @@ describe('forking from the workspace', () => {
     const service: UrlParamService = { get: (key) => params[key] ?? null, set: (key, value) => setParams((current) => ({ ...current, [key]: value })) };
     return (
       <UrlParamContext.Provider value={service}>
-        <Workspace sessions={sessions} userStateError="" hiddenDead={0} ownedError={null} ownedErrorText="" />
+        <Workspace sessions={sessions} userStateError="" hiddenDead={0} ownedError={null} ownedErrorText="" pageActions={currentActions()} />
         <div data-testid="session-param">{params['session'] ?? ''}</div>
       </UrlParamContext.Provider>
     );

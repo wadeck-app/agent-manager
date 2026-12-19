@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { ActionNotWiredError } from '@/dsl-components/data/http.js';
-import type { GroupColor, GroupSort } from '@/dsl-components/shared.js';
+import type { GroupColor, GroupSort, OwnedAdoptKillRequest, OwnedAdoptRequest, OwnedDecisionRequest, OwnedForkRequest, OwnedLaunchRequest, OwnedSwitchRequest } from '@/dsl-components/shared.js';
 import type { BackgroundTasksOk, GuardrailsOverviewDto, ModelsOk, OwnedListOk, ReplyRequest, SessionGrantsDto, SessionRulesDto } from '../deps.js';
 
 /** What the page source `guardrails` (GET /guardrails/overview, polled by the view) says, read by the Permissions feed of the detail pane. */
@@ -80,6 +80,20 @@ export interface FeedActions {
   deleteGroup: ActionRunner<{ id: string }>;
   /** POST /groups/order. */
   reorderGroups: ActionRunner<{ ids: string[] }>;
+  /** POST /owned/launch (PIN): the body of the launch. */
+  launchOwned: ActionRunner<OwnedLaunchRequest>;
+  /** POST /owned/fork (PIN): the body of a fork or of a thread (`atMessageId`, `atMessageQuote`). */
+  forkOwned: ActionRunner<OwnedForkRequest>;
+  /** POST /owned/{id}/switch (PIN): `id` is the session id. */
+  switchOwned: ActionRunner<{ id: string } & OwnedSwitchRequest>;
+  /** POST /owned/{id}/adopt (PIN): `id` is the session id. */
+  adoptOwned: ActionRunner<{ id: string } & OwnedAdoptRequest>;
+  /** POST /owned/{id}/adopt-kill (PIN): `id` is the session id. */
+  adoptKillOwned: ActionRunner<{ id: string } & OwnedAdoptKillRequest>;
+  /** POST /owned/{id}/permissions/{requestId} (PIN): the decision on a request of a Web session. */
+  decideOwnedPermission: ActionRunner<{ id: string; requestId: string } & OwnedDecisionRequest>;
+  /** POST /sessions/{sessionId}/hc-permission (PIN): the decision on the dialog of a session in a herdr-core terminal (`promptId` is the dialog that was displayed). */
+  decideHcPermission: ActionRunner<{ sessionId: string; decision: 'allow' | 'deny'; promptId: string }>;
 }
 
 /** The runners a page passes (the ones it does not run are absent, and calling one rejects with how to wire it). */
@@ -147,6 +161,13 @@ const NOT_WIRED: FeedActions = {
   updateGroup: notWired('updateGroup'),
   deleteGroup: notWired('deleteGroup'),
   reorderGroups: notWired('reorderGroups'),
+  launchOwned: notWired('launchOwned'),
+  forkOwned: notWired('forkOwned'),
+  switchOwned: notWired('switchOwned'),
+  adoptOwned: notWired('adoptOwned'),
+  adoptKillOwned: notWired('adoptKillOwned'),
+  decideOwnedPermission: notWired('decideOwnedPermission'),
+  decideHcPermission: notWired('decideHcPermission'),
 };
 
 /** The runners the page passed over the "not wired" ones: an action the page did not pass stays "not wired" (a key present with undefined must not hide it). */

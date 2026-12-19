@@ -49,14 +49,12 @@ const send = (): HTMLElement => screen.getByRole('button', { name: 'Send', hidde
 describe('the composer while the header runs an action', () => {
   it('hand-over: banner, Send off, field on, then everything back after success', async () => {
     const g = gate();
-    stubFetch({
-      ...LIST,
-      [`POST /owned/${ID}/switch`]: async () => {
-        await g.wait;
-        return { body: { ok: true, session: dto({ hostKind: 'hc', state: 'unobserved', hcAddress: 't7' }), from: 'stream-json', to: 'hc', forced: false, readiness: FREE, notes: [] } };
-      },
+    stubFetch(LIST);
+    const switchOwned = vi.fn(async () => {
+      await g.wait;
+      return { ok: true, session: dto({ hostKind: 'hc', state: 'unobserved', hcAddress: 't7' }), from: 'stream-json', to: 'hc', forced: false, readiness: FREE, notes: [] };
     });
-    page({ adoptReadiness: FREE });
+    page({ adoptReadiness: FREE }, { switchOwned });
     const box = screen.getByRole<HTMLTextAreaElement>('textbox');
     await waitFor(() => expect(send()).toBeEnabled());
     await userEvent.type(box, 'draft');
@@ -73,8 +71,9 @@ describe('the composer while the header runs an action', () => {
   });
 
   it('hand-over that fails: the banner goes, Send is back, the error stays under the buttons', async () => {
-    stubFetch({ ...LIST, [`POST /owned/${ID}/switch`]: { status: 500, body: { ok: false, error: { code: 'boom', message: 'The daemon refused the switch', hint: 'Look at the daemon log' } } } });
-    page({ adoptReadiness: FREE });
+    stubFetch(LIST);
+    const switchOwned = vi.fn().mockRejectedValue(refused('The daemon refused the switch. Look at the daemon log'));
+    page({ adoptReadiness: FREE }, { switchOwned });
     await waitFor(() => expect(send()).toBeEnabled());
     await userEvent.click(document.querySelector('[data-adopt-button] button') as HTMLElement);
     expect(await screen.findByText(/refused the switch/)).toBeInTheDocument();

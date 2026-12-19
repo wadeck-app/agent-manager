@@ -1,6 +1,7 @@
 import { ButtonAction, ConfirmDialog, IconButton, Tooltip, Text, HorizontalStack, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
-import { requestJson } from '../data/http.js';
+import { runAction } from '../data/http.js';
+import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import type { AgentRow } from '../data/types.js';
 import { MOVE_DAEMON_DOWN, moveTipRows, SETTLING_FIX, switchViewOf } from '../logic/adoptSwitch.js';
 import type { SwitchView } from '../logic/adoptSwitch.js';
@@ -49,19 +50,19 @@ export function SwitchAction({ session, disabled, onChange, onNote, onError, com
   const [sending, setSending] = useState(false);
   const [dialogError, setDialogError] = useState('');
   const daemonDown = useDaemonDown();
+  const actions = useFeedActions();
   // The composer says a hand-over is running and pauses Send while the daemon moves the session.
   useReportOwnedAction('switch', sending ? (view?.target === 'hc' ? 'handover-terminal' : 'handover-web') : undefined);
   if (view === undefined) {
     return null;
   }
-  const id = encodeURIComponent(session.sessionId);
   const baseLabel = view.label.replace(/ \(.*\)$/, '');
 
   const send = async (force: boolean): Promise<void> => {
     setSending(true);
     setDialogError('');
     onError('');
-    const result = await requestJson<OwnedSwitchResponse>(`/owned/${id}/switch`, { method: 'POST', body: { target: view.target, force } });
+    const result = await runAction<OwnedSwitchResponse>(() => actions.switchOwned({ id: session.sessionId, target: view.target, force }));
     setSending(false);
     if (!result.ok) {
       if (!force && (result.code === 'switch-not-ready' || result.code === 'switch-draft')) {

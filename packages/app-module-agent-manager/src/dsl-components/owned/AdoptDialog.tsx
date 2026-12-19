@@ -1,10 +1,11 @@
 import { Banner, ButtonAction, FieldText, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useEffect, useRef, useState } from 'react';
-import { failureText, requestJson } from '../data/http.js';
+import { failureText, requestJson, runAction } from '../data/http.js';
+import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { ADOPT_POLL_MS, adoptViewOf, confirmsStop } from '../logic/adoptExternal.js';
 import type { AdoptView } from '../logic/adoptExternal.js';
 import { prose } from '../logic/prose.js';
-import type { AdoptCheckDto, AdoptReadinessDto, OwnedAdoptCheckResponse, OwnedAdoptKillRequest, OwnedAdoptResponse, OwnedSessionDto } from '../shared.js';
+import type { AdoptCheckDto, AdoptReadinessDto, OwnedAdoptCheckResponse, OwnedAdoptResponse, OwnedSessionDto } from '../shared.js';
 import { AppDialog } from '../ui/AppDialog.js';
 import { ReasonList } from './ReasonList.js';
 
@@ -72,6 +73,7 @@ function useAdoptLook(sessionId: string): Look {
  */
 export function AdoptDialog({ target, onAdopted, onClose }: AdoptDialogProps) {
   const look = useAdoptLook(target.sessionId);
+  const actions = useFeedActions();
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   // The daemon found something the page did not show: its words replace the hint, and the confirm button becomes "Adopt anyway".
@@ -91,8 +93,8 @@ export function AdoptDialog({ target, onAdopted, onClose }: AdoptDialogProps) {
   const send = async (force: boolean, stop?: { confirm: string }): Promise<void> => {
     setSending(true);
     setError('');
-    const body: { force: boolean } | OwnedAdoptKillRequest = stop === undefined ? { force } : { confirm: stop.confirm, force };
-    const result = await requestJson<OwnedAdoptResponse>(`/owned/${encodeURIComponent(target.sessionId)}/${stop === undefined ? 'adopt' : 'adopt-kill'}`, { method: 'POST', body });
+    const { sessionId: id } = target;
+    const result = await runAction<OwnedAdoptResponse>(() => (stop === undefined ? actions.adoptOwned({ id, force }) : actions.adoptKillOwned({ id, confirm: stop.confirm, force })));
     if (!mounted.current) {
       return;
     }

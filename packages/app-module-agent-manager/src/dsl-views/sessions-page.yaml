@@ -196,6 +196,51 @@ $actions:
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
+  # The New session dialog (PIN). The payload is the body of POST /owned/launch (host, folder, name, model, mode...). The dialog shows its own loading and failure.
+  launchOwned:
+    url: POST /api/modules/agent-manager/owned/launch
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+  # The Fork and Thread dialogs (PIN): both are POST /owned/fork, the payload is its body (`sourceSessionId`, and for a thread `atMessageId` and `atMessageQuote`). One dialog is open at a time.
+  forkOwned:
+    url: POST /api/modules/agent-manager/owned/fork
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+  # The hand-over Web <-> terminal (PIN). Payload `{ id, target, force }`: `id` (the session) fills {id}, the rest is the body.
+  switchOwned:
+    url: POST /api/modules/agent-manager/owned/{id}/switch
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+  # The adoption of an external session (PIN). Payload `{ id, force }` (adopt) or `{ id, confirm, force }` (adopt and end the process by pid): `id` fills {id}, the rest is the body.
+  adoptOwned:
+    url: POST /api/modules/agent-manager/owned/{id}/adopt
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+  adoptKillOwned:
+    url: POST /api/modules/agent-manager/owned/{id}/adopt-kill
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+  # The permission cards (PIN). Web session: payload `{ id, requestId, decision, message? }`, `id` and `requestId` fill the URL. Session in a herdr-core terminal: payload `{ sessionId, decision, promptId }`, `sessionId` fills the URL.
+  decideOwnedPermission:
+    url: POST /api/modules/agent-manager/owned/{id}/permissions/{requestId}
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+  decideHcPermission:
+    url: POST /api/modules/agent-manager/sessions/{sessionId}/hc-permission
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
 
 $type: PageContent
 # `full`: the page frame adds no width cap of its own (the default "xl" stopped the workspace at 1152 px, whatever the screen). The workspace (AgentWorkspace) stretches over the frame padding itself.
@@ -262,3 +307,11 @@ sections:
     updateGroup: $ctx.updateGroup
     deleteGroup: $ctx.deleteGroup
     reorderGroups: $ctx.reorderGroups
+    # The runners of the launch, fork and thread dialogs, the hand-over, the adoption and the permission cards.
+    launchOwned: $ctx.launchOwned
+    forkOwned: $ctx.forkOwned
+    switchOwned: $ctx.switchOwned
+    adoptOwned: $ctx.adoptOwned
+    adoptKillOwned: $ctx.adoptKillOwned
+    decideOwnedPermission: $ctx.decideOwnedPermission
+    decideHcPermission: $ctx.decideHcPermission

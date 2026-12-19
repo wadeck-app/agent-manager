@@ -78,6 +78,17 @@ export interface AgentWorkspaceProps {
   updateGroup?: FeedActions['updateGroup'];
   deleteGroup?: FeedActions['deleteGroup'];
   reorderGroups?: FeedActions['reorderGroups'];
+  /**
+   * The runners of the last writes (same rule): the New session, Fork and Thread dialogs (`launchOwned`, `forkOwned`), the hand-over (`switchOwned`), the adoption of an
+   * external session (`adoptOwned`, `adoptKillOwned`) and the permission cards (`decideOwnedPermission`, `decideHcPermission`).
+   */
+  launchOwned?: FeedActions['launchOwned'];
+  forkOwned?: FeedActions['forkOwned'];
+  switchOwned?: FeedActions['switchOwned'];
+  adoptOwned?: FeedActions['adoptOwned'];
+  adoptKillOwned?: FeedActions['adoptKillOwned'];
+  decideOwnedPermission?: FeedActions['decideOwnedPermission'];
+  decideHcPermission?: FeedActions['decideHcPermission'];
 }
 
 /**
@@ -88,9 +99,9 @@ export interface AgentWorkspaceProps {
  * @registryCategory composite
  * @registryTags agents sessions master-detail
  */
-export function AgentWorkspace({ sessions, userStateError, customGroups, hiddenDead, ownedError, ownedErrorText, unreadableText, guardrailsErrorText, ownedDownText, ownedStateErrorText, daemonStaleText, guardrails, grants, rules, backgroundTasks, models, owned, onRefresh, setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass, sendReply, setSessionTransport, sendBatchReply, addBatchBypass, removeBatchBypass, markSession, setSessionPin, setSessionSeen, moveToGroup, createGroup, updateGroup, deleteGroup, reorderGroups }: AgentWorkspaceProps) {
+export function AgentWorkspace({ sessions, userStateError, customGroups, hiddenDead, ownedError, ownedErrorText, unreadableText, guardrailsErrorText, ownedDownText, ownedStateErrorText, daemonStaleText, guardrails, grants, rules, backgroundTasks, models, owned, onRefresh, setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass, sendReply, setSessionTransport, sendBatchReply, addBatchBypass, removeBatchBypass, markSession, setSessionPin, setSessionSeen, moveToGroup, createGroup, updateGroup, deleteGroup, reorderGroups, launchOwned, forkOwned, switchOwned, adoptOwned, adoptKillOwned, decideOwnedPermission, decideHcPermission }: AgentWorkspaceProps) {
   // One object for the feed, as stable as the runners (a new one at every render would re-render every reader of the feed).
-  const actions = useMemo(() => ({ setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass, sendReply, setSessionTransport, sendBatchReply, addBatchBypass, removeBatchBypass, markSession, setSessionPin, setSessionSeen, moveToGroup, createGroup, updateGroup, deleteGroup, reorderGroups }), [setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass, sendReply, setSessionTransport, sendBatchReply, addBatchBypass, removeBatchBypass, markSession, setSessionPin, setSessionSeen, moveToGroup, createGroup, updateGroup, deleteGroup, reorderGroups]);
+  const actions = useMemo(() => ({ setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass, sendReply, setSessionTransport, sendBatchReply, addBatchBypass, removeBatchBypass, markSession, setSessionPin, setSessionSeen, moveToGroup, createGroup, updateGroup, deleteGroup, reorderGroups, launchOwned, forkOwned, switchOwned, adoptOwned, adoptKillOwned, decideOwnedPermission, decideHcPermission }), [setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass, sendReply, setSessionTransport, sendBatchReply, addBatchBypass, removeBatchBypass, markSession, setSessionPin, setSessionSeen, moveToGroup, createGroup, updateGroup, deleteGroup, reorderGroups, launchOwned, forkOwned, switchOwned, adoptOwned, adoptKillOwned, decideOwnedPermission, decideHcPermission]);
   return (
     <Scope>
       <Workspace sessions={sessions} userStateError={userStateError ?? ''} customGroups={customGroups} hiddenDead={hiddenDead ?? 0} ownedError={ownedError ?? null} ownedErrorText={ownedErrorText ?? ''} unreadableText={unreadableText ?? ''} guardrailsErrorText={guardrailsErrorText ?? ''} ownedDownText={ownedDownText ?? ''} ownedStateErrorText={ownedStateErrorText ?? ''} daemonStaleText={daemonStaleText ?? ''} guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} models={models} owned={owned} onRefresh={onRefresh} pageActions={actions} />

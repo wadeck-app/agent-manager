@@ -1,5 +1,4 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import { render } from '../detail/permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DetailHeader } from '../detail/DetailHeader.js';
@@ -9,7 +8,8 @@ import type { AdoptCheckDto, AdoptReadinessDto } from '../shared.js';
 import { AdoptProvider } from './AdoptProvider.js';
 import { DaemonStateProvider } from './DaemonState.js';
 import { NotListedAdopt } from './NotListedAdopt.js';
-import { stubFetch } from './testFetch.js';
+import { renderWithActions as render, stubFetch } from './testActions.js';
+import { render as renderBare } from '../detail/permissions/renderWithFeed.js';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -83,7 +83,7 @@ describe('adopting a session that runs in a herdr-core terminal', () => {
     const done = await screen.findByRole('dialog', { name: 'Session adopted' });
     expect(within(done).getByText(/same session id, same conversation/)).toBeInTheDocument();
     expect(within(done).getByText(/hc rm t7/)).toBeInTheDocument();
-    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ force: false }]);
+    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ id: ID, force: false }]);
     expect(onAdopted).toHaveBeenCalledWith(expect.objectContaining({ id: ID, hostKind: 'stream-json' }));
     await userEvent.click(within(done).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -97,7 +97,7 @@ describe('adopting a session that runs in a herdr-core terminal', () => {
     expect(await within(dialog).findByText(/node wait\.mjs" is running/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Adopt anyway' }));
     await screen.findByRole('dialog', { name: 'Session adopted' });
-    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ force: true }]);
+    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ id: ID, force: true }]);
   });
 
   it('the daemon finds something the row did not show (switch-not-ready): its words replace the hint, nothing is forced until the user confirms again', async () => {
@@ -116,7 +116,7 @@ describe('adopting a session that runs in a herdr-core terminal', () => {
     expect(await within(dialog).findByText(/A turn is running/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Adopt anyway' }));
     await screen.findByRole('dialog', { name: 'Session adopted' });
-    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ force: false }, { force: true }]);
+    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ id: ID, force: false }, { id: ID, force: true }]);
   });
 
   it('a failure stays in the dialog with the daemon text and its fix (never silent), and the dialog can be retried', async () => {
@@ -154,7 +154,7 @@ describe('adopting a session that runs in another terminal', () => {
     expect(within(ready).getByText(/Its process has ended/)).toBeInTheDocument();
     await userEvent.click(within(ready).getByRole('button', { name: 'Adopt' }));
     await screen.findByRole('dialog', { name: 'Session adopted' });
-    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ force: false }]);
+    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ id: ID, force: false }]);
   });
 
   it('the polling stops when the dialog is closed', async () => {
@@ -206,7 +206,7 @@ describe('a session that left the list', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Adopt this session into Web?' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Adopt' }));
     await waitFor(() => expect(onAdopted).toHaveBeenCalled());
-    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ force: false }]);
+    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ id: ID, force: false }]);
   });
 });
 
@@ -252,7 +252,7 @@ describe('stopping a process in another terminal (slice B)', () => {
     expect(stopButton(dialog)).toBeEnabled();
     await userEvent.click(stopButton(dialog));
     await screen.findByRole('dialog', { name: 'Session adopted' });
-    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ confirm: '5001', force: false }]);
+    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ id: ID, confirm: '5001', force: false }]);
   });
 
   it('an identity that is not proved (pid reused, no start time): no field, the reason in words, the danger button off', async () => {
@@ -292,7 +292,7 @@ describe('stopping a process in another terminal (slice B)', () => {
     expect(await within(dialog).findByText(/A turn is running/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Stop this process and adopt anyway' }));
     await screen.findByRole('dialog', { name: 'Session adopted' });
-    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ confirm: SHORT, force: false }, { confirm: SHORT, force: true }]);
+    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ id: ID, confirm: SHORT, force: false }, { id: ID, confirm: SHORT, force: true }]);
   });
 
   it('a refusal of the daemon (identity proof failed) stays in the dialog with its text and fix', async () => {
@@ -314,5 +314,39 @@ describe('stopping a process in another terminal (slice B)', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Adopt this session into Web?' });
     expect(dialog.querySelector('[data-adopt-stop]')).toBeNull();
     expect(within(dialog).queryByRole('button', { name: /Stop this process/ })).toBeNull();
+  });
+});
+
+describe('the adoption: the page actions adoptOwned and adoptKillOwned', () => {
+  const session = () => row({ sessionId: ID, alive: true, adoptReadiness: FREE });
+  const host = (onAdopted = vi.fn()) => (
+    <AdoptProvider onAdopted={onAdopted}>
+      <DetailHeader session={session()} now={2_000_000} busy={false} onBack={() => undefined} onTogglePin={() => undefined} onMarkSeen={() => undefined} onOwnedChange={() => undefined} onForgotten={() => undefined} onForked={() => undefined} onOpenSource={() => undefined} />
+    </AdoptProvider>
+  );
+
+  it('a page that did not wire adoptOwned says how to wire it in the dialog, sends nothing, and the dialog can adopt again', async () => {
+    const { calls } = stubFetch({ [CHECK]: checkAnswer({}) });
+    renderBare(host());
+    await userEvent.click(adoptButton());
+    const dialog = await openedDialog('Adopt this session into Web?');
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Adopt' }));
+    expect(await within(dialog).findByText(/does not run \$actions\.adoptOwned/)).toBeInTheDocument();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    expect(within(dialog).getByRole('button', { name: 'Adopt' })).toBeEnabled();
+  });
+
+  it('an action that sent nothing (another adoption is still running) is said in the dialog, which stays open and can adopt again', async () => {
+    stubFetch({ [CHECK]: checkAnswer({}) });
+    const adoptOwned = vi.fn().mockResolvedValue(undefined);
+    const onAdopted = vi.fn();
+    render(host(onAdopted), { actions: { adoptOwned } });
+    await userEvent.click(adoptButton());
+    const dialog = await openedDialog('Adopt this session into Web?');
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Adopt' }));
+    expect(await within(dialog).findByText(/The request was not sent: the same action is still running/)).toBeInTheDocument();
+    expect(onAdopted).not.toHaveBeenCalled();
+    expect(adoptOwned).toHaveBeenCalledWith({ id: ID, force: false });
+    expect(within(dialog).getByRole('button', { name: 'Adopt' })).toBeEnabled();
   });
 });

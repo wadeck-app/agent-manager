@@ -1,10 +1,12 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ownedRow } from '../logic/fixtures.js';
 import type { OwnedPermissionDto } from '../shared.js';
 import { PermissionCard } from './PermissionCard.js';
-import { stubFetch, type Call } from './testFetch.js';
+import { renderWithActions as render, stubFetch } from './testActions.js';
+import { render as renderBare } from '../detail/permissions/renderWithFeed.js';
+import type { Call } from './testFetch.js';
 import { FAST_POLL_MS, SLOW_POLL_MS } from './usePermissions.js';
 
 afterEach(() => {
@@ -77,7 +79,7 @@ describe('PermissionCard: what is shown', () => {
 });
 
 describe('PermissionCard: answering', () => {
-  it('Allow posts a plain allow through the CSRF client, shows the result and drops the request', async () => {
+  it('Allow runs the page action decideOwnedPermission with a plain allow, shows the result and drops the request', async () => {
     let pending = [request()];
     const { calls } = stubFetch({
       [`GET /owned/${ID}/permissions`]: () => listed(...pending),
@@ -90,8 +92,10 @@ describe('PermissionCard: answering', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Allow once' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Allowed Bash once. The agent continues.');
     const post = calls.find((call) => call.method === 'POST') as Call;
-    expect(post.body).toEqual({ decision: 'allow' });
-    expect(post.headers['X-Agent-Manager-Csrf']).toBe('test-token');
+    // The payload of the page action: `id` and `requestId` fill the URL and are in the body too (the route drops the echo).
+    expect(post.body).toEqual({ id: ID, requestId: 'req-1', decision: 'allow' });
+    // No header from the component: the CSRF token and the PIN are the shell fetcher's job.
+    expect(post.headers).toEqual({});
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Allow once' })).toBeNull());
   });
 
@@ -109,7 +113,7 @@ describe('PermissionCard: answering', () => {
     await screen.findByRole('heading', { name: 'Permission request: Write' });
     await userEvent.click(screen.getByRole('button', { name: 'Deny' }));
     await waitFor(() => expect(calls.filter((call) => call.method === 'POST')).toHaveLength(2));
-    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ decision: 'deny', message: 'not on main' }, { decision: 'deny' }]);
+    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ id: ID, requestId: 'req-1', decision: 'deny', message: 'not on main' }, { id: ID, requestId: 'req-2', decision: 'deny' }]);
   });
 
   it('queues several requests: the oldest is answered, the others wait as lines behind it', async () => {
@@ -167,14 +171,10 @@ describe('PermissionCard: answering', () => {
     const view = render(<PermissionCard session={waitingRow()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Allow once' }));
     await screen.findByRole('status');
-    // The module holds the daemon token; the page only sends the write token on a POST.
+    // The module holds the daemon token; the write token is added by the shell fetcher, the component sets no header on any request.
     for (const call of calls) {
       expect(call.path).not.toMatch(/token|bearer/i);
-      if (call.method === 'GET') {
-        expect(Object.keys(call.headers)).toEqual([]);
-      } else {
-        expect(Object.keys(call.headers).map((name) => name.toLowerCase()).sort()).toEqual(['content-type', 'x-agent-manager-csrf']);
-      }
+      expect(Object.keys(call.headers)).toEqual([]);
     }
     expect(view.container.textContent).not.toContain('test-token');
     expect(document.body.innerHTML).not.toMatch(/bearer|authorization/i);
@@ -210,5 +210,25 @@ describe('PermissionCard: polling', () => {
       await vi.advanceTimersByTimeAsync(SLOW_POLL_MS - FAST_POLL_MS);
     });
     expect(slow.calls.length).toBe(slowFirst + 1);
+  });
+});
+
+describe('PermissionCard: the page action decideOwnedPermission', () => {
+  it('a page that did not wire it says how to wire it in the card, sends nothing, and the request stays answerable', async () => {
+    const { calls } = stubFetch({ [`GET /owned/${ID}/permissions`]: listed(request()) });
+    renderBare(<PermissionCard session={waitingRow()} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Allow once' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/does not run \$actions\.decideOwnedPermission/);
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    expect(screen.getByRole('button', { name: 'Allow once' })).toBeEnabled();
+  });
+
+  it('an action that sent nothing (a decision on another session is still running) is said in the card and the request stays answerable', async () => {
+    stubFetch({ [`GET /owned/${ID}/permissions`]: listed(request()) });
+    const decideOwnedPermission = vi.fn().mockResolvedValue(undefined);
+    render(<PermissionCard session={waitingRow()} />, { actions: { decideOwnedPermission } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Allow once' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/The Bash request was not allowed\. The request was not sent: the same action is still running/);
+    expect(screen.getByRole('button', { name: 'Allow once' })).toBeEnabled();
   });
 });

@@ -1,6 +1,5 @@
 import { hoverTip, liveTooltip } from '../detail/status/liveTooltip.js';
 import { screen, waitFor, within } from '@testing-library/react';
-import { render } from '../detail/permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ownedDto, ownedRow } from '../logic/fixtures.js';
@@ -8,7 +7,8 @@ import { prose } from '../logic/prose.js';
 import type { AdoptReadinessDto, SessionRowDto } from '../shared.js';
 import { DaemonStateProvider } from './DaemonState.js';
 import { OwnedBar } from './OwnedBar.js';
-import { stubFetch } from './testFetch.js';
+import { renderWithActions as render, stubFetch } from './testActions.js';
+import { render as renderBare } from '../detail/permissions/renderWithFeed.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -72,8 +72,9 @@ describe('the hand-over button: free', () => {
     await waitFor(() => expect(onChange).toHaveBeenCalledWith({ kind: 'updated', session: expect.objectContaining({ id: ID, hostKind: 'hc' }) }));
     expect(screen.queryByRole('dialog')).toBeNull();
     const post = calls.find((call) => call.method === 'POST' && call.path === `/owned/${ID}/switch`);
-    expect(post?.body).toEqual({ target: 'hc', force: false });
-    expect(post?.headers['X-Agent-Manager-Csrf']).toBe('test-token');
+    expect(post?.body).toEqual({ id: ID, target: 'hc', force: false });
+    // No header from the component: the CSRF token and the PIN are the shell fetcher's job.
+    expect(post?.headers).toEqual({});
     expect(await screen.findByText(/now runs as a Terminal session \(herdr-core terminal t7\)/)).toBeInTheDocument();
     expect(await screen.findByText(/hc read t7; to close it, run hc kill t7 then hc rm t7/)).toBeInTheDocument();
   });
@@ -147,7 +148,7 @@ describe('the hand-over button: busy', () => {
     await waitFor(() => expect(onChange).toHaveBeenCalled());
     const posts = calls.filter((call) => call.method === 'POST' && call.path === `/owned/${ID}/switch`);
     expect(posts).toHaveLength(1);
-    expect(posts[0]?.body).toEqual({ target: 'hc', force: true });
+    expect(posts[0]?.body).toEqual({ id: ID, target: 'hc', force: true });
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -210,8 +211,8 @@ describe('the server recomputes: its answer wins over the colour of the page', (
     await userEvent.click(within(dialog).getByRole('button', { name: 'Hand over anyway' }));
     await waitFor(() => expect(onChange).toHaveBeenCalled());
     expect(calls.filter((call) => call.method === 'POST' && call.path === `/owned/${ID}/switch`).map((call) => call.body)).toEqual([
-      { target: 'hc', force: false },
-      { target: 'hc', force: true },
+      { id: ID, target: 'hc', force: false },
+      { id: ID, target: 'hc', force: true },
     ]);
   });
 
@@ -233,7 +234,7 @@ describe('the hand-over button on a terminal session', () => {
     expect(wrapper()).toHaveTextContent('Hand over to Web');
     await userEvent.click(button());
     await waitFor(() => expect(onChange).toHaveBeenCalled());
-    expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ target: 'stream-json', force: false });
+    expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ id: ID, target: 'stream-json', force: false });
     expect(await screen.findByText(/now runs as a Web session/)).toBeInTheDocument();
   });
 
@@ -258,7 +259,7 @@ describe('the Start button after a failed hand-over', () => {
     expect(screen.getAllByText(/hc run refused \(busy\)/).length).toBeGreaterThan(0);
     await userEvent.click(button());
     await waitFor(() => expect(onChange).toHaveBeenCalledWith({ kind: 'updated', session: expect.objectContaining({ id: ID, hostKind: 'stream-json' }) }));
-    expect(calls.find((call) => call.method === 'POST' && call.path === `/owned/${ID}/switch`)?.body).toEqual({ target: 'stream-json', force: false });
+    expect(calls.find((call) => call.method === 'POST' && call.path === `/owned/${ID}/switch`)?.body).toEqual({ id: ID, target: 'stream-json', force: false });
   });
 
   it('a refusal of the start (another process holds the session) is written under the buttons with its hint', async () => {
@@ -344,5 +345,27 @@ describe('the hand-over icon of the one-line header: plain, structured tooltip, 
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     unmount();
+  });
+});
+
+describe('the hand-over button: the page action switchOwned', () => {
+  it('a page that did not wire it says how to wire it under the buttons and sends nothing', async () => {
+    const { calls } = stubFetch({ ...LIST });
+    renderBare(<OwnedBar session={ownedRow({ sessionId: ID, adoptReadiness: FREE })} onChange={vi.fn()} onForgotten={vi.fn()} />);
+    await userEvent.click(button());
+    expect(await screen.findByText(/does not run \$actions\.switchOwned/)).toBeInTheDocument();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    expect(button()).toBeEnabled();
+  });
+
+  it('an action that sent nothing (another hand-over is still running) is said under the buttons, and nothing moves', async () => {
+    stubFetch({ ...LIST });
+    const switchOwned = vi.fn().mockResolvedValue(undefined);
+    const onChange = vi.fn();
+    render(<OwnedBar session={ownedRow({ sessionId: ID, adoptReadiness: FREE })} onChange={onChange} onForgotten={vi.fn()} />, { actions: { switchOwned } });
+    await userEvent.click(button());
+    expect(await screen.findByText(/The request was not sent: the same action is still running/)).toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(button()).toBeEnabled();
   });
 });

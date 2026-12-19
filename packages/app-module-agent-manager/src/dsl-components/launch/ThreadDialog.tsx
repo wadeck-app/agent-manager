@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
-import { failureText, requestJson } from '../data/http.js';
+import { failureText, runAction } from '../data/http.js';
+import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import type { AgentRow } from '../data/types.js';
 import { MAX_NAME_CHARS } from '../logic/launchForm.js';
 import { isOwned } from '../logic/owned.js';
@@ -32,6 +33,7 @@ export interface ThreadDialogProps {
  */
 export function ThreadDialog({ session, anchor, onClose, onStarted }: ThreadDialogProps) {
   const formId = useId();
+  const actions = useFeedActions();
   const needsRecord = isOwned(session) && (session.host === 'stream-json' || session.host === 'bg');
   const { dto, error: readError } = useOwnedSession(session.sessionId, session.ownedState, needsRecord);
   const recordPending = needsRecord && dto === undefined;
@@ -58,7 +60,7 @@ export function ThreadDialog({ session, anchor, onClose, onStarted }: ThreadDial
     }
     setStarting(true);
     setError('');
-    const result = await requestJson<OwnedSessionResponse>('/owned/fork', { method: 'POST', body: threadBody({ sourceSessionId: session.sessionId, atMessageId: anchor.uuid, atMessageQuote: shortMessage(anchor.text), name, model, permissionMode: mode }) });
+    const result = await runAction<OwnedSessionResponse>(() => actions.forkOwned(threadBody({ sourceSessionId: session.sessionId, atMessageId: anchor.uuid, atMessageQuote: shortMessage(anchor.text), name, model, permissionMode: mode })));
     setStarting(false);
     if (!result.ok) {
       setError(result.text);

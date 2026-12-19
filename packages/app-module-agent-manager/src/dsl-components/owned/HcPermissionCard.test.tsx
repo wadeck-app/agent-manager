@@ -1,10 +1,12 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { row } from '../logic/fixtures.js';
 import type { HcPermissionPromptDto } from '../shared.js';
 import { HcPermissionCard, wantsHcCard } from './HcPermissionCard.js';
-import { stubFetch, type Call } from './testFetch.js';
+import { renderWithActions as render, stubFetch } from './testActions.js';
+import { render as renderBare } from '../detail/permissions/renderWithFeed.js';
+import type { Call } from './testFetch.js';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -167,8 +169,10 @@ describe('HcPermissionCard: answering', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Allow once' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Allowed Bash once (enter was typed into t21). The terminal is now working.');
     const post = calls.find((call) => call.method === 'POST') as Call;
-    expect(post.body).toEqual({ decision: 'allow', promptId: '0123456789abcdef' });
-    expect(post.headers['X-Agent-Manager-Csrf']).toBe('test-token');
+    // The payload of the page action: `sessionId` fills the URL and is in the body too (the route drops the echo).
+    expect(post.body).toEqual({ sessionId: ID, decision: 'allow', promptId: '0123456789abcdef' });
+    // No header from the component: the CSRF token and the PIN are the shell fetcher's job.
+    expect(post.headers).toEqual({});
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Allow once' })).toBeNull());
   });
 
@@ -177,7 +181,7 @@ describe('HcPermissionCard: answering', () => {
     render(<HcPermissionCard session={waitingRow()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Deny' }));
     expect(await screen.findByText('Denied Bash (esc was typed into t21). The terminal is now working.')).toBeInTheDocument();
-    expect((calls.find((call) => call.method === 'POST') as Call).body).toEqual({ decision: 'deny', promptId: '0123456789abcdef' });
+    expect((calls.find((call) => call.method === 'POST') as Call).body).toEqual({ sessionId: ID, decision: 'deny', promptId: '0123456789abcdef' });
   });
 
   it('the dialog still displayed after the key is a warning to look at the terminal', async () => {
@@ -264,5 +268,26 @@ describe('a terminal of OpenCode or Codex (#189, T-29 e)', () => {
   it('never wants the card: its dialogs are not parsed, no key is typed from here', () => {
     expect(wantsHcCard(waitingRow({ launchedBy: 'agent-manager', host: 'hc', tool: 'codex' }))).toBe(false);
     expect(wantsHcCard(waitingRow({ launchedBy: 'agent-manager', host: 'hc' }))).toBe(true);
+  });
+});
+
+describe('HcPermissionCard: the page action decideHcPermission', () => {
+  it('a page that did not wire it says how to wire it in the card, sends nothing, and the buttons are usable again', async () => {
+    const { calls } = stubFetch({ [GET]: shown() });
+    renderBare(<HcPermissionCard session={waitingRow()} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Allow once' }));
+    expect(await screen.findByText(/does not run \$actions\.decideHcPermission/)).toBeInTheDocument();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    expect(screen.getByRole('button', { name: 'Allow once' })).toBeEnabled();
+  });
+
+  it('an action that sent nothing (a decision on another session is still running) is said in the card, nothing was typed, and the dialog stays answerable', async () => {
+    stubFetch({ [GET]: shown() });
+    const decideHcPermission = vi.fn().mockResolvedValue(undefined);
+    render(<HcPermissionCard session={waitingRow()} />, { actions: { decideHcPermission } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Deny' }));
+    expect(await screen.findByText(/The Bash request was not denied from this page\. The request was not sent: the same action is still running/)).toBeInTheDocument();
+    expect(decideHcPermission).toHaveBeenCalledWith({ sessionId: ID, decision: 'deny', promptId: '0123456789abcdef' });
+    expect(screen.getByRole('button', { name: 'Allow once' })).toBeEnabled();
   });
 });

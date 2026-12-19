@@ -1,13 +1,12 @@
 import { UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
 import { act, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { render as renderWithFeed } from '../detail/permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { focusByKeyboard, hoverTip, liveTooltip } from '../detail/status/liveTooltip.js';
 import { LAUNCH_STORAGE_KEY } from '../logic/launchForm.js';
 import { ownedDto } from '../logic/fixtures.js';
-import { stubFetch } from '../owned/testFetch.js';
+import { renderWithActions as renderWithFeed, stubFetch } from '../owned/testActions.js';
 import { NewSessionDialog } from './NewSessionDialog.js';
 
 // The page reads the model versions at mount (page source `models`): the stand-in does the same through the stubbed fetch.

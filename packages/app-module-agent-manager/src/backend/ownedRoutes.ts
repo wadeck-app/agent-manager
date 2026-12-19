@@ -332,7 +332,7 @@ export function registerOwnedRoutes(kit: RouteKit, source: OwnedSource): void {
       const answer = await source.daemon.switchHost(id, target, force);
       return ok({ ok: true, session: toOwnedDto(answer.session), from: answer.from, to: answer.to, forced: answer.forced, readiness: answer.readiness, notes: answer.notes } satisfies OwnedSwitchOk);
     }),
-    { sensitive: true },
+    { sensitive: true, echoedParams: true },
   );
 
   /*
@@ -365,7 +365,7 @@ export function registerOwnedRoutes(kit: RouteKit, source: OwnedSource): void {
       const answer = await source.daemon.adopt(id, force);
       return ok({ ok: true, session: toOwnedDto(answer.session), from: answer.from, forced: answer.forced, readiness: answer.readiness, notes: answer.notes } satisfies OwnedAdoptOk);
     }),
-    { sensitive: true },
+    { sensitive: true, echoedParams: true },
   );
 
   /*
@@ -384,7 +384,7 @@ export function registerOwnedRoutes(kit: RouteKit, source: OwnedSource): void {
       const answer = await source.daemon.adoptKill(id, confirm, force);
       return ok({ ok: true, session: toOwnedDto(answer.session), from: answer.from, forced: answer.forced, readiness: answer.readiness, notes: answer.notes } satisfies OwnedAdoptOk);
     }),
-    { sensitive: true },
+    { sensitive: true, echoedParams: true },
   );
 
   // The full tool input of each pending request: what the user decides on.
@@ -409,6 +409,6 @@ export function registerOwnedRoutes(kit: RouteKit, source: OwnedSource): void {
       const answer = await source.daemon.decide(id, requestId, decision.decision === 'allow' ? { decision: 'allow' } : { decision: 'deny', message: decision.message });
       return ok({ ok: true, sessionId: id, requestId: answer.requestId, decision: answer.decision } satisfies OwnedDecisionOk);
     }),
-    { sensitive: true },
+    { sensitive: true, echoedParams: true },
   );
 }
