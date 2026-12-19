@@ -21,6 +21,16 @@ export interface GuardrailsFeed {
   owned: OwnedSourceValue | undefined;
   /** Re-runs a page source now (the poll keeps its own rhythm; `grants`, `rules`, `backgroundTasks`, `models` and `owned` only run at mount, on a session change (the first three) and here). */
   refresh: (source: FeedSource) => void;
+  /** The writes the page sends through the shell fetcher (its `$actions`, wired as props of the workspace). */
+  actions: FeedActions;
+}
+
+/** The page's `$actions.setDefaultTransport` runner (`$ctx.setDefaultTransport`): resolves with the response, rejects with an Error whose message is the text for the user. */
+export type SetDefaultTransport = (body: { transportId: string }) => Promise<unknown>;
+
+/** The page `$actions` the components below call; each rejects with an explicit "not wired" Error when the page did not pass its runner. */
+export interface FeedActions {
+  setDefaultTransport: SetDefaultTransport;
 }
 
 /** The page sources the feed can re-run. */
@@ -54,11 +64,26 @@ interface ProviderProps {
   models: ModelsSourceValue | undefined;
   owned: OwnedSourceValue | undefined;
   onRefresh: ((source?: string) => Promise<void>) | undefined;
+  onSetDefaultTransport?: SetDefaultTransport | undefined;
   children: ReactNode;
 }
 
+function notWired(action: string): () => Promise<never> {
+  return () => Promise.reject(new Error(`This page does not run $actions.${action}: declare it under $actions and pass \`${action}: $ctx.${action}\` to agent-manager:AgentWorkspace (see sessions-page.yaml).`));
+}
+
+const NOT_WIRED: FeedActions = { setDefaultTransport: notWired('setDefaultTransport') };
+
+/**
+ * The page `$actions` the components call. Unlike `useGuardrailsFeed` it does not throw without a provider (a composer rendered alone): calling an action that was not
+ * passed rejects with an Error that says how to wire it, so nothing is silently skipped.
+ */
+export function useFeedActions(): FeedActions {
+  return useContext(Context)?.actions ?? NOT_WIRED;
+}
+
 /** Feeds the detail pane from the `guardrails` source of the page: the view owns the request and the poll, nothing below fetches the overview. */
-export function GuardrailsFeedProvider({ guardrails, grants, rules, backgroundTasks, models, owned, onRefresh, children }: ProviderProps) {
+export function GuardrailsFeedProvider({ guardrails, grants, rules, backgroundTasks, models, owned, onRefresh, onSetDefaultTransport, children }: ProviderProps) {
   // The last good answer stays visible while a later one fails (the badge must not blink to "nothing").
   const [lastGood, setLastGood] = useState<GuardrailsOverviewDto | undefined>(undefined);
   if (guardrails !== undefined && guardrails.ok && guardrails !== lastGood) {
@@ -69,7 +94,8 @@ export function GuardrailsFeedProvider({ guardrails, grants, rules, backgroundTa
   const refresh = useCallback((source: FeedSource) => {
     void onRefresh?.(source);
   }, [onRefresh]);
-  const value = useMemo(() => ({ overview: lastGood, error, loading, grants, rules, backgroundTasks, models, owned, refresh }), [lastGood, error, loading, grants, rules, backgroundTasks, models, owned, refresh]);
+  const actions = useMemo<FeedActions>(() => ({ setDefaultTransport: onSetDefaultTransport ?? NOT_WIRED.setDefaultTransport }), [onSetDefaultTransport]);
+  const value = useMemo(() => ({ overview: lastGood, error, loading, grants, rules, backgroundTasks, models, owned, refresh, actions }), [lastGood, error, loading, grants, rules, backgroundTasks, models, owned, refresh, actions]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

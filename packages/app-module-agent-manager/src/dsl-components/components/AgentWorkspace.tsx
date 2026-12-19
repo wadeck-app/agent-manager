@@ -1,6 +1,6 @@
 import { Scope } from '../ui/Scope.js';
 import type { ApiError, CustomGroupDto, SessionRowDto } from '../shared.js';
-import type { BackgroundTasksSourceValue, GrantsSourceValue, GuardrailsSourceValue, ModelsSourceValue, OwnedSourceValue, RulesSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
+import type { BackgroundTasksSourceValue, GrantsSourceValue, GuardrailsSourceValue, ModelsSourceValue, OwnedSourceValue, RulesSourceValue, SetDefaultTransport } from '../detail/permissions/GuardrailsFeedContext.js';
 import { Workspace } from '../workspace/Workspace.js';
 
 export interface AgentWorkspaceProps {
@@ -43,6 +43,11 @@ export interface AgentWorkspaceProps {
    * @ctxDefault $refresh
    */
   onRefresh?: (source?: string) => Promise<void>;
+  /**
+   * The runner of the page's `$actions.setDefaultTransport` (`$ctx.setDefaultTransport`): the transport picker of the reply box sets the default transport through it, so the shell fetcher
+   * sends the request (module CSRF token). Without it the picker says the page is not wired when the user changes the default.
+   */
+  setDefaultTransport?: SetDefaultTransport;
 }
 
 /**
@@ -53,10 +58,10 @@ export interface AgentWorkspaceProps {
  * @registryCategory composite
  * @registryTags agents sessions master-detail
  */
-export function AgentWorkspace({ sessions, userStateError, customGroups, hiddenDead, ownedError, ownedErrorText, unreadableText, guardrailsErrorText, ownedDownText, ownedStateErrorText, daemonStaleText, guardrails, grants, rules, backgroundTasks, models, owned, onRefresh }: AgentWorkspaceProps) {
+export function AgentWorkspace({ sessions, userStateError, customGroups, hiddenDead, ownedError, ownedErrorText, unreadableText, guardrailsErrorText, ownedDownText, ownedStateErrorText, daemonStaleText, guardrails, grants, rules, backgroundTasks, models, owned, onRefresh, setDefaultTransport }: AgentWorkspaceProps) {
   return (
     <Scope>
-      <Workspace sessions={sessions} userStateError={userStateError ?? ''} customGroups={customGroups} hiddenDead={hiddenDead ?? 0} ownedError={ownedError ?? null} ownedErrorText={ownedErrorText ?? ''} unreadableText={unreadableText ?? ''} guardrailsErrorText={guardrailsErrorText ?? ''} ownedDownText={ownedDownText ?? ''} ownedStateErrorText={ownedStateErrorText ?? ''} daemonStaleText={daemonStaleText ?? ''} guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} models={models} owned={owned} onRefresh={onRefresh} />
+      <Workspace sessions={sessions} userStateError={userStateError ?? ''} customGroups={customGroups} hiddenDead={hiddenDead ?? 0} ownedError={ownedError ?? null} ownedErrorText={ownedErrorText ?? ''} unreadableText={unreadableText ?? ''} guardrailsErrorText={guardrailsErrorText ?? ''} ownedDownText={ownedDownText ?? ''} ownedStateErrorText={ownedStateErrorText ?? ''} daemonStaleText={daemonStaleText ?? ''} guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} models={models} owned={owned} onRefresh={onRefresh} setDefaultTransport={setDefaultTransport} />
     </Scope>
   );
 }

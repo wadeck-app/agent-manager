@@ -1,6 +1,7 @@
 import { ButtonAction, HorizontalStack, IconButton, Notice, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useEffect, useRef, useState } from 'react';
-import { failureText, requestJson } from '../deps.js';
+import { actionFailureText, failureText, requestJson } from '../deps.js';
+import { useFeedActions } from '../permissions/GuardrailsFeedContext.js';
 import type { ReplyDefaultTransportSetResponse, ReplyStatusOk, ReplyTransportSetResponse } from '../deps.js';
 import { PanelPopover } from '../deps.js';
 import { TransportRow } from './TransportRow.js';
@@ -28,6 +29,7 @@ export function TransportPicker({ sessionId, status, onChanged, onOpenChange }: 
       onOpenChange?.(open);
     }
   }, [open, onOpenChange]);
+  const actions = useFeedActions();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const selected = status?.transports.find((transport) => transport.selected);
@@ -57,11 +59,18 @@ export function TransportPicker({ sessionId, status, onChanged, onOpenChange }: 
     });
   const setDefault = (transportId: string): Promise<void> =>
     change(async () => {
-      const result = await requestJson<ReplyDefaultTransportSetResponse>('/reply/transport/default', { method: 'PUT', body: { transportId } });
-      if (!result.ok) {
-        return result;
+      // The page's `$actions.setDefaultTransport`, sent by the shell fetcher (module CSRF token): it rejects with the failure; the page also announces it (once, as a notification).
+      let value: ReplyDefaultTransportSetResponse | undefined;
+      try {
+        value = (await actions.setDefaultTransport({ transportId })) as ReplyDefaultTransportSetResponse | undefined;
+      } catch (error) {
+        return { ok: false, text: actionFailureText(error) };
       }
-      return result.value.ok ? { ok: true } : { ok: false, text: failureText(result.value, 200) };
+      // `undefined`: the runner did not send it (a call of the same action was already running).
+      if (value === undefined) {
+        return { ok: false, text: 'The change was not sent: another change of the default transport is still running. Wait for it, then retry.' };
+      }
+      return value.ok ? { ok: true } : { ok: false, text: failureText(value, 200) };
     });
 
   const trigger = (

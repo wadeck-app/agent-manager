@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { GuardrailsFeedProvider, type BackgroundTasksSourceValue, type GrantsSourceValue, type GuardrailsSourceValue, type ModelsSourceValue, type OwnedSourceValue, type RulesSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
+import { GuardrailsFeedProvider, type BackgroundTasksSourceValue, type GrantsSourceValue, type GuardrailsSourceValue, type ModelsSourceValue, type OwnedSourceValue, type RulesSourceValue, type SetDefaultTransport } from '../detail/permissions/GuardrailsFeedContext.js';
 import { SelectionKeys } from '../batch/SelectionKeys.js';
 import { RowLookProvider } from '../lists/RowLookContext.js';
 import { SelectionProvider } from '../lists/selection.js';
@@ -30,11 +30,13 @@ interface WorkspaceProvidersProps {
   models: ModelsSourceValue | undefined;
   owned: OwnedSourceValue | undefined;
   onRefresh: ((source?: string) => Promise<void>) | undefined;
+  /** The page's `$actions.setDefaultTransport` runner (the transport picker reads it from the feed). */
+  onSetDefaultTransport: SetDefaultTransport | undefined;
   children: ReactNode;
 }
 
 /** The contexts the page shares with its list, its detail and its dialogs: selection, daemon state, adoption, threads, row look and chat layout. */
-export function WorkspaceProviders({ existingIds, daemonDown, onAdopted, liveThreads, rowLook, onRowLook, chatLayout, onChatLayout, guardrails, grants, rules, backgroundTasks, models, owned, onRefresh, children }: WorkspaceProvidersProps) {
+export function WorkspaceProviders({ existingIds, daemonDown, onAdopted, liveThreads, rowLook, onRowLook, chatLayout, onChatLayout, guardrails, grants, rules, backgroundTasks, models, owned, onRefresh, onSetDefaultTransport, children }: WorkspaceProvidersProps) {
   return (
     <SelectionProvider existing={existingIds}>
       <SelectionKeys />
@@ -43,7 +45,7 @@ export function WorkspaceProviders({ existingIds, daemonDown, onAdopted, liveThr
           <LiveThreadsProvider count={liveThreads}>
             <RowLookProvider look={rowLook} setLook={onRowLook}>
               <ChatLayoutProvider layout={chatLayout} setLayout={onChatLayout}>
-                <GuardrailsFeedProvider guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} models={models} owned={owned} onRefresh={onRefresh}>
+                <GuardrailsFeedProvider guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} models={models} owned={owned} onRefresh={onRefresh} onSetDefaultTransport={onSetDefaultTransport}>
                   {children}
                 </GuardrailsFeedProvider>
               </ChatLayoutProvider>

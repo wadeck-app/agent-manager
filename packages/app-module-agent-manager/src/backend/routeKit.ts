@@ -36,6 +36,11 @@ export class RequestError extends Error {
 export interface RouteOptions {
   /** Registered with effect 'sensitive': app-core refuses the request without an access token (the PIN). See commons/routeClasses.ts. */
   sensitive?: boolean;
+  /**
+   * The caller is the shell fetcher (a page `$actions` handler, or appFetcher), which throws the top-level `message` of an error body and nothing else: an error answer
+   * also carries "message. hint" there (the nested { error: { message, hint } } would become "[object Object]"). Implied by `sensitive`.
+   */
+  shellErrors?: boolean;
 }
 
 export interface RouteKit {
@@ -115,7 +120,7 @@ export function createRouteKit(ctx: ModuleContext, writeStderr: (text: string) =
     route(method, subPath, run, options) {
       ctx.registerRoute(method, subPath, async (req, reply) => {
         const raw = reply as unknown as Reply;
-        const out: Reply = options?.sensitive === true ? { code: (status) => ({ send: (body) => raw.code(status).send(status >= 400 ? forShellFetcher(body) : body) }) } : raw;
+        const out: Reply = options?.sensitive === true || options?.shellErrors === true ? { code: (status) => ({ send: (body) => raw.code(status).send(status >= 400 ? forShellFetcher(body) : body) }) } : raw;
         try {
           if (!READ_METHODS.includes(method.toUpperCase())) {
             const refusal = csrf.check((req as unknown as RouteRequest).headers);

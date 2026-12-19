@@ -360,6 +360,13 @@ describe('transport switching routes', () => {
     expect(existsSync(join(box.config, 'transports.json'))).toBe(false);
   });
 
+  it('the default-transport refusal also has the top-level message the shell fetcher throws (the page runs it as a $actions handler)', async () => {
+    const m = withBoth();
+    const answer = await m.call('PUT', '/reply/transport/default', { body: { transportId: 'pigeon' } });
+    expect(answer.body).toMatchObject({ ok: false, error: { code: 'unknown-transport' }, message: expect.stringContaining('socket, hc') });
+    expect(answer.body.message).toContain(answer.body.error.hint);
+  });
+
   it('refuses a bad body, a null default and an unknown session, and writes nothing', async () => {
     const id = putSession(box, process.pid);
     const m = withBoth();

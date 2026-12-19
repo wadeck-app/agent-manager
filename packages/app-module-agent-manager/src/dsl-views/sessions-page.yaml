@@ -55,6 +55,13 @@ $sources:
     params:
       inlineErrors: 'true'
 
+# The writes the shell fetcher sends for the workspace (module CSRF token and PIN dialog by the shell: manifest `csrf`). The workspace gets each as a prop, `$ctx.<name>`; the body is the payload it passes.
+$actions:
+  # Sets the default reply transport of the composer (TransportPicker). The route is a PUT. No success message: the picker shows the new default. A failure is announced by the page and also written in the popover.
+  setDefaultTransport:
+    url: PUT /api/modules/agent-manager/reply/transport/default
+    notify: false
+
 $type: PageContent
 # `full`: the page frame adds no width cap of its own (the default "xl" stopped the workspace at 1152 px, whatever the screen). The workspace (AgentWorkspace) stretches over the frame padding itself.
 maxWidth: full
@@ -95,3 +102,5 @@ sections:
     models: $sources.models
     # The daemon's record of the owned sessions (header, dialogs; the component never requests them itself).
     owned: $sources.owned
+    # The runner of $actions.setDefaultTransport (the transport picker of the reply box; the component never requests it itself).
+    setDefaultTransport: $ctx.setDefaultTransport

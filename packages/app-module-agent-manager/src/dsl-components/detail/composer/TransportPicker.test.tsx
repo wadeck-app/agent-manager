@@ -8,6 +8,8 @@ import { resetPending } from '../pending.js';
 import { Composer } from './Composer.js';
 import { resetDrafts } from './draftStore.js';
 import { statusFixture } from './fixtures.js';
+import { render as renderWithFeed } from '../permissions/renderWithFeed.js';
+import type { SetDefaultTransport } from '../permissions/GuardrailsFeedContext.js';
 
 type Put = { url: string; body: unknown; token: string | undefined };
 const CSRF_HEADER = 'X-Agent-Manager-Csrf';
@@ -60,8 +62,9 @@ afterEach(() => vi.unstubAllGlobals());
 
 const session = row({ displayName: 'billing-owner' });
 
-async function openPicker(): Promise<HTMLElement> {
-  render(<Composer session={session} />);
+/** The page's `$actions.setDefaultTransport` runner is `setDefault` (what `$ctx.setDefaultTransport` is in the real page). */
+async function openPicker(setDefault?: SetDefaultTransport): Promise<HTMLElement> {
+  renderWithFeed(<Composer session={session} />, setDefault === undefined ? {} : { setDefaultTransport: setDefault });
   const button = await screen.findByRole('button', { name: 'Transport: socket' });
   fireEvent.click(button);
   return screen.getByRole('dialog', { name: 'Transport' });
@@ -110,19 +113,51 @@ describe('the transport selector', () => {
     expect(within(hc).getByRole('button', { name: 'Copy the command to fix hc' })).toBeInTheDocument();
   });
 
-  it('"Use here" and "Make default" send the PUT with the write token, then ask the status again', async () => {
+  it('"Use here" sends the PUT with the write token, "Make default" runs the page action (no PUT of its own), then the status is asked again', async () => {
     status = twoTransports();
     status.transports[1] = { ...status.transports[1]!, available: true, reason: 'hc is reachable', fix: '' };
-    const panel = await openPicker();
+    const setDefault = vi.fn<SetDefaultTransport>(async (body) => ({ ok: true, defaultTransportId: body.transportId }));
+    const panel = await openPicker(setDefault);
     const calls = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.length;
     const hc = panel.querySelector('[data-transport="hc"]') as HTMLElement;
     fireEvent.click(within(hc).getByRole('button', { name: 'Use here' }));
     await waitFor(() => expect(puts).toHaveLength(1));
     expect(puts[0]).toMatchObject({ url: expect.stringMatching(/\/sessions\/.+\/reply\/transport$/), body: { transportId: 'hc' }, token: 'test-token' });
     await waitFor(() => expect((globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(calls + 1));
+    const callsAfterUse = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.length;
     fireEvent.click(within(hc).getByRole('button', { name: 'Make default' }));
-    await waitFor(() => expect(puts).toHaveLength(2));
-    expect(puts[1]).toMatchObject({ url: expect.stringMatching(/\/reply\/transport\/default$/), body: { transportId: 'hc' }, token: 'test-token' });
+    await waitFor(() => expect(setDefault).toHaveBeenCalledWith({ transportId: 'hc' }));
+    await waitFor(() => expect((globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(callsAfterUse));
+    expect(puts).toHaveLength(1);
+  });
+
+  it('a default change the page action rejects is written in the popover as the Error says it (the PIN mappings of the shell fetcher included)', async () => {
+    status = twoTransports();
+    status.transports[1] = { ...status.transports[1]!, available: true, reason: 'reachable', fix: '' };
+    const setDefault = vi.fn<SetDefaultTransport>().mockRejectedValue(Object.assign(new Error("'hc' is not a transport. valid ids: socket"), { status: 400 }));
+    const panel = await openPicker(setDefault);
+    fireEvent.click(within(panel.querySelector('[data-transport="hc"]') as HTMLElement).getByRole('button', { name: 'Make default' }));
+    expect(await within(panel).findByRole('alert')).toHaveTextContent("'hc' is not a transport. valid ids: socket");
+    // Usable again: nothing stays busy after a failure.
+    expect(within(panel.querySelector('[data-transport="hc"]') as HTMLElement).getByRole('button', { name: 'Make default' })).toBeEnabled();
+  });
+
+  it('an unreadable rejection (a body that was not a text) says so with the status instead of "[object Object]"', async () => {
+    status = twoTransports();
+    status.transports[1] = { ...status.transports[1]!, available: true, reason: 'reachable', fix: '' };
+    const setDefault = vi.fn<SetDefaultTransport>().mockRejectedValue(Object.assign(new Error('[object Object]'), { status: 502 }));
+    const panel = await openPicker(setDefault);
+    fireEvent.click(within(panel.querySelector('[data-transport="hc"]') as HTMLElement).getByRole('button', { name: 'Make default' }));
+    expect(await within(panel).findByRole('alert')).toHaveTextContent('The server refused the request (HTTP 502) but its error could not be read');
+  });
+
+  it('a page that did not wire the action says how, and sends nothing', async () => {
+    status = twoTransports();
+    status.transports[1] = { ...status.transports[1]!, available: true, reason: 'reachable', fix: '' };
+    const panel = await openPicker();
+    fireEvent.click(within(panel.querySelector('[data-transport="hc"]') as HTMLElement).getByRole('button', { name: 'Make default' }));
+    expect(await within(panel).findByRole('alert')).toHaveTextContent('does not run $actions.setDefaultTransport');
+    expect(puts).toHaveLength(0);
   });
 
   it('"Follow the default" appears only with an override and sends transportId null', async () => {

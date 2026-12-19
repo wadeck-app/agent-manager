@@ -641,6 +641,8 @@ export function registerReplyRoutes(kit: RouteKit, options: ModuleOptions, owned
         throw error;
       }
     }),
+    // Called by the page `$actions.setDefaultTransport` (the shell fetcher): its errors are read from the top-level message.
+    { shellErrors: true },
   );
 
   kit.route(

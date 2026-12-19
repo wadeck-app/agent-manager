@@ -1,6 +1,7 @@
 {
   "id": "agent-manager",
   "title": "Agents",
+  "csrf": { "route": "/csrf" },
   "dslLib": {
     "shared": {
       "react": "^19",

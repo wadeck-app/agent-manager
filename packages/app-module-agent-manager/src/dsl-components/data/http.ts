@@ -108,6 +108,15 @@ export function shellFailureText(error: unknown): string {
   return typeof status === 'number' || !(error instanceof Error) ? message : networkText(error);
 }
 
+/**
+ * The text for the user when a page `$actions` handler (run by the shell fetcher) rejected: the same mapping as a failed `sensitiveCall` (`shellFailureText`),
+ * with the machine code the route put in front of the text taken off. For a write the page runs as a handler instead of `requestJson`.
+ */
+export function actionFailureText(error: unknown): string {
+  const { text } = unmarkMessage(shellFailureText(error));
+  return text;
+}
+
 function errorCode(body: unknown): string | undefined {
   const error = isRecord(body) ? body['error'] : undefined;
   return isRecord(error) && typeof error['code'] === 'string' ? error['code'] : undefined;
