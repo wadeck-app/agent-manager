@@ -1,5 +1,6 @@
 import { descriptionOf, focusByKeyboard, hoverTip, liveTooltip } from '../status/liveTooltip.js';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { render } from '@/dsl-components/detail/permissions/renderWithFeed.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LogEntry, LogResponse } from '../deps.js';
 import { row } from '../deps.js';

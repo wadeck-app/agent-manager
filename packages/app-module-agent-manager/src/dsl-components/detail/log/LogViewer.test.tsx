@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { render } from '@/dsl-components/detail/permissions/renderWithFeed.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LogResponse } from '../deps.js';
 import { row } from '../deps.js';
@@ -24,9 +25,6 @@ beforeEach(() => {
     'fetch',
     vi.fn(async (url: string) => {
       // The Permissions tab of the rail reads the guardrails files: answered apart, it must not take an answer queued for the log.
-      if (url.includes('/guardrails/overview')) {
-        return new Response(JSON.stringify({ ok: true, grants: [], sessions: [], problems: [], killSwitch: { active: false, path: '', errorText: '' } }), { status: 200 });
-      }
       // The same for the bypasses of the session (the plugin admin CLI): here "not installed", so the panel falls back to the files.
       if (url.includes('/guardrails/sessions/')) {
         return new Response(JSON.stringify({ ok: false, code: 'not-installed', sessionId: 'x', cwd: '', cwdNote: '', grants: [], errorText: 'w-guardrails is not installed (looked in x). Install it.' }), { status: 200 });

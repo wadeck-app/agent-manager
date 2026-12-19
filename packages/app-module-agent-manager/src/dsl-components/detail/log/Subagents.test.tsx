@@ -1,5 +1,6 @@
 import { focusByKeyboard, liveTooltip } from '../status/liveTooltip.js';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { render } from '@/dsl-components/detail/permissions/renderWithFeed.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LocateResponse, LogResponse, SubagentDto } from '../deps.js';
 import { row } from '../deps.js';

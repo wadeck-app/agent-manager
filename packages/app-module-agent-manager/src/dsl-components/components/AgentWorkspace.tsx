@@ -1,5 +1,6 @@
 import { Scope } from '../ui/Scope.js';
 import type { ApiError, CustomGroupDto, SessionRowDto } from '../shared.js';
+import type { GuardrailsSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
 import { Workspace } from '../workspace/Workspace.js';
 
 export interface AgentWorkspaceProps {
@@ -25,6 +26,13 @@ export interface AgentWorkspaceProps {
   ownedStateErrorText?: string;
   /** `$sources.sessions.daemonStaleText`: "daemon runs X, installed Y: restart it ..." when the running daemon is not the installed build (D62); empty when none. */
   daemonStaleText?: string;
+  /** `$sources.guardrails`: the answer of GET /guardrails/overview (the page owns the poll), read by the Permissions tab of the selected agent. Absent while loading; `ok: false` is said in that tab. */
+  guardrails?: GuardrailsSourceValue;
+  /**
+   * Re-runs the page's sources (here the `guardrails` one, after a bypass was added or revoked). Defaults to the page's `$refresh`, so a page needs no wiring.
+   * @ctxDefault $refresh
+   */
+  onRefresh?: (source?: string) => Promise<void>;
 }
 
 /**
@@ -35,10 +43,10 @@ export interface AgentWorkspaceProps {
  * @registryCategory composite
  * @registryTags agents sessions master-detail
  */
-export function AgentWorkspace({ sessions, userStateError, customGroups, hiddenDead, ownedError, ownedErrorText, unreadableText, guardrailsErrorText, ownedDownText, ownedStateErrorText, daemonStaleText }: AgentWorkspaceProps) {
+export function AgentWorkspace({ sessions, userStateError, customGroups, hiddenDead, ownedError, ownedErrorText, unreadableText, guardrailsErrorText, ownedDownText, ownedStateErrorText, daemonStaleText, guardrails, onRefresh }: AgentWorkspaceProps) {
   return (
     <Scope>
-      <Workspace sessions={sessions} userStateError={userStateError ?? ''} customGroups={customGroups} hiddenDead={hiddenDead ?? 0} ownedError={ownedError ?? null} ownedErrorText={ownedErrorText ?? ''} unreadableText={unreadableText ?? ''} guardrailsErrorText={guardrailsErrorText ?? ''} ownedDownText={ownedDownText ?? ''} ownedStateErrorText={ownedStateErrorText ?? ''} daemonStaleText={daemonStaleText ?? ''} />
+      <Workspace sessions={sessions} userStateError={userStateError ?? ''} customGroups={customGroups} hiddenDead={hiddenDead ?? 0} ownedError={ownedError ?? null} ownedErrorText={ownedErrorText ?? ''} unreadableText={unreadableText ?? ''} guardrailsErrorText={guardrailsErrorText ?? ''} ownedDownText={ownedDownText ?? ''} ownedStateErrorText={ownedStateErrorText ?? ''} daemonStaleText={daemonStaleText ?? ''} guardrails={guardrails} onRefresh={onRefresh} />
     </Scope>
   );
 }

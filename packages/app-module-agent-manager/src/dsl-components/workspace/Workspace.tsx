@@ -1,5 +1,6 @@
 import { SplitPane, UrlParamContext, useFillContentArea, useUrlParam, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useCallback, useContext, useMemo, useRef, useState } from 'react';
+import type { GuardrailsSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
 import { NewSessionDialog } from '../launch/NewSessionDialog.js';
 import { closeLaunchUrl, launchUrlOpen } from '../logic/launchUrl.js';
 import { filterSessions, parseQuery } from '../logic/fuzzy.js';
@@ -45,11 +46,14 @@ export interface WorkspaceProps {
   ownedStateErrorText?: string;
   /** The daemon runs another version than the installed build (D62): the sentence with the restart commands; empty when none. */
   daemonStaleText?: string;
+  /** The `guardrails` page source (Permissions tab), undefined until its first answer, and the page `$refresh`. */
+  guardrails?: GuardrailsSourceValue;
+  onRefresh?: (source?: string) => Promise<void>;
 }
 
 const NO_GROUPS: readonly CustomGroupDto[] = [];
 
-export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, hiddenDead, ownedError, ownedErrorText, unreadableText = '', guardrailsErrorText = '', ownedDownText = '', ownedStateErrorText = '', daemonStaleText = '' }: WorkspaceProps) {
+export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, hiddenDead, ownedError, ownedErrorText, unreadableText = '', guardrailsErrorText = '', ownedDownText = '', ownedStateErrorText = '', daemonStaleText = '', guardrails, onRefresh }: WorkspaceProps) {
   const root = useRef<HTMLDivElement>(null);
   useFillContentArea(root, 360);
   const now = useNow();
@@ -144,7 +148,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
   const withGroups = mode === 'tree' || mode === 'custom';
 
   return (
-    <WorkspaceProviders existingIds={existingIds} daemonDown={ownedError?.code === 'daemon-not-running'} onAdopted={launched} liveThreads={liveThreads} rowLook={prefs.rowLook} onRowLook={prefs.changeRowLook} chatLayout={prefs.chatLayout} onChatLayout={prefs.changeChatLayout}>
+    <WorkspaceProviders existingIds={existingIds} daemonDown={ownedError?.code === 'daemon-not-running'} onAdopted={launched} liveThreads={liveThreads} rowLook={prefs.rowLook} onRowLook={prefs.changeRowLook} chatLayout={prefs.chatLayout} onChatLayout={prefs.changeChatLayout} guardrails={guardrails} onRefresh={onRefresh}>
       <VerticalStack fill elementRef={root} data-agent-workspace="" data-surface-level="1">
         <Toolbar
           count={rows.length}

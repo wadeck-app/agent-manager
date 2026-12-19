@@ -5,6 +5,8 @@
 # The page is the master-detail workspace of the dsl-lib component agent-manager:AgentWorkspace: a toggle between three listing modes (Tree, Groups, Inbox;
 # the URL parameter ?mode=, remembered), a search box that works in every mode, the agents in a left column, the selected one on the right. It gets the rows of
 # $sources.sessions as a prop (no request of its own), has its own slim toolbar and fills the viewport. It writes its selection in the URL (?session=).
+# The overview of the w-guardrails files (Permissions tab of the selected agent) is the second source, polled every 5 s by this page as well (the route is cheap once warm);
+# the workspace gets it as a prop and asks for an immediate re-run (`$refresh`) after a bypass was added or revoked.
 # The table of the sessions is a page of its own: sessions-table.yaml (nav "Table", /table), reached from the side menu.
 $sources:
   sessions:
@@ -13,6 +15,11 @@ $sources:
     params:
       inlineErrors: 'true'
       show: $urlParam.show
+  guardrails:
+    url: GET /api/modules/agent-manager/guardrails/overview
+    poll: 5s
+    params:
+      inlineErrors: 'true'
 
 $type: PageContent
 # `full`: the page frame adds no width cap of its own (the default "xl" stopped the workspace at 1152 px, whatever the screen). The workspace (AgentWorkspace) stretches over the frame padding itself.
@@ -42,3 +49,5 @@ sections:
     ownedStateErrorText: $sources.sessions.ownedStateErrorText
     # The running daemon is not the installed build (decision D62): a warning with the restart commands, never an automatic restart.
     daemonStaleText: $sources.sessions.daemonStaleText
+    # The guardrails overview for the Permissions tab (the component never requests it itself).
+    guardrails: $sources.guardrails

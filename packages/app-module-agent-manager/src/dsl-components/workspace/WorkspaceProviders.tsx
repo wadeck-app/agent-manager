@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { GuardrailsFeedProvider, type GuardrailsSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
 import { SelectionKeys } from '../batch/SelectionKeys.js';
 import { RowLookProvider } from '../lists/RowLookContext.js';
 import { SelectionProvider } from '../lists/selection.js';
@@ -21,11 +22,14 @@ interface WorkspaceProvidersProps {
   onRowLook: (look: RowLook) => void;
   chatLayout: ChatLayoutVariant;
   onChatLayout: (layout: ChatLayoutVariant) => void;
+  /** The `guardrails` page source and the page refresh: the Permissions tab of the detail reads them. */
+  guardrails: GuardrailsSourceValue | undefined;
+  onRefresh: ((source?: string) => Promise<void>) | undefined;
   children: ReactNode;
 }
 
 /** The contexts the page shares with its list, its detail and its dialogs: selection, daemon state, adoption, threads, row look and chat layout. */
-export function WorkspaceProviders({ existingIds, daemonDown, onAdopted, liveThreads, rowLook, onRowLook, chatLayout, onChatLayout, children }: WorkspaceProvidersProps) {
+export function WorkspaceProviders({ existingIds, daemonDown, onAdopted, liveThreads, rowLook, onRowLook, chatLayout, onChatLayout, guardrails, onRefresh, children }: WorkspaceProvidersProps) {
   return (
     <SelectionProvider existing={existingIds}>
       <SelectionKeys />
@@ -34,7 +38,9 @@ export function WorkspaceProviders({ existingIds, daemonDown, onAdopted, liveThr
           <LiveThreadsProvider count={liveThreads}>
             <RowLookProvider look={rowLook} setLook={onRowLook}>
               <ChatLayoutProvider layout={chatLayout} setLayout={onChatLayout}>
-                {children}
+                <GuardrailsFeedProvider guardrails={guardrails} onRefresh={onRefresh}>
+                  {children}
+                </GuardrailsFeedProvider>
               </ChatLayoutProvider>
             </RowLookProvider>
           </LiveThreadsProvider>
