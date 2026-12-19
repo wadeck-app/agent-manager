@@ -1,14 +1,10 @@
+import { useTickingClock } from '@wadeck-app/dsl-ui';
 import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
 import { isTypingTarget, navTarget } from '../logic/nav.js';
 
 /** The current time, refreshed every `everyMs` (the "3m" of a row ages without a poll). */
 export function useNow(everyMs = 15_000): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), everyMs);
-    return () => clearInterval(timer);
-  }, [everyMs]);
-  return now;
+  return useTickingClock({ active: true, intervalMs: everyMs });
 }
 
 /** Moves the focus to the message composer of the detail pane, if the next step has put one there (it marks itself with data-agent-composer). */
