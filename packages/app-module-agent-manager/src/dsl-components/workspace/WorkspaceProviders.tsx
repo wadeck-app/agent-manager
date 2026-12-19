@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { GuardrailsFeedProvider, type BackgroundTasksSourceValue, type GrantsSourceValue, type GuardrailsSourceValue, type RulesSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
+import { GuardrailsFeedProvider, type BackgroundTasksSourceValue, type GrantsSourceValue, type GuardrailsSourceValue, type ModelsSourceValue, type OwnedSourceValue, type RulesSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
 import { SelectionKeys } from '../batch/SelectionKeys.js';
 import { RowLookProvider } from '../lists/RowLookContext.js';
 import { SelectionProvider } from '../lists/selection.js';
@@ -22,17 +22,19 @@ interface WorkspaceProvidersProps {
   onRowLook: (look: RowLook) => void;
   chatLayout: ChatLayoutVariant;
   onChatLayout: (layout: ChatLayoutVariant) => void;
-  /** The `guardrails`, `grants`, `rules` and `backgroundTasks` page sources and the page refresh: the Permissions tab and the log of the detail read them. */
+  /** The `guardrails`, `grants`, `rules`, `backgroundTasks`, `models` and `owned` page sources and the page refresh: the Permissions tab, the log of the detail, the launch dialogs and the owned header read them. */
   guardrails: GuardrailsSourceValue | undefined;
   grants: GrantsSourceValue | undefined;
   rules: RulesSourceValue | undefined;
   backgroundTasks: BackgroundTasksSourceValue | undefined;
+  models: ModelsSourceValue | undefined;
+  owned: OwnedSourceValue | undefined;
   onRefresh: ((source?: string) => Promise<void>) | undefined;
   children: ReactNode;
 }
 
 /** The contexts the page shares with its list, its detail and its dialogs: selection, daemon state, adoption, threads, row look and chat layout. */
-export function WorkspaceProviders({ existingIds, daemonDown, onAdopted, liveThreads, rowLook, onRowLook, chatLayout, onChatLayout, guardrails, grants, rules, backgroundTasks, onRefresh, children }: WorkspaceProvidersProps) {
+export function WorkspaceProviders({ existingIds, daemonDown, onAdopted, liveThreads, rowLook, onRowLook, chatLayout, onChatLayout, guardrails, grants, rules, backgroundTasks, models, owned, onRefresh, children }: WorkspaceProvidersProps) {
   return (
     <SelectionProvider existing={existingIds}>
       <SelectionKeys />
@@ -41,7 +43,7 @@ export function WorkspaceProviders({ existingIds, daemonDown, onAdopted, liveThr
           <LiveThreadsProvider count={liveThreads}>
             <RowLookProvider look={rowLook} setLook={onRowLook}>
               <ChatLayoutProvider layout={chatLayout} setLayout={onChatLayout}>
-                <GuardrailsFeedProvider guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} onRefresh={onRefresh}>
+                <GuardrailsFeedProvider guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} models={models} owned={owned} onRefresh={onRefresh}>
                   {children}
                 </GuardrailsFeedProvider>
               </ChatLayoutProvider>

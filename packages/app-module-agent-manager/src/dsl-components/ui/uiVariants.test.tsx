@@ -1,6 +1,7 @@
 import { hoverTip, liveTooltip } from '../detail/status/liveTooltip.js';
 import { UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
+import { render } from '../detail/permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import fs from 'node:fs';
 import path from 'node:path';

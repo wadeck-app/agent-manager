@@ -1,5 +1,6 @@
 import { focusByKeyboard, liveTooltip } from './liveTooltip.js';
-import { act, fireEvent, render, screen as pageScreen, within } from '@testing-library/react';
+import { act, fireEvent, screen as pageScreen, within } from '@testing-library/react';
+import { render } from '../permissions/renderWithFeed.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionStatusDto } from '../deps.js';
 import { row } from '../deps.js';

@@ -1,4 +1,5 @@
-import { render, renderHook, screen, waitFor, within } from '@testing-library/react';
+import { renderHook, screen, waitFor, within } from '@testing-library/react';
+import { FeedHost, render } from '../detail/permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DetailHeader } from '../detail/DetailHeader.js';
@@ -46,7 +47,7 @@ describe('the owned header when another session is selected', () => {
 
   it('the hook answers empty for a new session id until its own answer arrives', async () => {
     stubFetch({ 'GET /owned': listed });
-    const { result, rerender } = renderHook(({ id }) => useOwnedSession(id, 'interrupted', true), { initialProps: { id: A } });
+    const { result, rerender } = renderHook(({ id }) => useOwnedSession(id, 'interrupted', true), { initialProps: { id: A }, wrapper: FeedHost });
     await waitFor(() => expect(result.current.dto?.leftoverPid).toBe(4242));
     rerender({ id: B });
     // The same render already says nothing about A.

@@ -1,6 +1,6 @@
 import { Scope } from '../ui/Scope.js';
 import type { ApiError, CustomGroupDto, SessionRowDto } from '../shared.js';
-import type { BackgroundTasksSourceValue, GrantsSourceValue, GuardrailsSourceValue, RulesSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
+import type { BackgroundTasksSourceValue, GrantsSourceValue, GuardrailsSourceValue, ModelsSourceValue, OwnedSourceValue, RulesSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
 import { Workspace } from '../workspace/Workspace.js';
 
 export interface AgentWorkspaceProps {
@@ -34,6 +34,10 @@ export interface AgentWorkspaceProps {
   rules?: RulesSourceValue;
   /** `$sources.backgroundTasks`: the answer of GET /sessions/{session}/background-tasks for the session of `?session=` (not on the 5 s tick: the log asks for a new read when its cursor moves), read by the log of the selected agent. Absent while loading and when no session is selected. */
   backgroundTasks?: BackgroundTasksSourceValue;
+  /** `$sources.models`: the answer of GET /models (the older model versions valid for the provider of the daemon), read by the launch, fork and thread dialogs. Not on the 5 s tick (the daemon reads its env and transcripts): read at mount and again when a dialog opens after a failure. Absent while loading; `ok: false` is said in the Model field. */
+  models?: ModelsSourceValue;
+  /** `$sources.owned`: the answer of GET /owned (the daemon's record of every owned session), read by the header of the selected agent and the fork and thread dialogs. Not on the 5 s tick: read at mount and again, by the header, when the selection or the owned state of the row changes. Absent while loading; `ok: false` is said in the header. */
+  owned?: OwnedSourceValue;
   /**
    * Re-runs the page's sources (here the `guardrails` one, after a bypass was added or revoked). Defaults to the page's `$refresh`, so a page needs no wiring.
    * @ctxDefault $refresh
@@ -49,10 +53,10 @@ export interface AgentWorkspaceProps {
  * @registryCategory composite
  * @registryTags agents sessions master-detail
  */
-export function AgentWorkspace({ sessions, userStateError, customGroups, hiddenDead, ownedError, ownedErrorText, unreadableText, guardrailsErrorText, ownedDownText, ownedStateErrorText, daemonStaleText, guardrails, grants, rules, backgroundTasks, onRefresh }: AgentWorkspaceProps) {
+export function AgentWorkspace({ sessions, userStateError, customGroups, hiddenDead, ownedError, ownedErrorText, unreadableText, guardrailsErrorText, ownedDownText, ownedStateErrorText, daemonStaleText, guardrails, grants, rules, backgroundTasks, models, owned, onRefresh }: AgentWorkspaceProps) {
   return (
     <Scope>
-      <Workspace sessions={sessions} userStateError={userStateError ?? ''} customGroups={customGroups} hiddenDead={hiddenDead ?? 0} ownedError={ownedError ?? null} ownedErrorText={ownedErrorText ?? ''} unreadableText={unreadableText ?? ''} guardrailsErrorText={guardrailsErrorText ?? ''} ownedDownText={ownedDownText ?? ''} ownedStateErrorText={ownedStateErrorText ?? ''} daemonStaleText={daemonStaleText ?? ''} guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} onRefresh={onRefresh} />
+      <Workspace sessions={sessions} userStateError={userStateError ?? ''} customGroups={customGroups} hiddenDead={hiddenDead ?? 0} ownedError={ownedError ?? null} ownedErrorText={ownedErrorText ?? ''} unreadableText={unreadableText ?? ''} guardrailsErrorText={guardrailsErrorText ?? ''} ownedDownText={ownedDownText ?? ''} ownedStateErrorText={ownedStateErrorText ?? ''} daemonStaleText={daemonStaleText ?? ''} guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} models={models} owned={owned} onRefresh={onRefresh} />
     </Scope>
   );
 }

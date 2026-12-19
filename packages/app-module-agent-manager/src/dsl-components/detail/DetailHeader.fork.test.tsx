@@ -1,4 +1,5 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import { render } from './permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import { UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';

@@ -1,5 +1,6 @@
 import { hoverTip, liveTooltip } from '../detail/status/liveTooltip.js';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import { render } from '../detail/permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ownedDto, ownedRow } from '../logic/fixtures.js';

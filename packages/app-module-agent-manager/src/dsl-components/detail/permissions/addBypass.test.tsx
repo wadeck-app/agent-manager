@@ -41,7 +41,7 @@ const rules = (over: Partial<SessionRulesDto> = {}): SessionRulesDto => ({
 /** `render` with the `rules` page source answered (the Workspace gives it to the panel; the panel requests nothing). */
 function render(ui: ReactElement, source: RulesSourceValue | undefined = rules(), onRefresh: (name?: string) => Promise<void> = vi.fn(async () => undefined)): RenderResult {
   return renderBase(
-    <GuardrailsFeedProvider guardrails={overview([])} grants={undefined} rules={source} backgroundTasks={undefined} onRefresh={onRefresh}>
+    <GuardrailsFeedProvider guardrails={overview([])} grants={undefined} rules={source} backgroundTasks={undefined} models={undefined} owned={undefined} onRefresh={onRefresh}>
       {ui}
     </GuardrailsFeedProvider>,
   );

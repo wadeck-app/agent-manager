@@ -5,7 +5,7 @@ export { plural } from '../shared.js';
 export { failureText, requestJson } from '../data/http.js';
 export type { Outcome } from '../data/http.js';
 export { PAGE_BASE } from '../data/http.js';
-export type { BackgroundTaskDto, BackgroundTasksOk } from '../shared.js';
+export type { BackgroundTaskDto, BackgroundTasksOk, ModelsOk, OwnedListOk } from '../shared.js';
 export type { CliGrantDto, GrantDto, GrantRevokedDto, GuardrailsOverviewDto, SessionGrantsDto } from '../shared.js';
 export { blockedCountsText, bypassCommand, RECENT_WINDOW_TEXT, recentChipLabel, recentChipRows, recentChipTooltip, remainingText, clockText } from '../logic/guardrails.js';
 export { GUARDRAILS_REVOKE_ENABLED, permissionsOf } from '../logic/permissions.js';

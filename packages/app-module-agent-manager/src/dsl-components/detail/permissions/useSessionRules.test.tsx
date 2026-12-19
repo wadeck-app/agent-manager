@@ -12,7 +12,7 @@ const answer = (over: Partial<SessionRulesDto> = {}): SessionRulesDto => ({ ok: 
 
 function stateOf(rules: RulesSourceValue | undefined) {
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <GuardrailsFeedProvider guardrails={overview([])} grants={undefined} rules={rules} backgroundTasks={undefined} onRefresh={vi.fn(async () => undefined)}>
+    <GuardrailsFeedProvider guardrails={overview([])} grants={undefined} rules={rules} backgroundTasks={undefined} models={undefined} owned={undefined} onRefresh={vi.fn(async () => undefined)}>
       {children}
     </GuardrailsFeedProvider>
   );

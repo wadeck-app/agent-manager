@@ -1,4 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { render as renderWithFeed } from '../detail/permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ownedDto, ownedRow, row } from '../logic/fixtures.js';
@@ -8,6 +10,9 @@ import { stubFetch } from '../owned/testFetch.js';
 import { DaemonStateProvider } from '../owned/DaemonState.js';
 import { LiveThreadsProvider } from '../owned/LiveThreads.js';
 import { ThreadDialog } from './ThreadDialog.js';
+
+// The page reads the model versions at mount (page source `models`): the stand-in does the same through the stubbed fetch.
+const render = (ui: ReactElement) => renderWithFeed(ui, { load: ['models'] });
 
 afterEach(() => vi.unstubAllGlobals());
 

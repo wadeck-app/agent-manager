@@ -1,16 +1,60 @@
 import { render as renderBase, type RenderResult } from '@testing-library/react';
-import { vi } from 'vitest';
-import type { ReactElement } from 'react';
-import { GuardrailsFeedProvider } from './GuardrailsFeedContext.js';
+import { useCallback, useEffect, useState, type ReactElement, type ReactNode } from 'react';
+import { failureText, requestJson } from '@/dsl-components/data/http.js';
+import { GuardrailsFeedProvider, type ModelsSourceValue, type OwnedSourceValue } from './GuardrailsFeedContext.js';
 import { overview } from '@/dsl-components/logic/permissionsFixtures.js';
 
-/** `render` with the `guardrails` page source answered (no bypass, no problem), as the Workspace does for the detail pane. */
-export function render(ui: ReactElement): RenderResult {
-  const wrap = (node: ReactElement) => (
-    <GuardrailsFeedProvider guardrails={overview([])} grants={undefined} rules={undefined} backgroundTasks={undefined} onRefresh={vi.fn(async () => undefined)}>
-      {node}
+/** A page source the stand-in below can read through the stubbed `fetch`, as the page would. */
+type FetchedSource = 'models' | 'owned';
+
+const ROUTE: Record<FetchedSource, string> = { models: '/models', owned: '/owned' };
+
+/** What the page source holds for one request: the body, or `{ ok: false, errorText }` (what `inlineErrors` serves). */
+async function read<T extends { ok: boolean }>(source: FetchedSource): Promise<T | { ok: false; errorText: string }> {
+  const result = await requestJson<T>(ROUTE[source]);
+  if (!result.ok) {
+    return { ok: false, errorText: result.text };
+  }
+  return result.value.ok ? result.value : { ...result.value, ok: false, errorText: failureText(result.value, 200) };
+}
+
+interface FeedHostProps {
+  /** The sources read at mount, as the page does (a test of a consumer of `models` lists it; `owned` is asked by its consumer). */
+  load?: readonly FetchedSource[];
+  children: ReactNode;
+}
+
+/**
+ * Stand-in for the page: the `guardrails` source answered (no bypass, no problem), and `models` and `owned` read through the stubbed `fetch` (`stubFetch`) at mount
+ * (`load`) and on each `refresh`, as the page runtime reloads a `pollAlone` source. `grants`, `rules` and `backgroundTasks` are not answered.
+ */
+export function FeedHost({ load = [], children }: FeedHostProps) {
+  const [models, setModels] = useState<ModelsSourceValue | undefined>(undefined);
+  const [owned, setOwned] = useState<OwnedSourceValue | undefined>(undefined);
+  const refresh = useCallback(async (source?: string) => {
+    if (source === 'models') {
+      setModels(await read<Extract<ModelsSourceValue, { ok: true }>>('models'));
+    } else if (source === 'owned') {
+      setOwned(await read<Extract<OwnedSourceValue, { ok: true }>>('owned'));
+    }
+  }, []);
+  useEffect(() => {
+    for (const source of load) {
+      void refresh(source);
+    }
+    // Once per mount, as the page's first load.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <GuardrailsFeedProvider guardrails={overview([])} grants={undefined} rules={undefined} backgroundTasks={undefined} models={models} owned={owned} onRefresh={refresh}>
+      {children}
     </GuardrailsFeedProvider>
   );
+}
+
+/** `render` with the page sources answered as `FeedHost` says, as the Workspace does for the detail pane. */
+export function render(ui: ReactElement, options: { load?: readonly FetchedSource[] } = {}): RenderResult {
+  const wrap = (node: ReactElement) => <FeedHost {...(options.load === undefined ? {} : { load: options.load })}>{node}</FeedHost>;
   const result = renderBase(wrap(ui));
   return { ...result, rerender: (next) => result.rerender(wrap(next as ReactElement)) };
 }

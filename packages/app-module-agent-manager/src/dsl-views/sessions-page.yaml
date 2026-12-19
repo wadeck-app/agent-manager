@@ -42,6 +42,18 @@ $sources:
     params:
       inlineErrors: 'true'
       session: $urlParam.session
+  # The older model versions valid for the provider of the daemon (launch, fork and thread dialogs). Not on the 5 s tick: the daemon reads its env and transcripts for it; the dialogs ask again with `refresh('models')` when the last answer failed.
+  models:
+    pollAlone: true
+    url: GET /api/modules/agent-manager/models
+    params:
+      inlineErrors: 'true'
+  # The daemon's record of every owned session (header of the selected agent, fork and thread dialogs). Not on the 5 s tick (the list above already says the state): the header asks again with `refresh('owned')` when the selection or the owned state of its row changes.
+  owned:
+    pollAlone: true
+    url: GET /api/modules/agent-manager/owned
+    params:
+      inlineErrors: 'true'
 
 $type: PageContent
 # `full`: the page frame adds no width cap of its own (the default "xl" stopped the workspace at 1152 px, whatever the screen). The workspace (AgentWorkspace) stretches over the frame padding itself.
@@ -79,3 +91,7 @@ sections:
     rules: $sources.rules
     # The background tasks of the selected session (log; the component never requests them itself).
     backgroundTasks: $sources.backgroundTasks
+    # The model versions of the provider (dialogs; the component never requests them itself).
+    models: $sources.models
+    # The daemon's record of the owned sessions (header, dialogs; the component never requests them itself).
+    owned: $sources.owned

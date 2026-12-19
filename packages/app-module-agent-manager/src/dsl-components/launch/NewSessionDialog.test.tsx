@@ -1,5 +1,7 @@
 import { hoverTip, liveTooltip } from '../detail/status/liveTooltip.js';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { render as renderWithFeed } from '../detail/permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LAUNCH_STORAGE_KEY } from '../logic/launchForm.js';
@@ -9,6 +11,9 @@ import type { ApiError } from '../shared.js';
 import { UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
 import { DAEMON_START_COMMAND } from './DaemonNotRunning.js';
 import { NewSessionDialog } from './NewSessionDialog.js';
+
+// The page reads the model versions at mount (page source `models`): the stand-in does the same through the stubbed fetch.
+const render = (ui: ReactElement) => renderWithFeed(ui, { load: ['models'] });
 
 // The folder picker reads the folder routes as soon as the dialog opens: an empty machine unless a test routes its own.
 beforeEach(() => {

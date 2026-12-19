@@ -1,26 +1,29 @@
-import { useEffect, useState } from 'react';
-import type { ModelsResponse } from '../shared.js';
+import { useEffect, useMemo, useRef } from 'react';
+import { useGuardrailsFeed, type ModelsSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
 import type { ModelsState } from '../logic/modelChoices.js';
-import { failureText, requestJson } from './http.js';
+import { failureText } from './http.js';
 
-/** Asks the daemon (through GET /models) for the older versions valid for its provider, once per mount of the dialog. */
+/** The state of one answer of the `models` source; an answer that is not ok carries `errorText` (the route's failure served as data, `inlineErrors`). */
+function stateOf(answer: ModelsSourceValue): ModelsState {
+  if (!answer.ok) {
+    return { status: 'failed', text: failureText(answer, 200) };
+  }
+  return { status: 'ready', choices: answer.choices, note: answer.note };
+}
+
+/**
+ * The older versions valid for the provider of the daemon: the page source `models` (GET /models, read at mount of the page, nothing here requests). A dialog that
+ * mounts while the last answer is a failure asks again (the daemon may have started since); a good answer is kept as is, the versions do not change meanwhile.
+ */
 export function useModels(): ModelsState {
-  const [state, setState] = useState<ModelsState>({ status: 'loading' });
+  const { models, refresh } = useGuardrailsFeed();
+  const failedAtMount = useRef(models !== undefined && !models.ok);
   useEffect(() => {
-    const controller = new AbortController();
-    void requestJson<ModelsResponse>('/models', { signal: controller.signal }).then((result) => {
-      if (controller.signal.aborted) {
-        return;
-      }
-      if (!result.ok) {
-        setState({ status: 'failed', text: result.text });
-      } else if (!result.value.ok) {
-        setState({ status: 'failed', text: failureText(result.value, 200) });
-      } else {
-        setState({ status: 'ready', choices: result.value.choices, note: result.value.note });
-      }
-    });
-    return () => controller.abort();
+    if (failedAtMount.current) {
+      refresh('models');
+    }
+    // Once per mount of the consumer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return state;
+  return useMemo(() => (models === undefined ? { status: 'loading' } : stateOf(models)), [models]);
 }

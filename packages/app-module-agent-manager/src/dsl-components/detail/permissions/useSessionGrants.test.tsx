@@ -25,7 +25,7 @@ afterEach(() => {
 
 function wrapperOf(guardrails: Parameters<typeof GuardrailsFeedProvider>[0]['guardrails'], onRefresh: (source?: string) => Promise<void>, grants: GrantsSourceValue | undefined = undefined) {
   return ({ children }: { children: ReactNode }) => (
-    <GuardrailsFeedProvider guardrails={guardrails} grants={grants} rules={undefined} backgroundTasks={undefined} onRefresh={onRefresh}>
+    <GuardrailsFeedProvider guardrails={guardrails} grants={grants} rules={undefined} backgroundTasks={undefined} models={undefined} owned={undefined} onRefresh={onRefresh}>
       {children}
     </GuardrailsFeedProvider>
   );

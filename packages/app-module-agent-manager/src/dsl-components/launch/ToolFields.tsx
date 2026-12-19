@@ -1,14 +1,14 @@
 import { Banner, FieldSelect, FieldText, Tooltip } from '@wadeck-app/dsl-ui';
 import { CODEX_SANDBOX_OPTIONS, PERMISSION_MODE_OPTIONS, TOOL_CHOICES, TOOL_GUARDRAILS_NOTE, choiceHint, isRiskyMode, type ChoiceOption, type LaunchPrefs, type LaunchToolId } from '../logic/launchForm.js';
 import { joinHint, modelNote } from '../logic/modelChoices.js';
-import type { useModels } from '../data/useModels.js';
+import type { ModelsState } from '../logic/modelChoices.js';
 import { YoloWarning } from './YoloWarning.js';
 import { ResponsiveGrid } from '@/dsl-forks/ResponsiveGrid.js';
 
 interface ToolFieldsProps {
   prefs: LaunchPrefs;
   tool: LaunchToolId;
-  models: ReturnType<typeof useModels>;
+  models: ModelsState;
   modelOptions: readonly ChoiceOption[];
   disabled: boolean;
   onChange: (next: Partial<LaunchPrefs>) => void;

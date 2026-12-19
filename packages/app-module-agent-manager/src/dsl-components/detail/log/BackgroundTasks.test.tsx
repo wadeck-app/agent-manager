@@ -110,7 +110,7 @@ const okBody = (over: Partial<BackgroundTasksOk> = {}): BackgroundTasksOk => ({ 
 
 function hostOf(source: BackgroundTasksSourceValue | undefined, onRefresh = vi.fn(async () => undefined)) {
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <GuardrailsFeedProvider guardrails={overview([])} grants={undefined} rules={undefined} backgroundTasks={source} onRefresh={onRefresh}>
+    <GuardrailsFeedProvider guardrails={overview([])} grants={undefined} rules={undefined} backgroundTasks={source} models={undefined} owned={undefined} onRefresh={onRefresh}>
       {children}
     </GuardrailsFeedProvider>
   );

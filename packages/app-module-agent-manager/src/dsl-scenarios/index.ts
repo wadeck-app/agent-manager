@@ -389,6 +389,8 @@ function routesOf(data: ScenarioData): Record<string, ScenarioHandler> {
       return { body: { ...found, errorText: `${message}. ${hint}` } };
     },
     [`GET ${BASE}/owned`]: () => ({ body: ownedList(data.owned ?? []) }),
+    // The page source `models`: no provider known, so no older version is offered (the Model field says why in its tooltip).
+    [`GET ${BASE}/models`]: () => ({ body: { ok: true, provider: { kind: 'unknown', evidence: [] }, choices: [], note: 'Scenario: the provider is not known, so no older version is offered.' } }),
     [`GET ${BASE}/owned/:id/permissions`]: () => ({ body: { ok: true, permissions: [] } }),
     [`POST ${BASE}/sessions/:id/seen`]: none,
     [`POST ${BASE}/sessions/:id/pin`]: none,
