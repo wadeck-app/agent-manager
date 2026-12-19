@@ -167,7 +167,7 @@ describe('dsl-views', () => {
   });
 
   it.each(viewFiles)('%s: every source polls every 5 s (the registry changes without any event in M1b)', (file) => {
-    // `grants` has no `poll` of its own: every poll timer re-runs ALL the sources of the page, so one more timer would only add one more run of the plugin's admin CLI per tick.
+    // `grants` has no `poll` and is `pollAlone`: the tick of the other sources does not run the plugin's admin CLI.
     const sources = Object.entries((parseView(file)['$sources'] ?? {}) as Record<string, { poll?: string }>).filter(([name]) => name !== 'grants');
     expect(sources.length).toBeGreaterThan(0);
     for (const [, source] of sources) {

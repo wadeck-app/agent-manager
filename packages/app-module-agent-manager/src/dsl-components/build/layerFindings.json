@@ -9,5 +9,5 @@
   "dsl-renderer/no-look-pinning-tests": 0,
   "dsl-renderer/component-size": 0,
   "dsl-renderer/component-has-story": 0,
-  "dsl-renderer/no-glue-in-business": 3
+  "dsl-renderer/no-glue-in-business": 2
 }

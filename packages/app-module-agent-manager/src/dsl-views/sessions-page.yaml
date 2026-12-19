@@ -20,8 +20,10 @@ $sources:
     poll: 5s
     params:
       inlineErrors: 'true'
-  # The bypasses of the selected session from the plugin's admin CLI (the only list that can revoke). With no ?session= the runtime skips this source (no request, a console warning); it is re-run with the others by the poll.
+  # The bypasses of the selected session from the plugin's admin CLI (the only list that can revoke). With no ?session= the runtime skips this source (no request, a console warning).
   grants:
+    # Each read starts the plugin's admin CLI: it follows the selected session (?session=) and the refresh after a bypass, never the 5 s tick of the sources above.
+    pollAlone: true
     url: GET /api/modules/agent-manager/guardrails/sessions/{session}/grants
     params:
       inlineErrors: 'true'
