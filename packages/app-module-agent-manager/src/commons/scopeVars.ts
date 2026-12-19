@@ -25,10 +25,10 @@ const ROW_TINTS: Record<string, string> = {
 const MUTED_TINT = 'color-mix(in srgb, var(--color-muted) 78%, var(--color-content))';
 
 /**
- * The muted token a tinted or hovered row sets on itself (class `[--color-muted:var(--am-muted-on-tint)]`), so the ghost "Actions of" button below keeps 4.5:1: 30 % toward
- * content gives 4.66 on the red tint and 5.46 on the blue one (the plain token gives 3.53 and 4.13; 22 % is not enough on red, 4.32).
+ * The muted token a tinted or hovered row sets on itself (class `[--color-muted:var(--am-muted-on-tint)]`), so the ghost "Actions of" button below keeps 4.5:1.
+ * Measured on build 270 (guard line, red "needs" row bg rgb(225,194,194)): 30 % toward content gave ink rgb(79,94,115) = 3.99; 50 % gives rgb(65,78,99) = 5.08.
  */
-const MUTED_ON_TINT = 'color-mix(in srgb, var(--color-muted) 70%, var(--color-content))';
+const MUTED_ON_TINT = 'color-mix(in srgb, var(--color-muted) 50%, var(--color-content))';
 
 /** Every custom property the scope wrapper sets for a density: the page scale, the log steps, the row tints, the muted tints and the log family. */
 export function scopeVariables(density: Density): Record<string, string> {

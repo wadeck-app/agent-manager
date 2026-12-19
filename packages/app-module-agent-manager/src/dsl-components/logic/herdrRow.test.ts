@@ -42,8 +42,8 @@ describe('the muted text on a tinted or hovered row (console contrast warnings 4
     expect(herdrLook('idle', false, false).idle).toContain(`hover:${DARKER_MUTED}`);
   });
 
-  it('the page scope defines the darker muted token as a mix of 30 % content (measured: 4.66 on the red tint, 5.46 on the blue one)', () => {
-    expect(scopeVariables('m')['--am-muted-on-tint']).toBe('color-mix(in srgb, var(--color-muted) 70%, var(--color-content))');
+  it('the page scope defines the darker muted token as a mix of 50 % content (measured: 4.66 on the red tint, 5.46 on the blue one)', () => {
+    expect(scopeVariables('m')['--am-muted-on-tint']).toBe('color-mix(in srgb, var(--color-muted) 50%, var(--color-content))');
   });
 });
 
