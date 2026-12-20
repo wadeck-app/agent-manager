@@ -95,7 +95,7 @@ export function InboxList({ sessions, selectedId, onSelect, now, query, searchin
                         </HorizontalStack>
                         {line !== '' ? (
                           <Tooltip fill content={line} describe={false}>
-                            {/* Highlight keeps search terms visible but Tooltip + Text combo cannot render JSX in text; left with Highlight for now */}
+                            {/* Highlight keeps the search terms visible; a Text inside a Tooltip takes a string, not JSX, so it cannot carry them */}
                             <Highlight text={line} terms={query.terms} />
                           </Tooltip>
                         ) : null}

@@ -19,8 +19,7 @@ export function OwnedStateChip({ session, compact = false, iconOnly = false, end
     return null;
   }
 
-  // Badge icon prop only accepts icon names (strings), not React elements, so spinning loader needs workaround
-  // For now: show static icon; spinning state will need separate implementation (fork with Icon spin prop)
+  // Badge icon takes an icon name (a string), not a React element: the chip shows a static icon, a spinning state would be a fork with an Icon spin prop
   return (
     <Badge
       label={iconOnly ? '' : chip.label}
