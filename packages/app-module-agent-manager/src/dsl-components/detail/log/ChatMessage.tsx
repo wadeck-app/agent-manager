@@ -5,7 +5,6 @@ import { ClampedBody } from './ClampedBody.js';
 import { PLAIN_LABEL, type ChatLayout } from './chatLayouts.js';
 import { MessageLead } from './MessageLead.js';
 import { SendMeta } from './SendMeta.js';
-import { SendHeaderLine } from '@/dsl-forks/detail/log/SendHeaderLine.js';
 import { ThreadButton } from './ThreadButton.js';
 import { TimeLabel } from './TimeLabel.js';
 import type { RowModel } from './rowModel.js';
@@ -40,8 +39,9 @@ export function ChatMessage({ model, layout, body, now, highlighted, onThread }:
   const send = model.send;
   const meta = send === undefined ? model.trailing : <SendMeta status={send} />;
 
-  const headerContent = (
-    <HorizontalStack gap="gap-2" align="items-center">
+  // The line of a sent message is as high as one with the thread button, so the button appearing when the transcript copy replaces it moves nothing.
+  const header = showHeader ? (
+    <HorizontalStack gap="gap-2" align="items-center" reserveControlHeight={send !== undefined} {...(send !== undefined ? { 'data-send-line': '' } : {})}>
       <Text
         text={model.label}
         size="xs"
@@ -52,10 +52,7 @@ export function ChatMessage({ model, layout, body, now, highlighted, onThread }:
       {meta}
       {thread}
     </HorizontalStack>
-  );
-
-  // The line of a sent message is as high as one with the thread button, so the button appearing when the transcript copy replaces it moves nothing.
-  const header = showHeader ? (send === undefined ? headerContent : <SendHeaderLine>{headerContent}</SendHeaderLine>) : null;
+  ) : null;
 
   // Without a name on the screen, the sender is read aloud; a label that says more than the plain name ("You (queued)", "You, via web") is shown.
   const named = showHeader || !plain;

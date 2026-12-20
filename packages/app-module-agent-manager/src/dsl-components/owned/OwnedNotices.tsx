@@ -1,4 +1,4 @@
-import { Banner, NoticeList, NoticeRow, Text, VerticalStack } from '@wadeck-app/dsl-ui';
+import { Banner, NoticeList, NoticeRow, ScrollArea, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import type { AgentRow } from '../data/types.js';
 import { endedBannerText } from '../logic/exitText.js';
@@ -6,7 +6,6 @@ import { lastResultNotice } from '../logic/lastResultNotice.js';
 import { noticeRowProps } from '../logic/notices.js';
 import type { OwnedSessionDto } from '../shared.js';
 import { RESUME_TEXT } from './ownedTexts.js';
-import { StderrTailDisplay } from '@/dsl-forks/StderrTailDisplay.js';
 
 interface OwnedNoticesProps {
   session: AgentRow;
@@ -49,8 +48,14 @@ export function OwnedNotices({ session, dto, resumable, readError, bg }: OwnedNo
       ) : null}
       {session.ownedState === 'exited' && dto?.exit !== undefined ? (
         <Banner variant="info">
-          <Text block text={endedBannerText(dto.exit, resumable)} />
-          {dto.exit.stderrTail !== '' ? <StderrTailDisplay stderrTail={dto.exit.stderrTail} /> : null}
+          <VerticalStack gap="gap-1">
+            <Text block text={endedBannerText(dto.exit, resumable)} />
+            {dto.exit.stderrTail !== '' ? (
+              <ScrollArea maxHeight="sm" ariaLabel="Error output of the process" data-stderr-tail="">
+                <Text mono wrap="preserve" text={dto.exit.stderrTail} />
+              </ScrollArea>
+            ) : null}
+          </VerticalStack>
         </Banner>
       ) : null}
       {session.ownedState === 'exited' && dto !== undefined && !resumable && dto.note !== undefined && dto.note !== '' ? <Banner variant="info">{dto.note}</Banner> : null}

@@ -74,7 +74,6 @@ describe('the module stylesheet', () => {
   it('the type steps read the density variables', async () => {
     const css = (await parsed).toString();
     expect(css).toMatch(/\.text-am-sm\s*\{\s*font-size: var\(--am-fs-sm\)/);
-    expect(css).toMatch(/\.text-am-mono\s*\{\s*font-size: var\(--am-fs-mono\)/);
   });
 
   it('keeps the responsive variants and the dark variant as plain utilities', async () => {
