@@ -23,7 +23,9 @@ export function RowHeader({ model, expandable, open, onToggle, now, body }: { mo
   return (
     <Collapsible
       bare
-      wrap
+      // A tool call (and a group of them) is one line: the label and the chips (lines, time, status) keep their room, the command takes the rest and is cut.
+      // The other rows flow onto further lines when narrow.
+      wrap={model.role !== 'tool'}
       padding="none"
       header={header}
       marker={<ExpandMark open={open} enabled={expandable} />}
