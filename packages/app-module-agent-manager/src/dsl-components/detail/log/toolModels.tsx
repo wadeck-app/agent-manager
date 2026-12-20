@@ -24,7 +24,7 @@ export function callModel(call: ToolCall): RowModel {
     trailing: (
       <HorizontalStack gap="gap-1.5">
         {orphan ? null : <MetaChips chips={callChips(call)} />}
-        <Text text={durationText(call)} size="sm" tone="muted" data={{ tabular: 'true' }} />
+        <Text text={durationText(call)} size="sm" tone="muted" wrap="never" data={{ tabular: 'true' }} />
         <ToolStatusIcon call={call} />
       </HorizontalStack>
     ),
