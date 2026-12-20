@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { requestJson } from '../data/http.js';
+import { useEffect, useRef, useState } from 'react';
+import { runAction } from '../data/http.js';
+import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import type { AgentRow } from '../data/types.js';
 import type { RuleCategoryDto, SessionGrantsDto, SessionRulesDto } from '../shared.js';
 import { commonCategories, MAX_BATCH_GRANT_SESSIONS, type GrantEntry } from './batchBypass.js';
@@ -42,6 +43,10 @@ export interface BatchRules {
  * be read is reported with its sessions (never dropped silently). The server checks each session against its OWN folder again when it grants.
  */
 export function useBatchRules(rows: readonly AgentRow[]): BatchRules {
+  const actions = useFeedActions();
+  // The reads go through the runners of the render that started the effect, never a stale closure; a new `actions` object must not restart the reads.
+  const actionsRef = useRef(actions);
+  actionsRef.current = actions;
   const key = rows.map((row) => row.sessionId).join(',');
   const [state, setState] = useState<BatchRules>({ loading: true, categories: [], problems: [] });
   useEffect(() => {
@@ -58,7 +63,7 @@ export function useBatchRules(rows: readonly AgentRow[]): BatchRules {
       if (first === undefined) {
         return;
       }
-      const result = await requestJson<SessionRulesDto>(`/guardrails/sessions/${encodeURIComponent(first.sessionId)}/rules`, { signal: controller.signal });
+      const result = await runAction<SessionRulesDto>(() => actionsRef.current.readRules({ sessionId: first.sessionId }));
       if (controller.signal.aborted) {
         return;
       }
@@ -95,6 +100,9 @@ export interface BatchGrants {
 
 /** The active bypasses of every selected session: one read per session (GET .../grants), at most 2 at a time, with the progress. */
 export function useBatchGrants(rows: readonly AgentRow[]): BatchGrants {
+  const actions = useFeedActions();
+  const actionsRef = useRef(actions);
+  actionsRef.current = actions;
   const key = rows.map((row) => row.sessionId).join(',');
   const [state, setState] = useState<BatchGrants>({ loading: true, done: 0, total: rows.length, entries: [], empty: [], problems: [] });
   useEffect(() => {
@@ -106,7 +114,7 @@ export function useBatchGrants(rows: readonly AgentRow[]): BatchGrants {
     const problems: ReadProblem[] = [];
     let done = 0;
     void eachLimited(wanted, controller.signal, async (row) => {
-      const result = await requestJson<SessionGrantsDto>(`/guardrails/sessions/${encodeURIComponent(row.sessionId)}/grants`, { signal: controller.signal });
+      const result = await runAction<SessionGrantsDto>(() => actionsRef.current.readGrants({ sessionId: row.sessionId }));
       if (controller.signal.aborted) {
         return;
       }

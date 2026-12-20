@@ -103,6 +103,11 @@ export interface FeedActions {
   readLogEntryResult: ActionRunner<{ sessionId: string; key: string; offset: number; resultOffset: number }>;
   /** GET /sessions/{sessionId}/log/locate?toolUseId=: where the call that started a sub-agent is. */
   locateCall: ActionRunner<{ sessionId: string; toolUseId: string }>;
+  /** GET /guardrails/sessions/{sessionId}/rules and /grants: the batch dialogs read sessions other than the selected one. */
+  readRules: ActionRunner<{ sessionId: string }>;
+  readGrants: ActionRunner<{ sessionId: string }>;
+  /** GET /sessions/{sessionId}/reply/status: whether the session can receive a message. */
+  readReplyStatus: ActionRunner<{ sessionId: string }>;
   /** GET /folders/roots and /folders/recent (no payload). */
   readFolderRoots: ActionRunner<void>;
   readFolderRecent: ActionRunner<void>;
@@ -190,6 +195,9 @@ const NOT_WIRED: FeedActions = {
   readLogEntry: notWired('readLogEntry'),
   readLogEntryResult: notWired('readLogEntryResult'),
   locateCall: notWired('locateCall'),
+  readRules: notWired('readRules'),
+  readGrants: notWired('readGrants'),
+  readReplyStatus: notWired('readReplyStatus'),
   readFolderRoots: notWired('readFolderRoots'),
   readFolderRecent: notWired('readFolderRecent'),
   listFolders: notWired('listFolders'),

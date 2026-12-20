@@ -1,4 +1,4 @@
-import { fireEvent, render as renderPlain, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
@@ -320,7 +320,7 @@ describe('BatchAddBypassDialog', () => {
 
   it('a page that did not wire addBatchBypass says how to wire it, and nothing is sent (the form stays)', async () => {
     const { calls } = stubFetch({ ...CSRF, ...rulesRoutes() });
-    renderPlain(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
+    renderWithFeed(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
     const dialog = await screen.findByRole('dialog');
     await fillAndSubmit(dialog);
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(/does not run \$actions\.addBatchBypass/);

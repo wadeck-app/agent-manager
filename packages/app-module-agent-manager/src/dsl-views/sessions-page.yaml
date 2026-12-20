@@ -315,6 +315,32 @@ $actions:
     strictParams: true
     omitUrlParamsFromBody: true
     concurrent: true
+  # The batch dialogs read OTHER sessions than the selected one (the `grants` / `rules` sources follow the selected session only): one read per session or folder, payload `{ sessionId }`.
+  readRules:
+    url: GET /api/modules/agent-manager/guardrails/sessions/{sessionId}/rules
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+    omitUrlParamsFromBody: true
+    concurrent: true
+  readGrants:
+    url: GET /api/modules/agent-manager/guardrails/sessions/{sessionId}/grants
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+    omitUrlParamsFromBody: true
+    concurrent: true
+  # Whether a session can receive a message (the transport and its probe), read once per row when the batch send dialog opens. Payload `{ sessionId }`.
+  readReplyStatus:
+    url: GET /api/modules/agent-manager/sessions/{sessionId}/reply/status
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+    omitUrlParamsFromBody: true
+    concurrent: true
   # The folder pickers and the typed-path check of the New session dialog. Payloads: `{ path }` (list, check), `{ q }` (search), none (roots, recent).
   readFolderRoots:
     url: GET /api/modules/agent-manager/folders/roots
@@ -433,6 +459,9 @@ sections:
     readLogEntry: $ctx.readLogEntry
     readLogEntryResult: $ctx.readLogEntryResult
     locateCall: $ctx.locateCall
+    readRules: $ctx.readRules
+    readGrants: $ctx.readGrants
+    readReplyStatus: $ctx.readReplyStatus
     readFolderRoots: $ctx.readFolderRoots
     readFolderRecent: $ctx.readFolderRecent
     listFolders: $ctx.listFolders

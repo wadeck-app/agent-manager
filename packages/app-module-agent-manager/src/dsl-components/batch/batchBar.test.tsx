@@ -1,5 +1,5 @@
 import { hoverTip, liveTooltip } from '../detail/status/liveTooltip.js';
-import { fireEvent, render as renderPlain, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -267,7 +267,7 @@ describe('the batch send dialog', () => {
 
   it('a page that did not wire sendBatchReply says how to wire it, and nothing is sent', async () => {
     const user = userEvent.setup();
-    renderPlain(<Harness rows={[billing]} />);
+    renderWithFeed(<Harness rows={[billing]} />);
     tick('billing-owner');
     fireEvent.click(screen.getByRole('button', { name: 'Send a message...' }));
     const dialog = screen.getByRole('dialog');
