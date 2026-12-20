@@ -1,9 +1,11 @@
 $sources:
   summary:
-    url: GET /api/modules/agent-manager/summary
+    $type: http
+    url: /api/modules/agent-manager/summary
     poll: 5s
     params:
       inlineErrors: 'true'
+    strictParams: false
 
 # Dashboard tile: the alive Claude Code sessions by status (counts of the registry, pid-only liveness: see the page). Four tiles on one row, each
 # leading to the page. When the registry cannot be read the tiles give way to the reason: a row of zeros would say "no session".
