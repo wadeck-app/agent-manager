@@ -1,5 +1,5 @@
 import { Banner, Divider, HorizontalStack, Icon, IconButton, ScrollArea, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
-import { AUTO_ML_FROM_PX, recentChipLabel, recentChipRows, recentChipTooltip, useMediaQuery, useMinWidth, useNow, type AgentRow } from '../deps.js';
+import { recentChipLabel, recentChipRows, recentChipTooltip, useMediaQuery, useMinWidth, useNow, type AgentRow } from '../deps.js';
 import type { BackgroundTasksState } from './useBackgroundTasks.js';
 import { PermissionsPanel } from '../permissions/PermissionsPanel.js';
 import type { SessionGrantsFeed } from '../permissions/useSessionGrants.js';
@@ -37,8 +37,8 @@ export interface SubagentAsideProps extends SubagentsViewProps {
 }
 
 
-/** Under this width (the one where the text scale `auto` steps up from M) the open panel is narrower, so the log keeps its room: one constant for both. */
-export const ASIDE_WIDE_MIN_PX = AUTO_ML_FROM_PX;
+/** Under this width the open panel is narrower, so the log keeps its room: one constant for both. */
+export const ASIDE_WIDE_MIN_PX = 1700;
 
 /** What the log is doing for the selected sub-agent, in words (the rail has no room for the row that says it). */
 function phaseWords(phase: LocatePhase): string {

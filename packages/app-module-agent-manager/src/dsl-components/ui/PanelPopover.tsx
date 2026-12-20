@@ -23,9 +23,9 @@ export interface PanelPopoverProps {
 }
 
 /**
- * The small popovers of the toolbar and the composer (layout menu, notices, text size, overflow menu, transport) on the library Popover: Escape and a click
+ * The small popovers of the toolbar and the composer (layout menu, notices, overflow menu, transport) on the library Popover: Escape and a click
  * outside close it, the focus goes to `focusOnOpen` when it opens and back to the trigger when it closes. The library portals the panel to the body, outside
- * the page, where the density variables are on the document element (ui/useDensityVars.ts).
+ * the page.
  */
 export function PanelPopover({ trigger, open, onOpenChange, label, focusOnOpen, side = 'bottom', align = 'start', width, maxHeight, padded, focusable = false, children }: PanelPopoverProps) {
   return (

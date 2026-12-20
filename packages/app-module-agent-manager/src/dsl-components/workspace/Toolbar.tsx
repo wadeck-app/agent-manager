@@ -4,7 +4,6 @@ import { SelectionEntry } from '../batch/SelectionEntry.js';
 import { useMediaQuery } from '../ui/hooks.js';
 import { SHOW_ALIVE_LABEL, SHOW_ALL_LABEL, type ModeId } from '../shared.js';
 import type { ViewOptions } from '../logic/viewOptions.js';
-import { DensityControl } from '../ui/DensityControl.js';
 import { ShortcutsHelp } from '../ui/ShortcutsHelp.js';
 import { ListLayoutMenu } from './ListLayoutMenu.js';
 import { MoreMenu } from './MoreMenu.js';
@@ -35,14 +34,14 @@ export interface ToolbarProps {
 
 /**
  * The one slim line at the top of the workspace (inside its box, not above it): what the page is, the selection mode toggle (with the Select all slot), the list layout and view options (ONE fixed icon, one popup), the
- * search, then the notices, which sessions to show and the icon buttons that are not list options (text size, shortcut help). New session and New group are
+ * search, then the notices, which sessions to show and the icon button that is not a list option (shortcut help). New session and New group are
  * not here: they are the action bar of the list pane (ListFooter), always visible under the list.
  */
 export function Toolbar({ count, hiddenDead, show, onShow, mode, onMode, options, onOptions, search, helpOpen, onHelpOpenChange, detailOpen = false, selectableIds, notices = null }: ToolbarProps) {
   // Under 1280 px (the shell menu takes 240 px of it) the toolbar keeps one row: a number for the count, short labels.
   const countText = `${count} ${count === 1 ? 'session' : 'sessions'}${show === 'alive' && hiddenDead > 0 ? `, ${hiddenDead} ended hidden` : ''}`;
   const tight = useMediaQuery('(max-width: 1279px)');
-  // Under 640 px the trail slot is about 190 px wide: the title (the crumb already says it) is for screen readers only, the search folds to an icon and the count, the sessions filter, the text size and the shortcuts move into ONE overflow menu (MoreMenu): the toolbar is one row of icon buttons.
+  // Under 640 px the trail slot is about 190 px wide: the title (the crumb already says it) is for screen readers only, the search folds to an icon and the count, the sessions filter and the shortcuts move into ONE overflow menu (MoreMenu): the toolbar is one row of icon buttons.
   const compact = useMediaQuery('(max-width: 639px)');
   // The Select all button of the selection mode has a reserved slot next to the toggle (SelectionEntry): turning the mode on moves nothing in the toolbar.
   const shortCount = tight;
@@ -85,7 +84,6 @@ export function Toolbar({ count, hiddenDead, show, onShow, mode, onMode, options
             { value: 'all', label: tight ? 'Alive + ended' : SHOW_ALL_LABEL },
           ]}
         />
-        <DensityControl />
         <ShortcutsHelp open={helpOpen} onOpenChange={onHelpOpenChange} />
       </HorizontalStack>
     </>
@@ -95,7 +93,7 @@ export function Toolbar({ count, hiddenDead, show, onShow, mode, onMode, options
       {contentRow}
     </HorizontalStack>
   );
-  // In the shell trail row (HeaderActions portals it there, outside our page root: the density variables are on the document element). A flex row of unknown width: it takes the room that is left (flex-1, min-w-0), wraps whole controls, no border or padding of its own.
+  // In the shell trail row (HeaderActions portals it there, outside our page root). A flex row of unknown width: it takes the room that is left (flex-1, min-w-0), wraps whole controls, no border or padding of its own.
   const toolbarContent = compact ? compactContent : content;
   return (
     <HeaderActions>

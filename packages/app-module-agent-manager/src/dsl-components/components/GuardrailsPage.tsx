@@ -1,6 +1,5 @@
 import { Banner, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useNow } from '../ui/hooks.js';
-import { useDensityVars } from '../ui/useDensityVars.js';
 import { ResponsiveGrid } from '@/dsl-forks/ResponsiveGrid.js';
 import { PageFontRoot } from '@/dsl-forks/PageFontRoot.js';
 import { BlockedSessionsSection } from '../guardrails/BlockedSessionsSection.js';
@@ -28,7 +27,6 @@ export interface GuardrailsPageProps {
  * @registryTags guardrails bypass denials read-only
  */
 export function GuardrailsPage({ overview, readDenials, readDenialsCommands }: GuardrailsPageProps) {
-  useDensityVars();
   const now = useNow(1000);
   const failed = overview !== undefined && !overview.ok;
   const data = overview !== undefined && overview.ok ? overview : undefined;

@@ -141,7 +141,7 @@ describe('Toolbar search box on a narrow screen', () => {
     expect(screen.queryByRole('combobox', { name: 'Sessions to show' })).toBeNull();
   });
 
-  it('the overflow menu holds the count, which sessions to show, the text size and the shortcuts, and closes on Escape', async () => {
+  it('the overflow menu holds the count, which sessions to show and the shortcuts, and closes on Escape', async () => {
     const user = userEvent.setup();
     const onShow = vi.fn();
     const onHelpOpenChange = vi.fn();
@@ -149,7 +149,7 @@ describe('Toolbar search box on a narrow screen', () => {
     await user.click(screen.getByRole('button', { name: 'More options' }));
     const menu = screen.getByRole('dialog', { name: 'More options' });
     expect(menu).toHaveTextContent('14 sessions, 1 ended hidden');
-    expect(screen.getByRole('radiogroup', { name: 'Text size' })).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: 'Text size' })).toBeNull();
     await user.selectOptions(screen.getByRole('combobox', { name: 'Sessions to show' }), 'all');
     expect(onShow).toHaveBeenCalledWith('all');
     await user.click(screen.getByRole('button', { name: 'Keyboard shortcuts' }));

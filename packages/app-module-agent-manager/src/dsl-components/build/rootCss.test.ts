@@ -9,7 +9,7 @@ import { staticVariables } from '@/commons/amVars.js';
 
 /**
  * The module has no CSS scope: the shell layers the sheet of every module, so the stylesheet holds plain utilities. What the old wrapper carried (the density scale, the row tints,
- * the muted tints, the log family) lives at `:root` (generated in front of styles/agents.css by build-css.ts); the chosen density is set on the document element by ui/useDensityVars.ts.
+ * the muted tints, the log family) lives at `:root` (generated in front of styles/agents.css by build-css.ts).
  */
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-css-'));
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));

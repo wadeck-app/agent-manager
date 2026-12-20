@@ -1,7 +1,5 @@
 /* The module's stylesheet. The shell already has Tailwind's base layer and the dsl-ui palette, so no `@tailwind base` and no palette here:
-   only the utilities the components and the views use. No scope: the shell layers every module sheet. The `:root` block (the density scale of the default
-   size, the log family; the row tints and the muted mixes read theme tokens, so they sit on the row wrapper, commons/rowLookVars.ts) is generated in front of this file by build/build-css.ts from commons/amVars.ts; the chosen density is
-   set on the document element by ui/useDensityVars.ts. */
+   only the utilities the components and the views use. No scope: the shell layers every module sheet. The `:root` block (the log family; the row tints and the muted mixes read theme tokens, so they sit on the row wrapper, commons/rowLookVars.ts) is generated in front of this file by build/build-css.ts from commons/amVars.ts. */
 @tailwind components;
 @tailwind utilities;
 

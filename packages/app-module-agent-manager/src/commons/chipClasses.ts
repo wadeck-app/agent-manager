@@ -3,7 +3,7 @@
 export type ChipVariant = 'neutral' | 'info' | 'warning' | 'danger' | 'success' | 'purple';
 export type ChipSize = 'sm' | 'xs';
 
-/** The one skin of every chip: 20 px high, 8 px side padding, 12 px text (the density scale), soft fill and a subtle border. */
+/** The one skin of every chip: 20 px high, 8 px side padding, 12 px text, soft fill and a subtle border. */
 export const CHIP_BASE = 'inline-flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 text-xs leading-none';
 
 /** The extra small skin (an inline label in a list row, 16 px high, 11 px text): it may shrink, its text is cut by the caller. */

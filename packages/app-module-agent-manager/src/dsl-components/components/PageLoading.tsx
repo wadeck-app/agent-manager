@@ -1,6 +1,5 @@
 import { Spinner } from '@wadeck-app/dsl-ui';
 import { PageFontRoot } from '@/dsl-forks/PageFontRoot.js';
-import { useDensityVars } from '../ui/useDensityVars.js';
 
 export interface PageLoadingProps {
   /** The answer of the page source (`$sources.sessions`): undefined until the first answer, then ok or an error answer. Any answer hides the spinner. */
@@ -17,7 +16,6 @@ export interface PageLoadingProps {
  * @registryTags loading spinner page
  */
 export function PageLoading({ answer, label }: PageLoadingProps) {
-  useDensityVars();
   if (answer !== undefined && answer !== null) {
     return null;
   }

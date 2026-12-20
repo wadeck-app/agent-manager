@@ -1,7 +1,7 @@
 import type { Preview } from '@storybook/react-vite';
 import { themeGlobalTypes, themeInitialGlobals, withTheme } from '@wadeck-app/dsl-ui/storybook-preview';
 
-// Built by `npm run css` (the storybook script runs it): the module stylesheet (its `:root` block holds the default density and the row tints).
+// Built by `npm run css` (the storybook script runs it): the module stylesheet (its `:root` block holds the log font).
 import '../src/dsl-components/style.css';
 
 const preview: Preview = {

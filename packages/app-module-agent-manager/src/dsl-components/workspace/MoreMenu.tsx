@@ -1,5 +1,4 @@
 import { CompactSelect, Divider, IconButton, ButtonAction, VerticalStack, Text } from '@wadeck-app/dsl-ui';
-import { DensityChoices } from '../ui/DensityChoices.js';
 import { ShortcutsHelp } from '../ui/ShortcutsHelp.js';
 import { PanelPopover } from '../ui/PanelPopover.js';
 import { MoreMenuStructure } from '@/dsl-forks/MoreMenuStructure.js';
@@ -16,7 +15,7 @@ export interface MoreMenuProps {
 
 /**
  * The overflow menu of the toolbar on a narrow screen (under 640 px, where the trail slot is about 190 px wide): one icon button that holds what has no room as a
- * button of its own: the number of sessions, which sessions to show, the text size and the keyboard shortcuts. The shortcut panel stays rendered next to the button
+ * button of its own: the number of sessions, which sessions to show and the keyboard shortcuts. The shortcut panel stays rendered next to the button
  * (it is also opened by the ? key) and the menu closes when it opens. Escape or a click outside closes the menu and the focus goes back to its button.
  */
 export function MoreMenu({ countText, show, onShow, helpOpen, onHelpOpenChange }: MoreMenuProps) {
@@ -48,10 +47,6 @@ export function MoreMenu({ countText, show, onShow, helpOpen, onHelpOpenChange }
               { value: 'all', label: 'Alive + ended' },
             ]}
           />
-          <VerticalStack gap="gap-1" padding="sm">
-            <Text text="Text size" tone="muted" size="xs" weight="semibold" />
-            <DensityChoices />
-          </VerticalStack>
           <VerticalStack gap="gap-0">
             <Divider />
             <ButtonAction
