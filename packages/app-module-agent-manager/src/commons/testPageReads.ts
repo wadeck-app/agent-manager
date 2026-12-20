@@ -67,15 +67,18 @@ function backedRead(name: string, template: string): (payload?: unknown) => Prom
  * request, as `strictParams` does), the answer is the body, and a refusal rejects with the message of the route (what the shell fetcher throws). The request carries no body.
  */
 export function fetchBackedReads(pageYaml: string = sessionsPageYaml, pageName: string = 'sessions-page.yaml'): PageReads {
-  const page = load(pageYaml) as { $queries?: Record<string, string> };
+  const page = load(pageYaml) as { $queries?: Record<string, { $type?: string; url?: string }> };
   if (page.$queries === undefined) {
     throw new Error(`${pageName} has no $queries: the test helper of the page reads is stale`);
   }
   return Object.fromEntries(
-    Object.entries(page.$queries)
-      .map(([name, url]) => {
-        return [name, backedRead(name, url.slice('GET '.length))];
-      }),
+    Object.entries(page.$queries).map(([name, query]) => {
+      // A typed read is `{ $type: get, url: "/path..." }`: GET only, the url carries no method.
+      if (query.$type !== 'get' || typeof query.url !== 'string' || query.url.startsWith('GET ')) {
+        throw new Error(`${pageName} $queries.${name} is not a typed read (\`$type: get\` and a bare url): the test helper of the page reads is stale`);
+      }
+      return [name, backedRead(name, query.url)];
+    }),
   );
 }
 

@@ -19,12 +19,22 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function actionsOfPage(): Record<string, ActionSpec> {
-  const page = load(sessionsPageYaml) as { $actions?: Record<string, ActionSpec>; $queries?: Record<string, string> };
+  const page = load(sessionsPageYaml) as { $actions?: Record<string, ActionSpec>; $queries?: Record<string, { $type?: string; url?: string }> };
   if (page.$actions === undefined || page.$queries === undefined) {
     throw new Error('sessions-page.yaml has no $actions or no $queries: the test helper of the page actions is stale');
   }
-  // A query is a bare GET url: the page runner treats it as an action with that url.
-  return { ...page.$actions, ...Object.fromEntries(Object.entries(page.$queries).map(([name, url]) => [name, { url }])) };
+  // A query is `{ $type: get, url: "/path" }`: the page runner treats it as an action with the url of a GET.
+  return {
+    ...page.$actions,
+    ...Object.fromEntries(
+      Object.entries(page.$queries).map(([name, query]) => {
+        if (query.$type !== 'get' || typeof query.url !== 'string') {
+          throw new Error(`sessions-page.yaml $queries.${name} is not a typed read (\`$type: get\` and a url): the test helper of the page actions is stale`);
+        }
+        return [name, { url: `GET ${query.url}` }];
+      }),
+    ),
+  };
 }
 
 /**

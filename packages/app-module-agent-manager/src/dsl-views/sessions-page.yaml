@@ -70,6 +70,7 @@ $sources:
 $actions:
   # Sets the default reply transport of the composer (TransportPicker). The route is a PUT. No success message: the picker shows the new default. A failure is written in the popover.
   setDefaultTransport:
+    $type: http
     url: PUT /api/modules/agent-manager/reply/transport/default
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
@@ -77,6 +78,7 @@ $actions:
   # The owned bar of the selected agent (OwnedBar). The payload is `{ id }` (the session id): it fills {id} (strictParams: encoded, an empty id fails before any request) and `omitUrlParamsFromBody` keeps it out of the body (no body is sent).
   # No success message: the bar writes its own note. A failure is written under the buttons or in the dialog.
   interruptOwned:
+    $type: http
     url: POST /api/modules/agent-manager/owned/{id}/interrupt
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
@@ -84,6 +86,7 @@ $actions:
     strictParams: true
     omitUrlParamsFromBody: true
   stopOwned:
+    $type: http
     url: POST /api/modules/agent-manager/owned/{id}/stop
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
@@ -92,6 +95,7 @@ $actions:
     omitUrlParamsFromBody: true
   # Payload `{ id }` or `{ id, acknowledgeLeftover: true }` (only after the user accepted that an old claude process may still run).
   resumeOwned:
+    $type: http
     url: POST /api/modules/agent-manager/owned/{id}/resume
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
@@ -99,6 +103,7 @@ $actions:
     strictParams: true
     omitUrlParamsFromBody: true
   forgetOwned:
+    $type: http
     url: POST /api/modules/agent-manager/owned/{id}/forget
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
@@ -107,6 +112,7 @@ $actions:
     omitUrlParamsFromBody: true
   # Payload `{ id, mode }`: `mode` is the body.
   setOwnedPermissionMode:
+    $type: http
     url: POST /api/modules/agent-manager/owned/{id}/permission-mode
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
@@ -115,12 +121,14 @@ $actions:
     omitUrlParamsFromBody: true
   # The "Start the daemon" button (no payload, no body). The button shows its own loading, done and failed states.
   startDaemon:
+    $type: http
     url: POST /api/modules/agent-manager/daemon/start
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
   # The Permissions tab (PIN: the shell fetcher asks for it). Revoke: payload `{ id, sessionId }`, `id` (the bypass) fills {id}, `sessionId` is the body.
   revokeBypass:
+    $type: http
     url: POST /api/modules/agent-manager/guardrails/grants/{id}/revoke
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
@@ -129,6 +137,7 @@ $actions:
     omitUrlParamsFromBody: true
   # Add bypass: payload `{ sessionId, category, mode, rationale }`, `sessionId` fills {sessionId}, the rest is the body.
   addBypass:
+    $type: http
     url: POST /api/modules/agent-manager/guardrails/sessions/{sessionId}/grants
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
@@ -138,6 +147,7 @@ $actions:
   # The reply box (PIN). Payload `{ sessionId, text, messageId, priority, confirmNow?, images? }`: `sessionId` fills {sessionId}, the rest is the body (`messageId` makes a retry safe: the server never delivers one id twice).
   # No success message: the message shows in the log. A failure is written on the message (Retry).
   sendReply:
+    $type: http
     url: POST /api/modules/agent-manager/sessions/{sessionId}/reply
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
@@ -146,6 +156,7 @@ $actions:
     omitUrlParamsFromBody: true
   # "Use here" and "Follow the default" of the transport picker. Payload `{ sessionId, transportId }` (`transportId: null` follows the default again).
   setSessionTransport:
+    $type: http
     url: PUT /api/modules/agent-manager/sessions/{sessionId}/reply/transport
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
@@ -154,22 +165,26 @@ $actions:
     omitUrlParamsFromBody: true
   # The batch dialogs (PIN, one prompt for the batch). The payload is the body; `requestId` makes a second try of the same batch safe (nothing is sent, granted or revoked twice).
   sendBatchReply:
+    $type: http
     url: POST /api/modules/agent-manager/sessions/batch/reply
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
   addBatchBypass:
+    $type: http
     url: POST /api/modules/agent-manager/guardrails/batch/grants
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
   removeBatchBypass:
+    $type: http
     url: POST /api/modules/agent-manager/guardrails/batch/revoke
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
   # The marks, pin and seen markers of the list and of the detail header (module-local, no PIN). Payload `{ sessionId, ... }`: `sessionId` fills {sessionId}, the rest is the body. The list shows the change at once and takes it back with a message when the write fails.
   markSession:
+    $type: http
     url: POST /api/modules/agent-manager/sessions/{sessionId}/marks
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
@@ -177,6 +192,7 @@ $actions:
     strictParams: true
     omitUrlParamsFromBody: true
   setSessionPin:
+    $type: http
     url: POST /api/modules/agent-manager/sessions/{sessionId}/pin
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
@@ -184,6 +200,7 @@ $actions:
     strictParams: true
     omitUrlParamsFromBody: true
   setSessionSeen:
+    $type: http
     url: POST /api/modules/agent-manager/sessions/{sessionId}/seen
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
@@ -192,6 +209,7 @@ $actions:
     omitUrlParamsFromBody: true
   # The custom groups of the list. Move: payload `{ sessionId, groupId, beforeSessionId? }` (`groupId: null` takes the session out of its group). Update: `{ id, name?, color?, collapsed?, sort?, bodyColor? }`, `id` is the group.
   moveToGroup:
+    $type: http
     url: POST /api/modules/agent-manager/sessions/{sessionId}/group
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
@@ -199,11 +217,13 @@ $actions:
     strictParams: true
     omitUrlParamsFromBody: true
   createGroup:
+    $type: http
     url: POST /api/modules/agent-manager/groups
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
   updateGroup:
+    $type: http
     url: POST /api/modules/agent-manager/groups/{id}
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
@@ -211,6 +231,7 @@ $actions:
     strictParams: true
     omitUrlParamsFromBody: true
   deleteGroup:
+    $type: http
     url: POST /api/modules/agent-manager/groups/{id}/delete
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
@@ -218,24 +239,28 @@ $actions:
     strictParams: true
     omitUrlParamsFromBody: true
   reorderGroups:
+    $type: http
     url: POST /api/modules/agent-manager/groups/order
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
   # The New session dialog (PIN). The payload is the body of POST /owned/launch (host, folder, name, model, mode...). The dialog shows its own loading and failure.
   launchOwned:
+    $type: http
     url: POST /api/modules/agent-manager/owned/launch
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
   # The Fork and Thread dialogs (PIN): both are POST /owned/fork, the payload is its body (`sourceSessionId`, and for a thread `atMessageId` and `atMessageQuote`). One dialog is open at a time.
   forkOwned:
+    $type: http
     url: POST /api/modules/agent-manager/owned/fork
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
   # The hand-over Web <-> terminal (PIN). Payload `{ id, target, force }`: `id` (the session) fills {id}, the rest is the body.
   switchOwned:
+    $type: http
     url: POST /api/modules/agent-manager/owned/{id}/switch
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
@@ -244,6 +269,7 @@ $actions:
     omitUrlParamsFromBody: true
   # The adoption of an external session (PIN). Payload `{ id, force }` (adopt) or `{ id, confirm, force }` (adopt and end the process by pid): `id` fills {id}, the rest is the body.
   adoptOwned:
+    $type: http
     url: POST /api/modules/agent-manager/owned/{id}/adopt
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
@@ -251,6 +277,7 @@ $actions:
     strictParams: true
     omitUrlParamsFromBody: true
   adoptKillOwned:
+    $type: http
     url: POST /api/modules/agent-manager/owned/{id}/adopt-kill
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
@@ -259,6 +286,7 @@ $actions:
     omitUrlParamsFromBody: true
   # The permission cards (PIN). Web session: payload `{ id, requestId, decision, message? }`, `id` and `requestId` fill the URL. Session in a herdr-core terminal: payload `{ sessionId, decision, promptId }`, `sessionId` fills the URL.
   decideOwnedPermission:
+    $type: http
     url: POST /api/modules/agent-manager/owned/{id}/permissions/{requestId}
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
@@ -266,6 +294,7 @@ $actions:
     strictParams: true
     omitUrlParamsFromBody: true
   decideHcPermission:
+    $type: http
     url: POST /api/modules/agent-manager/sessions/{sessionId}/hc-permission
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
@@ -277,31 +306,31 @@ $actions:
 # a missing placeholder fails before the request. An optional query value is `?name={key?}`; without it a read with and without a value is two queries.
 $queries:
   # The log of a session (log viewer, sub-agent list). Payload `{ sessionId, limit }`: the newest entries. `readLogAfter` adds `after` (the cursor of the live refresh), `readLogBefore` adds `before` (older entries).
-  readLog: "GET /api/modules/agent-manager/sessions/{sessionId}/log?limit={limit}"
-  readLogAfter: "GET /api/modules/agent-manager/sessions/{sessionId}/log?limit={limit}&after={after}"
-  readLogBefore: "GET /api/modules/agent-manager/sessions/{sessionId}/log?limit={limit}&before={before}"
+  readLog: { $type: get, url: "/api/modules/agent-manager/sessions/{sessionId}/log?limit={limit}" }
+  readLogAfter: { $type: get, url: "/api/modules/agent-manager/sessions/{sessionId}/log?limit={limit}&after={after}" }
+  readLogBefore: { $type: get, url: "/api/modules/agent-manager/sessions/{sessionId}/log?limit={limit}&before={before}" }
   # The whole content of one shortened entry. Payload `{ sessionId, key, offset }`, plus `resultOffset` for `readLogEntryResult` (a tool call whose result is in another line).
-  readLogEntry: "GET /api/modules/agent-manager/sessions/{sessionId}/log/entry?key={key}&offset={offset}"
-  readLogEntryResult: "GET /api/modules/agent-manager/sessions/{sessionId}/log/entry?key={key}&offset={offset}&resultOffset={resultOffset}"
+  readLogEntry: { $type: get, url: "/api/modules/agent-manager/sessions/{sessionId}/log/entry?key={key}&offset={offset}" }
+  readLogEntryResult: { $type: get, url: "/api/modules/agent-manager/sessions/{sessionId}/log/entry?key={key}&offset={offset}&resultOffset={resultOffset}" }
   # Where the call that started a sub-agent is in the transcript. Payload `{ sessionId, toolUseId }`.
-  locateCall: "GET /api/modules/agent-manager/sessions/{sessionId}/log/locate?toolUseId={toolUseId}"
+  locateCall: { $type: get, url: "/api/modules/agent-manager/sessions/{sessionId}/log/locate?toolUseId={toolUseId}" }
   # The batch dialogs read OTHER sessions than the selected one (the `grants` / `rules` sources follow the selected session only): one read per session or folder, payload `{ sessionId }`.
-  readRules: "GET /api/modules/agent-manager/guardrails/sessions/{sessionId}/rules"
-  readGrants: "GET /api/modules/agent-manager/guardrails/sessions/{sessionId}/grants"
+  readRules: { $type: get, url: "/api/modules/agent-manager/guardrails/sessions/{sessionId}/rules" }
+  readGrants: { $type: get, url: "/api/modules/agent-manager/guardrails/sessions/{sessionId}/grants" }
   # Whether a session can receive a message (the transport and its probe), read once per row when the batch send dialog opens. Payload `{ sessionId }`.
-  readReplyStatus: "GET /api/modules/agent-manager/sessions/{sessionId}/reply/status"
+  readReplyStatus: { $type: get, url: "/api/modules/agent-manager/sessions/{sessionId}/reply/status" }
   # What a session waiting in a herdr-core terminal asks (poll while it waits), the permission requests of a Web session (poll), and what the daemon finds before an adoption (poll while the process still runs). Payload `{ sessionId }`.
   # The same read with every transport probed (the transport menu is open: an hc probe spawns one process per terminal).
-  readReplyStatusAll: "GET /api/modules/agent-manager/sessions/{sessionId}/reply/status?probe=all"
-  readHcPermission: "GET /api/modules/agent-manager/sessions/{sessionId}/hc-permission"
-  readOwnedPermissions: "GET /api/modules/agent-manager/owned/{sessionId}/permissions"
-  readAdoptCheck: "GET /api/modules/agent-manager/owned/{sessionId}/adopt-check"
+  readReplyStatusAll: { $type: get, url: "/api/modules/agent-manager/sessions/{sessionId}/reply/status?probe=all" }
+  readHcPermission: { $type: get, url: "/api/modules/agent-manager/sessions/{sessionId}/hc-permission" }
+  readOwnedPermissions: { $type: get, url: "/api/modules/agent-manager/owned/{sessionId}/permissions" }
+  readAdoptCheck: { $type: get, url: "/api/modules/agent-manager/owned/{sessionId}/adopt-check" }
   # The folder pickers and the typed-path check of the New session dialog. Payloads: `{ path }` (list, check), `{ q }` (search), none (roots, recent).
-  readFolderRoots: "GET /api/modules/agent-manager/folders/roots"
-  readFolderRecent: "GET /api/modules/agent-manager/folders/recent"
-  listFolders: "GET /api/modules/agent-manager/folders/list?path={path}"
-  checkFolder: "GET /api/modules/agent-manager/folders/check?path={path}"
-  searchFolders: "GET /api/modules/agent-manager/folders/search?q={q}"
+  readFolderRoots: { $type: get, url: "/api/modules/agent-manager/folders/roots" }
+  readFolderRecent: { $type: get, url: "/api/modules/agent-manager/folders/recent" }
+  listFolders: { $type: get, url: "/api/modules/agent-manager/folders/list?path={path}" }
+  checkFolder: { $type: get, url: "/api/modules/agent-manager/folders/check?path={path}" }
+  searchFolders: { $type: get, url: "/api/modules/agent-manager/folders/search?q={q}" }
 
 $type: PageContent
 # `full`: the page frame adds no width cap of its own (the default "xl" stopped the workspace at 1152 px, whatever the screen). The workspace (AgentWorkspace) stretches over the frame padding itself.

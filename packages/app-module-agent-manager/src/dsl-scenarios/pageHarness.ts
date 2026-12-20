@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import { PageContent, UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
 import { createRegistry, GenericPageRunner, renderChildren, type ComponentRegistryEntry, type Fetcher } from '@wadeck-app/dsl-renderer';
+import { createTestActionTypes } from '@/dsl-scenarios/testHttpActionTypes.js';
 import { createTestHttpSourceType } from '@/dsl-scenarios/testHttpSourceType.js';
 import { compileRoutes, matchScenarioRoute, type ScenarioHandler, type ScenarioInstance } from '@wadeck-app/app-core-sdk/scenarios';
 import { render, type RenderResult } from '@testing-library/react';
@@ -88,7 +89,9 @@ function Page({ fetcher }: { fetcher: Fetcher }) {
   useNavigate();
   // As ModuleView of the shell: one `http` source type per fetcher, so the `$type: http` sources of the page run the way they do there.
   const sourceTypes = useMemo(() => ({ http: createTestHttpSourceType(fetcher) }), [fetcher]);
-  const runner = createElement(GenericPageRunner, { yamlText: sessionsPageYaml, registry: pageRegistry(), fetcher, getToken: async () => null, pageKey: PAGE_ROUTE, sourceTypes });
+  // And the `http` / `get` action types, over the same fetcher (the typed `$actions` / `$queries` of the page).
+  const actionTypes = useMemo(() => createTestActionTypes(fetcher), [fetcher]);
+  const runner = createElement(GenericPageRunner, { yamlText: sessionsPageYaml, registry: pageRegistry(), fetcher, getToken: async () => null, pageKey: PAGE_ROUTE, sourceTypes, actionTypes });
   return createElement(RouterUrlParams, null, createElement(TrailSlot, null, runner));
 }
 

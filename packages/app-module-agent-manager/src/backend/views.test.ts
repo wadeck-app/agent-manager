@@ -211,8 +211,8 @@ describe('the Agents page', () => {
 
   it('runs the writes of the workspace as $actions handlers (sent by the shell fetcher), each handed to the workspace as a prop, and the manifest declares the CSRF route the shell needs', () => {
     // Each caller writes its own failure (dialog, popover, message): the page adds no second notification.
-    const strict = (url: string) => ({ url, notify: false, notifyFailure: false, strictParams: true, omitUrlParamsFromBody: true });
-    const lax = (url: string) => ({ url, notify: false, notifyFailure: false });
+    const strict = (url: string) => ({ $type: 'http', url, notify: false, notifyFailure: false, strictParams: true, omitUrlParamsFromBody: true });
+    const lax = (url: string) => ({ $type: 'http', url, notify: false, notifyFailure: false });
     expect(page()['$actions']).toEqual({
       setDefaultTransport: lax('PUT /api/modules/agent-manager/reply/transport/default'),
       interruptOwned: strict('POST /api/modules/agent-manager/owned/{id}/interrupt'),
@@ -244,26 +244,26 @@ describe('the Agents page', () => {
       decideOwnedPermission: strict('POST /api/modules/agent-manager/owned/{id}/permissions/{requestId}'),
       decideHcPermission: strict('POST /api/modules/agent-manager/sessions/{sessionId}/hc-permission'),
     });
-    // The reads are `$queries`: GET only, a bare url each (the runner gives them the read defaults: no notification, concurrent, strict placeholders).
+    // The reads are `$queries` of `$type: get`: a bare url each (the type gives them the read defaults: no notification, concurrent, strict placeholders).
     expect(page()['$queries']).toEqual({
-      readLog: 'GET /api/modules/agent-manager/sessions/{sessionId}/log?limit={limit}',
-      readLogAfter: 'GET /api/modules/agent-manager/sessions/{sessionId}/log?limit={limit}&after={after}',
-      readLogBefore: 'GET /api/modules/agent-manager/sessions/{sessionId}/log?limit={limit}&before={before}',
-      readLogEntry: 'GET /api/modules/agent-manager/sessions/{sessionId}/log/entry?key={key}&offset={offset}',
-      readLogEntryResult: 'GET /api/modules/agent-manager/sessions/{sessionId}/log/entry?key={key}&offset={offset}&resultOffset={resultOffset}',
-      locateCall: 'GET /api/modules/agent-manager/sessions/{sessionId}/log/locate?toolUseId={toolUseId}',
-      readRules: 'GET /api/modules/agent-manager/guardrails/sessions/{sessionId}/rules',
-      readGrants: 'GET /api/modules/agent-manager/guardrails/sessions/{sessionId}/grants',
-      readReplyStatus: 'GET /api/modules/agent-manager/sessions/{sessionId}/reply/status',
-      readFolderRoots: 'GET /api/modules/agent-manager/folders/roots',
-      readFolderRecent: 'GET /api/modules/agent-manager/folders/recent',
-      listFolders: 'GET /api/modules/agent-manager/folders/list?path={path}',
-      checkFolder: 'GET /api/modules/agent-manager/folders/check?path={path}',
-      searchFolders: 'GET /api/modules/agent-manager/folders/search?q={q}',
-      readReplyStatusAll: 'GET /api/modules/agent-manager/sessions/{sessionId}/reply/status?probe=all',
-      readHcPermission: 'GET /api/modules/agent-manager/sessions/{sessionId}/hc-permission',
-      readOwnedPermissions: 'GET /api/modules/agent-manager/owned/{sessionId}/permissions',
-      readAdoptCheck: 'GET /api/modules/agent-manager/owned/{sessionId}/adopt-check',
+      readLog: { $type: 'get', url: '/api/modules/agent-manager/sessions/{sessionId}/log?limit={limit}' },
+      readLogAfter: { $type: 'get', url: '/api/modules/agent-manager/sessions/{sessionId}/log?limit={limit}&after={after}' },
+      readLogBefore: { $type: 'get', url: '/api/modules/agent-manager/sessions/{sessionId}/log?limit={limit}&before={before}' },
+      readLogEntry: { $type: 'get', url: '/api/modules/agent-manager/sessions/{sessionId}/log/entry?key={key}&offset={offset}' },
+      readLogEntryResult: { $type: 'get', url: '/api/modules/agent-manager/sessions/{sessionId}/log/entry?key={key}&offset={offset}&resultOffset={resultOffset}' },
+      locateCall: { $type: 'get', url: '/api/modules/agent-manager/sessions/{sessionId}/log/locate?toolUseId={toolUseId}' },
+      readRules: { $type: 'get', url: '/api/modules/agent-manager/guardrails/sessions/{sessionId}/rules' },
+      readGrants: { $type: 'get', url: '/api/modules/agent-manager/guardrails/sessions/{sessionId}/grants' },
+      readReplyStatus: { $type: 'get', url: '/api/modules/agent-manager/sessions/{sessionId}/reply/status' },
+      readFolderRoots: { $type: 'get', url: '/api/modules/agent-manager/folders/roots' },
+      readFolderRecent: { $type: 'get', url: '/api/modules/agent-manager/folders/recent' },
+      listFolders: { $type: 'get', url: '/api/modules/agent-manager/folders/list?path={path}' },
+      checkFolder: { $type: 'get', url: '/api/modules/agent-manager/folders/check?path={path}' },
+      searchFolders: { $type: 'get', url: '/api/modules/agent-manager/folders/search?q={q}' },
+      readReplyStatusAll: { $type: 'get', url: '/api/modules/agent-manager/sessions/{sessionId}/reply/status?probe=all' },
+      readHcPermission: { $type: 'get', url: '/api/modules/agent-manager/sessions/{sessionId}/hc-permission' },
+      readOwnedPermissions: { $type: 'get', url: '/api/modules/agent-manager/owned/{sessionId}/permissions' },
+      readAdoptCheck: { $type: 'get', url: '/api/modules/agent-manager/owned/{sessionId}/adopt-check' },
     });
     const workspace = sections().find((s) => s['$type'] === 'agent-manager:AgentWorkspace');
     for (const name of ['setDefaultTransport', 'interruptOwned', 'stopOwned', 'resumeOwned', 'forgetOwned', 'setOwnedPermissionMode', 'startDaemon', 'revokeBypass', 'addBypass', 'sendReply', 'setSessionTransport', 'sendBatchReply', 'addBatchBypass', 'removeBatchBypass', 'markSession', 'setSessionPin', 'setSessionSeen', 'moveToGroup', 'createGroup', 'updateGroup', 'deleteGroup', 'reorderGroups', 'launchOwned', 'forkOwned', 'switchOwned', 'adoptOwned', 'adoptKillOwned', 'decideOwnedPermission', 'decideHcPermission', 'readLog', 'readLogAfter', 'readLogBefore', 'readLogEntry', 'readLogEntryResult', 'locateCall', 'readRules', 'readGrants', 'readReplyStatus', 'readReplyStatusAll', 'readHcPermission', 'readOwnedPermissions', 'readAdoptCheck', 'readFolderRoots', 'readFolderRecent', 'listFolders', 'checkFolder', 'searchFolders']) {
