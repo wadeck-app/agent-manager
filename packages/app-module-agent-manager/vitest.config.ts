@@ -46,6 +46,7 @@ export default defineConfig({
           // vitest.setup.ts: this module's own sandbox on top of the shared one (a registry folder for app-core-cli dev).
           setupFiles: ['../../test-support/isolateEnv.ts', './src/backend/vitest.setup.ts'],
           include: ['src/backend/**/*.test.ts', 'src/commons/**/*.test.ts', 'src/dsl-scenarios/**/*.test.ts'],
+          exclude: ['src/dsl-scenarios/**/*.page.test.ts'],
           ...timeouts,
         },
       },
@@ -62,7 +63,7 @@ export default defineConfig({
           restoreMocks: true,
           globalSetup: ['../../test-support/guardRealConfig.ts'],
           setupFiles: ['../../test-support/isolateEnv.ts', './src/dsl-components/test-setup.ts'],
-          include: ['src/dsl-components/**/*.test.{ts,tsx}', 'src/dsl-forks/**/*.test.{ts,tsx}'],
+          include: ['src/dsl-components/**/*.test.{ts,tsx}', 'src/dsl-forks/**/*.test.{ts,tsx}', 'src/dsl-scenarios/**/*.page.test.ts'],
           ...timeouts,
         },
       },
