@@ -10,6 +10,7 @@ import { DaemonStateProvider } from '../owned/DaemonState.js';
 import { LiveThreadsProvider } from '../owned/LiveThreads.js';
 import type { OwnedSessionDto } from '../shared.js';
 import { ChatLayoutProvider } from '../ui/ChatLayoutContext.js';
+import { useSelectionUntouched } from './useSelectionUntouched.js';
 
 interface WorkspaceProvidersProps {
   /** Every session the page has: a selected id that is not in it any more is dropped. */
@@ -30,19 +31,22 @@ interface WorkspaceProvidersProps {
   models: ModelsSourceValue | undefined;
   owned: OwnedSourceValue | undefined;
   onRefresh: ((source?: string) => Promise<void>) | undefined;
+  /** The selected session id (lower case), undefined when none: tells the feed whether the selection is still the one the page opened on. */
+  selectedId: string | undefined;
   /** The runners of the page's `$actions` (the components read them from the feed). */
   actions: PageActions | undefined;
   children: ReactNode;
 }
 
 /** The contexts the page shares with its list, its detail and its dialogs: selection, daemon state, adoption, threads, row look and chat layout. */
-export function WorkspaceProviders({ existingIds, daemonDown, onAdopted, liveThreads, rowLook, onRowLook, chatLayout, onChatLayout, guardrails, grants, rules, backgroundTasks, models, owned, onRefresh, actions, children }: WorkspaceProvidersProps) {
+export function WorkspaceProviders({ existingIds, daemonDown, onAdopted, liveThreads, rowLook, onRowLook, chatLayout, onChatLayout, guardrails, grants, rules, backgroundTasks, models, owned, onRefresh, selectedId, actions, children }: WorkspaceProvidersProps) {
+  const selectionUntouched = useSelectionUntouched(selectedId);
   return (
     <SelectionProvider existing={existingIds}>
       <SelectionKeys />
       <DaemonStateProvider down={daemonDown}>
         {/* Above the adoption dialog: it runs the page actions of the feed (`adoptOwned`), and it is rendered by AdoptProvider, not inside its children. */}
-        <GuardrailsFeedProvider guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} models={models} owned={owned} onRefresh={onRefresh} actions={actions}>
+        <GuardrailsFeedProvider guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} models={models} owned={owned} onRefresh={onRefresh} selectionUntouched={selectionUntouched} actions={actions}>
           <AdoptProvider onAdopted={onAdopted}>
             <LiveThreadsProvider count={liveThreads}>
               <RowLookProvider look={rowLook} setLook={onRowLook}>

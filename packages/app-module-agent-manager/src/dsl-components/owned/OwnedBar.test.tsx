@@ -1,5 +1,6 @@
+import type { ReactElement } from 'react';
 import { screen, waitFor, within } from '@testing-library/react';
-import { render } from '../detail/permissions/renderWithFeed.js';
+import { render as renderBase } from '../detail/permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ownedDto, ownedRow } from '@/commons/situations/sessions.js';
@@ -8,6 +9,9 @@ import { BG_NO_INTERRUPT, BG_NO_MODE, OwnedBar, RESUME_TEXT } from './OwnedBar.j
 import { DaemonStateProvider } from './DaemonState.js';
 import { stubFetch } from './testFetch.js';
 import type { PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
+
+/** The page reads `owned` at its mount (the consumers of this file do not ask at their first mount). */
+const render = (ui: ReactElement, options: Parameters<typeof renderBase>[1] = {}) => renderBase(ui, { load: ['owned'], ...options });
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -27,7 +31,7 @@ function bar(row = ownedRow({ sessionId: ID }), actions: PageActions = {}) {
 describe('OwnedBar: a discovered session', () => {
   it('renders nothing and asks nothing', () => {
     const { calls } = stubFetch({});
-    const { container } = render(<OwnedBar session={ownedRow({ launchedBy: 'discovered', host: null, ownedState: undefined })} onChange={vi.fn()} onForgotten={vi.fn()} />);
+    const { container } = renderBase(<OwnedBar session={ownedRow({ launchedBy: 'discovered', host: null, ownedState: undefined })} onChange={vi.fn()} onForgotten={vi.fn()} />);
     expect(container).toBeEmptyDOMElement();
     expect(calls).toHaveLength(0);
   });
@@ -424,7 +428,7 @@ describe('OwnedBar: an exited session', () => {
 describe('OwnedBar: a Terminal session', () => {
   it('shows the host and no daemon actions (the terminal is not ours to stop), and does not ask the daemon', () => {
     const { calls } = stubFetch({});
-    bar(ownedRow({ sessionId: ID, host: 'hc', ownedState: 'unobserved' }));
+    renderBase(<OwnedBar session={ownedRow({ sessionId: ID, host: 'hc', ownedState: 'unobserved' })} onChange={vi.fn()} onForgotten={vi.fn()} />);
     expect(document.querySelector('[data-host-badge="hc"]')).toHaveTextContent('Terminal');
     // The only action is the hand-over button (back to Web): no stop, interrupt or resume.
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Hand over to Web']);

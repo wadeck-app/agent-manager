@@ -12,7 +12,7 @@ import { ThreadDialog } from './ThreadDialog.js';
 import { render as renderBare } from '../detail/permissions/renderWithFeed.js';
 
 // The page reads the model versions at mount (page source `models`): the stand-in does the same through the stubbed fetch.
-const render = (ui: ReactElement) => renderWithFeed(ui, { load: ['models'] });
+const render = (ui: ReactElement) => renderWithFeed(ui, { load: ['models', 'owned'] });
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -202,7 +202,7 @@ describe('Thread dialog: the page action forkOwned', () => {
     stubFetch({});
     const forkOwned = vi.fn().mockResolvedValue(undefined);
     const onStarted = vi.fn();
-    renderWithFeed(<ThreadDialog session={row({ sessionId: SOURCE, displayName: 'shop' })} anchor={{ uuid: ANCHOR, text: MESSAGE }} onClose={vi.fn()} onStarted={onStarted} />, { load: ['models'], actions: { forkOwned } });
+    renderWithFeed(<ThreadDialog session={row({ sessionId: SOURCE, displayName: 'shop' })} anchor={{ uuid: ANCHOR, text: MESSAGE }} onClose={vi.fn()} onStarted={onStarted} />, { load: ['models', 'owned'], actions: { forkOwned } });
     await userEvent.click(startButton());
     expect(await screen.findByText(/The request was not sent: the same action is still running/)).toBeInTheDocument();
     expect(onStarted).not.toHaveBeenCalled();

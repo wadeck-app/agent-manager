@@ -29,17 +29,29 @@ function setup(initial: Props) {
 }
 
 describe('useOwnedSession (page source owned)', () => {
-  it('asks the source again on mount, when the owned state changes and on refresh(); not when disabled', () => {
+  it('does not ask on mount while the page source has not answered yet (its own load is the answer), then asks when the owned state changes and on refresh(); not when disabled', () => {
     const { onRefresh, view, update } = setup({ id: A, owned: undefined });
+    expect(onRefresh).not.toHaveBeenCalled();
+    update({ id: A, owned: undefined, ownedState: 'interrupted' });
     expect(onRefresh).toHaveBeenCalledTimes(1);
     expect(onRefresh).toHaveBeenLastCalledWith('owned');
-    update({ id: A, owned: undefined, ownedState: 'interrupted' });
-    expect(onRefresh).toHaveBeenCalledTimes(2);
     view.result.current.refresh();
     view.rerender({ id: A, owned: undefined, ownedState: 'interrupted' });
-    expect(onRefresh).toHaveBeenCalledTimes(3);
+    expect(onRefresh).toHaveBeenCalledTimes(2);
     const off = setup({ id: A, owned: undefined, enabled: false });
     expect(off.onRefresh).not.toHaveBeenCalled();
+  });
+
+  it('asks on mount when the page source already holds an answer (read before this session was selected)', () => {
+    const { onRefresh } = setup({ id: A, owned: listOf(A) });
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    expect(onRefresh).toHaveBeenLastCalledWith('owned');
+  });
+
+  it('asks when the selection changes', () => {
+    const { onRefresh, update } = setup({ id: A, owned: undefined });
+    update({ id: B, owned: undefined });
+    expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 
   it('never speaks for a session with the answer that was on hand when it was selected, only with a newer one', () => {

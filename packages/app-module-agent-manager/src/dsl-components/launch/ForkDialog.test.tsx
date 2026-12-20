@@ -10,17 +10,17 @@ import { ForkDialog } from './ForkDialog.js';
 import { render as renderBare } from '../detail/permissions/renderWithFeed.js';
 
 // The page reads the model versions at mount (page source `models`): the stand-in does the same through the stubbed fetch.
-const render = (ui: ReactElement) => renderWithFeed(ui, { load: ['models'] });
+const render = (ui: ReactElement) => renderWithFeed(ui, { load: ['models', 'owned'] });
 
 afterEach(() => vi.unstubAllGlobals());
 
 const SOURCE = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const FORK = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
-function open(session: Parameters<typeof ForkDialog>[0]['session']) {
+function open(session: Parameters<typeof ForkDialog>[0]['session'], load: ('models' | 'owned')[] = ['models', 'owned']) {
   const onClose = vi.fn();
   const onForked = vi.fn();
-  render(<ForkDialog session={session} onClose={onClose} onForked={onForked} />);
+  renderWithFeed(<ForkDialog session={session} onClose={onClose} onForked={onForked} />, { load });
   return { onClose, onForked };
 }
 
@@ -68,7 +68,7 @@ describe('Fork dialog: a discovered session', () => {
 
   it('starts with "fork of <name>", Claude Code deciding model and mode, and posts only what the user chose', async () => {
     const { calls } = stubFetch({ 'POST /owned/fork': { body: { ok: true, session: ownedDto({ id: FORK, forkedFrom: SOURCE, name: 'fork of shop' }) } } });
-    const { onForked, onClose } = open(row({ sessionId: SOURCE, displayName: 'shop', model: { id: 'anthropic.claude-haiku-4-5-20251001-v1:0', displayName: 'Haiku 4.5', known: true } }));
+    const { onForked, onClose } = open(row({ sessionId: SOURCE, displayName: 'shop', model: { id: 'anthropic.claude-haiku-4-5-20251001-v1:0', displayName: 'Haiku 4.5', known: true } }), ['models']);
     expect(screen.getByLabelText('Name')).toHaveValue('fork of shop');
     // The row shows Haiku 4.5, which is not a value the dialog may send on its own: the family is a tooltip hint, the model stays on the default.
     const optionsButton = screen.getByRole('button', { name: 'Model and mode: Claude Code default' });
@@ -239,7 +239,7 @@ describe('Fork dialog: the page action forkOwned', () => {
     stubFetch({});
     const forkOwned = vi.fn().mockResolvedValue(undefined);
     const onForked = vi.fn();
-    renderWithFeed(<ForkDialog session={row({ sessionId: SOURCE, displayName: 'shop' })} onClose={vi.fn()} onForked={onForked} />, { load: ['models'], actions: { forkOwned } });
+    renderWithFeed(<ForkDialog session={row({ sessionId: SOURCE, displayName: 'shop' })} onClose={vi.fn()} onForked={onForked} />, { load: ['models', 'owned'], actions: { forkOwned } });
     await userEvent.click(forkButton());
     expect(await screen.findByText(/The request was not sent: the same action is still running/)).toBeInTheDocument();
     expect(onForked).not.toHaveBeenCalled();

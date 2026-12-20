@@ -26,3 +26,7 @@ poc/results/ui*.png
 packages/**/.violations/*
 # the one config the module check (app-core-cli check) reads: the three dsl-renderer layer rules as warnings
 !packages/app-module-agent-manager/.violations/config.ts
+
+# IDE and stray screenshots at the repo root (checks write them there; real captures go to the OS temp folder)
+.idea/
+/*.png

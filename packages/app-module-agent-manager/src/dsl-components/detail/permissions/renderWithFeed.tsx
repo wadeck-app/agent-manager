@@ -18,7 +18,7 @@ async function read<T extends { ok: boolean }>(source: FetchedSource): Promise<T
 }
 
 interface FeedHostProps {
-  /** The sources read at mount, as the page does (a test of a consumer of `models` lists it; `owned` is asked by its consumer). */
+  /** The sources read at mount, as the page does (default: none; a consumer of `owned` does not ask at its first mount, its test lists `owned`). */
   load?: readonly FetchedSource[];
   /** The runner of the page's `$actions.setDefaultTransport` (the page passes `$ctx.setDefaultTransport`); absent: the page is not wired for it. */
   setDefaultTransport?: SetDefaultTransport;

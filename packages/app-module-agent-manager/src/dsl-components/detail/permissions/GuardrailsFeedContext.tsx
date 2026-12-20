@@ -21,6 +21,8 @@ export interface GuardrailsFeed {
   models: ModelsSourceValue | undefined;
   /** The page source `owned` (GET /owned: the daemon's record of every owned session): undefined while loading. Read at mount of the page and when asked. */
   owned: OwnedSourceValue | undefined;
+  /** True while the selected session is still the one the page was opened on (the address named it at the first render, nothing was selected since): every answer of the page sources was requested after that selection, so none is stale for it. */
+  selectionUntouched: boolean;
   /** Re-runs a page source now (the poll keeps its own rhythm; `grants`, `rules`, `backgroundTasks`, `models` and `owned` only run at mount, on a session change (the first three) and here). */
   refresh: (source: FeedSource) => void;
   /** The writes the page sends through the shell fetcher (its `$actions`, wired as props of the workspace). */
@@ -160,6 +162,8 @@ interface ProviderProps {
   owned: OwnedSourceValue | undefined;
   onRefresh: ((source?: string) => Promise<void>) | undefined;
   actions?: PageActions | undefined;
+  /** See `GuardrailsFeed.selectionUntouched`; absent: false (every answer on hand predates the selection). */
+  selectionUntouched?: boolean;
   children: ReactNode;
 }
 
@@ -238,7 +242,7 @@ export function useFeedActions(): FeedActions {
 }
 
 /** Feeds the detail pane from the `guardrails` source of the page: the view owns the request and the poll, nothing below fetches the overview. */
-export function GuardrailsFeedProvider({ guardrails, grants, rules, backgroundTasks, models, owned, onRefresh, actions: pageActions, children }: ProviderProps) {
+export function GuardrailsFeedProvider({ guardrails, grants, rules, backgroundTasks, models, owned, onRefresh, actions: pageActions, selectionUntouched = false, children }: ProviderProps) {
   // The last good answer stays visible while a later one fails (the badge must not blink to "nothing").
   const [lastGood, setLastGood] = useState<GuardrailsOverviewDto | undefined>(undefined);
   if (guardrails !== undefined && guardrails.ok && guardrails !== lastGood) {
@@ -250,7 +254,7 @@ export function GuardrailsFeedProvider({ guardrails, grants, rules, backgroundTa
     void onRefresh?.(source);
   }, [onRefresh]);
   const actions = useMemo<FeedActions>(() => wireActions(pageActions), [pageActions]);
-  const value = useMemo(() => ({ overview: lastGood, error, loading, grants, rules, backgroundTasks, models, owned, refresh, actions }), [lastGood, error, loading, grants, rules, backgroundTasks, models, owned, refresh, actions]);
+  const value = useMemo(() => ({ overview: lastGood, error, loading, grants, rules, backgroundTasks, models, owned, selectionUntouched, refresh, actions }), [lastGood, error, loading, grants, rules, backgroundTasks, models, owned, selectionUntouched, refresh, actions]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

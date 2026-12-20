@@ -1,5 +1,6 @@
+import type { ReactElement } from 'react';
 import { screen, waitFor, within } from '@testing-library/react';
-import { render } from '../detail/permissions/renderWithFeed.js';
+import { render as renderBase } from '../detail/permissions/renderWithFeed.js';
 import { useState } from 'react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -12,6 +13,9 @@ import { OWNED_ACTION_TEXT, OwnedActionProvider } from './OwnedAction.js';
 import { OwnedBar } from './OwnedBar.js';
 import { stubFetch } from './testFetch.js';
 import type { PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
+
+/** The page reads `owned` at its mount (the consumers of this file do not ask at their first mount). */
+const render = (ui: ReactElement, options: Parameters<typeof renderBase>[1] = {}) => renderBase(ui, { load: ['owned'], ...options });
 
 afterEach(() => vi.unstubAllGlobals());
 

@@ -28,24 +28,36 @@ interface Baseline {
 
 /**
  * The daemon's record of one owned session: the page source `owned` (GET /owned, the daemon caches it for 1.5 s), nothing here requests. It is asked again on
- * selection, when the owned state of the row changes, and on `refresh()` (not on the 5 s tick). The row of the list already says the state; this is what the header
+ * selection (not at the first mount while the page's own load is still in flight), when the owned state of the row changes, and on `refresh()` (not on the 5 s tick). The row of the list already says the state; this is what the header
  * needs on top (can it be resumed, which mode it runs in, why it exited). For a newly selected session id the hook answers empty until an answer newer than the
  * selection arrives; a failed read keeps the previous record of the same session on screen next to its error. Disabled: empty, nothing is asked.
  */
 export function useOwnedSession(sessionId: string, ownedState: string | undefined, enabled: boolean): OwnedSessionState {
-  const { owned, refresh: refreshSource } = useGuardrailsFeed();
+  const { owned, refresh: refreshSource, selectionUntouched } = useGuardrailsFeed();
   const [tick, setTick] = useState(0);
-  const [baseline, setBaseline] = useState<Baseline>({ sessionId, answer: owned });
+  const [baseline, setBaseline] = useState<Baseline>({ sessionId, answer: selectionUntouched ? undefined : owned });
   if (baseline.sessionId !== sessionId) {
-    setBaseline({ sessionId, answer: owned });
+    setBaseline({ sessionId, answer: selectionUntouched ? undefined : owned });
   }
   // The refresh of the page may change identity at each render: the effect below must not run again for it.
   const ask = useRef(refreshSource);
   ask.current = refreshSource;
+  // What the page source holds now, read by the effect without making it depend on it.
+  const held = useRef({ owned, selectionUntouched });
+  held.current = { owned, selectionUntouched };
+  // Set at the first enabled run of the effect.
+  const started = useRef(false);
   useEffect(() => {
-    if (enabled) {
-      ask.current('owned');
+    if (!enabled) {
+      return;
     }
+    const first = !started.current;
+    started.current = true;
+    // The very first run, when the page's own load of `owned` is the answer (it was requested after this selection: the page opened on it, or it is still in flight): a second request would double it.
+    if (first && (held.current.selectionUntouched || held.current.owned === undefined)) {
+      return;
+    }
+    ask.current('owned');
   }, [sessionId, ownedState, enabled, tick]);
   // The last good record, kept while a later read of the same session fails.
   const [lastGood, setLastGood] = useState<{ sessionId: string; dto: OwnedSessionDto } | undefined>(undefined);

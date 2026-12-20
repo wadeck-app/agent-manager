@@ -150,7 +150,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
   const withGroups = mode === 'tree' || mode === 'custom';
 
   return (
-    <WorkspaceProviders existingIds={existingIds} daemonDown={ownedError?.code === 'daemon-not-running'} onAdopted={launched} liveThreads={liveThreads} rowLook={prefs.rowLook} onRowLook={prefs.changeRowLook} chatLayout={prefs.chatLayout} onChatLayout={prefs.changeChatLayout} guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} models={models} owned={owned} onRefresh={onRefresh} actions={pageActions}>
+    <WorkspaceProviders existingIds={existingIds} daemonDown={ownedError?.code === 'daemon-not-running'} onAdopted={launched} liveThreads={liveThreads} rowLook={prefs.rowLook} onRowLook={prefs.changeRowLook} chatLayout={prefs.chatLayout} onChatLayout={prefs.changeChatLayout} guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} models={models} owned={owned} onRefresh={onRefresh} selectedId={selectedId} actions={pageActions}>
       <PageFontRoot fill elementRef={root} data-agent-workspace="" data-surface-level="1">
         <Toolbar
           count={rows.length}

@@ -1,5 +1,6 @@
+import type { ReactElement } from 'react';
 import { renderHook, screen, waitFor, within } from '@testing-library/react';
-import { FeedHost, render } from '../detail/permissions/renderWithFeed.js';
+import { FeedHost, render as renderBase } from '../detail/permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DetailHeader } from '../detail/DetailHeader.js';
@@ -8,6 +9,9 @@ import { applyOwnedDto, ownedStateChip, rowFromOwned } from '../logic/owned.js';
 import { OwnedStateChip } from './OwnedStateChip.js';
 import { stubFetch } from './testFetch.js';
 import { useOwnedSession } from './useOwnedSession.js';
+
+/** The page reads `owned` at its mount (the consumers of this file do not ask at their first mount). */
+const render = (ui: ReactElement, options: Parameters<typeof renderBase>[1] = {}) => renderBase(ui, { load: ['owned'], ...options });
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -47,7 +51,7 @@ describe('the owned header when another session is selected', () => {
 
   it('the hook answers empty for a new session id until its own answer arrives', async () => {
     stubFetch({ 'GET /owned': listed });
-    const { result, rerender } = renderHook(({ id }) => useOwnedSession(id, 'interrupted', true), { initialProps: { id: A }, wrapper: FeedHost });
+    const { result, rerender } = renderHook(({ id }) => useOwnedSession(id, 'interrupted', true), { initialProps: { id: A }, wrapper: ({ children }) => <FeedHost load={['owned']}>{children}</FeedHost> });
     await waitFor(() => expect(result.current.dto?.leftoverPid).toBe(4242));
     rerender({ id: B });
     // The same render already says nothing about A.

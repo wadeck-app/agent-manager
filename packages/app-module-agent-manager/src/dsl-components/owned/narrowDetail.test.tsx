@@ -1,10 +1,14 @@
+import type { ReactElement } from 'react';
 import { screen } from '@testing-library/react';
-import { render } from '../detail/permissions/renderWithFeed.js';
+import { render as renderBase } from '../detail/permissions/renderWithFeed.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ownedDto, ownedRow } from '@/commons/situations/sessions.js';
 import { OwnedBar } from './OwnedBar.js';
 import { REASON_PLACEHOLDER } from './PermissionRequest.js';
 import { stubFetch } from './testFetch.js';
+
+/** The page reads `owned` at its mount (the consumers of this file do not ask at their first mount). */
+const render = (ui: ReactElement, options: Parameters<typeof renderBase>[1] = {}) => renderBase(ui, { load: ['owned'], ...options });
 
 // The measured defects at 390 px (jsdom has no layout: these pin the classes that fixed them, the real measure is poc/scripts/overflow-scan.js).
 afterEach(() => vi.unstubAllGlobals());
