@@ -11,7 +11,7 @@ export const FONT_FILES: Record<string, keyof typeof ALL_FONTS> = {
   [`jetbrains-mono-${JETBRAINS_SOURCE.version}-500.woff2`]: 'jetbrains-500',
   [`jetbrains-mono-${JETBRAINS_SOURCE.version}-700.woff2`]: 'jetbrains-700',
   [`jetbrains-mono-${JETBRAINS_SOURCE.version}-400-italic.woff2`]: 'jetbrains-400-italic',
-  // The page font is the dsl-ui theme font: no Geist is served any more (fontFiles.generated.ts is unused).
+  // The page font is the dsl-ui theme font: no Geist is served any more.
 };
 
 interface FontReply {

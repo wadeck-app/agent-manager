@@ -1,6 +1,6 @@
 /**
  * Writes fontFiles.jetbrains.generated.ts: the latin woff2 files of JetBrains Mono (weights 400, 500, 700 and the italic 400) from the devDependency
- * `@fontsource/jetbrains-mono`, as base64, so the module bundle carries them (same reason as embed-fonts.ts: no asset folder, no data: font under the CSP).
+ * `@fontsource/jetbrains-mono`, as base64, so the module bundle carries them (no asset folder, no data: font under the CSP).
  * Only the latin subset and the weights the session log renders are embedded, to keep the bundle small.
  *
  *   npm ci, then from packages/app-module-agent-manager:  npx tsx src/backend/fonts/embed-jetbrains-font.ts
