@@ -1,4 +1,4 @@
-import { GuardrailsPage as Body } from '../guardrails/GuardrailsPage.js';
+import { GuardrailsPageBody } from '../guardrails/GuardrailsPage.js';
 import type { DenialReads } from '../guardrails/useGuardrails.js';
 import type { GuardrailsOverviewDto } from '../shared.js';
 
@@ -18,5 +18,5 @@ export interface GuardrailsPageProps {
  * @registryTags guardrails bypass denials read-only
  */
 export function GuardrailsPage({ overview, readDenials, readDenialsCommands }: GuardrailsPageProps) {
-  return <Body overview={overview !== undefined && overview.ok ? overview : undefined} failed={overview !== undefined && !overview.ok} reads={{ readDenials, readDenialsCommands }} />;
+  return <GuardrailsPageBody overview={overview !== undefined && overview.ok ? overview : undefined} failed={overview !== undefined && !overview.ok} reads={{ readDenials, readDenialsCommands }} />;
 }
