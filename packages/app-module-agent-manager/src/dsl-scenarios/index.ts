@@ -2518,6 +2518,19 @@ export default defineScenarios([
     create: () => daemonStartScenario(DAEMON_START_OK, true),
   },
   {
+    id: 'page-loading',
+    label: 'Page loading: the sessions source never answers (loading state held)',
+    hint: 'Open the Agents page: the area under the shell header shows the spinner "Reading the Claude Code sessions..." and stays on it (the first read of the page never answers) until you reload the page. The workspace and the list appear only after an answer.',
+    pages: PAGES,
+    create: () => ({
+      routes: {
+        ...routesOf({ rows: [], entries: {} }),
+        // The page sources load together: holding the sessions read holds the first answer of the page.
+        [`GET ${BASE}/sessions`]: () => ({ delayMs: HELD_ACTION_MS, body: sessionsBody([]) }),
+      },
+    }),
+  },
+  {
     id: 'liveness-unproved',
     label: 'Liveness not proved (start time could not be compared)',
     hint: 'Select "Liveness unproved": the detail header shows the warning chip "Not proved running"; hover or focus it for what is known and the reason (no procStart in the registry file).',

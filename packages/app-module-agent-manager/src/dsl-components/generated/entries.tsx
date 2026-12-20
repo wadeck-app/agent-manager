@@ -5,6 +5,7 @@ import { coerceProp, renderChildren, resolveExpressionValue } from '@wadeck-app/
 import type { ComponentRegistryEntry, RegistryRenderProps } from '@wadeck-app/dsl-renderer'
 import { AgentWorkspace } from '../components/AgentWorkspace.js'
 import { GuardrailsPage } from '../components/GuardrailsPage.js'
+import { PageLoading } from '../components/PageLoading.js'
 import { PageNote } from '../components/PageNote.js'
 import { PageTitle } from '../components/PageTitle.js'
 import { SessionsTable } from '../components/SessionsTable.js'
@@ -94,6 +95,16 @@ export const GuardrailsPageEntry: ComponentRegistryEntry = {
 	},
 }
 
+export const PageLoadingEntry: ComponentRegistryEntry = {
+	name: 'PageLoading', category: 'atomic', tags: ["loading","spinner","page"],
+	nodeSchema: null as never,
+	render: ({ node, ctx }: RegistryRenderProps) => {
+		const answer = (resolveExpressionValue(node['answer'], ctx)) as import('../components/PageLoading.js').PageLoadingProps['answer']
+		const label = coerceProp(resolveExpressionValue(node['label'], ctx), 'PageLoading.label', 'string', true) as import('../components/PageLoading.js').PageLoadingProps['label']
+		return <PageLoading answer={answer} label={label} />
+	},
+}
+
 export const PageNoteEntry: ComponentRegistryEntry = {
 	name: 'PageNote', category: 'atomic', tags: ["note","text"],
 	nodeSchema: null as never,
@@ -131,6 +142,7 @@ export const SessionsTableEntry: ComponentRegistryEntry = {
 export const allEntries: ComponentRegistryEntry[] = [
 	AgentWorkspaceEntry,
 	GuardrailsPageEntry,
+	PageLoadingEntry,
 	PageNoteEntry,
 	PageTitleEntry,
 	SessionsTableEntry,
@@ -140,6 +152,7 @@ export const allEntries: ComponentRegistryEntry[] = [
 // Generated from @slot JSDoc tags and createContext/useContext calls in component sources.
 AgentWorkspaceEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["addBatchBypass","addBypass","adoptKillOwned","adoptOwned","backgroundTasks","checkFolder","createGroup","customGroups","daemonStaleText","decideHcPermission","decideOwnedPermission","deleteGroup","forgetOwned","forkOwned","grants","guardrails","guardrailsErrorText","hiddenDead","interruptOwned","launchOwned","listFolders","locateCall","markSession","models","moveToGroup","onRefresh","owned","ownedDownText","ownedError","ownedErrorText","ownedStateErrorText","readAdoptCheck","readFolderRecent","readFolderRoots","readGrants","readHcPermission","readLog","readLogAfter","readLogBefore","readLogEntry","readLogEntryResult","readOwnedPermissions","readReplyStatus","readReplyStatusAll","readRules","removeBatchBypass","reorderGroups","resumeOwned","revokeBypass","rules","searchFolders","sendBatchReply","sendReply","sessions","setDefaultTransport","setOwnedPermissionMode","setSessionPin","setSessionSeen","setSessionTransport","startDaemon","stopOwned","switchOwned","unreadableText","updateGroup","userStateError"] : [];
 GuardrailsPageEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["overview","readDenials","readDenialsCommands"] : [];
+PageLoadingEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["answer","label"] : [];
 PageNoteEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["text"] : [];
 PageTitleEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["errorText","guardrails","subtitle","title","unreadableText"] : [];
 SessionsTableEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["emptyText","hiddenText","rows"] : [];

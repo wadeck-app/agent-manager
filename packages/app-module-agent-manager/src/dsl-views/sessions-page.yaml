@@ -296,6 +296,10 @@ $type: PageContent
 # `full`: the page frame adds no width cap of its own (the default "xl" stopped the workspace at 1152 px, whatever the screen). The workspace (AgentWorkspace) stretches over the frame padding itself.
 maxWidth: full
 sections:
+  # Before the first answer of the page sources `$sources.sessions` is undefined and the other sections draw nothing: this line is the visible wait. Gone on any answer, ok or error.
+  - $type: agent-manager:PageLoading
+    answer: $sources.sessions
+    label: Reading the Claude Code sessions...
   # The registry could not be listed: the workspace (and its toolbar, which holds the notices button) is not drawn, so a title line with the same notices button says why.
   # Not rendered without a text: an empty component still leaves its wrapper in the page (a gap above the workspace, a dark band in dark mode).
   - $type: agent-manager:PageTitle
