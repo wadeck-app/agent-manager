@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { failureText, requestJson } from '../data/http.js';
+import { failureText, runAction } from '../data/http.js';
+import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import type { OwnedPermissionDto, OwnedPermissionsResponse } from '../shared.js';
 
 /** The poll while a request waits (the user is expected to answer), and the slower one that notices a request arriving on a session that looked quiet. */
@@ -27,6 +28,10 @@ export function usePermissions(sessionId: string, enabled: boolean, fast: boolea
   const fastRef = useRef(fast);
   fastRef.current = fast;
   const waitingCount = useRef(0);
+  // The page's `$queries.readOwnedPermissions` (a ref: the runner may change identity per render without restarting the poll).
+  const feedActions = useFeedActions();
+  const actionsRef = useRef(feedActions);
+  actionsRef.current = feedActions;
 
   useEffect(() => {
     if (!enabled) {
@@ -37,7 +42,7 @@ export function usePermissions(sessionId: string, enabled: boolean, fast: boolea
     let timer: ReturnType<typeof setTimeout> | undefined;
     const run = async (): Promise<void> => {
       if (document.visibilityState !== 'hidden') {
-        const result = await requestJson<OwnedPermissionsResponse>(`/owned/${encodeURIComponent(sessionId)}/permissions`, { signal: controller.signal });
+        const result = await runAction<OwnedPermissionsResponse>(() => actionsRef.current.readOwnedPermissions({ sessionId }));
         if (controller.signal.aborted) {
           return;
         }

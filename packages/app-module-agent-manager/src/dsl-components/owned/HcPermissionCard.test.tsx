@@ -150,7 +150,7 @@ describe('HcPermissionCard: refusals say why', () => {
       'fetch',
       vi.fn(() => Promise.reject(new TypeError('network down'))),
     );
-    render(<HcPermissionCard session={waitingRow()} />);
+    renderBare(<HcPermissionCard session={waitingRow()} />);
     expect(await screen.findByRole('alert')).toHaveTextContent(/cannot be answered from this page: Cannot reach the app-core server/);
   });
 });

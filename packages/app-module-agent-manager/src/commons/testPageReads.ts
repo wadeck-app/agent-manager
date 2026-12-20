@@ -26,21 +26,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * request, as `strictParams` does), the answer is the body, and a refusal rejects with the message of the route (what the shell fetcher throws). The request carries no body.
  */
 export function fetchBackedReads(): PageReads {
-  const page = load(sessionsPageYaml) as { $actions?: Record<string, { url: string }> };
-  if (page.$actions === undefined) {
-    throw new Error('sessions-page.yaml has no $actions: the test helper of the page reads is stale');
+  const page = load(sessionsPageYaml) as { $queries?: Record<string, string> };
+  if (page.$queries === undefined) {
+    throw new Error('sessions-page.yaml has no $queries: the test helper of the page reads is stale');
   }
   return Object.fromEntries(
-    Object.entries(page.$actions)
-      .filter(([, spec]) => spec.url.startsWith('GET '))
-      .map(([name, spec]) => {
-        const template = spec.url.slice('GET '.length);
+    Object.entries(page.$queries)
+      .map(([name, url]) => {
+        const template = url.slice('GET '.length);
         const runner = async (payload?: unknown): Promise<unknown> => {
           const fields = isRecord(payload) ? payload : {};
           const url = template.replace(/\{([^}]+)\}/g, (_, key: string) => {
             const value = fields[key];
             if (value === undefined || value === null || value === '') {
-              throw new Error(`[$ctx.${name}] URL placeholder {${key}} has no value in "${spec.url}"`);
+              throw new Error(`[$ctx.${name}] URL placeholder {${key}} has no value in "${url}"`);
             }
             return encodeURIComponent(String(value));
           });

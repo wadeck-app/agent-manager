@@ -1,5 +1,5 @@
 import { descriptionOf, focusByKeyboard, hoverTip, liveTooltip } from '../status/liveTooltip.js';
-import { cleanup, fireEvent, render as renderPlain, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -246,7 +246,7 @@ describe('Composer errors and delivery', () => {
 
   it('a page that did not wire sendReply says how, and the message is failed (nothing is sent)', async () => {
     const user = userEvent.setup();
-    renderPlain(<Composer session={session} />);
+    renderWithFeed(<Composer session={session} />);
     const box = screen.getByRole<HTMLTextAreaElement>('textbox');
     await waitFor(() => expect(box).toBeEnabled());
     await user.type(box, 'lost{Enter}');

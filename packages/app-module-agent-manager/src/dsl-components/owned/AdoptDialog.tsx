@@ -1,6 +1,6 @@
 import { Banner, ButtonAction, FieldText, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useEffect, useRef, useState } from 'react';
-import { failureText, requestJson, runAction } from '../data/http.js';
+import { failureText, runAction } from '../data/http.js';
 import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { ADOPT_POLL_MS, adoptViewOf, confirmsStop } from '../logic/adoptExternal.js';
 import type { AdoptView } from '../logic/adoptExternal.js';
@@ -32,11 +32,15 @@ type Look = { kind: 'loading' } | { kind: 'failed'; text: string } | { kind: 'fo
  */
 function useAdoptLook(sessionId: string): Look {
   const [look, setLook] = useState<Look>({ kind: 'loading' });
+  // The page's `$queries.readAdoptCheck` (a ref: the runner may change identity per render without restarting the poll).
+  const feedActions = useFeedActions();
+  const actionsRef = useRef(feedActions);
+  actionsRef.current = feedActions;
   useEffect(() => {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const ask = async (): Promise<void> => {
-      const result = await requestJson<OwnedAdoptCheckResponse>(`/owned/${encodeURIComponent(sessionId)}/adopt-check`, { signal: controller.signal });
+      const result = await runAction<OwnedAdoptCheckResponse>(() => actionsRef.current.readAdoptCheck({ sessionId }));
       if (controller.signal.aborted) {
         return;
       }

@@ -108,6 +108,14 @@ export interface FeedActions {
   readGrants: ActionRunner<{ sessionId: string }>;
   /** GET /sessions/{sessionId}/reply/status: whether the session can receive a message. */
   readReplyStatus: ActionRunner<{ sessionId: string }>;
+  /** GET /sessions/{sessionId}/reply/status?probe=all: the same, every transport probed (the transport menu is open). */
+  readReplyStatusAll: ActionRunner<{ sessionId: string }>;
+  /** GET /sessions/{sessionId}/hc-permission: the dialog a session waits on in a herdr-core terminal. */
+  readHcPermission: ActionRunner<{ sessionId: string }>;
+  /** GET /owned/{sessionId}/permissions: the permission requests of a Web session. */
+  readOwnedPermissions: ActionRunner<{ sessionId: string }>;
+  /** GET /owned/{sessionId}/adopt-check: what the daemon finds about an external session before an adoption. */
+  readAdoptCheck: ActionRunner<{ sessionId: string }>;
   /** GET /folders/roots and /folders/recent (no payload). */
   readFolderRoots: ActionRunner<void>;
   readFolderRecent: ActionRunner<void>;
@@ -198,6 +206,10 @@ const NOT_WIRED: FeedActions = {
   readRules: notWired('readRules'),
   readGrants: notWired('readGrants'),
   readReplyStatus: notWired('readReplyStatus'),
+  readReplyStatusAll: notWired('readReplyStatusAll'),
+  readHcPermission: notWired('readHcPermission'),
+  readOwnedPermissions: notWired('readOwnedPermissions'),
+  readAdoptCheck: notWired('readAdoptCheck'),
   readFolderRoots: notWired('readFolderRoots'),
   readFolderRecent: notWired('readFolderRecent'),
   listFolders: notWired('listFolders'),

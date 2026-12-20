@@ -19,15 +19,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function actionsOfPage(): Record<string, ActionSpec> {
-  const page = load(sessionsPageYaml) as { $actions?: Record<string, ActionSpec> };
-  if (page.$actions === undefined) {
-    throw new Error('sessions-page.yaml has no $actions: the test helper of the page actions is stale');
+  const page = load(sessionsPageYaml) as { $actions?: Record<string, ActionSpec>; $queries?: Record<string, string> };
+  if (page.$actions === undefined || page.$queries === undefined) {
+    throw new Error('sessions-page.yaml has no $actions or no $queries: the test helper of the page actions is stale');
   }
-  return page.$actions;
+  // A query is a bare GET url: the page runner treats it as an action with that url.
+  return { ...page.$actions, ...Object.fromEntries(Object.entries(page.$queries).map(([name, url]) => [name, { url }])) };
 }
 
 /**
- * The runners of EVERY `$actions` of the Agents page (what `$ctx.<name>` is in the real page), built from `sessions-page.yaml` itself: the URL of an action is its template
+ * The runners of EVERY `$actions` and `$queries` of the Agents page (what `$ctx.<name>` is in the real page), built from `sessions-page.yaml` itself: the URL of an action is its template
  * with the `{placeholders}` filled from the payload (encoded, an empty one fails before any request: `strictParams`), and the whole payload is the body, as the page runner
  * sends it (a GET read puts its `{placeholders}` in the query string too: the call has the path without it, as "GET /sessions/s1/log", and its `query`). The call is recorded in `calls` ("POST /groups/g1": the path after the module base), then answered from `routes` as `stubFetch` routes are (the folder routes of a machine with nothing to browse when it routes none): a status of 400 and
  * up rejects with the message of the route (what the shell fetcher throws), anything else resolves with the body. A request no route answers rejects, loudly.

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
-import { failureText, requestJson } from '../data/http.js';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { failureText, runAction } from '../data/http.js';
+import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import type { HcPermissionOk, HcPermissionResponse } from '../shared.js';
 
 /** The poll while the session waits for a permission (the user is expected to answer). */
@@ -26,6 +27,10 @@ export interface HcPermissionState {
  */
 export function useHcPermission(sessionId: string, enabled: boolean): HcPermissionState {
   const [state, setState] = useState<Omit<HcPermissionState, 'refresh'>>({ answer: undefined, error: '', errorCode: '' });
+  // The page's `$queries.readHcPermission` (a ref: the runner may change identity per render without restarting the poll).
+  const feedActions = useFeedActions();
+  const actionsRef = useRef(feedActions);
+  actionsRef.current = feedActions;
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
@@ -38,7 +43,7 @@ export function useHcPermission(sessionId: string, enabled: boolean): HcPermissi
     const run = async (): Promise<void> => {
       let next = HC_POLL_MS;
       if (document.visibilityState !== 'hidden') {
-        const result = await requestJson<HcPermissionResponse>(`/sessions/${encodeURIComponent(sessionId)}/hc-permission`, { signal: controller.signal });
+        const result = await runAction<HcPermissionResponse>(() => actionsRef.current.readHcPermission({ sessionId }));
         if (controller.signal.aborted) {
           return;
         }

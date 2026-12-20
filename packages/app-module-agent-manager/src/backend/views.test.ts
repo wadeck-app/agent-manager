@@ -195,9 +195,6 @@ describe('the Agents page', () => {
     // Each caller writes its own failure (dialog, popover, message): the page adds no second notification.
     const strict = (url: string) => ({ url, notify: false, notifyFailure: false, strictParams: true, omitUrlParamsFromBody: true });
     const lax = (url: string) => ({ url, notify: false, notifyFailure: false });
-    // The on-demand reads (GET): the hook keeps the latest answer, so they may overlap.
-    const read = (url: string) => ({ ...strict(url), concurrent: true });
-    const readLax = (url: string) => ({ ...lax(url), concurrent: true });
     expect(page()['$actions']).toEqual({
       setDefaultTransport: lax('PUT /api/modules/agent-manager/reply/transport/default'),
       interruptOwned: strict('POST /api/modules/agent-manager/owned/{id}/interrupt'),
@@ -228,23 +225,30 @@ describe('the Agents page', () => {
       adoptKillOwned: strict('POST /api/modules/agent-manager/owned/{id}/adopt-kill'),
       decideOwnedPermission: strict('POST /api/modules/agent-manager/owned/{id}/permissions/{requestId}'),
       decideHcPermission: strict('POST /api/modules/agent-manager/sessions/{sessionId}/hc-permission'),
-      readLog: read('GET /api/modules/agent-manager/sessions/{sessionId}/log?limit={limit}'),
-      readLogAfter: read('GET /api/modules/agent-manager/sessions/{sessionId}/log?limit={limit}&after={after}'),
-      readLogBefore: read('GET /api/modules/agent-manager/sessions/{sessionId}/log?limit={limit}&before={before}'),
-      readLogEntry: read('GET /api/modules/agent-manager/sessions/{sessionId}/log/entry?key={key}&offset={offset}'),
-      readLogEntryResult: read('GET /api/modules/agent-manager/sessions/{sessionId}/log/entry?key={key}&offset={offset}&resultOffset={resultOffset}'),
-      locateCall: read('GET /api/modules/agent-manager/sessions/{sessionId}/log/locate?toolUseId={toolUseId}'),
-      readRules: read('GET /api/modules/agent-manager/guardrails/sessions/{sessionId}/rules'),
-      readGrants: read('GET /api/modules/agent-manager/guardrails/sessions/{sessionId}/grants'),
-      readReplyStatus: read('GET /api/modules/agent-manager/sessions/{sessionId}/reply/status'),
-      readFolderRoots: readLax('GET /api/modules/agent-manager/folders/roots'),
-      readFolderRecent: readLax('GET /api/modules/agent-manager/folders/recent'),
-      listFolders: read('GET /api/modules/agent-manager/folders/list?path={path}'),
-      checkFolder: read('GET /api/modules/agent-manager/folders/check?path={path}'),
-      searchFolders: read('GET /api/modules/agent-manager/folders/search?q={q}'),
+    });
+    // The reads are `$queries`: GET only, a bare url each (the runner gives them the read defaults: no notification, concurrent, strict placeholders).
+    expect(page()['$queries']).toEqual({
+      readLog: 'GET /api/modules/agent-manager/sessions/{sessionId}/log?limit={limit}',
+      readLogAfter: 'GET /api/modules/agent-manager/sessions/{sessionId}/log?limit={limit}&after={after}',
+      readLogBefore: 'GET /api/modules/agent-manager/sessions/{sessionId}/log?limit={limit}&before={before}',
+      readLogEntry: 'GET /api/modules/agent-manager/sessions/{sessionId}/log/entry?key={key}&offset={offset}',
+      readLogEntryResult: 'GET /api/modules/agent-manager/sessions/{sessionId}/log/entry?key={key}&offset={offset}&resultOffset={resultOffset}',
+      locateCall: 'GET /api/modules/agent-manager/sessions/{sessionId}/log/locate?toolUseId={toolUseId}',
+      readRules: 'GET /api/modules/agent-manager/guardrails/sessions/{sessionId}/rules',
+      readGrants: 'GET /api/modules/agent-manager/guardrails/sessions/{sessionId}/grants',
+      readReplyStatus: 'GET /api/modules/agent-manager/sessions/{sessionId}/reply/status',
+      readFolderRoots: 'GET /api/modules/agent-manager/folders/roots',
+      readFolderRecent: 'GET /api/modules/agent-manager/folders/recent',
+      listFolders: 'GET /api/modules/agent-manager/folders/list?path={path}',
+      checkFolder: 'GET /api/modules/agent-manager/folders/check?path={path}',
+      searchFolders: 'GET /api/modules/agent-manager/folders/search?q={q}',
+      readReplyStatusAll: 'GET /api/modules/agent-manager/sessions/{sessionId}/reply/status?probe=all',
+      readHcPermission: 'GET /api/modules/agent-manager/sessions/{sessionId}/hc-permission',
+      readOwnedPermissions: 'GET /api/modules/agent-manager/owned/{sessionId}/permissions',
+      readAdoptCheck: 'GET /api/modules/agent-manager/owned/{sessionId}/adopt-check',
     });
     const workspace = sections().find((s) => s['$type'] === 'agent-manager:AgentWorkspace');
-    for (const name of ['setDefaultTransport', 'interruptOwned', 'stopOwned', 'resumeOwned', 'forgetOwned', 'setOwnedPermissionMode', 'startDaemon', 'revokeBypass', 'addBypass', 'sendReply', 'setSessionTransport', 'sendBatchReply', 'addBatchBypass', 'removeBatchBypass', 'markSession', 'setSessionPin', 'setSessionSeen', 'moveToGroup', 'createGroup', 'updateGroup', 'deleteGroup', 'reorderGroups', 'launchOwned', 'forkOwned', 'switchOwned', 'adoptOwned', 'adoptKillOwned', 'decideOwnedPermission', 'decideHcPermission', 'readLog', 'readLogAfter', 'readLogBefore', 'readLogEntry', 'readLogEntryResult', 'locateCall', 'readRules', 'readGrants', 'readReplyStatus', 'readFolderRoots', 'readFolderRecent', 'listFolders', 'checkFolder', 'searchFolders']) {
+    for (const name of ['setDefaultTransport', 'interruptOwned', 'stopOwned', 'resumeOwned', 'forgetOwned', 'setOwnedPermissionMode', 'startDaemon', 'revokeBypass', 'addBypass', 'sendReply', 'setSessionTransport', 'sendBatchReply', 'addBatchBypass', 'removeBatchBypass', 'markSession', 'setSessionPin', 'setSessionSeen', 'moveToGroup', 'createGroup', 'updateGroup', 'deleteGroup', 'reorderGroups', 'launchOwned', 'forkOwned', 'switchOwned', 'adoptOwned', 'adoptKillOwned', 'decideOwnedPermission', 'decideHcPermission', 'readLog', 'readLogAfter', 'readLogBefore', 'readLogEntry', 'readLogEntryResult', 'locateCall', 'readRules', 'readGrants', 'readReplyStatus', 'readReplyStatusAll', 'readHcPermission', 'readOwnedPermissions', 'readAdoptCheck', 'readFolderRoots', 'readFolderRecent', 'listFolders', 'checkFolder', 'searchFolders']) {
       expect(workspace?.[name]).toBe(`$ctx.${name}`);
     }
     expect((manifest as { csrf?: unknown }).csrf).toEqual({ route: '/csrf' });
@@ -255,7 +259,7 @@ describe('the Agents page', () => {
     const workspace = sections().filter((s) => s['$type'] === 'agent-manager:AgentWorkspace');
     expect(workspace).toHaveLength(1);
     // It gets the rows of the page source and the overview of the guardrails source (the page owns both polls; the component makes no request for them) and its own props only.
-    expect(workspace[0]).toEqual({ $type: 'agent-manager:AgentWorkspace', $if: '$sources.sessions.ok', sessions: '$sources.sessions.sessions', userStateError: '$sources.sessions.userStateError', customGroups: '$sources.sessions.customGroups', hiddenDead: '$sources.sessions.hiddenDead', ownedError: '$sources.sessions.ownedError', ownedErrorText: '$sources.sessions.ownedErrorText', unreadableText: '$sources.sessions.unreadableText', guardrailsErrorText: '$sources.sessions.guardrailsErrorText', ownedDownText: '$sources.sessions.ownedDownText', ownedStateErrorText: '$sources.sessions.ownedStateErrorText', daemonStaleText: '$sources.sessions.daemonStaleText', guardrails: '$sources.guardrails', grants: '$sources.grants', rules: '$sources.rules', backgroundTasks: '$sources.backgroundTasks', models: '$sources.models', owned: '$sources.owned', setDefaultTransport: '$ctx.setDefaultTransport', interruptOwned: '$ctx.interruptOwned', stopOwned: '$ctx.stopOwned', resumeOwned: '$ctx.resumeOwned', forgetOwned: '$ctx.forgetOwned', setOwnedPermissionMode: '$ctx.setOwnedPermissionMode', startDaemon: '$ctx.startDaemon', revokeBypass: '$ctx.revokeBypass', addBypass: '$ctx.addBypass', sendReply: '$ctx.sendReply', setSessionTransport: '$ctx.setSessionTransport', sendBatchReply: '$ctx.sendBatchReply', addBatchBypass: '$ctx.addBatchBypass', removeBatchBypass: '$ctx.removeBatchBypass', markSession: '$ctx.markSession', setSessionPin: '$ctx.setSessionPin', setSessionSeen: '$ctx.setSessionSeen', moveToGroup: '$ctx.moveToGroup', createGroup: '$ctx.createGroup', updateGroup: '$ctx.updateGroup', deleteGroup: '$ctx.deleteGroup', reorderGroups: '$ctx.reorderGroups', launchOwned: '$ctx.launchOwned', forkOwned: '$ctx.forkOwned', switchOwned: '$ctx.switchOwned', adoptOwned: '$ctx.adoptOwned', adoptKillOwned: '$ctx.adoptKillOwned', decideOwnedPermission: '$ctx.decideOwnedPermission', decideHcPermission: '$ctx.decideHcPermission', readLog: '$ctx.readLog', readLogAfter: '$ctx.readLogAfter', readLogBefore: '$ctx.readLogBefore', readLogEntry: '$ctx.readLogEntry', readLogEntryResult: '$ctx.readLogEntryResult', locateCall: '$ctx.locateCall', readRules: '$ctx.readRules', readGrants: '$ctx.readGrants', readReplyStatus: '$ctx.readReplyStatus', readFolderRoots: '$ctx.readFolderRoots', readFolderRecent: '$ctx.readFolderRecent', listFolders: '$ctx.listFolders', checkFolder: '$ctx.checkFolder', searchFolders: '$ctx.searchFolders' });
+    expect(workspace[0]).toEqual({ $type: 'agent-manager:AgentWorkspace', $if: '$sources.sessions.ok', sessions: '$sources.sessions.sessions', userStateError: '$sources.sessions.userStateError', customGroups: '$sources.sessions.customGroups', hiddenDead: '$sources.sessions.hiddenDead', ownedError: '$sources.sessions.ownedError', ownedErrorText: '$sources.sessions.ownedErrorText', unreadableText: '$sources.sessions.unreadableText', guardrailsErrorText: '$sources.sessions.guardrailsErrorText', ownedDownText: '$sources.sessions.ownedDownText', ownedStateErrorText: '$sources.sessions.ownedStateErrorText', daemonStaleText: '$sources.sessions.daemonStaleText', guardrails: '$sources.guardrails', grants: '$sources.grants', rules: '$sources.rules', backgroundTasks: '$sources.backgroundTasks', models: '$sources.models', owned: '$sources.owned', setDefaultTransport: '$ctx.setDefaultTransport', interruptOwned: '$ctx.interruptOwned', stopOwned: '$ctx.stopOwned', resumeOwned: '$ctx.resumeOwned', forgetOwned: '$ctx.forgetOwned', setOwnedPermissionMode: '$ctx.setOwnedPermissionMode', startDaemon: '$ctx.startDaemon', revokeBypass: '$ctx.revokeBypass', addBypass: '$ctx.addBypass', sendReply: '$ctx.sendReply', setSessionTransport: '$ctx.setSessionTransport', sendBatchReply: '$ctx.sendBatchReply', addBatchBypass: '$ctx.addBatchBypass', removeBatchBypass: '$ctx.removeBatchBypass', markSession: '$ctx.markSession', setSessionPin: '$ctx.setSessionPin', setSessionSeen: '$ctx.setSessionSeen', moveToGroup: '$ctx.moveToGroup', createGroup: '$ctx.createGroup', updateGroup: '$ctx.updateGroup', deleteGroup: '$ctx.deleteGroup', reorderGroups: '$ctx.reorderGroups', launchOwned: '$ctx.launchOwned', forkOwned: '$ctx.forkOwned', switchOwned: '$ctx.switchOwned', adoptOwned: '$ctx.adoptOwned', adoptKillOwned: '$ctx.adoptKillOwned', decideOwnedPermission: '$ctx.decideOwnedPermission', decideHcPermission: '$ctx.decideHcPermission', readLog: '$ctx.readLog', readLogAfter: '$ctx.readLogAfter', readLogBefore: '$ctx.readLogBefore', readLogEntry: '$ctx.readLogEntry', readLogEntryResult: '$ctx.readLogEntryResult', locateCall: '$ctx.locateCall', readRules: '$ctx.readRules', readGrants: '$ctx.readGrants', readReplyStatus: '$ctx.readReplyStatus', readReplyStatusAll: '$ctx.readReplyStatusAll', readHcPermission: '$ctx.readHcPermission', readOwnedPermissions: '$ctx.readOwnedPermissions', readAdoptCheck: '$ctx.readAdoptCheck', readFolderRoots: '$ctx.readFolderRoots', readFolderRecent: '$ctx.readFolderRecent', listFolders: '$ctx.listFolders', checkFolder: '$ctx.checkFolder', searchFolders: '$ctx.searchFolders' });
     expect(readFileSync(join(viewsDir, 'sessions-page.yaml'), 'utf8')).not.toMatch(/sessions-layout|layout-(groups|inbox|tree|cards|palette)-style|DataTable/);
   });
 

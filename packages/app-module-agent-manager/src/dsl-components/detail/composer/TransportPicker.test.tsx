@@ -1,5 +1,5 @@
 import { descriptionOf, focusByKeyboard, hoverTip, liveTooltip } from '../status/liveTooltip.js';
-import { cleanup, fireEvent, render as renderPlain, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -211,7 +211,7 @@ describe('the transport selector', () => {
     fireEvent.click(use());
     expect(await within(panel).findByRole('alert')).toHaveTextContent('The request was not sent: the same action is still running');
     cleanup();
-    renderPlain(<Composer session={session} />);
+    renderWithFeed(<Composer session={session} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Transport: socket' }));
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Transport' }).querySelector('[data-transport="hc"]') as HTMLElement).getByRole('button', { name: 'Use here' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('does not run $actions.setSessionTransport');

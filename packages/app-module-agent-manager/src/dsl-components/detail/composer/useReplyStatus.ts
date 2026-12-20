@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ActionResult } from '../deps.js';
-import { requestJson } from '../deps.js';
+import { runAction } from '../deps.js';
+import { useFeedActions } from '../permissions/GuardrailsFeedContext.js';
 import type { ReplyStatusOk, ReplyStatusResponse } from '../deps.js';
 
 export const STATUS_POLL_MS = 2000;
@@ -22,6 +23,10 @@ export interface ReplyStatusState {
  */
 export function useReplyStatus(sessionId: string, follow: (status: ReplyStatusOk | undefined) => boolean, probeAll = false): ReplyStatusState {
   const followRef = useRef(follow);
+  // The page's `$queries.readReplyStatus` / `readReplyStatusAll` (a ref: the runner may change identity per render without restarting the poll).
+  const feedActions = useFeedActions();
+  const actionsRef = useRef(feedActions);
+  actionsRef.current = feedActions;
   followRef.current = follow;
   const last = useRef<ReplyStatusOk | undefined>(undefined);
   const [state, setState] = useState<Omit<ReplyStatusState, 'refresh'>>({ loading: true });
@@ -43,7 +48,7 @@ export function useReplyStatus(sessionId: string, follow: (status: ReplyStatusOk
     let timer: ReturnType<typeof setTimeout> | undefined;
     const run = async (): Promise<void> => {
       if (document.visibilityState !== 'hidden') {
-        const result = await requestJson<ReplyStatusResponse>(`/sessions/${encodeURIComponent(sessionId)}/reply/status${probeAll ? '?probe=all' : ''}`, { signal: controller.signal });
+        const result = await runAction<ReplyStatusResponse>(() => (probeAll ? actionsRef.current.readReplyStatusAll : actionsRef.current.readReplyStatus)({ sessionId }));
         if (controller.signal.aborted) {
           return;
         }
