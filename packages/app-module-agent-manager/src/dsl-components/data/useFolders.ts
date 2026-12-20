@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FolderCheckResponse, FolderListResponse, FolderRecentResponse, FolderRootsResponse, FolderSearchResponse } from '../shared.js';
 import type { ActionResult } from '../ui/actionResult.js';
 import { useSettlers } from '../ui/useSettlers.js';
-import { failureText, requestJson } from './http.js';
+import { useFeedActions, type FeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
+import { failureText, runAction } from './http.js';
 
 /** A request in flight, answered, or failed with what to do. `code` is the server's machine code of the failure, when it sent one. */
 export type Loadable<T> = { status: 'loading' } | { status: 'ready'; value: T } | { status: 'failed'; text: string; code?: string };
@@ -20,10 +21,11 @@ function unwrap<T extends { ok: boolean }>(result: { ok: true; value: T } | { ok
   return { ok: true, value: result.value as Extract<T, { ok: true }> };
 }
 
-export const loadFolderList = async (path: string, signal?: AbortSignal) => unwrap(await requestJson<FolderListResponse>(`/folders/list?path=${encodeURIComponent(path)}`, { signal }));
-export const loadFolderRoots = async (signal?: AbortSignal) => unwrap(await requestJson<FolderRootsResponse>('/folders/roots', { signal }));
-export const loadFolderRecent = async (signal?: AbortSignal) => unwrap(await requestJson<FolderRecentResponse>('/folders/recent', { signal }));
-export const loadFolderSearch = async (query: string, signal?: AbortSignal) => unwrap(await requestJson<FolderSearchResponse>(`/folders/search?q=${encodeURIComponent(query)}`, { signal }));
+// The reads are the page's `$actions` (`useFeedActions`): a failure of the shell fetcher is the text of `runAction`. They may overlap (typing, a second mount), so each caller keeps only its latest answer.
+export const loadFolderList = async (actions: FeedActions, path: string) => unwrap(await runAction<FolderListResponse>(() => actions.listFolders({ path })));
+export const loadFolderRoots = async (actions: FeedActions) => unwrap(await runAction<FolderRootsResponse>(() => actions.readFolderRoots()));
+export const loadFolderRecent = async (actions: FeedActions) => unwrap(await runAction<FolderRecentResponse>(() => actions.readFolderRecent()));
+export const loadFolderSearch = async (actions: FeedActions, query: string) => unwrap(await runAction<FolderSearchResponse>(() => actions.searchFolders({ q: query })));
 
 function toLoadable<T>(answer: Answer<T>): Loadable<T> {
   return answer.ok ? { status: 'ready', value: answer.value } : { status: 'failed', text: answer.text, ...(answer.code === undefined ? {} : { code: answer.code }) };
@@ -33,22 +35,28 @@ function toLoadable<T>(answer: Answer<T>): Loadable<T> {
  * Runs `load` when the component mounts and again on `retry`; an answer that arrives after the unmount or a newer request is dropped. A retry after a failure keeps
  * the failure on screen (so its Retry button stays and says what the new answer was) instead of going back to loading; `retry` settles with that answer.
  */
-function useLoaded<T>(load: (signal: AbortSignal) => Promise<Answer<T>>): { state: Loadable<T>; retry: () => Promise<ActionResult> } {
+function useLoaded<T>(load: (actions: FeedActions) => Promise<Answer<T>>): { state: Loadable<T>; retry: () => Promise<ActionResult> } {
   const { wait, settle } = useSettlers();
+  const actions = useFeedActions();
   const [state, setState] = useState<Loadable<T>>({ status: 'loading' });
   const [tick, setTick] = useState(0);
   const loadRef = useRef(load);
   loadRef.current = load;
+  const actionsRef = useRef(actions);
+  actionsRef.current = actions;
   useEffect(() => {
-    const controller = new AbortController();
+    // The read is not cancellable (a page action): an answer that arrives after the unmount or a newer run is dropped.
+    let current = true;
     setState((before) => (before.status === 'failed' ? before : { status: 'loading' }));
-    void loadRef.current(controller.signal).then((answer) => {
-      if (!controller.signal.aborted) {
+    void loadRef.current(actionsRef.current).then((answer) => {
+      if (current) {
         setState(toLoadable(answer));
         settle(answer.ok ? { ok: true } : { ok: false, message: answer.text });
       }
     });
-    return () => controller.abort();
+    return () => {
+      current = false;
+    };
   }, [tick, settle]);
   const retry = useCallback(() => {
     const answered = wait();
@@ -68,6 +76,9 @@ type ListOk = Extract<FolderListResponse, { ok: true }>;
  * Answers that arrive after the unmount are dropped. The listing of a folder is never refreshed behind the user's back: it is as it was when opened.
  */
 export function useFolderLists(): { lists: Readonly<Record<string, Loadable<ListOk>>>; ensure: (path: string) => void; reload: (path: string) => Promise<ActionResult> } {
+  const actions = useFeedActions();
+  const actionsRef = useRef(actions);
+  actionsRef.current = actions;
   const [lists, setLists] = useState<Record<string, Loadable<ListOk>>>({});
   const asked = useRef(new Set<string>());
   // A flag, not an AbortController: React may run the effect twice (strict mode) and a request made in between must still be answered.
@@ -82,7 +93,7 @@ export function useFolderLists(): { lists: Readonly<Record<string, Loadable<List
   const run = useCallback((path: string): Promise<ActionResult> => {
     asked.current.add(path);
     setLists((current) => (current[path]?.status === 'failed' ? current : { ...current, [path]: { status: 'loading' } }));
-    return loadFolderList(path).then((answer): ActionResult => {
+    return loadFolderList(actionsRef.current, path).then((answer): ActionResult => {
       if (mounted.current) {
         setLists((current) => ({ ...current, [path]: toLoadable(answer) }));
       }
@@ -102,29 +113,33 @@ export function useFolderLists(): { lists: Readonly<Record<string, Loadable<List
 
 /** The search of the known projects: `query` is debounced (`delayMs`), an older answer never replaces a newer one. `undefined` asks nothing (the caller shows something else). */
 export function useFolderSearch(query: string | undefined, delayMs = 180): Loadable<Extract<FolderSearchResponse, { ok: true }>> | undefined {
+  const actions = useFeedActions();
+  const actionsRef = useRef(actions);
+  actionsRef.current = actions;
   const [state, setState] = useState<Loadable<Extract<FolderSearchResponse, { ok: true }>>>({ status: 'loading' });
   useEffect(() => {
     if (query === undefined) {
       return;
     }
-    const controller = new AbortController();
+    // Latest wins: the cleanup of a newer query (or the unmount) drops the answer of this one.
+    let current = true;
     setState({ status: 'loading' });
     const timer = setTimeout(() => {
-      void loadFolderSearch(query, controller.signal).then((answer) => {
-        if (!controller.signal.aborted) {
+      void loadFolderSearch(actionsRef.current, query).then((answer) => {
+        if (current) {
           setState(toLoadable(answer));
         }
       });
     }, delayMs);
     return () => {
       clearTimeout(timer);
-      controller.abort();
+      current = false;
     };
   }, [query, delayMs]);
   return query === undefined ? undefined : state;
 }
 
-export const loadFolderCheck = async (path: string, signal?: AbortSignal) => unwrap(await requestJson<FolderCheckResponse>(`/folders/check?path=${encodeURIComponent(path)}`, { signal }));
+export const loadFolderCheck = async (actions: FeedActions, path: string) => unwrap(await runAction<FolderCheckResponse>(() => actions.checkFolder({ path })));
 
 /** What the check of the typed path says. `idle`: nothing to ask (empty, or the path is already refused by the form). `failed`: the question could not be answered (the text says why). */
 export type FolderCheck = { status: 'idle' } | { status: 'checking' } | { status: 'ok' } | { status: 'missing' } | { status: 'not-folder' } | { status: 'failed'; text: string };
@@ -135,15 +150,19 @@ export type FolderCheck = { status: 'idle' } | { status: 'checking' } | { status
  * from one path to the next.
  */
 export function useFolderCheck(path: string | undefined, delayMs = 350): FolderCheck {
+  const actions = useFeedActions();
+  const actionsRef = useRef(actions);
+  actionsRef.current = actions;
   const [answered, setAnswered] = useState<{ path: string; check: FolderCheck } | undefined>(undefined);
   useEffect(() => {
     if (path === undefined) {
       return;
     }
-    const controller = new AbortController();
+    // Latest wins: the cleanup of a newer path (or the unmount) drops the answer of this one.
+    let current = true;
     const timer = setTimeout(() => {
-      void loadFolderCheck(path, controller.signal).then((answer) => {
-        if (controller.signal.aborted) {
+      void loadFolderCheck(actionsRef.current, path).then((answer) => {
+        if (!current) {
           return;
         }
         const check: FolderCheck = !answer.ok ? { status: 'failed', text: answer.text } : !answer.value.exists ? { status: 'missing' } : answer.value.isDirectory ? { status: 'ok' } : { status: 'not-folder' };
@@ -152,7 +171,7 @@ export function useFolderCheck(path: string | undefined, delayMs = 350): FolderC
     }, delayMs);
     return () => {
       clearTimeout(timer);
-      controller.abort();
+      current = false;
     };
   }, [path, delayMs]);
   if (path === undefined) {

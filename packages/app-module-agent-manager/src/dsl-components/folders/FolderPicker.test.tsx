@@ -1,9 +1,10 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FAVORITES_STORAGE_KEY, type FolderPick } from '../logic/folderPicker.js';
 import { DEFAULT_FOLDER_PICKER, FOLDER_PICKER_VARIANTS, type FolderPickerVariant } from '../logic/folderVariants.js';
+import { render } from '../detail/permissions/renderWithFeed.js';
 import { stubFetch, type Call, type FakeAnswer } from '../owned/testFetch.js';
 import type { FolderEntryDto } from '../shared.js';
 import { FolderPicker } from './FolderPicker.js';

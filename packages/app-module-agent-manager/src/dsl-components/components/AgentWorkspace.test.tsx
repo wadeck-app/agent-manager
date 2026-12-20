@@ -12,6 +12,7 @@ import { row } from '../logic/fixtures.js';
 import { MODE_STORAGE_KEY } from '../logic/mode.js';
 import { VIEW_OPTIONS_STORAGE_KEY } from '../logic/viewOptions.js';
 import { tabbableId } from '../ui/hooks.js';
+import { fetchBackedReads } from '@/commons/testPageReads.js';
 import { TrailSlot } from '../ui/TrailSlot.js';
 import { expectNoticeDetails } from '../ui/noticeTestKit.js';
 import { AgentWorkspace } from './AgentWorkspace.js';
@@ -63,7 +64,8 @@ function stubFetch(post: (url: string, body: unknown) => Response = () => json({
       return { status: answer.status, body: await answer.json() };
     },
   });
-  pageActions = pageActionRunners(everyRoute, writes);
+  // The reads of the page (GET actions) go to the stubbed fetch below, the writes to `post`.
+  pageActions = { ...pageActionRunners(everyRoute, writes), ...fetchBackedReads() };
   const mock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url.includes('/reply/status')) {
       return json(status);

@@ -94,6 +94,22 @@ export interface FeedActions {
   decideOwnedPermission: ActionRunner<{ id: string; requestId: string } & OwnedDecisionRequest>;
   /** POST /sessions/{sessionId}/hc-permission (PIN): the decision on the dialog of a session in a herdr-core terminal (`promptId` is the dialog that was displayed). */
   decideHcPermission: ActionRunner<{ sessionId: string; decision: 'allow' | 'deny'; promptId: string }>;
+  /** GET /sessions/{sessionId}/log?limit=: the newest entries. `readLogAfter` (`after` = the cursor) and `readLogBefore` (`before` = the cursor of the older entries) are the same read with that one more query value. */
+  readLog: ActionRunner<{ sessionId: string; limit: number }>;
+  readLogAfter: ActionRunner<{ sessionId: string; limit: number; after: string }>;
+  readLogBefore: ActionRunner<{ sessionId: string; limit: number; before: string }>;
+  /** GET /sessions/{sessionId}/log/entry?key=&offset=: the whole entry; `readLogEntryResult` adds `resultOffset` (the line of the result of a tool call). */
+  readLogEntry: ActionRunner<{ sessionId: string; key: string; offset: number }>;
+  readLogEntryResult: ActionRunner<{ sessionId: string; key: string; offset: number; resultOffset: number }>;
+  /** GET /sessions/{sessionId}/log/locate?toolUseId=: where the call that started a sub-agent is. */
+  locateCall: ActionRunner<{ sessionId: string; toolUseId: string }>;
+  /** GET /folders/roots and /folders/recent (no payload). */
+  readFolderRoots: ActionRunner<void>;
+  readFolderRecent: ActionRunner<void>;
+  /** GET /folders/list?path=, /folders/check?path= and /folders/search?q=. */
+  listFolders: ActionRunner<{ path: string }>;
+  checkFolder: ActionRunner<{ path: string }>;
+  searchFolders: ActionRunner<{ q: string }>;
 }
 
 /** The runners a page passes (the ones it does not run are absent, and calling one rejects with how to wire it). */
@@ -168,6 +184,17 @@ const NOT_WIRED: FeedActions = {
   adoptKillOwned: notWired('adoptKillOwned'),
   decideOwnedPermission: notWired('decideOwnedPermission'),
   decideHcPermission: notWired('decideHcPermission'),
+  readLog: notWired('readLog'),
+  readLogAfter: notWired('readLogAfter'),
+  readLogBefore: notWired('readLogBefore'),
+  readLogEntry: notWired('readLogEntry'),
+  readLogEntryResult: notWired('readLogEntryResult'),
+  locateCall: notWired('locateCall'),
+  readFolderRoots: notWired('readFolderRoots'),
+  readFolderRecent: notWired('readFolderRecent'),
+  listFolders: notWired('listFolders'),
+  checkFolder: notWired('checkFolder'),
+  searchFolders: notWired('searchFolders'),
 };
 
 /** The runners the page passed over the "not wired" ones: an action the page did not pass stays "not wired" (a key present with undefined must not hide it). */

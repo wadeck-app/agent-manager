@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LogEntry } from '../deps.js';
-import { requestJson } from '../deps.js';
+import { runAction } from '../deps.js';
+import { useFeedActions } from '../permissions/GuardrailsFeedContext.js';
 import type { LocateResponse, SubagentDto } from '../deps.js';
 import { LOCATE_MAX_PAGES } from './sizes.js';
 import type { SubagentItem } from './subagentModel.js';
@@ -81,6 +82,9 @@ function phaseOf(state: LocateState): LocatePhase {
  * says why, never a silent no-op. A newer click or a clear ends the previous search.
  */
 export function useLocateCall({ sessionId, entries, items, loadOlderUntil }: LocateInput): LocateFeed {
+  const actions = useFeedActions();
+  const actionsRef = useRef(actions);
+  actionsRef.current = actions;
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
   const [state, setState] = useState<LocateState>({ phase: 'idle' });
   const [pulse, setPulse] = useState(0);
@@ -125,12 +129,14 @@ export function useLocateCall({ sessionId, entries, items, loadOlderUntil }: Loc
       }
       // Visible at once: the answer of the route can take a moment on a large transcript.
       setState({ phase: 'searching', agentId, label, page: 0, progress: 0 });
-      const located = await requestJson<LocateResponse>(`/sessions/${encodeURIComponent(sessionId)}/log/locate?toolUseId=${encodeURIComponent(dto.toolUseId)}`, { signal: controller.signal });
+      const { toolUseId } = dto;
+      // The read cannot be cancelled (a page action): a cancel is seen when it answers, and a newer click or a clear drops the answer (`stale`).
+      const located = await runAction<LocateResponse>(() => actionsRef.current.locateCall({ sessionId, toolUseId }));
       if (stale()) {
         return;
       }
-      // An aborted request resolves with an EMPTY text; any other failure keeps its text and is shown, even when the user also cancelled meanwhile.
-      if (controller.signal.aborted && (located.ok || located.text === '')) {
+      // A failure keeps its text and is shown, even when the user also cancelled meanwhile.
+      if (controller.signal.aborted && located.ok) {
         setState({ phase: 'missing', agentId, label, reason: 'cancelled', toolUseId: dto.toolUseId, canSearchAgain: true, message: `The search for the call that started "${label}" was cancelled before it reached it.` });
         return;
       }

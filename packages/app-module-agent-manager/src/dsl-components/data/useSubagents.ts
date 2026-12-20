@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LogResponse, SubagentDto } from '../shared.js';
 import type { ActionResult } from '../ui/actionResult.js';
 import { useSettlers } from '../ui/useSettlers.js';
-import { requestJson } from './http.js';
+import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
+import { runAction } from './http.js';
 
 export type SubagentsState =
   | { status: 'loading' }
@@ -15,17 +16,21 @@ export type SubagentsState =
  */
 export function useSubagents(sessionId: string, enabled: boolean): { state: SubagentsState; retry: () => Promise<ActionResult> } {
   const { wait, settle } = useSettlers();
+  const actions = useFeedActions();
+  const actionsRef = useRef(actions);
+  actionsRef.current = actions;
   const [state, setState] = useState<SubagentsState>({ status: 'loading' });
   const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!enabled) {
       return;
     }
-    const controller = new AbortController();
+    // The read is not cancellable (a page action): an answer that arrives after the unmount or a newer run is dropped.
+    let current = true;
     // A retry after a failure keeps the failure on screen: its Retry button stays and says what the new answer was.
     setState((before) => (before.status === 'failed' ? before : { status: 'loading' }));
-    void requestJson<LogResponse>(`/sessions/${encodeURIComponent(sessionId)}/log?limit=1`, { signal: controller.signal }).then((result) => {
-      if (controller.signal.aborted) {
+    void runAction<LogResponse>(() => actionsRef.current.readLog({ sessionId, limit: 1 })).then((result) => {
+      if (!current) {
         return;
       }
       if (!result.ok) {
@@ -40,7 +45,9 @@ export function useSubagents(sessionId: string, enabled: boolean): { state: Suba
         settle({ ok: true });
       }
     });
-    return () => controller.abort();
+    return () => {
+      current = false;
+    };
   }, [sessionId, enabled, tick, settle]);
   const retry = useCallback(() => {
     const answered = wait();

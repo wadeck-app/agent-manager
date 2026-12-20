@@ -21,6 +21,12 @@ import type {
   OwnedExitDto,
   OwnedListOk,
   EntryOk,
+  FolderCheckOk,
+  FolderListOk,
+  FolderRecentOk,
+  FolderRootsOk,
+  FolderSearchOk,
+  LocateOk,
   OwnedSessionDto,
   OwnedSwitchOk,
   ReplyStatusOk,
@@ -387,6 +393,14 @@ function routesOf(data: ScenarioData): Record<string, ScenarioHandler> {
       // A short delay so the loading state of the button can be seen.
       return { delayMs: 700, body };
     },
+    // Where the call that started a sub-agent is (`$actions.locateCall`): never found, so the banner says why.
+    [`GET ${BASE}/sessions/:id/log/locate`]: ({ params, query }: ScenarioRequest) => ({ body: { ok: true, sessionId: params['id'] ?? '', toolUseId: query.get('toolUseId') ?? '', found: false, transcriptBytes: 0 } satisfies LocateOk }),
+    // The reads of the folder pickers and of the typed-path check (`$actions` of the page): a machine with nothing to browse and nothing recent; every typed path is a folder.
+    [`GET ${BASE}/folders/roots`]: () => ({ body: { ok: true, roots: [], configFile: 'config.yml', configProblem: '', note: 'Scenario: there is no folder to browse, type the absolute path of the folder.' } satisfies FolderRootsOk }),
+    [`GET ${BASE}/folders/recent`]: () => ({ body: { ok: true, folders: [], warnings: [] } satisfies FolderRecentOk }),
+    [`GET ${BASE}/folders/search`]: ({ query }: ScenarioRequest) => ({ body: { ok: true, query: query.get('q') ?? '', results: [], truncated: false, scanned: 0, warnings: [] } satisfies FolderSearchOk }),
+    [`GET ${BASE}/folders/list`]: ({ query }: ScenarioRequest) => ({ body: { ok: true, path: query.get('path') ?? '', name: '', parent: null, breadcrumbs: [], entries: [], truncated: false, limit: 200, skipped: 0, hasGit: false, warnings: [] } satisfies FolderListOk }),
+    [`GET ${BASE}/folders/check`]: ({ query }: ScenarioRequest) => ({ body: { ok: true, path: query.get('path') ?? '', exists: true, isDirectory: true } satisfies FolderCheckOk }),
     [`GET ${BASE}/sessions/:id/reply/status`]: ({ params }: ScenarioRequest) => {
       const id = params['id'] ?? '';
       return { body: data.replyStatuses?.[id] ?? replyStatus(id, [transport({})]) };

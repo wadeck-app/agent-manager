@@ -12,8 +12,8 @@ function pageSourceRoutes(): string[] {
   if (urls.length === 0) {
     throw new Error('no source url was found in sessions-page.yaml: the pattern of this test is stale');
   }
-  // `{session}` in a url is the `:id` of the scenario route.
-  return urls.map((url) => url.replace('{session}', ':id'));
+  // A `{placeholder}` in a url (`{session}`, `{sessionId}`, a query value of an on-demand read) is a route parameter of the scenario; the query string is not part of the route.
+  return urls.map((url) => url.replace(/\?.*$/, '').replace(/\{[^}]+\}/g, ':id'));
 }
 
 describe('every scenario answers every source of the Agents page', () => {

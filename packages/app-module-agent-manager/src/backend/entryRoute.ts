@@ -213,5 +213,6 @@ export function registerEntryRoute(kit: RouteKit, owned: OwnedSource): void {
         return fail(200, 'transcript-unreadable', `Reading the transcript failed: ${getErrorMessage(error)}`, 'Check the file and its permissions, then retry; report it when it persists.');
       }
     }),
+    { shellErrors: true },
   );
 }

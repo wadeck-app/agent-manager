@@ -1,7 +1,8 @@
-import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, renderHook, screen, waitFor } from '@testing-library/react';
 import { UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render } from '../detail/permissions/renderWithFeed.js';
 import { parseQuery } from '../logic/fuzzy.js';
 import { DEFAULT_VIEW_OPTIONS } from '../logic/viewOptions.js';
 import { row } from '../logic/fixtures.js';

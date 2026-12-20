@@ -461,6 +461,7 @@ export function registerLogRoute(kit: RouteKit, owned: OwnedSource): void {
         return fail(200, 'transcript-unreadable', `Reading the transcript failed: ${getErrorMessage(error)}`, 'Check the file and its permissions, then reload; report it when it persists.');
       }
     }),
+    { shellErrors: true },
   );
 }
 

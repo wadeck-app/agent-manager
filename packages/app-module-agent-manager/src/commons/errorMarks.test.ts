@@ -8,7 +8,8 @@ import { MARKED_ERROR_CODES, markMessage, unmarkMessage } from './errorMarks.js'
 
 describe('error marks', () => {
   it('marks only the codes the page acts on, and leaves every other message as it was', () => {
-    expect(MARKED_ERROR_CODES).toEqual(['switch-not-ready', 'switch-draft']);
+    expect(MARKED_ERROR_CODES).toEqual(['switch-not-ready', 'switch-draft', 'folder-not-browsable']);
+    expect(markMessage('folder-not-browsable', '/x is outside the roots')).toBe('[folder-not-browsable] /x is outside the roots');
     expect(markMessage('switch-not-ready', 'The session is not free')).toBe('[switch-not-ready] The session is not free');
     expect(markMessage('invalid-id', 'not an id')).toBe('not an id');
     expect(markMessage(undefined, 'plain')).toBe('plain');

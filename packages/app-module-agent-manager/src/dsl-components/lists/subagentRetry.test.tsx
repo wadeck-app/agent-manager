@@ -1,6 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render } from '../detail/permissions/renderWithFeed.js';
 import { stubFetch } from '../owned/testFetch.js';
 import { SubagentRows } from './SubagentRows.js';
 

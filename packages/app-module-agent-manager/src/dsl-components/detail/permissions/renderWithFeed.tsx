@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactElement, type Reac
 import { failureText, requestJson } from '@/dsl-components/data/http.js';
 import { GuardrailsFeedProvider, type ModelsSourceValue, type OwnedSourceValue, type PageActions, type SetDefaultTransport } from './GuardrailsFeedContext.js';
 import { overview } from '@/dsl-components/logic/permissionsFixtures.js';
+import { fetchBackedReads } from '@/commons/testPageReads.js';
 
 /** A page source the stand-in below can read through the stubbed `fetch`, as the page would. */
 type FetchedSource = 'models' | 'owned';
@@ -29,7 +30,7 @@ interface FeedHostProps {
 }
 
 /**
- * Stand-in for the page: the `guardrails` source answered (no bypass, no problem), and `models` and `owned` read through the stubbed `fetch` (`stubFetch`) at mount
+ * Stand-in for the page: its GET `$actions` (the on-demand reads, `fetchBackedReads`) answered by the stubbed `fetch`, the `guardrails` source answered (no bypass, no problem), and `models` and `owned` read through the stubbed `fetch` (`stubFetch`) at mount
  * (`load`) and on each `refresh`, as the page runtime reloads a `pollAlone` source. `grants`, `rules` and `backgroundTasks` are not answered.
  */
 export function FeedHost({ load = [], setDefaultTransport, actions, children }: FeedHostProps) {
@@ -50,7 +51,7 @@ export function FeedHost({ load = [], setDefaultTransport, actions, children }: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <GuardrailsFeedProvider guardrails={overview([])} grants={undefined} rules={undefined} backgroundTasks={undefined} models={models} owned={owned} onRefresh={refresh} actions={useMemo(() => ({ ...actions, ...(setDefaultTransport === undefined ? {} : { setDefaultTransport }) }), [actions, setDefaultTransport])}>
+    <GuardrailsFeedProvider guardrails={overview([])} grants={undefined} rules={undefined} backgroundTasks={undefined} models={models} owned={owned} onRefresh={refresh} actions={useMemo(() => ({ ...fetchBackedReads(), ...actions, ...(setDefaultTransport === undefined ? {} : { setDefaultTransport }) }), [actions, setDefaultTransport])}>
       {children}
     </GuardrailsFeedProvider>
   );

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { LogEntry, LogOk, LogResponse } from '../deps.js';
-import { requestJson } from '../deps.js';
+import { runAction } from '../deps.js';
 import type { ActionResult } from '../deps.js';
+import { useFeedActions } from '../permissions/GuardrailsFeedContext.js';
 import { initialLogState, logReducer, type LogState } from './logReducer.js';
 import { LOCATE_PAGE_LIMIT, PAGE_LIMIT, POLL_MS } from './sizes.js';
 
@@ -54,6 +55,9 @@ function problemOf(source: LogProblem['source'], answer: Exclude<LogResponse, Lo
  */
 export function useLog(sessionId: string): LogFeed {
   const [state, dispatch] = useReducer(logReducer, initialLogState);
+  const actions = useFeedActions();
+  const actionsRef = useRef(actions);
+  actionsRef.current = actions;
   const [problem, setProblem] = useState<LogProblem | undefined>(undefined);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const olderCursor = useRef<string | null>(null);
@@ -67,7 +71,6 @@ export function useLog(sessionId: string): LogFeed {
   useEffect(() => {
     const controller = new AbortController();
     controllerRef.current = controller;
-    const base = `/sessions/${encodeURIComponent(sessionId)}/log`;
     let cursor: string | null = null;
     let staleRetried = false;
     let inflight: Promise<ActionResult> | undefined;
@@ -102,9 +105,10 @@ export function useLog(sessionId: string): LogFeed {
 
     const poll = async (): Promise<ActionResult> => {
       let outcome: ActionResult = { ok: true };
-      const first = cursor === null;
-      const query = first ? `limit=${PAGE_LIMIT}` : `limit=${PAGE_LIMIT}&after=${encodeURIComponent(cursor ?? '')}`;
-      const result = await requestJson<LogResponse>(`${base}?${query}`, { signal: controller.signal });
+      const after = cursor;
+      const first = after === null;
+      // The read cannot be cancelled (a page action): the answer of a closed view or of another session is dropped below.
+      const result = await runAction<LogResponse>(() => (after === null ? actionsRef.current.readLog({ sessionId, limit: PAGE_LIMIT }) : actionsRef.current.readLogAfter({ sessionId, limit: PAGE_LIMIT, after })));
       if (controller.signal.aborted) {
         return { ok: false, message: 'the log view was closed' };
       }
@@ -175,7 +179,7 @@ export function useLog(sessionId: string): LogFeed {
     }
     olderBusy.current = true;
     setLoadingOlder(true);
-    return requestJson<LogResponse>(`/sessions/${encodeURIComponent(sessionId)}/log?limit=${PAGE_LIMIT}&before=${encodeURIComponent(before)}`, { signal: controller.signal }).then((result): ActionResult => {
+    return runAction<LogResponse>(() => actionsRef.current.readLogBefore({ sessionId, limit: PAGE_LIMIT, before })).then((result): ActionResult => {
       olderBusy.current = false;
       if (controller.signal.aborted) {
         return { ok: false, message: 'the log view was closed' };
@@ -225,11 +229,9 @@ export function useLog(sessionId: string): LogFeed {
           if (pages >= options.maxPages) {
             return { status: 'bound', pages };
           }
-          const result = await requestJson<LogResponse>(`/sessions/${encodeURIComponent(sessionId)}/log?limit=${LOCATE_PAGE_LIMIT}&before=${encodeURIComponent(cursor)}`, { signal: options.signal });
-          // An aborted request resolves with an EMPTY text; a real failure keeps its text and is reported even when an abort followed.
-          if (!result.ok && result.text === '' && (controller.signal.aborted || options.signal.aborted)) {
-            return { status: 'cancelled', pages };
-          }
+          const before = cursor;
+          const result = await runAction<LogResponse>(() => actionsRef.current.readLogBefore({ sessionId, limit: LOCATE_PAGE_LIMIT, before }));
+          // A real failure keeps its text and is reported even when an abort followed; a good answer after an abort is dropped.
           if (result.ok && (controller.signal.aborted || options.signal.aborted)) {
             return { status: 'cancelled', pages };
           }

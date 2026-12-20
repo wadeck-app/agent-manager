@@ -1,6 +1,7 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { EntryLimits, EntryResponse, LogEntry } from '../deps.js';
-import { requestJson } from '../deps.js';
+import { runAction } from '../deps.js';
+import { useFeedActions, type FeedActions } from '../permissions/GuardrailsFeedContext.js';
 import { LogSessionContext } from './LogSessionContext.js';
 
 /** The full content of one shortened entry, fetched on the first click and kept for the next ones. */
@@ -19,10 +20,12 @@ export interface FullEntry {
 
 const NO_SESSION = 'This view does not know which session the entry belongs to, so the full content cannot be fetched. Reload the page.';
 
-/** The path of GET /sessions/:id/log/entry for an entry of the log (see commons/api.ts). */
-export function entryPath(sessionId: string, entry: LogEntry): string {
-  const result = entry.kind === 'tool-call' && entry.resultOffset !== undefined ? `&resultOffset=${entry.resultOffset}` : '';
-  return `/sessions/${encodeURIComponent(sessionId)}/log/entry?key=${encodeURIComponent(entry.key)}&offset=${entry.offset}${result}`;
+/** Runs GET /sessions/:id/log/entry for an entry of the log (see commons/api.ts): the same read with `resultOffset` when the result of a tool call is in another line. */
+function readEntry(actions: FeedActions, sessionId: string, entry: LogEntry): Promise<unknown> {
+  const { key, offset } = entry;
+  return entry.kind === 'tool-call' && entry.resultOffset !== undefined
+    ? actions.readLogEntryResult({ sessionId, key, offset, resultOffset: entry.resultOffset })
+    : actions.readLogEntry({ sessionId, key, offset });
 }
 
 /**
@@ -32,6 +35,7 @@ export function entryPath(sessionId: string, entry: LogEntry): string {
  */
 export function useFullEntry(entry: LogEntry): FullEntry {
   const sessionId = useContext(LogSessionContext);
+  const actions = useFeedActions();
   const [shown, setShown] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
@@ -64,7 +68,7 @@ export function useFullEntry(entry: LogEntry): FullEntry {
     }
     setLoading(true);
     setError(undefined);
-    void requestJson<EntryResponse>(entryPath(sessionId, entry)).then((result) => {
+    void runAction<EntryResponse>(() => readEntry(actions, sessionId, entry)).then((result) => {
       if (!mounted.current) {
         return;
       }
@@ -79,7 +83,7 @@ export function useFullEntry(entry: LogEntry): FullEntry {
         setShown(true);
       }
     });
-  }, [shown, current, loading, sessionId, entry, stamp]);
+  }, [shown, current, loading, sessionId, entry, stamp, actions]);
 
   return { shown: shown && current !== undefined, loading, error, full: current?.entry, limits: current?.limits, toggle };
 }

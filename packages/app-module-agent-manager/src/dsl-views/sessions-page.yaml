@@ -261,6 +261,97 @@ $actions:
     notifyFailure: false
     strictParams: true
     omitUrlParamsFromBody: true
+  # The on-demand reads (GET): a read driven by the user (scrolling the log, typing a folder, expanding a session). The hook sends the payload, the answer is the response body.
+  # `concurrent`: reads may overlap (typing, paging, a second mount); the hook keeps only the latest answer. No notification: the hook writes its own failure.
+  # An optional query value is a different action (a read with and without `after` / `before`), never an empty placeholder.
+  # The log of a session (log viewer, sub-agent list). Payload `{ sessionId, limit }`: the newest entries. `readLogAfter` adds `after` (the cursor of the live refresh), `readLogBefore` adds `before` (older entries).
+  readLog:
+    url: GET /api/modules/agent-manager/sessions/{sessionId}/log?limit={limit}
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+    omitUrlParamsFromBody: true
+    concurrent: true
+  readLogAfter:
+    url: GET /api/modules/agent-manager/sessions/{sessionId}/log?limit={limit}&after={after}
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+    omitUrlParamsFromBody: true
+    concurrent: true
+  readLogBefore:
+    url: GET /api/modules/agent-manager/sessions/{sessionId}/log?limit={limit}&before={before}
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+    omitUrlParamsFromBody: true
+    concurrent: true
+  # The whole content of one shortened entry. Payload `{ sessionId, key, offset }`, plus `resultOffset` for `readLogEntryResult` (a tool call whose result is in another line).
+  readLogEntry:
+    url: GET /api/modules/agent-manager/sessions/{sessionId}/log/entry?key={key}&offset={offset}
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+    omitUrlParamsFromBody: true
+    concurrent: true
+  readLogEntryResult:
+    url: GET /api/modules/agent-manager/sessions/{sessionId}/log/entry?key={key}&offset={offset}&resultOffset={resultOffset}
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+    omitUrlParamsFromBody: true
+    concurrent: true
+  # Where the call that started a sub-agent is in the transcript. Payload `{ sessionId, toolUseId }`.
+  locateCall:
+    url: GET /api/modules/agent-manager/sessions/{sessionId}/log/locate?toolUseId={toolUseId}
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+    omitUrlParamsFromBody: true
+    concurrent: true
+  # The folder pickers and the typed-path check of the New session dialog. Payloads: `{ path }` (list, check), `{ q }` (search), none (roots, recent).
+  readFolderRoots:
+    url: GET /api/modules/agent-manager/folders/roots
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    concurrent: true
+  readFolderRecent:
+    url: GET /api/modules/agent-manager/folders/recent
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    concurrent: true
+  listFolders:
+    url: GET /api/modules/agent-manager/folders/list?path={path}
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+    omitUrlParamsFromBody: true
+    concurrent: true
+  checkFolder:
+    url: GET /api/modules/agent-manager/folders/check?path={path}
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+    omitUrlParamsFromBody: true
+    concurrent: true
+  searchFolders:
+    url: GET /api/modules/agent-manager/folders/search?q={q}
+    notify: false
+    # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
+    notifyFailure: false
+    strictParams: true
+    omitUrlParamsFromBody: true
+    concurrent: true
 
 $type: PageContent
 # `full`: the page frame adds no width cap of its own (the default "xl" stopped the workspace at 1152 px, whatever the screen). The workspace (AgentWorkspace) stretches over the frame padding itself.
@@ -335,3 +426,15 @@ sections:
     adoptKillOwned: $ctx.adoptKillOwned
     decideOwnedPermission: $ctx.decideOwnedPermission
     decideHcPermission: $ctx.decideHcPermission
+    # The runners of the on-demand reads (log, entries, sub-agent location, folder pickers).
+    readLog: $ctx.readLog
+    readLogAfter: $ctx.readLogAfter
+    readLogBefore: $ctx.readLogBefore
+    readLogEntry: $ctx.readLogEntry
+    readLogEntryResult: $ctx.readLogEntryResult
+    locateCall: $ctx.locateCall
+    readFolderRoots: $ctx.readFolderRoots
+    readFolderRecent: $ctx.readFolderRecent
+    listFolders: $ctx.listFolders
+    checkFolder: $ctx.checkFolder
+    searchFolders: $ctx.searchFolders

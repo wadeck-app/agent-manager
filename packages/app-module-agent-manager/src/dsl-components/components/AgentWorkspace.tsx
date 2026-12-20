@@ -89,6 +89,18 @@ export interface AgentWorkspaceProps {
   adoptKillOwned?: FeedActions['adoptKillOwned'];
   decideOwnedPermission?: FeedActions['decideOwnedPermission'];
   decideHcPermission?: FeedActions['decideHcPermission'];
+  /** The runners of the on-demand reads (same rule): the log and its entries, the location of the call of a sub-agent, the folder pickers and the check of the typed folder. */
+  readLog?: FeedActions['readLog'];
+  readLogAfter?: FeedActions['readLogAfter'];
+  readLogBefore?: FeedActions['readLogBefore'];
+  readLogEntry?: FeedActions['readLogEntry'];
+  readLogEntryResult?: FeedActions['readLogEntryResult'];
+  locateCall?: FeedActions['locateCall'];
+  readFolderRoots?: FeedActions['readFolderRoots'];
+  readFolderRecent?: FeedActions['readFolderRecent'];
+  listFolders?: FeedActions['listFolders'];
+  checkFolder?: FeedActions['checkFolder'];
+  searchFolders?: FeedActions['searchFolders'];
 }
 
 /**
@@ -99,9 +111,9 @@ export interface AgentWorkspaceProps {
  * @registryCategory composite
  * @registryTags agents sessions master-detail
  */
-export function AgentWorkspace({ sessions, userStateError, customGroups, hiddenDead, ownedError, ownedErrorText, unreadableText, guardrailsErrorText, ownedDownText, ownedStateErrorText, daemonStaleText, guardrails, grants, rules, backgroundTasks, models, owned, onRefresh, setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass, sendReply, setSessionTransport, sendBatchReply, addBatchBypass, removeBatchBypass, markSession, setSessionPin, setSessionSeen, moveToGroup, createGroup, updateGroup, deleteGroup, reorderGroups, launchOwned, forkOwned, switchOwned, adoptOwned, adoptKillOwned, decideOwnedPermission, decideHcPermission }: AgentWorkspaceProps) {
+export function AgentWorkspace({ sessions, userStateError, customGroups, hiddenDead, ownedError, ownedErrorText, unreadableText, guardrailsErrorText, ownedDownText, ownedStateErrorText, daemonStaleText, guardrails, grants, rules, backgroundTasks, models, owned, onRefresh, setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass, sendReply, setSessionTransport, sendBatchReply, addBatchBypass, removeBatchBypass, markSession, setSessionPin, setSessionSeen, moveToGroup, createGroup, updateGroup, deleteGroup, reorderGroups, launchOwned, forkOwned, switchOwned, adoptOwned, adoptKillOwned, decideOwnedPermission, decideHcPermission, readLog, readLogAfter, readLogBefore, readLogEntry, readLogEntryResult, locateCall, readFolderRoots, readFolderRecent, listFolders, checkFolder, searchFolders }: AgentWorkspaceProps) {
   // One object for the feed, as stable as the runners (a new one at every render would re-render every reader of the feed).
-  const actions = useMemo(() => ({ setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass, sendReply, setSessionTransport, sendBatchReply, addBatchBypass, removeBatchBypass, markSession, setSessionPin, setSessionSeen, moveToGroup, createGroup, updateGroup, deleteGroup, reorderGroups, launchOwned, forkOwned, switchOwned, adoptOwned, adoptKillOwned, decideOwnedPermission, decideHcPermission }), [setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass, sendReply, setSessionTransport, sendBatchReply, addBatchBypass, removeBatchBypass, markSession, setSessionPin, setSessionSeen, moveToGroup, createGroup, updateGroup, deleteGroup, reorderGroups, launchOwned, forkOwned, switchOwned, adoptOwned, adoptKillOwned, decideOwnedPermission, decideHcPermission]);
+  const actions = useMemo(() => ({ setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass, sendReply, setSessionTransport, sendBatchReply, addBatchBypass, removeBatchBypass, markSession, setSessionPin, setSessionSeen, moveToGroup, createGroup, updateGroup, deleteGroup, reorderGroups, launchOwned, forkOwned, switchOwned, adoptOwned, adoptKillOwned, decideOwnedPermission, decideHcPermission, readLog, readLogAfter, readLogBefore, readLogEntry, readLogEntryResult, locateCall, readFolderRoots, readFolderRecent, listFolders, checkFolder, searchFolders }), [setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass, sendReply, setSessionTransport, sendBatchReply, addBatchBypass, removeBatchBypass, markSession, setSessionPin, setSessionSeen, moveToGroup, createGroup, updateGroup, deleteGroup, reorderGroups, launchOwned, forkOwned, switchOwned, adoptOwned, adoptKillOwned, decideOwnedPermission, decideHcPermission, readLog, readLogAfter, readLogBefore, readLogEntry, readLogEntryResult, locateCall, readFolderRoots, readFolderRecent, listFolders, checkFolder, searchFolders]);
   useDensityVars();
   return (
       <Workspace sessions={sessions} userStateError={userStateError ?? ''} customGroups={customGroups} hiddenDead={hiddenDead ?? 0} ownedError={ownedError ?? null} ownedErrorText={ownedErrorText ?? ''} unreadableText={unreadableText ?? ''} guardrailsErrorText={guardrailsErrorText ?? ''} ownedDownText={ownedDownText ?? ''} ownedStateErrorText={ownedStateErrorText ?? ''} daemonStaleText={daemonStaleText ?? ''} guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} models={models} owned={owned} onRefresh={onRefresh} pageActions={actions} />

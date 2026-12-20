@@ -62,6 +62,7 @@ export function registerFoldersRoutes(kit: RouteKit, owned: OwnedSource): void {
       };
       return ok(body);
     }),
+    { shellErrors: true },
   );
 
   kit.route(
@@ -74,6 +75,7 @@ export function registerFoldersRoutes(kit: RouteKit, owned: OwnedSource): void {
       }
       return ok(await listFolder(path, await scopeOf()));
     }),
+    { shellErrors: true },
   );
 
   // The New session dialog asks, while the user types, whether the path exists and is a folder. It answers a yes or a no for ANY absolute local path (the user
@@ -96,6 +98,7 @@ export function registerFoldersRoutes(kit: RouteKit, owned: OwnedSource): void {
         throw new FolderError('folder-unreadable', `the folder '${path}' cannot be read (${code ?? 'unknown error'})`, 'check the permissions of the folder and of its parents');
       }
     }),
+    { shellErrors: true },
   );
 
   kit.route(
@@ -111,6 +114,7 @@ export function registerFoldersRoutes(kit: RouteKit, owned: OwnedSource): void {
       const body: FolderSearchOk = { ok: true, query, results: found.results, truncated: found.truncated, scanned: found.scanned, warnings: scope.known.warnings };
       return ok(body);
     }),
+    { shellErrors: true },
   );
 
   kit.route(
@@ -140,5 +144,6 @@ export function registerFoldersRoutes(kit: RouteKit, owned: OwnedSource): void {
       const body: FolderRecentOk = { ok: true, folders: recent, warnings: scope.known.warnings };
       return ok(body);
     }),
+    { shellErrors: true },
   );
 }

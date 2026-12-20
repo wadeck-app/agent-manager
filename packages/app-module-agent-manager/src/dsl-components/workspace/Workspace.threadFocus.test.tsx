@@ -7,7 +7,11 @@ import { answer, userPrompt } from '../detail/log/entryFixtures.js';
 import { resetPending } from '../detail/pending.js';
 import { ownedRow, row } from '../logic/fixtures.js';
 import { stubFetch } from '../owned/testFetch.js';
+import { fetchBackedReads } from '@/commons/testPageReads.js';
 import { Workspace } from './Workspace.js';
+
+// The on-demand reads of the page (`$ctx.readLog`...), answered by the stubbed fetch.
+const READS = fetchBackedReads();
 
 afterEach(() => vi.unstubAllGlobals());
 beforeEach(() => {
@@ -25,7 +29,7 @@ function Page({ sessions }: { sessions: ReturnType<typeof row>[] }) {
   const service: UrlParamService = { get: (key) => params[key] ?? null, set: (key, value) => setParams((current) => ({ ...current, [key]: value })) };
   return (
     <UrlParamContext.Provider value={service}>
-      <Workspace sessions={sessions} userStateError="" hiddenDead={0} ownedError={null} ownedErrorText="" />
+      <Workspace sessions={sessions} userStateError="" hiddenDead={0} ownedError={null} ownedErrorText="" pageActions={READS} />
       <div data-testid="session-param">{params['session'] ?? ''}</div>
       <button type="button" onClick={() => service.set('session', SOURCE)}>
         url-select-source
