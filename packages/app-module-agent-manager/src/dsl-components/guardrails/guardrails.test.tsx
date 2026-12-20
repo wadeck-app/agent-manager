@@ -246,7 +246,7 @@ describe('GuardrailsPage', () => {
     expect(screen.queryByRole('tab')).toBeNull();
   });
 
-  it('a filter change while the PIN dialog is open: the old answer is never shown and the PIN route is not called twice at once', async () => {
+  it('a filter change while the PIN dialog is open: the old answer is never shown (the shell shares one dialog between the two calls)', async () => {
     const releases: (() => void)[] = [];
     const seen: string[] = [];
     stub({
@@ -261,11 +261,9 @@ describe('GuardrailsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Show commands \(PIN\)/ }));
     await waitFor(() => expect(seen).toHaveLength(1));
     fireEvent.change(screen.getByRole('combobox', { name: 'Category' }), { target: { value: 'kill' } });
-    // The second request waits for the first dialog: still one call.
-    await new Promise((resolve) => setTimeout(resolve, 30));
-    expect(seen).toHaveLength(1);
-    releases[0]!();
+    // The second request goes to the shell at once: it shares the dialog of the first.
     await waitFor(() => expect(seen).toHaveLength(2));
+    releases[0]!();
     releases[1]!();
     expect(await screen.findByText('second-command')).toBeInTheDocument();
     expect(screen.queryByText('first-command')).toBeNull();

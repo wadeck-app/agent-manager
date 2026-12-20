@@ -95,8 +95,8 @@ function thrownText(error: unknown): string {
 }
 
 /**
- * What the user reads when a PIN-protected call fails through the shell fetcher (it throws an Error with the server's message and a status).
- * Cancelled dialog, shell too old and PIN not set get their own instruction; anything else is the server's message.
+ * What the user reads when a call through the shell fetcher fails (it throws an Error with `status`, `code` and a message that is already the text to show).
+ * The shell's message is shown as it is: the module interprets no outcome of the shell (PIN, elevation). Only an Error with no status is the network.
  */
 export function shellFailureText(error: unknown): string {
   if (error instanceof ActionNotWiredError) {
@@ -108,16 +108,7 @@ export function shellFailureText(error: unknown): string {
   if (message === '') {
     return `The server refused the request${typeof status === 'number' ? ` (HTTP ${status})` : ''} but its error could not be read (it was not a text). Check the app-core output for the reason, then retry.`;
   }
-  if (message.includes('Sensitive action cancelled')) {
-    return 'Sensitive action cancelled: PIN not entered. Do the action again and enter the PIN to send it.';
-  }
-  if (message.includes('the app-core shell does not provide')) {
-    return "This action is protected by a PIN and this app-core is too old to ask for it (needs app-core-cli 2026.11.20-212 or later). Run 'app-core-cli update', restart app-core, reload this page, then retry.";
-  }
-  if (status === 403 && message.includes('pin set')) {
-    return "This action is protected by a PIN and no PIN is set. Run 'app-core-cli pin set' in a terminal (once), then retry and enter the PIN when asked.";
-  }
-  return typeof status === 'number' || !(error instanceof Error) ? message : networkText(error);
+  return error instanceof TypeError ? networkText(error) : message;
 }
 
 /**
@@ -153,21 +144,11 @@ function errorCode(body: unknown): string | undefined {
   return isRecord(error) && typeof error['code'] === 'string' ? error['code'] : undefined;
 }
 
-// The shell fetcher cannot be cancelled: when a caller gives up (a filter changed) its call may still be showing the PIN dialog. It is kept here, and the next
-// sensitive call waits for it, so the user types the PIN once (the shell keeps the token) instead of meeting a second dialog on top of the first.
-let abandoned: Promise<void> = Promise.resolve();
-
 const abortError = (): DOMException => new DOMException('The request was cancelled', 'AbortError');
 
 /** appFetcher with the caller's AbortSignal: on abort it rejects at once with an AbortError and the late answer of the shell is dropped, never applied. */
 async function sensitiveCall(url: string, body: unknown, headers: Record<string, string>, signal: AbortSignal | undefined): Promise<unknown> {
-  // A function, read at each check: the signal may be aborted while this call waits for an abandoned dialog.
-  const aborted = (): boolean => signal?.aborted === true;
-  if (aborted()) {
-    throw abortError();
-  }
-  await abandoned;
-  if (aborted()) {
+  if (signal?.aborted === true) {
     throw abortError();
   }
   const call = appFetcher(url, undefined, body, headers);
@@ -176,10 +157,6 @@ async function sensitiveCall(url: string, body: unknown, headers: Record<string,
   }
   return new Promise<unknown>((resolve, reject) => {
     const onAbort = (): void => {
-      abandoned = call.then(
-        () => undefined,
-        () => undefined,
-      );
       reject(abortError());
     };
     signal.addEventListener('abort', onAbort, { once: true });
@@ -198,8 +175,9 @@ async function sensitiveCall(url: string, body: unknown, headers: Record<string,
 
 /**
  * GET, POST or PUT JSON. Resolves with the parsed body or a user-readable failure, never rejects (an aborted request resolves as an empty failure).
- * Every non-GET request carries the CSRF header (see commons/csrf.ts). On a 403 'csrf-invalid' (the module restarted) the token is fetched again and the
+ * Every plain non-GET request carries the CSRF header (see commons/csrf.ts). On a 403 'csrf-invalid' (the module restarted) the token is fetched again and the
  * request is sent ONCE more; any other refusal ('csrf-required' ...) is shown as the server wrote it, with its hint.
+ * A sensitive request goes through the shell fetcher, which adds the CSRF header (manifest `csrf.route`) and repeats a stale token itself: the module sends no token there.
  */
 export async function requestJson<T>(path: string, init?: { method?: Method; body?: unknown; signal?: AbortSignal }): Promise<Outcome<T>> {
   const method = init?.method ?? 'GET';
@@ -211,7 +189,7 @@ export async function requestJson<T>(path: string, init?: { method?: Method; bod
       if (init?.body !== undefined && !sensitive) {
         headers['content-type'] = 'application/json';
       }
-      if (method !== 'GET') {
+      if (method !== 'GET' && !sensitive) {
         const token = await csrfToken();
         if ('error' in token) {
           tokenPromise = undefined;
@@ -220,18 +198,13 @@ export async function requestJson<T>(path: string, init?: { method?: Method; bod
         headers[token.header] = token.token;
       }
       if (sensitive) {
-        // The shell's own fetcher: Bearer token, refresh, PIN dialog, one retry. It throws the server's message (see forShellFetcher in routeKit.ts).
+        // The shell's own fetcher: Bearer token, CSRF token (and its repeat), PIN dialog, one retry. It throws the server's message with `status` and `code` (see forShellFetcher in routeKit.ts).
         try {
           const value = await sensitiveCall(`${method} ${API_BASE}${path}`, init?.body, headers, init?.signal);
           return { ok: true, value: value as T };
         } catch (error) {
           if (error instanceof DOMException && error.name === 'AbortError') {
             return { ok: false, text: '' };
-          }
-          // A refusal before the handler ran (stale CSRF token after a module restart): fetch a new token and send ONCE more. Not for the PIN refusals.
-          if (attempt === 0 && error instanceof Error && Reflect.get(error, 'status') === 403 && !getErrorMessage(error).includes('pin set')) {
-            tokenPromise = undefined;
-            continue;
           }
           // A machine code that the route put in front of the text (the shell fetcher throws nothing else): taken off, and returned as `code`.
           const { text, code } = unmarkMessage(shellFailureText(error));

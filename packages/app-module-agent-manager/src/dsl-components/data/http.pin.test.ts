@@ -18,7 +18,8 @@ function shell(answer: (call: ShellCall, index: number) => unknown): void {
   });
 }
 
-const failure = (message: string, status?: number): Error => Object.assign(new Error(message), status === undefined ? {} : { status });
+const failure = (message: string, status?: number, code?: string): Error =>
+  Object.assign(new Error(message), status === undefined ? {} : { status }, code === undefined ? {} : { code });
 
 beforeEach(() => {
   shellCalls = [];
@@ -45,7 +46,8 @@ describe('sensitive routes go through the app-core shell fetcher (PIN)', () => {
     expect(result).toEqual({ ok: true, value: { ok: true, sessionId: 's' } });
     expect(shellCalls).toHaveLength(1);
     expect(shellCalls[0]).toMatchObject({ url: 'POST /api/modules/agent-manager/owned/abc/permission-mode', params: undefined, body: { mode: 'plan' } });
-    expect(shellCalls[0]?.headers?.['X-Agent-Manager-Csrf']).toBe('tok');
+    // The shell adds the CSRF header (manifest csrf.route) and repeats a stale token itself: the module sends none.
+    expect(Object.keys(shellCalls[0]?.headers ?? {}).map((name) => name.toLowerCase())).not.toContain('x-agent-manager-csrf');
     expect(plainCalls).toEqual([]);
   });
 
@@ -83,21 +85,24 @@ describe('sensitive routes go through the app-core shell fetcher (PIN)', () => {
     expect(shellCalls).toEqual([]);
   });
 
-  it('a cancelled PIN dialog says so and how to retry; the action is not repeated', async () => {
+  it.each([
+    ['pin-cancelled', 'Sensitive action cancelled: PIN not entered'],
+    ['pin-unavailable', 'No PIN dialog is mounted in this page: reload it.'],
+    ['pin-not-set', 'Choose a PIN first.'],
+  ])('the shell failure with code %s shows the shell message as it is, and the action is not repeated', async (code, message) => {
     shell(() => {
-      throw failure('Sensitive action cancelled: PIN not entered');
+      throw failure(message, code === 'pin-not-set' ? 403 : 401, code);
     });
     const result = await requestJson('/owned/a/stop', { method: 'POST' });
-    expect(result).toEqual({ ok: false, text: 'Sensitive action cancelled: PIN not entered. Do the action again and enter the PIN to send it.' });
+    expect(result).toEqual({ ok: false, text: message });
     expect(shellCalls).toHaveLength(1);
   });
 
-  it('a shell too old for appFetcher says what to run (no fallback to a plain fetch)', async () => {
-    // No shell global at all: the SDK throws its own error.
+  it('a shell with no PIN support (the SDK throws) shows its message as it is, with no fallback to a plain fetch', async () => {
     Reflect.deleteProperty(globalThis, '__APP_CORE_SHELL__');
     const result = await requestJson('/sessions/a/reply', { method: 'POST', body: { text: 'hi' } });
     expect(result.ok).toBe(false);
-    expect(result.ok === false && result.text).toMatch(/too old.*2026\.11\.20-212.*'app-core-cli update'.*reload/);
+    expect(result.ok === false && result.text).toContain('the app-core shell does not provide');
     expect(plainCalls).toEqual([]);
   });
 
@@ -124,32 +129,14 @@ describe('sensitive routes go through the app-core shell fetcher (PIN)', () => {
     expect(result).toEqual({ ok: false, text: 'The socket refused it. Send it again.' });
   });
 
-  it('403 pin-not-set says to run app-core-cli pin set, and is not repeated', async () => {
+  it('a 403 csrf-invalid of the shell is not repeated by the module (the shell repeats a stale token itself): one call, the message is shown', async () => {
     shell(() => {
-      throw failure('Run "app-core-cli pin set" to choose the PIN that unlocks sensitive actions.', 403);
-    });
-    const result = await requestJson('/owned/launch', { method: 'POST', body: {} });
-    expect(result.ok === false && result.text).toContain("'app-core-cli pin set'");
-    expect(shellCalls).toHaveLength(1);
-  });
-
-  it('a stale CSRF token (403 from the module) fetches a new token and sends once more', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        plainCalls.push(url);
-        return { ok: true, status: 200, json: async () => ({ ok: true, header: 'X-Agent-Manager-Csrf', token: 'fresh' }) } as unknown as Response;
-      }),
-    );
-    shell((_call, index) => {
-      if (index === 0) {
-        throw failure('The token is not one issued by this module run. Fetch a new token with GET /csrf and retry once.', 403);
-      }
-      return { ok: true };
+      throw failure('The token is not one issued by this module run.', 403, 'csrf-invalid');
     });
     const result = await requestJson('/owned/a/stop', { method: 'POST' });
-    expect(result.ok).toBe(true);
-    expect(shellCalls.map((call) => call.headers?.['X-Agent-Manager-Csrf'])).toEqual(['tok', 'fresh']);
+    expect(result).toEqual({ ok: false, text: 'The token is not one issued by this module run.' });
+    expect(shellCalls).toHaveLength(1);
+    expect(plainCalls).toEqual([]);
   });
 
   it('any other server refusal shows its message', async () => {
@@ -162,22 +149,17 @@ describe('sensitive routes go through the app-core shell fetcher (PIN)', () => {
 });
 
 describe('a sensitive call that the caller gives up (AbortSignal)', () => {
-  it('answers an empty failure at once, drops the late answer of the shell, and the next call waits for the first PIN dialog instead of opening a second one', async () => {
+  it('answers an empty failure at once and drops the late answer of the shell; the next call goes to the shell at once (the shell shares one PIN dialog)', async () => {
     const releases: ((value: unknown) => void)[] = [];
     shell(() => new Promise((resolve) => releases.push(resolve)));
     const first = new AbortController();
     const firstResult = requestJson('/guardrails/denials/commands?day=a', { signal: first.signal });
     await vi.waitFor(() => expect(shellCalls).toHaveLength(1));
-    // The user changes a filter while the PIN dialog of the first call is open.
     first.abort();
     expect(await firstResult).toEqual({ ok: false, text: '' });
     const second = requestJson('/guardrails/denials/commands?day=b');
-    // The second call does not reach the shell while the first dialog is still open.
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(shellCalls).toHaveLength(1);
-    // The PIN is typed: the first answer is dropped, the second call goes through (the shell has its token now).
-    releases[0]!({ ok: true, which: 'first' });
     await vi.waitFor(() => expect(shellCalls).toHaveLength(2));
+    releases[0]!({ ok: true, which: 'first' });
     releases[1]!({ ok: true, which: 'second' });
     expect(await second).toEqual({ ok: true, value: { ok: true, which: 'second' } });
   });
