@@ -8,7 +8,7 @@ import { Tooltip } from '@wadeck-app/dsl-ui';
  * @considered TreeView, ListRow
  */
 
-const PICKER_ROW = `flex min-h-am-row w-full items-center gap-1.5 px-2 py-0.5 text-left text-am-sm text-content hover:bg-muted-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary`;
+const PICKER_ROW = `flex min-h-am-row w-full items-center gap-1.5 px-2 py-0.5 text-left text-sm text-content hover:bg-muted-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary`;
 const PICKER_ROW_SELECTED = 'bg-primary-light';
 const TIP_FILL = 'w-full';
 

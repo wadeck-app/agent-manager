@@ -18,7 +18,7 @@ export interface IconCounterProps {
 
 export function IconCounter({ icon, count, tone = 'muted', ariaLabel }: IconCounterProps) {
 	return (
-		<span role="img" aria-label={ariaLabel} className="flex flex-col items-center gap-1 text-am-xs text-muted">
+		<span role="img" aria-label={ariaLabel} className="flex flex-col items-center gap-1 text-xs text-muted">
 			<Icon name={icon} tone={tone} />
 			<span aria-hidden="true" className="tabular-nums text-content">
 				{count}

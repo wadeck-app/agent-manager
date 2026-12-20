@@ -7,7 +7,7 @@ import dslUiPreset from '@wadeck-app/dsl-ui/tailwind-preset';
  * The preset owns the colour mapping (semantic tokens, hue tokens) and the dark-mode selector.
  *
  * The type and icon scale of the page is driven by CSS variables (defaults at `:root` from the stylesheet build, the chosen density set on the document element by
- * ui/useDensityVars.ts), so the user's S / M / L setting resizes everything with no class change: `text-am-xs`, `text-am-sm` and `text-am-base` (module-owned utilities: Tailwind's own text-xs/sm/base stay the standard dsl-ui sizes, the module sheet is global) read
+ * ui/useDensityVars.ts), so the user's S / M / L setting resizes everything with no class change: the standard `text-xs`, `text-sm` and `text-base` come from the dsl-ui preset and read the shell tokens (`--text-xs`, ...); the module-owned `text-am-mono` and the spacing tokens read
  * the variables, and the tokens below name the roles that have no Tailwind step.
  */
 export default {
@@ -26,12 +26,6 @@ export default {
         am: ["'AM Geist', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"],
       },
       fontSize: {
-        // Secondary text, timestamps, counts (never below 12 px).
-        'am-xs': ['var(--am-fs-xs)', { lineHeight: 'var(--am-lh-xs)' }],
-        // Row titles, log prose, buttons.
-        'am-sm': ['var(--am-fs-sm)', { lineHeight: 'var(--am-lh-sm)' }],
-        // Titles and the reply box (16 px or more: no zoom on touch screens).
-        'am-base': ['var(--am-fs-base)', { lineHeight: 'var(--am-lh-base)' }],
         // Tool lines and tool output (monospace).
         'am-mono': ['var(--am-fs-mono)', { lineHeight: 'var(--am-lh-mono)' }],
       },

@@ -8,7 +8,7 @@ import { Tooltip } from '@wadeck-app/dsl-ui';
  * @considered ListRow, DataTable
  */
 
-const PICKER_ROW = `flex min-h-am-row w-full items-center gap-1.5 px-2 py-0.5 text-left text-am-sm text-content hover:bg-muted-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`;
+const PICKER_ROW = `flex min-h-am-row w-full items-center gap-1.5 px-2 py-0.5 text-left text-sm text-content hover:bg-muted-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`;
 const PICKER_ROW_SELECTED = 'bg-primary-light';
 const TIP_FILL = '!flex flex-[1_1_100%] min-w-0 max-w-full';
 

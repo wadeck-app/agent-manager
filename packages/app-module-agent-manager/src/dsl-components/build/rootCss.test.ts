@@ -71,9 +71,9 @@ describe('the module stylesheet', () => {
     expect(declared).toEqual({ ...staticVariables(), ...densityVariables(DEFAULT_DENSITY) });
   });
 
-  it('the type steps read the density variables', async () => {
+  it('the standard type steps read the shell tokens (not a fixed size, not a module variable)', async () => {
     const css = (await parsed).toString();
-    expect(css).toMatch(/\.text-am-sm\s*\{\s*font-size: var\(--am-fs-sm\)/);
+    expect(css).toMatch(/\.text-sm\s*\{\s*font-size: var\(--text-sm, /);
   });
 
   it('keeps the responsive variants and the dark variant as plain utilities', async () => {

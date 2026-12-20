@@ -9,8 +9,8 @@ import { VerticalStack } from '@wadeck-app/dsl-ui';
 import type { PendingMessage } from '@/commons/pendingMessageTypes.js';
 
 // Message text: preserves pre-formatted content with wrapping, plus error message in red
-const MESSAGE_TEXT = 'whitespace-pre-wrap break-words text-am-sm leading-am-log';
-const ERROR_TEXT = 'text-am-xs text-hue-red';
+const MESSAGE_TEXT = 'whitespace-pre-wrap break-words text-sm leading-am-log';
+const ERROR_TEXT = 'text-xs text-hue-red';
 
 export function PendingMessageBody({ message, problem }: { message: PendingMessage; problem: boolean }) {
   return (

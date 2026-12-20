@@ -36,9 +36,9 @@ export function UngroupedSection({
       {...dndProps}
       className={className}
     >
-      <p className="border-t border-border px-3 pb-1 pt-3 text-am-xs font-medium text-muted">{headerText}</p>
+      <p className="border-t border-border px-3 pb-1 pt-3 text-xs font-medium text-muted">{headerText}</p>
       {isEmpty ? (
-        <p className="px-3 py-2 text-am-xs text-muted">{emptyText}</p>
+        <p className="px-3 py-2 text-xs text-muted">{emptyText}</p>
       ) : (
         children
       )}
