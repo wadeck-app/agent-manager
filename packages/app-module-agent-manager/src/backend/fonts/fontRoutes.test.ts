@@ -76,7 +76,7 @@ describe('the stylesheet', () => {
     }
     expect(LOG_FONT_FAMILY).toBe("'AM JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace");
     expect(staticVariables()['--am-log-font']).toBe(LOG_FONT_FAMILY);
-    expect(css).toMatch(/\.am-log-font \.font-mono \{\s*font-family: var\(--am-log-font\);/);
+    expect(css).toMatch(/\.am-log-font,\s*\.am-log-font \.font-mono \{\s*font-family: var\(--am-log-font\);/);
   });
 
   it('puts the class on the session log container only: no other component carries it', () => {

@@ -60,7 +60,8 @@ html .top-shell-bar:has([data-toolbar]) {
   --color-muted: var(--color-on-surface-muted-1);
 }
 
-/* `.font-mono` inside the log (inline code, tool output) follows the log family (LOG_FONT_FAMILY, the variable `--am-log-font` at `:root`): elsewhere it keeps the app monospace font. The scroller itself gets the family and the log type steps inline (ScrollLog.tsx). Long lines still wrap: the rows carry `break-words` and `whitespace-pre-wrap`. */
+/* `.font-mono` inside the log (inline code, tool output) follows the log family (LOG_FONT_FAMILY, the variable `--am-log-font` at `:root`): elsewhere it keeps the app monospace font. The scroller itself gets the family from the `.am-log-font` rule below. Long lines still wrap: the rows carry `break-words` and `whitespace-pre-wrap`. */
+.am-log-font,
 .am-log-font .font-mono {
   font-family: var(--am-log-font);
 }

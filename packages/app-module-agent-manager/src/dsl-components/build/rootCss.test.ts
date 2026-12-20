@@ -5,7 +5,7 @@ import path from 'node:path';
 import postcss, { type AtRule, type Container, type Rule } from 'postcss';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildCss } from './build-css.js';
-import { DENSITY_SCALE, LOG_REPOINT, SCALE_VARIABLES, scaleCss } from '@/commons/densityScale.js';
+import { DENSITY_SCALE, SCALE_VARIABLES, scaleCss } from '@/commons/densityScale.js';
 import { DEFAULT_DENSITY, densityVariables, staticVariables } from '@/commons/amVars.js';
 
 /**
@@ -117,12 +117,12 @@ describe('the module stylesheet', () => {
 });
 
 describe('the density variables', () => {
-  it('define the type and icon scale per density, none of them below 12 px (page and log)', () => {
+  it('define the type and icon scale per density, none of them below 12 px', () => {
     for (const density of ['s', 'm', 'ml', 'l'] as const) {
       const vars = densityVariables(density);
-      const sizes = Object.entries(vars).filter(([name]) => /^--am-(log-)?fs-/.test(name));
-      // Four page steps (xs, sm, base, mono), three log steps: a table that loses a step fails here.
-      expect(sizes.length, density).toBe(7);
+      const sizes = Object.entries(vars).filter(([name]) => /^--am-fs-/.test(name));
+      // Three page steps (xs, sm, base): a table that loses a step fails here.
+      expect(sizes.length, density).toBe(3);
       for (const [name, value] of sizes) {
         expect(Number.parseFloat(value), `${density} ${name}`).toBeGreaterThanOrEqual(12);
       }
@@ -134,24 +134,15 @@ describe('the density variables', () => {
 
   it('hold exactly the sizes of commons/densityScale.ts (the source of the popover hints) for every density, and the literals of the old stylesheet', () => {
     for (const density of ['s', 'm', 'ml', 'l'] as const) {
-      const found = Object.fromEntries(Object.entries(densityVariables(density)).filter(([name]) => /^--am-(fs|lh|icon|dot|hit|row|aside|log-max)/.test(name)));
-      const expected = Object.fromEntries(Object.entries(DENSITY_SCALE[density]).map(([key, value]) => [SCALE_VARIABLES[key as keyof typeof SCALE_VARIABLES], scaleCss(key, value)]));
+      const found = Object.fromEntries(Object.entries(densityVariables(density)).filter(([name]) => /^--am-(fs|lh|icon|dot|hit|row|aside)/.test(name)));
+      const expected = Object.fromEntries(Object.entries(DENSITY_SCALE[density]).map(([key, value]) => [SCALE_VARIABLES[key as keyof typeof SCALE_VARIABLES], scaleCss(value)]));
       expect(found, density).toEqual(expected);
     }
     // A typo in the table fails here.
-    expect(densityVariables('s')).toMatchObject({ '--am-fs-xs': '12px', '--am-lh-xs': '16px', '--am-fs-sm': '14px', '--am-lh-sm': '20px', '--am-fs-base': '16px', '--am-lh-base': '24px', '--am-fs-mono': '13px', '--am-lh-mono': '19px', '--am-lh-log': '1.5', '--am-icon': '18px', '--am-icon-sm': '14px', '--am-dot': '8px', '--am-hit': '32px', '--am-row': '44px', '--am-aside': '300px', '--am-log-max': '1100px' });
-    expect(densityVariables('m')).toMatchObject({ '--am-fs-xs': '13px', '--am-lh-xs': '18px', '--am-fs-sm': '15px', '--am-lh-sm': '22px', '--am-fs-base': '16px', '--am-lh-base': '24px', '--am-fs-mono': '14px', '--am-lh-mono': '21px', '--am-lh-log': '1.55', '--am-icon': '20px', '--am-icon-sm': '16px', '--am-dot': '10px', '--am-hit': '36px', '--am-row': '52px', '--am-aside': '340px', '--am-log-max': '1152px' });
-    expect(densityVariables('ml')).toMatchObject({ '--am-fs-xs': '13px', '--am-lh-xs': '19px', '--am-fs-sm': '16px', '--am-lh-sm': '23px', '--am-fs-base': '17px', '--am-lh-base': '25px', '--am-fs-mono': '15px', '--am-lh-mono': '22px', '--am-lh-log': '1.55', '--am-icon': '22px', '--am-icon-sm': '17px', '--am-dot': '11px', '--am-hit': '38px', '--am-row': '56px', '--am-aside': '400px', '--am-log-max': '1260px' });
-    expect(densityVariables('l')).toMatchObject({ '--am-fs-xs': '14px', '--am-lh-xs': '20px', '--am-fs-sm': '17px', '--am-lh-sm': '25px', '--am-fs-base': '18px', '--am-lh-base': '27px', '--am-fs-mono': '16px', '--am-lh-mono': '24px', '--am-lh-log': '1.6', '--am-icon': '24px', '--am-icon-sm': '18px', '--am-dot': '12px', '--am-hit': '40px', '--am-row': '60px', '--am-aside': '460px', '--am-log-max': '1400px' });
-  });
-
-  it('hold the log type steps per density, one step below the page, and the scroller re-points every page step at them', () => {
-    const logSteps = { s: ['12px', '17px', '12px', '19px', '12px', '18px', '1.6'], m: ['12px', '18px', '13px', '21px', '13px', '20px', '1.6'], ml: ['12px', '18px', '14px', '22px', '14px', '21px', '1.6'], l: ['13px', '19px', '15px', '24px', '15px', '23px', '1.6'] };
-    const names = ['fs-xs', 'lh-xs', 'fs-sm', 'lh-sm', 'fs-mono', 'lh-mono', 'lh-log'];
-    for (const density of ['s', 'm', 'ml', 'l'] as const) {
-      expect(names.map((name) => densityVariables(density)[`--am-log-${name}`]), density).toEqual(logSteps[density]);
-    }
-    expect(LOG_REPOINT).toEqual(Object.fromEntries(names.map((name) => [`--am-${name}`, `var(--am-log-${name})`])));
+    expect(densityVariables('s')).toMatchObject({ '--am-fs-xs': '12px', '--am-lh-xs': '16px', '--am-fs-sm': '14px', '--am-lh-sm': '20px', '--am-fs-base': '16px', '--am-lh-base': '24px', '--am-icon': '18px', '--am-icon-sm': '14px', '--am-dot': '8px', '--am-hit': '32px', '--am-row': '44px', '--am-aside': '300px' });
+    expect(densityVariables('m')).toMatchObject({ '--am-fs-xs': '13px', '--am-lh-xs': '18px', '--am-fs-sm': '15px', '--am-lh-sm': '22px', '--am-fs-base': '16px', '--am-lh-base': '24px', '--am-icon': '20px', '--am-icon-sm': '16px', '--am-dot': '10px', '--am-hit': '36px', '--am-row': '52px', '--am-aside': '340px' });
+    expect(densityVariables('ml')).toMatchObject({ '--am-fs-xs': '13px', '--am-lh-xs': '19px', '--am-fs-sm': '16px', '--am-lh-sm': '23px', '--am-fs-base': '17px', '--am-lh-base': '25px', '--am-icon': '22px', '--am-icon-sm': '17px', '--am-dot': '11px', '--am-hit': '38px', '--am-row': '56px', '--am-aside': '400px' });
+    expect(densityVariables('l')).toMatchObject({ '--am-fs-xs': '14px', '--am-lh-xs': '20px', '--am-fs-sm': '17px', '--am-lh-sm': '25px', '--am-fs-base': '18px', '--am-lh-base': '27px', '--am-icon': '24px', '--am-icon-sm': '18px', '--am-dot': '12px', '--am-hit': '40px', '--am-row': '60px', '--am-aside': '460px' });
   });
 
   it('keep the row tints and the muted tints out of the density variables and out of `:root`', () => {

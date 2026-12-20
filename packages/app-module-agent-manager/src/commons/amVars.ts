@@ -1,4 +1,4 @@
-import { DENSITY_SCALE, LOG_SCALE, LOG_VARIABLES, SCALE_VARIABLES, scaleCss, type Density, type DensityScale, type LogScale } from './densityScale.js';
+import { DENSITY_SCALE, SCALE_VARIABLES, scaleCss, type Density, type DensityScale } from './densityScale.js';
 
 /** The family of the session log (JetBrains Mono, requested 2026-11-26): the `.am-log-font` rule of styles/agents.css reads it. The page itself follows the dsl-ui theme font. */
 export const LOG_FONT_FAMILY = "'AM JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
@@ -11,14 +11,11 @@ export function staticVariables(): Record<string, string> {
   return { '--am-log-font': LOG_FONT_FAMILY };
 }
 
-/** The custom properties of one density: the page scale and the log steps. The stylesheet holds the default density at `:root`, ui/useDensityVars.ts sets the chosen one on the document element. */
+/** The custom properties of one density: the page scale. The stylesheet holds the default density at `:root`, ui/useDensityVars.ts sets the chosen one on the document element. */
 export function densityVariables(density: Density): Record<string, string> {
   const vars: Record<string, string> = {};
   for (const key of Object.keys(SCALE_VARIABLES) as (keyof DensityScale)[]) {
-    vars[SCALE_VARIABLES[key]] = scaleCss(key, DENSITY_SCALE[density][key]);
-  }
-  for (const key of Object.keys(LOG_VARIABLES) as (keyof LogScale)[]) {
-    vars[LOG_VARIABLES[key]] = scaleCss(key, LOG_SCALE[density][key]);
+    vars[SCALE_VARIABLES[key]] = scaleCss(DENSITY_SCALE[density][key]);
   }
   return vars;
 }

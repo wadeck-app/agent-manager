@@ -7,7 +7,7 @@ import dslUiPreset from '@wadeck-app/dsl-ui/tailwind-preset';
  * The preset owns the colour mapping (semantic tokens, hue tokens) and the dark-mode selector.
  *
  * The type and icon scale of the page is driven by CSS variables (defaults at `:root` from the stylesheet build, the chosen density set on the document element by
- * ui/useDensityVars.ts), so the user's S / M / L setting resizes everything with no class change: the standard `text-xs`, `text-sm` and `text-base` come from the dsl-ui preset and read the shell tokens (`--text-xs`, ...); the module-owned `text-am-mono` and the spacing tokens read
+ * ui/useDensityVars.ts), so the user's S / M / L setting resizes everything with no class change: the standard `text-xs`, `text-sm` and `text-base` come from the dsl-ui preset and read the shell tokens (`--text-xs`, ...); the spacing tokens read
  * the variables, and the tokens below name the roles that have no Tailwind step.
  */
 export default {
@@ -25,13 +25,9 @@ export default {
         // The page font (Geist, the Herdr panel font, settled 2026-11-25), a class on the root element of each page component. The faces are in styles/agents.css; a dsl-ui portal (dialog, popover) is outside the page and keeps the theme font.
         am: ["'AM Geist', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"],
       },
-      fontSize: {
-        // Tool lines and tool output (monospace).
-        'am-mono': ['var(--am-fs-mono)', { lineHeight: 'var(--am-lh-mono)' }],
-      },
       lineHeight: {
-        // Reading line height of the log prose.
-        'am-log': 'var(--am-lh-log)',
+        // Reading line height of the log prose (a constant, not a density variable).
+        'am-log': '1.6',
       },
       keyframes: {
         // A ring that spreads from the row and fades: where the call is (the static ring stays after it, and with reduced motion only that remains).
@@ -55,8 +51,8 @@ export default {
       maxWidth: {
         // Comfortable measure of prose (about 100 characters).
         'am-prose': 'min(92%, 104ch)',
-        // The column of the log rows on a very wide pane: a time stays within reach of its label (1152 px at M, up to 1400 px at L).
-        'am-log': 'var(--am-log-max)',
+        // The column of the log rows on a very wide pane: a time stays within reach of its label (a constant, not a density variable).
+        'am-log': '1152px',
       },
     },
   },
