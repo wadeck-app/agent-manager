@@ -15,7 +15,7 @@ const TONE_CLASS: Record<string, string> = {
   warn: 'text-warning-text',
 };
 
-const CHIP_CLASS = 'inline-flex items-center gap-1 whitespace-nowrap rounded bg-muted-bg px-1 text-xs tabular-nums text-muted-tint';
+const CHIP_CLASS = 'inline-flex items-center gap-1 whitespace-nowrap rounded bg-muted-bg px-1 text-am-xs tabular-nums text-muted-tint';
 
 export interface MetaChipContentProps {
   chip: MetaChip;

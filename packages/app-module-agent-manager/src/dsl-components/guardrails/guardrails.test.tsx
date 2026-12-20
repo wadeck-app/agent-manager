@@ -122,10 +122,9 @@ describe('GuardrailsPage', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders inside the scope wrapper and shows the grants, the blocked sessions, the rules and what was scanned', async () => {
+  it('renders and shows the grants, the blocked sessions, the rules and what was scanned', async () => {
     stub();
-    const { container } = render(<GuardrailsPage overview={OVERVIEW} />);
-    expect(container.firstElementChild).toHaveAttribute('data-density');
+    render(<GuardrailsPage overview={OVERVIEW} />);
     const grants = await findSectionTable('Active bypasses');
     expect(within(grants).getByText('rm')).toBeInTheDocument();
     expect(within(grants).getByText('Once')).toBeInTheDocument();

@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
 
 const HEADER = 'group flex cursor-pointer items-center gap-1.5 hover:bg-muted-bg focus-visible:ring-inset';
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
-const DISAMBIGUATION = 'truncate text-xs text-muted';
+const DISAMBIGUATION = 'truncate text-am-xs text-muted';
 const ACTIONS_CONTAINER = 'ml-auto flex shrink-0 items-center gap-1';
 const TIP_FIT = 'pointer-events-none max-h-screen max-w-96 break-words';
 

@@ -22,7 +22,7 @@ describe('the detail at 390 px', () => {
   });
 
   it('the placeholder of the deny reason fits a 288 px field (the full sentence was cut): short, while the label keeps the whole sentence', () => {
-    // About 7 px per character at text-sm: 40 characters stay under 288 px with the padding.
+    // About 7 px per character at text-am-sm: 40 characters stay under 288 px with the padding.
     expect(REASON_PLACEHOLDER.length).toBeLessThanOrEqual(40);
     expect(REASON_PLACEHOLDER).toContain('(optional)');
   });

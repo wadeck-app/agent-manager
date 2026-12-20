@@ -1,27 +1,12 @@
 /* The module's stylesheet. The shell already has Tailwind's base layer and the dsl-ui palette, so no `@tailwind base` and no palette here:
-   only the utilities the components and the views use. What is DATA is not here: the scope wrapper (`display: contents`, the page font family), the density scale (s/m/ml/l), the log type steps, the log font family, the row
-   tints and the muted tint are inline custom properties set by dsl-forks/ScopeFork.tsx from the tables of commons/densityScale.ts and commons/scopeVars.ts (custom properties inherit through `display: contents`, and a portal has its own wrapper). */
+   only the utilities the components and the views use. No scope: the shell layers every module sheet. The `:root` block (the density scale of the default
+   size, the log family; the row tints and the muted mixes read theme tokens, so they sit on the row wrapper, commons/rowLookVars.ts) is generated in front of this file by build/build-css.ts from commons/amVars.ts; the chosen density is
+   set on the document element by ui/useDensityVars.ts. */
 @tailwind components;
 @tailwind utilities;
 
-/* The toolbar height scale of dsl-ui (22 px = border + py-0.5 + a 16 px text-xs line; 26 px = py-1): the controls that use it (ButtonAction xs and sm, CompactSelect sm, SearchBar sm, ChipButton, RefreshButton) keep the 16 px line of the library. Without this rule the density step of `.text-xs` (line height 18 px at M) makes every one of them 2 px taller (24 and 28 px), and an icon button (a fixed 22 or 26 px) sits 2 px under its neighbours. Only the line height of these boxes: the font size still follows the density. */
-.agents-scope :is(button, select, input).text-xs:is(.py-0\.5, .py-1) {
-  line-height: 1rem;
-}
-
-/* The font of the page is Geist, the font of the Herdr panel (the A/B question of the font was settled on 2026-11-25: Geist). The file is served by the backend (backend/fonts/fontRoutes.ts: the CSP allows only same-origin fonts and `package` ships no asset folder),
-   from the geist package 1.9.2 (SIL OFL 1.1, src/backend/fonts/THIRD_PARTY_NOTICES.md). @font-face cannot be scoped by a selector: the family name is prefixed `AM` so no other module meets it. `font-display: swap` shows the fallback
-   stack at once; a font that fails to load leaves the fallback stack, never invisible text. Code, ids and paths keep the app monospace font. Bump the version in the file name with the package. The family stack is PAGE_FONT_FAMILY (commons/scopeVars.ts). */
-@font-face {
-  font-family: 'AM Geist';
-  src: url('/api/modules/agent-manager/fonts/geist-1.9.2.woff2') format('woff2');
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-
 /* The font of the SESSION LOG (the scroller of detail/log/ScrollLog.tsx, class `am-log-font`: messages, thinking, tool calls and their output, hooks, code blocks) is JetBrains Mono, requested 2026-11-26. The left list, the header, the toolbar,
-   dialogs and the composer keep Geist: the class is on the log container only (a test checks it). Files: the latin subset of the npm package @fontsource/jetbrains-mono 5.3.0 (SIL OFL 1.1, src/backend/fonts/THIRD_PARTY_NOTICES.md), served by
+   dialogs and the composer keep the theme font: the class is on the log container only (a test checks it). Files: the latin subset of the npm package @fontsource/jetbrains-mono 5.3.0 (SIL OFL 1.1, src/backend/fonts/THIRD_PARTY_NOTICES.md), served by
    backend/fonts/fontRoutes.ts. Weights 400, 500, 700 and the 400 italic (thinking): 600 maps to the 700 file. A glyph outside the latin subset falls to the next family of the stack. */
 @font-face {
   font-family: 'AM JetBrains Mono';
@@ -64,21 +49,17 @@ html .top-shell-bar:has([data-toolbar]) {
   --color-muted: var(--color-on-surface-muted-1);
 }
 
-/* `.font-mono` inside the log (inline code, tool output) follows the log family (LOG_FONT_FAMILY, the variable `--am-log-font` of the wrapper): elsewhere it keeps the app monospace font. The scroller itself gets the family and the log type steps inline (ScrollLog.tsx). Long lines still wrap: the rows carry `break-words` and `whitespace-pre-wrap`. */
-.agents-scope .am-log-font .font-mono {
+/* `.font-mono` inside the log (inline code, tool output) follows the log family (LOG_FONT_FAMILY, the variable `--am-log-font` at `:root`): elsewhere it keeps the app monospace font. The scroller itself gets the family and the log type steps inline (ScrollLog.tsx). Long lines still wrap: the rows carry `break-words` and `whitespace-pre-wrap`. */
+.am-log-font .font-mono {
   font-family: var(--am-log-font);
 }
 
-/* The row menu is the library ContextMenu, whose panel is portaled to the body: outside .agents-scope, so no scoped utility and no module font reaches it, and the CSP (style-src 'self') forbids an inline style element. This is the ONE rule of the sheet that is not under the scope: it targets only a menu that holds one of our icons (data-am-menu, set by lists/RowMenu.tsx), never another module's menu. The small popovers of the module (the library Popover, portaled too; a panel that holds data-am-popover, set by ui/PanelPopover.tsx) share the surface: the second selector of the first rule. It says what ui/popupSurface.ts says (popupSurface.test.ts compares them). The two-part selector beats the equal-specificity utilities (bg-surface, shadow-lg) of the shell sheet whatever the order of the sheets. */
+/* The row menu is the library ContextMenu, whose panel is portaled to the body, outside our page, so our utilities do not reach it, and the CSP (style-src 'self') forbids an inline style element. These rules target only a menu that holds one of our icons (data-am-menu, set by lists/RowMenu.tsx), never another module's menu. The small popovers of the module (the library Popover, portaled too; a panel that holds data-am-popover, set by ui/PanelPopover.tsx) share the surface: the second selector of the first rule. It says what ui/popupSurface.ts says (popupSurface.test.ts compares them). The two-part selector beats the equal-specificity utilities (bg-surface, shadow-lg) of the shell sheet whatever the order of the sheets. */
 [data-radix-popper-content-wrapper] [data-testid='context-menu-content']:has([data-am-menu]),
 [data-radix-popper-content-wrapper] [data-testid='popover-content']:has([data-am-popover]) {
   border-color: color-mix(in srgb, var(--color-border) 40%, var(--color-muted));
   background-color: color-mix(in srgb, var(--color-surface) 50%, var(--color-muted-bg));
   box-shadow: 0 12px 32px -4px rgb(0 0 0 / 0.28), 0 2px 6px rgb(0 0 0 / 0.14);
-}
-
-[data-radix-popper-content-wrapper] [data-testid='context-menu-content']:has([data-am-menu]) {
-  font-family: 'AM Geist', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
 [data-radix-popper-content-wrapper] [data-testid='context-menu-content']:has([data-am-menu]) [role='separator'] {

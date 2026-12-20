@@ -9,7 +9,7 @@ import { forwardRef, type CSSProperties, type ReactNode, type UIEvent } from 're
 import { LOG_REPOINT } from '@/commons/densityScale.js';
 import { FOCUS_RING } from '@/commons/uiUtils.js';
 
-// The type steps of the log: each page variable reads its log counterpart set by the scope wrapper (commons/scopeVars.ts).
+// The type steps of the log: each page variable reads its log counterpart set on the document element (ui/useDensityVars.ts, defaults in the stylesheet).
 const LOG_STYLE = { fontFamily: 'var(--am-log-font)', ...LOG_REPOINT } as CSSProperties;
 
 export interface ScrollLogProps {

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Scope } from '../ui/Scope.js';
+import { useDensityVars } from '../ui/useDensityVars.js';
 import type { ApiError, CustomGroupDto, SessionRowDto } from '../shared.js';
 import type { BackgroundTasksSourceValue, GrantsSourceValue, GuardrailsSourceValue, ModelsSourceValue, OwnedSourceValue, FeedActions, RulesSourceValue, SetDefaultTransport } from '../detail/permissions/GuardrailsFeedContext.js';
 import { Workspace } from '../workspace/Workspace.js';
@@ -102,9 +102,8 @@ export interface AgentWorkspaceProps {
 export function AgentWorkspace({ sessions, userStateError, customGroups, hiddenDead, ownedError, ownedErrorText, unreadableText, guardrailsErrorText, ownedDownText, ownedStateErrorText, daemonStaleText, guardrails, grants, rules, backgroundTasks, models, owned, onRefresh, setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass, sendReply, setSessionTransport, sendBatchReply, addBatchBypass, removeBatchBypass, markSession, setSessionPin, setSessionSeen, moveToGroup, createGroup, updateGroup, deleteGroup, reorderGroups, launchOwned, forkOwned, switchOwned, adoptOwned, adoptKillOwned, decideOwnedPermission, decideHcPermission }: AgentWorkspaceProps) {
   // One object for the feed, as stable as the runners (a new one at every render would re-render every reader of the feed).
   const actions = useMemo(() => ({ setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass, sendReply, setSessionTransport, sendBatchReply, addBatchBypass, removeBatchBypass, markSession, setSessionPin, setSessionSeen, moveToGroup, createGroup, updateGroup, deleteGroup, reorderGroups, launchOwned, forkOwned, switchOwned, adoptOwned, adoptKillOwned, decideOwnedPermission, decideHcPermission }), [setDefaultTransport, interruptOwned, stopOwned, resumeOwned, forgetOwned, setOwnedPermissionMode, startDaemon, revokeBypass, addBypass, sendReply, setSessionTransport, sendBatchReply, addBatchBypass, removeBatchBypass, markSession, setSessionPin, setSessionSeen, moveToGroup, createGroup, updateGroup, deleteGroup, reorderGroups, launchOwned, forkOwned, switchOwned, adoptOwned, adoptKillOwned, decideOwnedPermission, decideHcPermission]);
+  useDensityVars();
   return (
-    <Scope>
       <Workspace sessions={sessions} userStateError={userStateError ?? ''} customGroups={customGroups} hiddenDead={hiddenDead ?? 0} ownedError={ownedError ?? null} ownedErrorText={ownedErrorText ?? ''} unreadableText={unreadableText ?? ''} guardrailsErrorText={guardrailsErrorText ?? ''} ownedDownText={ownedDownText ?? ''} ownedStateErrorText={ownedStateErrorText ?? ''} daemonStaleText={daemonStaleText ?? ''} guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} models={models} owned={owned} onRefresh={onRefresh} pageActions={actions} />
-    </Scope>
   );
 }

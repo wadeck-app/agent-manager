@@ -15,6 +15,7 @@ import tailwindcss from 'tailwindcss';
 import baseTailwind from '../../../tailwind.config.js';
 // @ts-expect-error - plain JS preset shipped by dsl-ui, no type declarations
 import { dslUiContent } from '@wadeck-app/dsl-ui/tailwind-preset';
+import { rootDefaultsCss } from '../../commons/amVars.js';
 import { LIB_CSS, MODULE_STYLE_CSS, SRC_DIR, VIEWS_DIR } from './paths.js';
 
 const toGlob = (p: string): string => p.replaceAll('\\', '/');
@@ -25,11 +26,10 @@ const toGlob = (p: string): string => p.replaceAll('\\', '/');
  * must be ordered the same way (module-authoring.md, "Shipping components").
  */
 export async function buildCss(outfile: string = MODULE_STYLE_CSS): Promise<void> {
-  const source = fs.readFileSync(LIB_CSS, 'utf8');
+  // The variables at `:root` come first: the custom properties the utilities read (density scale, row tints) exist for the shell header and the portals too.
+  const source = rootDefaultsCss() + fs.readFileSync(LIB_CSS, 'utf8');
   const config = {
     ...baseTailwind,
-    // Every utility becomes `.agents-scope .x`: the shell loads the sheet of every module, and an equal-specificity rule of a later one (`.hidden`) would win over our responsive variants. See ui/Scope.tsx.
-    important: '.agents-scope',
     // `.container` is the one component Tailwind emits unscoped and nothing here uses it: it would leak into the other modules.
     corePlugins: { container: false },
     content: [

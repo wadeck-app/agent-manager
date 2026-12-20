@@ -1,6 +1,5 @@
 import { Dialog } from '@wadeck-app/dsl-ui';
 import type { ReactNode } from 'react';
-import { Scope } from './Scope.js';
 
 export interface AppDialogProps {
   title: string;
@@ -26,7 +25,7 @@ const SIZE = { narrow: 'lg', wide: 'xl' } as const;
 /**
  * The library Dialog for a dialog the caller mounts only while it is open (`{open ? <AppDialog .../> : null}`): the library captures the focused opener on that first
  * render, gives it back on close and on unmount, traps Tab, closes on Escape (capture phase) and on a press that started on the backdrop.
- * The library portals the dialog to the body, outside `.agents-scope`, so the children are wrapped in a Scope (our scoped utilities and the density apply).
+ * The library portals the dialog to the body: the density variables it reads are on the document element (ui/useDensityVars.ts).
  * The focus starts on the element marked `data-autofocus`, else on the first field of the body, else on its first control.
  */
 export function AppDialog({ title, onClose, dismissible = true, size = 'wide', children, actions, dirty = false }: AppDialogProps) {
@@ -42,9 +41,9 @@ export function AppDialog({ title, onClose, dismissible = true, size = 'wide', c
       dismissible={dismissible}
       dirty={dirty}
       size={SIZE[size]}
-      actions={actions === undefined ? undefined : <Scope>{actions}</Scope>}
+      actions={actions}
     >
-      <Scope>{children}</Scope>
+      {children}
     </Dialog>
   );
 }

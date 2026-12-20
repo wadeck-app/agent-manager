@@ -125,12 +125,11 @@ describe('ListLayoutMenu: the one configuration control of the list', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
-  it('keeps inside a 390 px window: spans the window below sm, 20 rem from sm (the library popover shifts it into the window), in the module scope', () => {
+  it('keeps inside a 390 px window: spans the window below sm, 20 rem from sm (the library popover shifts it into the window), ', () => {
     menu('tree');
     fireEvent.click(button());
     const panel = screen.getByRole('dialog').querySelector('[data-am-popover]');
-    // The panel is portaled out of the page: its own scope wrapper carries the scoped utilities.
-    expect(panel?.closest('.agents-scope')).not.toBeNull();
+    expect(panel).not.toBeNull();
     // The panel renders its content (sections visible) showing responsive layout is applied
     expect(panel?.querySelector('[data-section="view"]')).toBeInTheDocument();
   });

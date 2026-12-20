@@ -6,7 +6,6 @@ import { SHOW_ALIVE_LABEL, SHOW_ALL_LABEL, type ModeId } from '../shared.js';
 import type { ViewOptions } from '../logic/viewOptions.js';
 import { DensityControl } from '../ui/DensityControl.js';
 import { ShortcutsHelp } from '../ui/ShortcutsHelp.js';
-import { Scope } from '../ui/Scope.js';
 import { ListLayoutMenu } from './ListLayoutMenu.js';
 import { MoreMenu } from './MoreMenu.js';
 import { SearchBox, type SearchBoxProps } from './SearchBox.js';
@@ -96,16 +95,14 @@ export function Toolbar({ count, hiddenDead, show, onShow, mode, onMode, options
       {contentRow}
     </HorizontalStack>
   );
-  // In the shell trail row (HeaderActions portals it there, outside our page root: Scope brings back the stylesheet scope and the density variables). A flex row of unknown width: it takes the room that is left (flex-1, min-w-0), wraps whole controls, no border or padding of its own.
+  // In the shell trail row (HeaderActions portals it there, outside our page root: the density variables are on the document element). A flex row of unknown width: it takes the room that is left (flex-1, min-w-0), wraps whole controls, no border or padding of its own.
   const toolbarContent = compact ? compactContent : content;
   return (
     <HeaderActions>
-      <Scope>
         {/* The same wrapper whether the detail is open or not: a swap would remount the search box and lose its focus. */}
         <HorizontalStack fill gap="gap-0" align="items-stretch" breakWords {...(detailOpen ? { hiddenBelow: 'lg' as const } : {})}>
           {toolbarContent}
         </HorizontalStack>
-      </Scope>
     </HeaderActions>
   );
 }

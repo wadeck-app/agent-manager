@@ -8,7 +8,7 @@
 import { Tooltip } from '@wadeck-app/dsl-ui';
 import type { ReactNode } from 'react';
 
-const PILL_LOOK = 'rounded-full border border-current px-2 py-0.5 text-xs font-semibold truncate';
+const PILL_LOOK = 'rounded-full border border-current px-2 py-0.5 text-am-xs font-semibold truncate';
 const TIP_FIT = 'pointer-events-none max-h-screen max-w-96 break-words';
 
 interface GroupHeaderNamePillProps {

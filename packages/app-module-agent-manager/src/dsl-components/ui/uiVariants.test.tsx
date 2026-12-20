@@ -16,8 +16,6 @@ import { DEFAULT_VIEW_OPTIONS, type ViewOptions } from '../logic/viewOptions.js'
 import { TreeList } from '../lists/TreeList.js';
 import { OwnedStateChip } from '../owned/OwnedStateChip.js';
 import { stubFetch } from '../owned/testFetch.js';
-import { Scope } from './Scope.js';
-import { PAGE_FONT_FAMILY } from '@/commons/scopeVars.js';
 import { UiVariantsContext } from './UiVariants.js';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -195,16 +193,10 @@ describe('the header shell', () => {
 });
 
 describe('the font', () => {
-  const scopeOf = (container: HTMLElement) => container.querySelector('.agents-scope') as HTMLElement;
-
-  it('the scope wrapper carries no data-font: the family is set inline on the wrapper, Geist first with the fallback stack', () => {
-    const { container } = render(<Scope>content</Scope>);
-    expect(scopeOf(container)).not.toHaveAttribute('data-font');
-    expect(PAGE_FONT_FAMILY).toBe("'AM Geist', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif");
-    // The browser may normalise quotes in the serialised style, so compare without them.
-    expect(scopeOf(container).getAttribute('style')?.replaceAll('"', "'")).toContain(`font-family: ${PAGE_FONT_FAMILY}`);
+  it('the module sets no page font: the text follows the dsl-ui theme (the stylesheet loads only the log font)', () => {
     const css = fs.readFileSync(path.join(__dirname, '..', 'styles', 'agents.css'), 'utf8');
-    expect(css).toContain("font-family: 'AM Geist';");
+    expect(css).not.toContain('AM Geist');
     expect(css).not.toContain('data-font');
+    expect([...css.matchAll(/font-family: '([^']+)'/g)].map((m) => m[1])).toEqual(['AM JetBrains Mono', 'AM JetBrains Mono', 'AM JetBrains Mono', 'AM JetBrains Mono']);
   });
 });

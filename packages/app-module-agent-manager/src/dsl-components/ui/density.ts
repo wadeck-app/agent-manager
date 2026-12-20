@@ -73,7 +73,7 @@ function notify(): void {
   listeners.forEach((listener) => listener());
 }
 
-/** Applies and saves a setting. Every scope wrapper (the page and each portal) follows at once. */
+/** Applies and saves a setting. Every mounted page follows at once (ui/useDensityVars.ts). */
 export function setDensity(next: DensitySetting): void {
   current = next;
   try {

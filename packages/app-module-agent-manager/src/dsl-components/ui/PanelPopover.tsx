@@ -1,7 +1,6 @@
 import { Popover } from '@wadeck-app/dsl-ui';
 import type { ReactNode } from 'react';
 import { NamedPanel } from './NamedPanel.js';
-import { Scope } from './Scope.js';
 
 export interface PanelPopoverProps {
   /** The button that opens the panel (the first focusable element of it is the one that gets aria-expanded and the focus back). */
@@ -26,16 +25,14 @@ export interface PanelPopoverProps {
 /**
  * The small popovers of the toolbar and the composer (layout menu, notices, text size, overflow menu, transport) on the library Popover: Escape and a click
  * outside close it, the focus goes to `focusOnOpen` when it opens and back to the trigger when it closes. The library portals the panel to the body, outside
- * `.agents-scope`, so the content is wrapped in a Scope (the scoped utilities and the density apply).
+ * the page, where the density variables are on the document element (ui/useDensityVars.ts).
  */
 export function PanelPopover({ trigger, open, onOpenChange, label, focusOnOpen, side = 'bottom', align = 'start', width, maxHeight, padded, focusable = false, children }: PanelPopoverProps) {
   return (
     <Popover trigger={trigger} open={open} onOpenChange={onOpenChange} side={side} align={align} focusOnOpen={focusOnOpen} padded={padded ?? false} width={width} maxHeight={maxHeight} ariaLabel={label}>
-      <Scope>
-        <NamedPanel focusable={focusable}>
-          {children}
-        </NamedPanel>
-      </Scope>
+      <NamedPanel focusable={focusable}>
+        {children}
+      </NamedPanel>
     </Popover>
   );
 }

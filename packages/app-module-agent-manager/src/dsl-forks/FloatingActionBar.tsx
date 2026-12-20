@@ -5,7 +5,7 @@
  * @considered Dialog
  */
 
-import { forwardRef, type ComponentType, type ReactNode } from 'react';
+import { forwardRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 export interface FloatingActionBarProps {
@@ -26,13 +26,11 @@ export interface FloatingActionBarProps {
   /** Data attributes and aria-label for accessibility */
   ariaLabel: string;
   testId?: string;
-  /** Wrapper drawn inside the portal (the module's style scope): a portal leaves the app root, so the caller supplies it. */
-  scope: ComponentType<{ children: ReactNode }>;
 }
 
 export const FloatingActionBar = forwardRef<HTMLDivElement, FloatingActionBarProps>(
   function FloatingActionBar(
-    { visible, before, actions, trailing, left, bottom, shown, ariaLabel, testId = 'batch-popup-strip', scope: Scope },
+    { visible, before, actions, trailing, left, bottom, shown, ariaLabel, testId = 'batch-popup-strip' },
     barRef,
   ) {
     if (!visible) {
@@ -45,21 +43,19 @@ export const FloatingActionBar = forwardRef<HTMLDivElement, FloatingActionBarPro
     // @formatter:on
 
     return createPortal(
-      <Scope>
-        <div data-testid={testId} className="pointer-events-none fixed z-40 flex justify-center px-2" style={{ left, right: 0, bottom }}>
-          <div
-            ref={barRef}
-            data-batch-bar=""
-            role="toolbar"
-            aria-label={ariaLabel}
-            className={`${barClassName} ${surfaceClass}`}
-          >
-            {before}
-            {actions}
-            <span className="ml-auto">{trailing}</span>
-          </div>
+      <div data-testid={testId} className="pointer-events-none fixed z-40 flex justify-center px-2" style={{ left, right: 0, bottom }}>
+        <div
+          ref={barRef}
+          data-batch-bar=""
+          role="toolbar"
+          aria-label={ariaLabel}
+          className={`${barClassName} ${surfaceClass}`}
+        >
+          {before}
+          {actions}
+          <span className="ml-auto">{trailing}</span>
         </div>
-      </Scope>,
+      </div>,
       document.body,
     );
   },

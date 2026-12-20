@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -49,14 +49,14 @@ describe('AppDialog', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
-  it('is named by its title and wraps its children in the module scope', () => {
+  it('is named by its title and renders its children in the dialog', () => {
     render(
       <AppDialog title="Sample" onClose={() => undefined}>
         <input aria-label="Field" />
       </AppDialog>,
     );
     const dialog = screen.getByRole('dialog', { name: 'Sample' });
-    expect(dialog.querySelector('.agents-scope')).not.toBeNull();
+    expect(within(dialog).getByLabelText('Field')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close dialog' })).toBeEnabled();
   });
 

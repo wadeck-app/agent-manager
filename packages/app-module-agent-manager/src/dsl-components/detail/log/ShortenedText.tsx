@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, type ReactNode } from 'react';
 import { Portal } from '@wadeck-app/dsl-ui';
-import { Scope, type LogEntry } from '../deps.js';
+import { type LogEntry } from '../deps.js';
 import { ClampFooterContext } from './ClampFooterContext.js';
 import { formatBytes } from './format.js';
 import { ShortenedNote } from './ShortenedNote.js';
@@ -36,7 +36,7 @@ export function ShortenedText({ entry, render }: { entry: TextEntry; render: (te
   return (
     <>
       {render(text)}
-      {clamp === undefined || note === null ? note : <Portal container={clamp.footer}><Scope>{note}</Scope></Portal>}
+      {clamp === undefined || note === null ? note : <Portal container={clamp.footer}>{note}</Portal>}
     </>
   );
 }

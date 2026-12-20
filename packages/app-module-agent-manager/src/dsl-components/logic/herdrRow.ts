@@ -8,7 +8,7 @@ import { type RowLook } from '@/commons/rowLookVars.js';
  * the program.
  */
 
-/** A tinted row sets a darker muted token on itself (commons/scopeVars.ts `--am-muted-on-tint`), so the ghost buttons on it keep 4.5:1; written in full, a built class has no CSS rule. */
+/** A tinted row sets a darker muted token on itself (commons/rowLookVars.ts `--am-muted-on-tint`, declared on the row wrapper), so the ghost buttons on it keep 4.5:1; written in full, a built class has no CSS rule. */
 export const DARKER_MUTED = '[--color-muted:var(--am-muted-on-tint)]';
 
 /** The hover of a row without tint: the host muted background, and the same darker muted token (the plain one gives 4.48 on it). */

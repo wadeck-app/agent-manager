@@ -22,7 +22,7 @@ export function ClampContainer({
   innerRef: React.Ref<HTMLDivElement>;
 }) {
   return (
-    <div ref={innerRef} data-clamped={cut ? 'true' : undefined} style={open ? undefined : { maxHeight: `${lines}lh` }} className={`w-full min-w-0 overflow-hidden text-sm leading-am-log ${cut ? FADE : ''}`}>
+    <div ref={innerRef} data-clamped={cut ? 'true' : undefined} style={open ? undefined : { maxHeight: `${lines}lh` }} className={`w-full min-w-0 overflow-hidden text-am-sm leading-am-log ${cut ? FADE : ''}`}>
       {children}
     </div>
   );

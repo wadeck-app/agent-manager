@@ -11,5 +11,5 @@
   "dsl-renderer/component-has-story": 0,
   "dsl-renderer/no-glue-in-business": 2,
   "dsl-renderer/no-glue-via-helper": 54,
-  "dsl-renderer/no-css-scope": 3
+  "dsl-renderer/no-css-scope": 0
 }

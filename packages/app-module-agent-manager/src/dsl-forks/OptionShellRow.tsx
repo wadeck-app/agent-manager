@@ -55,7 +55,7 @@ export function OptionShellRow({
   onContextMenu,
   rowProps,
 }: OptionShellRowProps) {
-  const rowClassName = `group relative cursor-pointer text-sm ${herdrBox ? 'mx-2 h-[30px] rounded-lg py-0 pl-2 pr-0.5' : ''} ${dragged ? 'opacity-50' : ''} ${
+  const rowClassName = `group relative cursor-pointer text-am-sm ${herdrBox ? 'mx-2 h-[30px] rounded-lg py-0 pl-2 pr-0.5' : ''} ${dragged ? 'opacity-50' : ''} ${
     look === undefined
       ? `border-l-2 ${
           selected

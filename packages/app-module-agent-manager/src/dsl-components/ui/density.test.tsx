@@ -15,7 +15,10 @@ import { DEFAULT_VIEW_OPTIONS } from '../logic/viewOptions.js';
 import { TrailSlot } from './TrailSlot.js';
 import { DensityControl } from './DensityControl.js';
 import { autoHint, densityHint } from './densityScale.js';
-import { Scope } from './Scope.js';
+import { useDensityVars } from './useDensityVars.js';
+import { densityVariables } from '@/commons/amVars.js';
+import type { Density } from '@/commons/densityScale.js';
+import type { ReactNode } from 'react';
 
 const REAL_WIDTH = window.innerWidth;
 
@@ -33,13 +36,38 @@ afterEach(() => {
   resetDensityCache();
 });
 
-function scopeOf(container: HTMLElement): HTMLElement {
-  const scope = container.querySelector<HTMLElement>('.agents-scope');
-  if (scope === null) {
-    throw new Error('no scope wrapper rendered');
-  }
-  return scope;
+/** A page of the module: it holds the density variables on the document element while it is mounted. */
+function Page({ children }: { children?: ReactNode }) {
+  useDensityVars();
+  return <>{children}</>;
 }
+
+/** Every variable of a density is set inline on the document element (where a portal, the shell header and the page all read it), and nothing is left of another density. */
+function expectDensity(density: Density): void {
+  const style = document.documentElement.style;
+  for (const [name, value] of Object.entries(densityVariables(density))) {
+    expect(style.getPropertyValue(name), `${density} ${name}`).toBe(value);
+  }
+}
+
+describe('density variables', () => {
+  it('the stylesheet default is back once the last page of the module is unmounted, and two pages share the variables', () => {
+    const first = render(<Page>a</Page>);
+    const second = render(<Page>b</Page>);
+    expectDensity('m');
+    first.unmount();
+    expectDensity('m');
+    second.unmount();
+    expect(document.documentElement.getAttribute('style') ?? '').not.toContain('--am-');
+  });
+
+  it('sets nothing but --am- custom properties on the document element, and no attribute', () => {
+    render(<Page>a</Page>);
+    const style = document.documentElement.style;
+    expect([...Array.from({ length: style.length }, (_, i) => style.item(i))].every((name) => name.startsWith('--am-'))).toBe(true);
+    expect(document.documentElement.getAttributeNames().sort()).toEqual(['style']);
+  });
+});
 
 describe('density setting', () => {
   it('defaults to auto, and an invalid saved value counts as nothing saved', () => {
@@ -59,52 +87,52 @@ describe('density setting', () => {
     expect(resolveDensity('auto', 2560)).toBe('l');
   });
 
-  it('is applied by the scope wrapper (data-density) and saved', () => {
-    const { container } = render(
-      <Scope>
+  it('is applied as variables on the document element and saved', () => {
+    render(
+      <Page>
         <p>content</p>
-      </Scope>,
+      </Page>,
     );
-    expect(scopeOf(container)).toHaveAttribute('data-density', 'm');
+    expectDensity('m');
     act(() => setDensity('l'));
-    expect(scopeOf(container)).toHaveAttribute('data-density', 'l');
+    expectDensity('l');
     expect(window.localStorage.getItem(DENSITY_STORAGE_KEY)).toBe('l');
   });
 
   it('is computed from the window width on the very first render (no flash), and follows a resize', () => {
     setWindowWidth(2560);
-    const { container } = render(<Scope>x</Scope>);
-    expect(scopeOf(container)).toHaveAttribute('data-density', 'l');
+    render(<Page>x</Page>);
+    expectDensity('l');
     act(() => {
       setWindowWidth(1900);
       window.dispatchEvent(new Event('resize'));
     });
-    expect(scopeOf(container)).toHaveAttribute('data-density', 'ml');
+    expectDensity('ml');
     act(() => {
       setWindowWidth(1440);
       window.dispatchEvent(new Event('resize'));
     });
-    expect(scopeOf(container)).toHaveAttribute('data-density', 'm');
+    expectDensity('m');
   });
 
   it('a stored S, M or L wins over the width', () => {
     setWindowWidth(2560);
     window.localStorage.setItem(DENSITY_STORAGE_KEY, 's');
     resetDensityCache();
-    const { container } = render(<Scope>x</Scope>);
-    expect(scopeOf(container)).toHaveAttribute('data-density', 's');
+    render(<Page>x</Page>);
+    expectDensity('s');
     act(() => {
       setWindowWidth(1200);
       window.dispatchEvent(new Event('resize'));
     });
-    expect(scopeOf(container)).toHaveAttribute('data-density', 's');
+    expectDensity('s');
   });
 
   it('is changed from the keyboard in the popover of the toolbar button, and Escape gives the focus back', async () => {
-    const { container } = render(
-      <Scope>
+    render(
+      <Page>
         <DensityControl />
-      </Scope>,
+      </Page>,
     );
     const button = screen.getByRole('button', { name: 'Text size' });
     expect(button).toHaveAttribute('aria-expanded', 'false');
@@ -118,11 +146,11 @@ describe('density setting', () => {
     await waitFor(() => {
       expect(window.localStorage.getItem(DENSITY_STORAGE_KEY)).toBe('s');
     });
-    expect(scopeOf(container)).toHaveAttribute('data-density', 's');
+    expectDensity('s');
     fireEvent.keyDown(screen.getAllByRole('radio')[1] as HTMLElement, { key: 'ArrowDown' });
     fireEvent.keyDown(screen.getAllByRole('radio')[2] as HTMLElement, { key: 'ArrowDown' });
     await waitFor(() => {
-      expect(scopeOf(container)).toHaveAttribute('data-density', 'l');
+      expectDensity('l');
     });
     // Around the end: back to Auto.
     fireEvent.keyDown(screen.getAllByRole('radio')[3] as HTMLElement, { key: 'ArrowDown' });
@@ -137,9 +165,9 @@ describe('density setting', () => {
   it('the popover says what Auto currently is', async () => {
     setWindowWidth(2560);
     render(
-      <Scope>
+      <Page>
         <DensityControl />
-      </Scope>,
+      </Page>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Text size' }));
     // Auto radio label shows current density, description is a hint about the auto behavior
@@ -162,7 +190,7 @@ describe('toolbar', () => {
     const { Toolbar } = await import('../workspace/Toolbar.js');
     render(
       <TrailSlot>
-      <Scope>
+      <Page>
         <Toolbar
           count={3}
           hiddenDead={0}
@@ -176,7 +204,7 @@ describe('toolbar', () => {
           helpOpen={false}
           onHelpOpenChange={() => undefined}
         />
-      </Scope>
+      </Page>
       </TrailSlot>,
     );
     expect(screen.getByRole('button', { name: 'Text size' })).toBeInTheDocument();
@@ -187,25 +215,25 @@ describe('toolbar', () => {
 
 describe('density across tabs', () => {
   it('follows a change made in another tab (storage event), and a cleared storage', () => {
-    const { container } = render(<Scope>x</Scope>);
-    expect(scopeOf(container)).toHaveAttribute('data-density', 'm');
+    render(<Page>x</Page>);
+    expectDensity('m');
     // Another tab wrote the key: the browser fires `storage` here with the new value already in the storage.
     window.localStorage.setItem(DENSITY_STORAGE_KEY, 'l');
     act(() => {
       window.dispatchEvent(new StorageEvent('storage', { key: DENSITY_STORAGE_KEY, newValue: 'l' }));
     });
-    expect(scopeOf(container)).toHaveAttribute('data-density', 'l');
+    expectDensity('l');
     // An unrelated key changes nothing.
     window.localStorage.setItem(DENSITY_STORAGE_KEY, 's');
     act(() => {
       window.dispatchEvent(new StorageEvent('storage', { key: 'something-else' }));
     });
-    expect(scopeOf(container)).toHaveAttribute('data-density', 'l');
+    expectDensity('l');
     window.localStorage.clear();
     act(() => {
       window.dispatchEvent(new StorageEvent('storage', { key: null }));
     });
-    expect(scopeOf(container)).toHaveAttribute('data-density', 'm');
+    expectDensity('m');
   });
 });
 
@@ -217,9 +245,9 @@ describe('popover hints', () => {
     expect(densityHint('l')).toBe('17 px text, 24 px icons, 40 px buttons');
     expect(autoHint()).toBe('Follows the window: Medium plus from 1700 px wide, Large from 2200 px');
     render(
-      <Scope>
+      <Page>
         <DensityControl />
-      </Scope>,
+      </Page>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Text size' }));
     // RadioGroup renders description via aria-describedby (not visible text)
@@ -246,9 +274,9 @@ describe('density storage problems are said, not swallowed', () => {
     window.localStorage.setItem(DENSITY_STORAGE_KEY, 'huge');
     resetDensityCache();
     render(
-      <Scope>
+      <Page>
         <DensityControl />
-      </Scope>,
+      </Page>,
     );
     const button = screen.getByRole('button', { name: /Text size/ });
     expect(button).toHaveAccessibleName('Text size (a note about the saved setting)');
@@ -262,9 +290,9 @@ describe('density storage problems are said, not swallowed', () => {
   it('a setting that cannot be saved is said, and still applies for the session', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     render(
-      <Scope>
+      <Page>
         <DensityControl />
-      </Scope>,
+      </Page>,
     );
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('quota');

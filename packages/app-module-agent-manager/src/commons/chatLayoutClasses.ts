@@ -5,7 +5,7 @@
 
 export const CHAT_LAYOUT_CLASSES = {
   block: 'group relative',
-  headerName: 'text-xs font-medium text-muted',
+  headerName: 'text-am-xs font-medium text-muted',
   ruleCard: 'group relative flex w-full flex-col gap-1 border-l-2 py-1 pl-3 pr-2',
   lineCard: 'group relative flex w-full items-start gap-2 px-2 py-0.5',
 
@@ -72,14 +72,14 @@ export const CHAT_LAYOUT_CLASSES = {
       card: 'group relative flex w-full flex-col gap-1 border-l-2 py-1 pl-3 pr-2',
       tone: 'border-primary bg-primary-light',
       leadClass: '',
-      name: 'text-xs font-semibold uppercase tracking-wide text-muted',
+      name: 'text-am-xs font-semibold uppercase tracking-wide text-muted',
     },
     assistant: {
       outer: 'flex',
       card: 'group relative flex w-full flex-col gap-1 border-l-2 py-1 pl-3 pr-2',
       tone: 'border-hue-purple',
       leadClass: '',
-      name: 'text-xs font-semibold uppercase tracking-wide text-muted',
+      name: 'text-am-xs font-semibold uppercase tracking-wide text-muted',
     },
   },
 };

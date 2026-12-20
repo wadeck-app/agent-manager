@@ -194,10 +194,10 @@ describe('NoticesButton', () => {
     render(<NoticesButton items={[A]} />);
     open();
     const panel = screen.getByRole('dialog', { name: 'Notices' });
-    // The library portals the panel: it is not inside the button box, and the module scope wrapper inside it carries the scoped utilities.
+    // The library portals the panel: it is not inside the button box.
     expect(document.querySelector('[data-notices]')?.contains(panel)).toBe(false);
     const inner = panel.querySelector<HTMLElement>('[data-am-popover]');
-    expect(inner?.closest('.agents-scope')).not.toBeNull();
+    expect(inner).not.toBeNull();
     // List is scrollable
     expect(screen.getByRole('list', { name: 'Notices' })).toBeInTheDocument();
   });

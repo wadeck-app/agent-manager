@@ -1,5 +1,6 @@
 import { Banner, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useNow } from '../ui/hooks.js';
+import { useDensityVars } from '../ui/useDensityVars.js';
 import { ResponsiveGrid } from '@/dsl-forks/ResponsiveGrid.js';
 import { BlockedSessionsSection } from './BlockedSessionsSection.js';
 import { DenialsSection } from './DenialsSection.js';
@@ -14,6 +15,7 @@ import type { GuardrailsOverviewDto } from '../shared.js';
  * file and what to do, never an empty section.
  */
 export function GuardrailsPage({ overview, failed = false }: { overview: GuardrailsOverviewDto | undefined; /** The page source answered an error (the notices button of the page header says it): do not claim to be loading. */ failed?: boolean }) {
+  useDensityVars();
   const now = useNow(1000);
   const data = overview;
   return (

@@ -38,9 +38,9 @@ export function groupHeaderCount(variant: GroupHeaderVariant): string {
     case 'herdr':
       return 'text-[11px] tabular-nums text-muted-tint';
     case 'bar':
-      return 'rounded-full bg-surface px-1.5 py-0.5 text-xs tabular-nums text-muted-tint';
+      return 'rounded-full bg-surface px-1.5 py-0.5 text-am-xs tabular-nums text-muted-tint';
     case 'pill':
-      return 'text-xs tabular-nums text-muted-tint';
+      return 'text-am-xs tabular-nums text-muted-tint';
     default:
       throw new Error(`groupHeaderCount: unhandled variant ${String(variant)}`);
   }

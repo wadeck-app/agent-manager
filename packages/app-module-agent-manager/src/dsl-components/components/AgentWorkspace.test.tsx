@@ -85,21 +85,18 @@ describe('AgentWorkspace', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders every root inside the scope wrapper (the stylesheet only styles descendants of .agents-scope), the error banner too', () => {
+  it('renders the panes inside the workspace box', () => {
     const { container } = render(
       <Page>
         <AgentWorkspace sessions={[SHOP, DOCS]} />
       </Page>,
     );
-    const scope = container.firstElementChild as HTMLElement;
-    // The wrapper holds the whole workspace: both panes are inside it, and nothing of the workspace is a sibling of it.
-    expect(scope.querySelector('[data-pane="list"]')).not.toBeNull();
-    expect(scope.querySelector('[data-pane="detail"]')).not.toBeNull();
     // The workspace box (toolbar and panes, no frame of its own around them) is the hook of the screen measures (poc/scripts/measure-workspace.js).
-    const box = scope.querySelector('[data-agent-workspace]');
+    const box = container.querySelector('[data-agent-workspace]');
     expect(box).not.toBeNull();
     expect(box?.querySelector('[data-pane="list"]')).not.toBeNull();
-    expect(container.querySelectorAll('[data-pane]')).toHaveLength(scope.querySelectorAll('[data-pane]').length);
+    expect(box?.querySelector('[data-pane="detail"]')).not.toBeNull();
+    expect(container.querySelectorAll('[data-pane]')).toHaveLength(box?.querySelectorAll('[data-pane]').length ?? -1);
   });
 
   it('shows a loading state while the page has no answer, then the sessions it is given, and makes no request of its own for the list', async () => {

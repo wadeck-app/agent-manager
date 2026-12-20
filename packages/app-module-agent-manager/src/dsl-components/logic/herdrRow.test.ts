@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { scopeVariables } from '@/commons/scopeVars.js';
+import { rowLookVars } from '@/commons/rowLookVars.js';
+import { DEFAULT_ROW_LOOK } from './rowLook.js';
 import { herdrLight, herdrLook, herdrTint, stateRing, stateTint } from './herdrRow.js';
 
 describe('the Herdr light of a state', () => {
@@ -42,8 +43,8 @@ describe('the muted text on a tinted or hovered row (console contrast warnings 4
     expect(herdrLook('idle', false, false).idle).toContain(`hover:${DARKER_MUTED}`);
   });
 
-  it('the page scope defines the darker muted token as a mix of 50 % content (measured: 4.66 on the red tint, 5.46 on the blue one)', () => {
-    expect(scopeVariables('m')['--am-muted-on-tint']).toBe('color-mix(in srgb, var(--color-muted) 50%, var(--color-content))');
+  it('the row wrapper defines the darker muted token as a mix of 50 % content (measured: 4.66 on the red tint, 5.46 on the blue one)', () => {
+    expect(rowLookVars(DEFAULT_ROW_LOOK)['--am-muted-on-tint']).toBe('color-mix(in srgb, var(--color-muted) 50%, var(--color-content))');
   });
 });
 

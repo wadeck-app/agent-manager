@@ -1,5 +1,5 @@
 import { Card, Text } from '@wadeck-app/dsl-ui';
-import { Scope } from '../ui/Scope.js';
+import { useDensityVars } from '../ui/useDensityVars.js';
 
 export interface PageNoteProps {
   /** The note, one short paragraph of plain text. */
@@ -14,11 +14,10 @@ export interface PageNoteProps {
  * @registryTags note text
  */
 export function PageNote({ text }: PageNoteProps) {
+  useDensityVars();
   return (
-    <Scope>
-      <Card padding="sm" shadow={false}>
-        <Text text={text} size="sm" />
-      </Card>
-    </Scope>
+    <Card padding="sm" shadow={false}>
+      <Text text={text} size="sm" />
+    </Card>
   );
 }

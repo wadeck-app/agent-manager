@@ -6,9 +6,9 @@ import dslUiPreset, { dslUiContent } from '@wadeck-app/dsl-ui/tailwind-preset';
  * Tailwind config of the module's stylesheet (scripts/build-css.ts sets the content globs to absolute paths).
  * The preset owns the colour mapping (semantic tokens, hue tokens) and the dark-mode selector.
  *
- * The type and icon scale of the page is driven by CSS variables set per density (styles/agents.css: `.agents-scope[data-density='s'|'m'|'l']`), so
- * the user's S / M / L setting resizes everything with no class change: `text-xs`, `text-sm` and `text-base` are redefined here to read the variables
- * (inside the scope only: the module stylesheet is scoped under `.agents-scope`), and the tokens below name the roles that have no Tailwind step.
+ * The type and icon scale of the page is driven by CSS variables (defaults at `:root` from the stylesheet build, the chosen density set on the document element by
+ * ui/useDensityVars.ts), so the user's S / M / L setting resizes everything with no class change: `text-am-xs`, `text-am-sm` and `text-am-base` (module-owned utilities: Tailwind's own text-xs/sm/base stay the standard dsl-ui sizes, the module sheet is global) read
+ * the variables, and the tokens below name the roles that have no Tailwind step.
  */
 export default {
   presets: [dslUiPreset],
@@ -20,16 +20,17 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Muted text on a tinted surface (chips, selected row, red card): the muted token mixed toward the content colour, see styles/agents.css.
-        'muted-tint': 'var(--am-muted-tint)',
+        // Muted text on a tinted surface (chips, selected row, red card): the muted token mixed toward the content colour. Written in full (no custom property): it resolves at the
+        // element, so a themed subtree and a portal get their own muted and content tokens.
+        'muted-tint': 'color-mix(in srgb, var(--color-muted) 78%, var(--color-content))',
       },
       fontSize: {
         // Secondary text, timestamps, counts (never below 12 px).
-        xs: ['var(--am-fs-xs)', { lineHeight: 'var(--am-lh-xs)' }],
+        'am-xs': ['var(--am-fs-xs)', { lineHeight: 'var(--am-lh-xs)' }],
         // Row titles, log prose, buttons.
-        sm: ['var(--am-fs-sm)', { lineHeight: 'var(--am-lh-sm)' }],
+        'am-sm': ['var(--am-fs-sm)', { lineHeight: 'var(--am-lh-sm)' }],
         // Titles and the reply box (16 px or more: no zoom on touch screens).
-        base: ['var(--am-fs-base)', { lineHeight: 'var(--am-lh-base)' }],
+        'am-base': ['var(--am-fs-base)', { lineHeight: 'var(--am-lh-base)' }],
         // Tool lines and tool output (monospace).
         'am-mono': ['var(--am-fs-mono)', { lineHeight: 'var(--am-lh-mono)' }],
       },

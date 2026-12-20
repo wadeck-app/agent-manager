@@ -1,4 +1,4 @@
-import { Scope, Text } from '../deps.js';
+import { Text } from '../deps.js';
 import type { SessionCostDto } from '../deps.js';
 import { StatusTokenCounts } from '@/dsl-forks/StatusTokenCounts.js';
 import { costEstimateNote, sessionCostLines } from './costText.js';
@@ -20,15 +20,13 @@ export function TokenCounts({ tokensIn, tokensOut, cost }: { tokensIn: number | 
       : sessionCostLines(cost).map((line) => ({
           label: line.label,
           value: (
-            <Scope>
-              <Text
-                text={line.value}
-                weight="medium"
-                tabular
-                tone={line.missing ? 'muted' : 'default'}
-                data={{ 'cost-line': '' }}
-              />
-            </Scope>
+            <Text
+              text={line.value}
+              weight="medium"
+              tabular
+              tone={line.missing ? 'muted' : 'default'}
+              data={{ 'cost-line': '' }}
+            />
           ),
         }));
 

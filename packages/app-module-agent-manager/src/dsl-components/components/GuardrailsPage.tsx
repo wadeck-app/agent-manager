@@ -1,6 +1,5 @@
 import { GuardrailsPage as Body } from '../guardrails/GuardrailsPage.js';
 import type { GuardrailsOverviewDto } from '../shared.js';
-import { Scope } from '../ui/Scope.js';
 
 export interface GuardrailsPageProps {
   /** `$sources.overview`: the answer of GET /guardrails/overview (the page owns the poll). Absent while loading; an answer with `ok: false` is shown by the page, not here. */
@@ -15,9 +14,5 @@ export interface GuardrailsPageProps {
  * @registryTags guardrails bypass denials read-only
  */
 export function GuardrailsPage({ overview }: GuardrailsPageProps) {
-  return (
-    <Scope>
-      <Body overview={overview !== undefined && overview.ok ? overview : undefined} failed={overview !== undefined && !overview.ok} />
-    </Scope>
-  );
+  return <Body overview={overview !== undefined && overview.ok ? overview : undefined} failed={overview !== undefined && !overview.ok} />;
 }

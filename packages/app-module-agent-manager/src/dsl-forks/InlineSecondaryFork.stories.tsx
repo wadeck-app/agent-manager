@@ -5,5 +5,5 @@ const meta = { title: 'dsl-forks/InlineSecondaryFork', component: InlineSecondar
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = { args: { textClass: 'text-xs', children: 'packages/app-module-agent-manager' } };
-export const Larger: Story = { args: { textClass: 'text-sm', children: 'packages/app-module-agent-manager' } };
+export const Default: Story = { args: { textClass: 'text-am-xs', children: 'packages/app-module-agent-manager' } };
+export const Larger: Story = { args: { textClass: 'text-am-sm', children: 'packages/app-module-agent-manager' } };

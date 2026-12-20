@@ -1,5 +1,5 @@
 /**
- * The scale the page is drawn with: one set of `--am-*` variables per value, set inline on the scope wrapper (dsl-forks/ScopeFork.tsx, from scopeVars.ts). `ml` ("Medium plus") sits between
+ * The scale the page is drawn with: one set of `--am-*` variables per value, set on the document element (ui/useDensityVars.ts, from amVars.ts; the stylesheet holds the default at `:root`). `ml` ("Medium plus") sits between
  * M and L: the jump from 15 to 17 px text is too big for a window that is a little too wide for M and not wide enough for L.
  */
 export type Density = 's' | 'm' | 'ml' | 'l';
@@ -26,8 +26,8 @@ export interface DensityScale {
 }
 
 /**
- * The one table of the sizes per density. The popover hints (text, icons, buttons) are written from it (DensityControl), the scope wrapper sets the `--am-*` variables from it, and a test
- * (build/scopedCss.test.ts) checks it, so the words the user reads and the sizes the page uses cannot drift apart.
+ * The one table of the sizes per density. The popover hints (text, icons, buttons) are written from it (DensityControl), the `--am-*` variables are set from it, and a test
+ * (build/rootCss.test.ts) checks it, so the words the user reads and the sizes the page uses cannot drift apart.
  */
 export const DENSITY_SCALE: Record<Density, DensityScale> = {
   // @formatter:off
@@ -78,7 +78,7 @@ export const LOG_SCALE: Record<Density, LogScale> = {
   // @formatter:on
 };
 
-/** The wrapper-level variable that carries each log step (the scroller re-points the page variable at it, see LOG_REPOINT). */
+/** The `:root` variable that carries each log step (the scroller re-points the page variable at it, see LOG_REPOINT). */
 export const LOG_VARIABLES: Record<keyof LogScale, string> = {
   fsXs: '--am-log-fs-xs',
   lhXs: '--am-log-lh-xs',
@@ -89,7 +89,7 @@ export const LOG_VARIABLES: Record<keyof LogScale, string> = {
   lhLog: '--am-log-lh-log',
 };
 
-/** Under the log scroller each page variable reads its log counterpart: `--am-fs-xs: var(--am-log-fs-xs)`... A custom property cannot be set per descendant class from the wrapper, so the scroller does it inline. */
+/** Under the log scroller each page variable reads its log counterpart: `--am-fs-xs: var(--am-log-fs-xs)`... A custom property cannot be set per descendant class from the root, so the scroller does it inline. */
 export const LOG_REPOINT: Record<string, string> = Object.fromEntries(
   (Object.keys(LOG_VARIABLES) as (keyof LogScale)[]).map((key) => [SCALE_VARIABLES[key], `var(${LOG_VARIABLES[key]})`]),
 );

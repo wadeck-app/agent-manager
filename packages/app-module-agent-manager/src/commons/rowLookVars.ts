@@ -96,9 +96,18 @@ export function activeImage(look: RowLook): string {
   return layers.length === 0 ? 'none' : layers.join(', ');
 }
 
+/**
+ * The muted token a tinted or hovered row sets on itself (class `[--color-muted:var(--am-muted-on-tint)]`), so the ghost "Actions of" button below keeps 4.5:1.
+ * Measured on build 270 (guard line, red "needs" row bg rgb(225,194,194)): 30 % toward content gave ink rgb(79,94,115) = 3.99; 50 % gives rgb(65,78,99) = 5.08.
+ * Declared on the wrapper (not at `:root`): a var() inside a custom property is resolved where it is declared, so the theme of the wrapper's subtree is the one mixed.
+ * It cannot be written on the row itself (`--color-muted` would reference itself).
+ */
+export const MUTED_ON_TINT = 'color-mix(in srgb, var(--color-muted) 50%, var(--color-content))';
+
 /** The CSS custom properties the list reads (the classes of logic/herdrRow.ts point at them): set once on a wrapper of the list. */
 export function rowLookVars(look: RowLook): Record<string, string> {
   const vars: Record<string, string> = {
+    '--am-muted-on-tint': MUTED_ON_TINT,
     '--am-herdr-active-edge': look.focusOutline ? hueSolid(look.focusColor) : 'transparent',
     '--am-herdr-active-bg': activeImage(look),
   };

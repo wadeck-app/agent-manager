@@ -25,7 +25,6 @@ export { FOCUS_RING } from '@/commons/uiUtils.js';
 export { useMediaQuery, useMinWidth, useNow, WIDE_SCREEN_PX } from '../ui/hooks.js';
 export { AUTO_ML_FROM_PX } from '../ui/density.js';
 export { Tooltip, HorizontalStack, Icon, Text, VerticalStack, Card, Notice } from '@wadeck-app/dsl-ui';
-export { Scope } from '../ui/Scope.js';
 export { CountBadge } from '../ui/CountBadge.js';
 export { PanelPopover } from '../ui/PanelPopover.js';
 export { POPUP_SECTION } from '../ui/popupSurface.js';

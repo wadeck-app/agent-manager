@@ -1,11 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { ReactNode } from 'react';
 import { ButtonAction } from '@wadeck-app/dsl-ui';
 import { FloatingActionBar } from './FloatingActionBar.js';
-
-function Scope({ children }: { children: ReactNode }) {
-  return <div className="agents-scope">{children}</div>;
-}
 
 const meta = {
   title: 'dsl-forks/FloatingActionBar',
@@ -19,7 +14,6 @@ const meta = {
     left: '0px',
     bottom: 24,
     ariaLabel: 'Batch actions',
-    scope: Scope,
   },
 } satisfies Meta<typeof FloatingActionBar>;
 export default meta;

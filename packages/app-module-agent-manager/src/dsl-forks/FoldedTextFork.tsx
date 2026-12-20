@@ -28,7 +28,7 @@ export function FoldedTextFork({ text, foldAt, open, line }: FoldedTextForkProps
         {text}
       </span>
       {line === undefined ? null : (
-        <span data-action-result="" className="mt-0.5 block text-xs">
+        <span data-action-result="" className="mt-0.5 block text-am-xs">
           {line}
         </span>
       )}

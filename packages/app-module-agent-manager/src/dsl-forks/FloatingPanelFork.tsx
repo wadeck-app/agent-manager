@@ -51,7 +51,7 @@ export function FloatingPanelFork({ x, y, width = 260, label, onClose, children 
   }, []);
 
   return (
-    <div ref={box} role="dialog" aria-label={label} style={{ position: 'fixed', left: place.left, top: place.top, width }} className={`z-50 flex flex-col gap-1 ${POPUP_SURFACE} p-2 text-sm`}>
+    <div ref={box} role="dialog" aria-label={label} style={{ position: 'fixed', left: place.left, top: place.top, width }} className={`z-50 flex flex-col gap-1 ${POPUP_SURFACE} p-2 text-am-sm`}>
       {children}
     </div>
   );

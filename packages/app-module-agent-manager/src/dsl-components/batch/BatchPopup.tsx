@@ -3,7 +3,6 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { footerClearance } from './footerClearance.js';
 import { selectedText } from '../logic/selection.js';
 import { FloatingActionBar } from '@/dsl-forks/FloatingActionBar.js';
-import { Scope } from '../ui/Scope.js';
 
 /** Space kept between the popup and the A/B dock under it. */
 export const DOCK_GAP = 8;
@@ -127,7 +126,6 @@ export function BatchPopup({ count, onClear, children }: BatchPopupProps) {
       bottom={bottom}
       shown={shown}
       ariaLabel="Actions on the selected sessions"
-      scope={Scope}
     />
   );
 }
