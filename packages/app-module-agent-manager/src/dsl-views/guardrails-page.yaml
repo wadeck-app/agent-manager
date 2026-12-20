@@ -3,10 +3,12 @@
 # The overview is polled every 5 s by this page, errors answered as data (inlineErrors: errorText). The denial timeline is read on demand by the component through the `$queries` below (filters, and the PIN for command texts: the shell fetcher opens its dialog).
 $sources:
   overview:
-    url: GET /api/modules/agent-manager/guardrails/overview
+    $type: http
+    url: /api/modules/agent-manager/guardrails/overview
     poll: 5s
     params:
       inlineErrors: 'true'
+    strictParams: false
 
 # The denial timeline. Payload `{ day, category, session, limit }`: an empty day, category or session drops its pair (`{x?}`), the limit is always sent.
 # `readDenialsCommands` is the same list with the unmasked command texts: a PIN-gated route (commons/routeClasses.ts), the shell asks the PIN.

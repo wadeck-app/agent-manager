@@ -88,8 +88,9 @@ export function guardrailsPageReads(): PageReads {
 export function fetchBackedSource(name: string): (payload?: unknown) => Promise<unknown> {
   const page = load(sessionsPageYaml) as { $sources?: Record<string, { url?: string }> };
   const url = page.$sources?.[name]?.url;
-  if (url === undefined || !url.startsWith('GET ')) {
+  // A `$type: http` source writes its url as a bare path (a GET); the legacy form wrote "GET /path".
+  if (url === undefined || !(url.startsWith('/') || url.startsWith('GET /'))) {
     throw new Error(`sessions-page.yaml has no GET $sources.${name}: the test helper of the page reads is stale`);
   }
-  return backedRead(name, url.slice('GET '.length));
+  return backedRead(name, url.startsWith('GET ') ? url.slice('GET '.length) : url);
 }

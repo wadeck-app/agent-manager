@@ -8,52 +8,63 @@
 # The overview of the w-guardrails files (Permissions tab of the selected agent) is the second source, polled every 5 s by this page as well (the route is cheap once warm);
 # the workspace gets it as a prop and asks for an immediate re-run (`$refresh`) after a bypass was added or revoked.
 # The table of the sessions is a page of its own: sessions-table.yaml (nav "Table", /table), reached from the side menu.
+# Typed sources (`$type: http`, read through the shell fetcher): each source answers, fails and polls ALONE (the rows show as soon as `sessions` answers, a slow source holds nothing),
+# and there is no batch reload. A source without `poll` is read at mount and again only through `$refresh(name)` (it keeps its previous data until the new answer).
 $sources:
   sessions:
-    url: GET /api/modules/agent-manager/sessions
+    $type: http
+    url: /api/modules/agent-manager/sessions
     poll: 5s
     params:
       inlineErrors: 'true'
       show: $urlParam.show
+    strictParams: false
   guardrails:
-    url: GET /api/modules/agent-manager/guardrails/overview
+    $type: http
+    url: /api/modules/agent-manager/guardrails/overview
     poll: 5s
     params:
       inlineErrors: 'true'
-  # The bypasses of the selected session from the plugin's admin CLI (the only list that can revoke). With no ?session= the runtime skips this source (no request, a console warning).
+    strictParams: false
+  # The bypasses of the selected session from the plugin's admin CLI (the only list that can revoke). With no ?session= the source is not requested (no request, one console warning: strictParams false).
   grants:
-    # Each read starts the plugin's admin CLI: it follows the selected session (?session=) and the refresh after a bypass, never the 5 s tick of the sources above.
-    pollAlone: true
-    url: GET /api/modules/agent-manager/guardrails/sessions/{session}/grants
+    # Each read starts the plugin's admin CLI: no `poll`, it follows the selected session (?session=) and the refresh after a bypass, never the 5 s tick of the sources above.
+    $type: http
+    url: /api/modules/agent-manager/guardrails/sessions/{session}/grants
     params:
       inlineErrors: 'true'
       session: $urlParam.session
-  # The categories of the plugin for the folder of the selected session (Permissions tab). Same rule as `grants`: each read starts the plugin's admin CLI, so it follows the selected session and `refresh('rules')`, never the 5 s tick.
+    strictParams: false
+  # The categories of the plugin for the folder of the selected session (Permissions tab). Same rule as `grants`: each read starts the plugin's admin CLI, so it follows the selected session and `refresh('rules')`, never a tick.
   rules:
-    pollAlone: true
-    url: GET /api/modules/agent-manager/guardrails/sessions/{session}/rules
+    $type: http
+    url: /api/modules/agent-manager/guardrails/sessions/{session}/rules
     params:
       inlineErrors: 'true'
       session: $urlParam.session
-  # The background tasks of the selected session (log of the detail). Not on the 5 s tick: the log asks for a new read with `refresh('backgroundTasks')` when its cursor moves.
+    strictParams: false
+  # The background tasks of the selected session (log of the detail). No `poll`: the log asks for a new read with `refresh('backgroundTasks')` when its cursor moves.
   backgroundTasks:
-    pollAlone: true
-    url: GET /api/modules/agent-manager/sessions/{session}/background-tasks
+    $type: http
+    url: /api/modules/agent-manager/sessions/{session}/background-tasks
     params:
       inlineErrors: 'true'
       session: $urlParam.session
-  # The older model versions valid for the provider of the daemon (launch, fork and thread dialogs). Not on the 5 s tick: the daemon reads its env and transcripts for it; the dialogs ask again with `refresh('models')` when the last answer failed.
+    strictParams: false
+  # The older model versions valid for the provider of the daemon (launch, fork and thread dialogs). No `poll`: the daemon reads its env and transcripts for it; the dialogs ask again with `refresh('models')` when the last answer failed.
   models:
-    pollAlone: true
-    url: GET /api/modules/agent-manager/models
+    $type: http
+    url: /api/modules/agent-manager/models
     params:
       inlineErrors: 'true'
-  # The daemon's record of every owned session (header of the selected agent, fork and thread dialogs). Not on the 5 s tick (the list above already says the state): the header asks again with `refresh('owned')` when the selection or the owned state of its row changes.
+    strictParams: false
+  # The daemon's record of every owned session (header of the selected agent, fork and thread dialogs). No `poll` (the list above already says the state): the header asks again with `refresh('owned')` when the selection or the owned state of its row changes.
   owned:
-    pollAlone: true
-    url: GET /api/modules/agent-manager/owned
+    $type: http
+    url: /api/modules/agent-manager/owned
     params:
       inlineErrors: 'true'
+    strictParams: false
 
 # The writes the shell fetcher sends for the workspace (module CSRF token and PIN dialog by the shell: manifest `csrf`). The workspace gets each as a prop, `$ctx.<name>`; the body is the payload it passes.
 $actions:

@@ -4,6 +4,8 @@ import { mountPage } from './pageHarness.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
+const BASE = '/api/modules/agent-manager';
+
 /** The path of a request without its query ('GET /api/...'). */
 function pathOf(request: string): string {
   return request.split('?')[0]!;
@@ -27,6 +29,21 @@ describe('the page sources at mount', () => {
     await waitFor(() => expect(page.requests.length).toBeGreaterThan(0));
     const perRoute = counts(page.requests);
     const repeated = Object.entries(perRoute).filter(([, count]) => count > 1);
+    expect(repeated, `requests in order:\n${page.requests.join('\n')}`).toEqual([]);
+  });
+
+  // Typed sources publish each answer alone: a slow `guardrails` must not hold the rows of `sessions` (the legacy batch waited for every source of the load).
+  it('the rows show while the guardrails overview has not answered', async () => {
+    const page = mountPage('liveness-unproved', { routes: { [`GET ${BASE}/guardrails/overview`]: () => new Promise(() => undefined) } });
+    await screen.findAllByText('Liveness unproved');
+    expect(page.requests.map(pathOf)).toContain(`GET ${BASE}/guardrails/overview`);
+  });
+
+  it('a held source causes no repeated request of another one (no full-batch reload)', async () => {
+    const page = mountPage('liveness-unproved', { routes: { [`GET ${BASE}/guardrails/overview`]: () => new Promise(() => undefined) } });
+    await screen.findAllByText('Liveness unproved');
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const repeated = Object.entries(counts(page.requests)).filter(([, count]) => count > 1);
     expect(repeated, `requests in order:\n${page.requests.join('\n')}`).toEqual([]);
   });
 });

@@ -8,7 +8,8 @@ const BASE = '/api/modules/agent-manager';
 /** The `GET` source urls of the Agents page, with the module base: a scenario with no route for one of them blanks the whole page ("Scenario has no route for GET ..."). */
 function pageSourceRoutes(): string[] {
   const yaml: string = sessionsPageYaml;
-  const urls = [...yaml.matchAll(/^\s+url:\s+(GET\s+\S+)\s*$/gm)].map((match) => match[1]!);
+  // A `$type: http` source writes a bare path (a GET); a "GET /path" is the legacy form. The writes ("POST ...") are not matched.
+  const urls = [...yaml.matchAll(/^\s+url:\s+(GET\s+\S+|\/api\/\S+)\s*$/gm)].map((match) => (match[1]!.startsWith('GET ') ? match[1]! : `GET ${match[1]!}`));
   if (urls.length === 0) {
     throw new Error('no source url was found in sessions-page.yaml: the pattern of this test is stale');
   }

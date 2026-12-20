@@ -1,7 +1,8 @@
 /// <reference types="vite/client" />
 import { PageContent, UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
-import { createRegistry, GenericPageRunner, renderChildren, type ComponentRegistryEntry } from '@wadeck-app/dsl-renderer';
-import { compileRoutes, matchScenarioRoute, type ScenarioInstance } from '@wadeck-app/app-core-sdk/scenarios';
+import { createRegistry, GenericPageRunner, renderChildren, type ComponentRegistryEntry, type Fetcher } from '@wadeck-app/dsl-renderer';
+import { createTestHttpSourceType } from '@/dsl-scenarios/testHttpSourceType.js';
+import { compileRoutes, matchScenarioRoute, type ScenarioHandler, type ScenarioInstance } from '@wadeck-app/app-core-sdk/scenarios';
 import { render, type RenderResult } from '@testing-library/react';
 import { createElement, useMemo, type ReactElement } from 'react';
 import { MemoryRouter, useNavigate, useSearchParams } from 'react-router-dom';
@@ -82,10 +83,12 @@ function RouterUrlParams({ children }: { children: ReactElement }) {
 }
 
 /** Same ordering as the shell: the router is the ancestor of everything, the header slot of the page (tests have no shell header) comes after the page. */
-function Page({ fetcher }: { fetcher: (url: string, params?: Record<string, string>, body?: unknown) => Promise<unknown> }) {
+function Page({ fetcher }: { fetcher: Fetcher }) {
   // The shell's `navigate` is not needed by the Agents page; the hook only proves a router is mounted above (a missing one fails here with the router's own message).
   useNavigate();
-  const runner = createElement(GenericPageRunner, { yamlText: sessionsPageYaml, registry: pageRegistry(), fetcher, getToken: async () => null, pageKey: PAGE_ROUTE });
+  // As ModuleView of the shell: one `http` source type per fetcher, so the `$type: http` sources of the page run the way they do there.
+  const sourceTypes = useMemo(() => ({ http: createTestHttpSourceType(fetcher) }), [fetcher]);
+  const runner = createElement(GenericPageRunner, { yamlText: sessionsPageYaml, registry: pageRegistry(), fetcher, getToken: async () => null, pageKey: PAGE_ROUTE, sourceTypes });
   return createElement(RouterUrlParams, null, createElement(TrailSlot, null, runner));
 }
 
@@ -99,16 +102,20 @@ export interface MountedPage extends RenderResult {
  * scenario (`scenarios` id): every request (the page's `$sources` and `$actions` through `fetcher`, the components' own reads through the global `fetch` the shell stand-in
  * of test-setup uses) is answered by the scenario's route table. Needs the `ui` (jsdom) project: a test using it is named `*.page.test.ts` (vitest.config.ts). No JSX here (`.tsx` is only allowed in src/dsl-components), hence `createElement`. The caller restores `fetch` with `vi.unstubAllGlobals()` in an `afterEach`.
  */
-export function mountPage(scenarioId: string, options: { search?: string } = {}): MountedPage {
-  const answer = answerer(instanceOf(scenarioId));
+export function mountPage(scenarioId: string, options: { search?: string; routes?: Readonly<Record<string, ScenarioHandler>> } = {}): MountedPage {
+  const scenario = instanceOf(scenarioId);
+  // `routes` replaces routes of the scenario for this mount (a held or failing answer of one source).
+  const answer = answerer({ ...scenario, routes: { ...scenario.routes, ...options.routes } });
   const requests: string[] = [];
   const send = async (method: string, url: string, body: unknown): Promise<{ status: number; body: unknown }> => {
     requests.push(`${method} ${url}`);
     return answer(method, url, body);
   };
   const fetcher = async (spec: string, _params?: Record<string, string>, body?: unknown): Promise<unknown> => {
-    const [method = 'GET', ...rest] = spec.split(' ');
-    const answered = await send(method, rest.join(' '), body);
+    // As the shell fetcher: "METHOD /path", or a bare "/path" (what a `$type: http` source sends) which is a GET.
+    const space = spec.indexOf(' ');
+    const method = space < 0 ? 'GET' : spec.slice(0, space);
+    const answered = await send(method, space < 0 ? spec : spec.slice(space + 1), body);
     if (answered.status >= 400) {
       throw Object.assign(new Error(thrownMessage(answered.body)), { status: answered.status });
     }

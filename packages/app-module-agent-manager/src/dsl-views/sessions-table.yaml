@@ -2,11 +2,13 @@
 # Same source as that page: the registry-fed list, polled every 5 s, errors answered as data (inlineErrors: errorText).
 $sources:
   sessions:
-    url: GET /api/modules/agent-manager/sessions
+    $type: http
+    url: /api/modules/agent-manager/sessions
     poll: 5s
     params:
       inlineErrors: 'true'
       show: $urlParam.show
+    strictParams: false
 
 $type: PageContent
 maxWidth: full

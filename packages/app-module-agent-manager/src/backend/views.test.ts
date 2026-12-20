@@ -139,7 +139,8 @@ describe('dsl-views', () => {
   const urlsOf = (file: string, key: '$sources' | '$actions'): { name: string; method: string; path: string; url: string }[] => {
     const block = (parseView(file)[key] ?? {}) as Record<string, { url: string }>;
     return Object.entries(block).map(([name, spec]) => {
-      const [method = '', rest = ''] = spec.url.split(' ');
+      // A `$type: http` source writes a bare path (a GET); the legacy form and the actions write "METHOD /path".
+      const [method = '', rest = ''] = spec.url.startsWith('/') ? ['GET', spec.url] : spec.url.split(' ');
       return { name, method, path: rest.replace(/^\/api\/modules\/agent-manager/, '').split('?')[0]!, url: rest };
     });
   };
@@ -167,11 +168,28 @@ describe('dsl-views', () => {
   });
 
   it.each(viewFiles)('%s: every source polls every 5 s (the registry changes without any event in M1b)', (file) => {
-    // A `pollAlone` source (grants, rules, backgroundTasks, models, owned) has no `poll`: the tick of the other sources does not reload it (it follows the selected session and `refresh(name)`).
-    const sources = Object.entries((parseView(file)['$sources'] ?? {}) as Record<string, { poll?: string; pollAlone?: boolean }>).filter(([, source]) => source.pollAlone !== true);
-    expect(sources.length).toBeGreaterThan(0);
-    for (const [, source] of sources) {
+    // The read-on-demand sources of the Agents page (grants, rules, backgroundTasks, models, owned) have no `poll`: a typed source polls alone, so they follow the selected session and `refresh(name)` only.
+    const onDemand = new Set(['grants', 'rules', 'backgroundTasks', 'models', 'owned']);
+    const all = Object.entries((parseView(file)['$sources'] ?? {}) as Record<string, { poll?: string }>);
+    const polled = all.filter(([name]) => !onDemand.has(name));
+    expect(polled.length).toBeGreaterThan(0);
+    for (const [, source] of polled) {
       expect(source.poll).toBe('5s');
+    }
+    for (const [name, source] of all.filter(([name]) => onDemand.has(name))) {
+      expect(source.poll, `${file} ${name}`).toBeUndefined();
+    }
+  });
+
+  // Typed sources publish and poll alone; the legacy form reloads every source together and publishes only when all answered.
+  it.each(['sessions-page.yaml', 'sessions-table.yaml', 'guardrails-page.yaml'])('%s: every source is typed (`$type: http`, bare url, no legacy pollAlone), a missing {session} is skipped not failed', (file) => {
+    const sources = Object.entries((parseView(file)['$sources'] ?? {}) as Record<string, { $type?: string; url: string; pollAlone?: unknown; strictParams?: boolean }>);
+    expect(sources.length).toBeGreaterThan(0);
+    for (const [name, source] of sources) {
+      expect(source.$type, name).toBe('http');
+      expect(source.url.startsWith('/api/modules/agent-manager/'), name).toBe(true);
+      expect(source.pollAlone, name).toBeUndefined();
+      expect(source.strictParams, name).toBe(false);
     }
   });
 
