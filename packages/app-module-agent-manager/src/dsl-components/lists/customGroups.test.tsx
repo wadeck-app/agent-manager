@@ -36,7 +36,7 @@ function fakeApi(groups: CustomGroupDto[]): FakeApi {
 
 function useUrlService(): UrlParamService {
   const [params, setParams] = useState<Record<string, string>>({});
-  return { get: (key) => params[key] ?? null, set: (key, value) => setParams((current) => ({ ...current, [key]: value })) };
+  return { get: (key) => params[key] ?? null, set: (key, value) => setParams((current) => { const next = { ...current }; if (value === null) { delete next[key]; } else { next[key] = value; } return next; }) };
 }
 
 function Tree({ sessions, api, options = DEFAULT_VIEW_OPTIONS, search = '', marks, rowActions }: { sessions: AgentRow[]; api?: GroupsApi; options?: ViewOptions; search?: string; marks?: MarksApi; rowActions?: RowActionsApi }) {

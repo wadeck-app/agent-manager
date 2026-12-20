@@ -1,4 +1,7 @@
-import type { Fetcher, SourceEmitter, SourceType } from '@wadeck-app/dsl-renderer';
+import type { SourceEmitter, SourceType } from '@wadeck-app/dsl-renderer';
+
+/** The request function of the test shell: "METHOD /path" or a bare path (GET), optional params and body; resolves with the answer, rejects on a status >= 400. (No longer exported by dsl-renderer at 670.) */
+export type Fetcher = (spec: string, params?: Record<string, string>, body?: unknown, signal?: unknown) => Promise<unknown>;
 
 // TEST-ONLY equivalent of `createHttpSourceType` of the app-core shell (frontend-shell/src/sources/httpSourceType.ts). The shell's one is not exported by any SDK package,
 // so this keeps its semantics for the keys the pages of this module use: `url` (`{name}` required and encoded, `?name={name?}` dropped when empty), the params no placeholder

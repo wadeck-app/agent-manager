@@ -26,7 +26,7 @@ const ANCHOR = '27bf9648-39df-453b-bd04-99816f5c1819';
 
 function Page({ sessions }: { sessions: ReturnType<typeof row>[] }) {
   const [params, setParams] = useState<Record<string, string>>({ session: THREAD });
-  const service: UrlParamService = { get: (key) => params[key] ?? null, set: (key, value) => setParams((current) => ({ ...current, [key]: value })) };
+  const service: UrlParamService = { get: (key) => params[key] ?? null, set: (key, value) => setParams((current) => { const next = { ...current }; if (value === null) { delete next[key]; } else { next[key] = value; } return next; }) };
   return (
     <UrlParamContext.Provider value={service}>
       <Workspace sessions={sessions} userStateError="" hiddenDead={0} ownedError={null} ownedErrorText="" pageActions={READS} />

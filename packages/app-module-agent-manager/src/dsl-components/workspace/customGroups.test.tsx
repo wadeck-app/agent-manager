@@ -30,7 +30,7 @@ const group = (id: string, order: number): CustomGroupDto => ({ id, name: `Group
 
 function Page({ sessions, customGroups, mode = '' }: { sessions: SessionRowDto[]; customGroups: CustomGroupDto[]; mode?: string }) {
   const [params, setParams] = useState<Record<string, string>>({ mode });
-  const service: UrlParamService = { get: (key) => (params[key] === '' ? null : (params[key] ?? null)), set: (key, value) => setParams((current) => ({ ...current, [key]: value })) };
+  const service: UrlParamService = { get: (key) => (params[key] === '' ? null : (params[key] ?? null)), set: (key, value) => setParams((current) => { const next = { ...current }; if (value === null) { delete next[key]; } else { next[key] = value; } return next; }) };
   return (
     <UrlParamContext.Provider value={service}>
       <TrailSlot>

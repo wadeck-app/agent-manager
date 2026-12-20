@@ -20,7 +20,13 @@ function Page({ ownedError = null, address = {}, pageActions }: { ownedError?: {
     get: (key) => params[key] ?? null,
     set: (key, value, opts) =>
       setParams((current) => {
-        const next = { ...current, [key]: value };
+        // A null value removes the key (UrlParamService contract).
+        const next: Record<string, string> = { ...current };
+        if (value === null) {
+          delete next[key];
+        } else {
+          next[key] = value;
+        }
         (opts?.remove ?? []).forEach((removed) => delete next[removed]);
         return next;
       }),

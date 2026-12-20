@@ -17,7 +17,7 @@ const NOW = 2_000_000;
 /** A page: the selection is state, the URL parameters are state too (a set re-renders, like the router does). */
 function useUrlService(): UrlParamService {
   const [params, setParams] = useState<Record<string, string>>({});
-  return { get: (key) => params[key] ?? null, set: (key, value) => setParams((current) => ({ ...current, [key]: value })) };
+  return { get: (key) => params[key] ?? null, set: (key, value) => setParams((current) => { const next = { ...current }; if (value === null) { delete next[key]; } else { next[key] = value; } return next; }) };
 }
 
 interface HarnessProps {

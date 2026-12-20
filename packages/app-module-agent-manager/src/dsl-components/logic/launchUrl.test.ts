@@ -10,7 +10,12 @@ function fakeService(initial: Record<string, string> = {}): UrlParamService & { 
     map,
     get: (key) => map.get(key) ?? null,
     set: (key, value, opts) => {
-      map.set(key, value);
+      // A null value removes the key (UrlParamService contract).
+      if (value === null) {
+        map.delete(key);
+      } else {
+        map.set(key, value);
+      }
       (opts?.remove ?? []).forEach((removed) => map.delete(removed));
     },
   };

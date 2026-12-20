@@ -1,4 +1,5 @@
-import type { ActionType, ActionTypes, Fetcher } from '@wadeck-app/dsl-renderer';
+import type { ActionType, ActionTypes } from '@wadeck-app/dsl-renderer';
+import type { Fetcher } from '@/dsl-scenarios/testHttpSourceType.js';
 
 // TEST-ONLY equivalent of the `http` (write) and `get` (read) action types of the app-core shell. The shell's builders are not exported by any SDK package, so this keeps their semantics
 // for the keys the pages of this module use: `url` ("METHOD /path" for `http`, a bare path for `get`), `{name}` filled from the payload (encoded), `{name?}` only as a query value

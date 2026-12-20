@@ -25,7 +25,7 @@ let writes: Call[] = [];
 /** The page: the URL parameters are state. The tests of the lists run in the Groups mode (the default of the page is Tree): pass `mode: ''` to get the default. */
 function Page({ children, initial = {} }: { children: ReactNode; initial?: Record<string, string> }) {
   const [params, setParams] = useState<Record<string, string>>({ mode: 'groups', ...initial });
-  const service: UrlParamService = { get: (key) => params[key] ?? null, set: (key, value) => setParams((current) => ({ ...current, [key]: value })) };
+  const service: UrlParamService = { get: (key) => params[key] ?? null, set: (key, value) => setParams((current) => { const next = { ...current }; if (value === null) { delete next[key]; } else { next[key] = value; } return next; }) };
   return (
     <UrlParamContext.Provider value={service}>
       <TrailSlot>{isValidElement(children) ? cloneElement(children as React.ReactElement<Record<string, unknown>>, { ...pageActions }) : children}</TrailSlot>

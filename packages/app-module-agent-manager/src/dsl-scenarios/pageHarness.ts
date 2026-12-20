@@ -1,8 +1,8 @@
 /// <reference types="vite/client" />
 import { PageContent, UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
-import { createRegistry, GenericPageRunner, renderChildren, type ComponentRegistryEntry, type Fetcher } from '@wadeck-app/dsl-renderer';
+import { createRegistry, GenericPageRunner, renderChildren, type ComponentRegistryEntry } from '@wadeck-app/dsl-renderer';
 import { createTestActionTypes } from '@/dsl-scenarios/testHttpActionTypes.js';
-import { createTestHttpSourceType } from '@/dsl-scenarios/testHttpSourceType.js';
+import { createTestHttpSourceType, type Fetcher } from '@/dsl-scenarios/testHttpSourceType.js';
 import { compileRoutes, matchScenarioRoute, type ScenarioHandler, type ScenarioInstance } from '@wadeck-app/app-core-sdk/scenarios';
 import { render, type RenderResult } from '@testing-library/react';
 import { createElement, useMemo, type ReactElement } from 'react';
@@ -71,7 +71,11 @@ function RouterUrlParams({ children }: { children: ReactElement }) {
       set: (key, value, opts) =>
         setParams((current) => {
           const next = new URLSearchParams(current);
-          next.set(key, value);
+          if (value === null) {
+            next.delete(key);
+          } else {
+            next.set(key, value);
+          }
           for (const removed of opts?.remove ?? []) {
             next.delete(removed);
           }
@@ -91,7 +95,7 @@ function Page({ fetcher }: { fetcher: Fetcher }) {
   const sourceTypes = useMemo(() => ({ http: createTestHttpSourceType(fetcher) }), [fetcher]);
   // And the `http` / `get` action types, over the same fetcher (the typed `$actions` / `$queries` of the page).
   const actionTypes = useMemo(() => createTestActionTypes(fetcher), [fetcher]);
-  const runner = createElement(GenericPageRunner, { yamlText: sessionsPageYaml, registry: pageRegistry(), fetcher, getToken: async () => null, pageKey: PAGE_ROUTE, sourceTypes, actionTypes });
+  const runner = createElement(GenericPageRunner, { yamlText: sessionsPageYaml, registry: pageRegistry(), pageKey: PAGE_ROUTE, sourceTypes, actionTypes });
   return createElement(RouterUrlParams, null, createElement(TrailSlot, null, runner));
 }
 
