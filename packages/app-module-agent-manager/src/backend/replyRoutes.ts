@@ -590,8 +590,7 @@ export function registerReplyRoutes(kit: RouteKit, options: ModuleOptions, owned
     'POST',
     '/sessions/:sessionId/reply',
     shaped(async (req) => (await sendOne(req.params?.['sessionId'], parseBody(req.body))).answer),
-    // Called by the page `$actions.sendReply`, which sends `{ sessionId }` in the body too (echoedParams).
-    { sensitive: true, echoedParams: true },
+    { sensitive: true },
   );
 
   // The transport is a setting of transports.json (decision 19), never a field of a reply: the same file is read by the CLI (agent-manager transport).
@@ -623,8 +622,8 @@ export function registerReplyRoutes(kit: RouteKit, options: ModuleOptions, owned
         throw error;
       }
     }),
-    // Called by the page `$actions.setSessionTransport` (the shell fetcher: errors read from the top-level message; `{ sessionId }` is also in the body).
-    { shellErrors: true, echoedParams: true },
+    // Called by the page `$actions.setSessionTransport` (the shell fetcher: errors read from the top-level message).
+    { shellErrors: true },
   );
 
   kit.route(

@@ -30,7 +30,7 @@ export interface GuardrailsFeed {
 /**
  * The runner of a page `$actions` handler (`$ctx.<name>`): resolves with the response, rejects with an Error whose message is the text for the user, resolves with
  * `undefined` when it sent nothing (a call of the same action was still running, or the user declined its confirmation). The payload fields fill the `{placeholders}`
- * of the action URL and are ALSO sent as the body (the routes drop the ones that repeat a path parameter: `echoedParams` in routeKit.ts).
+ * of the action URL; the page action declares `omitUrlParamsFromBody`, so they are not repeated in the body.
  */
 export type ActionRunner<Body = void> = (body: Body) => Promise<unknown>;
 

@@ -34,7 +34,7 @@ async function idOf(table: Table, name: string): Promise<string> {
 // What the shell fetcher throws for a failed action: the top-level message of the body (a code the page acts on is marked in front of it).
 const messageOf = (answer: { body?: unknown }): string => (answer.body as { message: string }).message;
 // The page action sends `{ id }` (the placeholder of its URL) in the body too.
-const switchTo = (table: Table, id: string, body: object) => table[`POST ${BASE}/owned/:id/switch`]!(request(id, { id, ...body }));
+const switchTo = (table: Table, id: string, body: object) => table[`POST ${BASE}/owned/:id/switch`]!(request(id, { ...body }));
 
 const FREE = 'Switch: free';
 const BUSY = 'Switch: busy (asks first)';
@@ -104,8 +104,8 @@ describe('the "switch-writes" scenario answers the hand-over and moves the sessi
 });
 
 describe('the "adopt-*" scenarios answer adopt and adopt-kill and replace the external session by a Web session', () => {
-  const adopt = (table: Table, id: string, body: object) => table[`POST ${BASE}/owned/:id/adopt`]!(request(id, { id, ...body }));
-  const adoptKill = (table: Table, id: string, body: object) => table[`POST ${BASE}/owned/:id/adopt-kill`]!(request(id, { id, ...body }));
+  const adopt = (table: Table, id: string, body: object) => table[`POST ${BASE}/owned/:id/adopt`]!(request(id, { ...body }));
+  const adoptKill = (table: Table, id: string, body: object) => table[`POST ${BASE}/owned/:id/adopt-kill`]!(request(id, { ...body }));
 
   it('adopt (a session in a herdr-core terminal): the row becomes a Web session of the daemon, with the notes; a field the route does not know is refused first', async () => {
     const table = fresh('adopt-hc');

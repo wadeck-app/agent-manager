@@ -132,46 +132,46 @@ describe('the daemon answers', () => {
     expect(fake.sessions).toEqual([]);
   });
 
-  it('called by a page action (the URL placeholder {id} is ALSO in the body): the echo of the path id is dropped, so interrupt, stop, forget, resume and permission-mode accept it', async () => {
+  it('the page actions send no body for interrupt, stop and forget, and only the fields the route reads for resume and permission-mode (omitUrlParamsFromBody drops the {id} of the URL)', async () => {
     const fake = await up();
     const m = mod();
-    expect((await m.call('POST', `/owned/${SESSION}/interrupt`, { body: { id: SESSION } })).body).toMatchObject({ ok: true, sessionId: SESSION });
-    expect((await m.call('POST', `/owned/${SESSION}/permission-mode`, { body: { id: SESSION, mode: 'acceptEdits' } })).body).toEqual({ ok: true, sessionId: SESSION, mode: 'acceptEdits' });
+    expect((await m.call('POST', `/owned/${SESSION}/interrupt`)).body).toMatchObject({ ok: true, sessionId: SESSION });
+    expect((await m.call('POST', `/owned/${SESSION}/permission-mode`, { body: { mode: 'acceptEdits' } })).body).toEqual({ ok: true, sessionId: SESSION, mode: 'acceptEdits' });
     expect(fake.requests.at(-1)).toMatchObject({ path: `/sessions/${SESSION}/permission-mode`, body: { mode: 'acceptEdits' } });
-    expect((await m.call('POST', `/owned/${SESSION}/stop`, { body: { id: SESSION } })).status).toBe(200);
-    expect((await m.call('POST', `/owned/${SESSION}/resume`, { body: { id: SESSION, acknowledgeLeftover: true } })).status).toBe(200);
-    // The daemon got the acknowledgement only: the echoed id was not forwarded.
+    expect((await m.call('POST', `/owned/${SESSION}/stop`)).status).toBe(200);
+    expect((await m.call('POST', `/owned/${SESSION}/resume`)).status).toBe(200);
+    expect((await m.call('POST', `/owned/${SESSION}/resume`, { body: { acknowledgeLeftover: true } })).status).toBe(200);
     expect(fake.requests.at(-1)).toMatchObject({ path: `/sessions/${SESSION}/resume`, body: { acknowledgeLeftover: true } });
-    expect(fake.requests.at(-1)?.body).not.toHaveProperty('id');
-    expect((await m.call('POST', `/owned/${SESSION}/forget`, { body: { id: SESSION } })).body).toEqual({ ok: true, id: SESSION });
+    expect((await m.call('POST', `/owned/${SESSION}/forget`)).body).toEqual({ ok: true, id: SESSION });
   });
 
-  it('only an exact echo is dropped: another value for id, or another field, is still refused and never reaches the daemon', async () => {
+  it('the old echoed {id} in the body is refused like any unknown field and never reaches the daemon', async () => {
     const fake = await up();
     const m = mod();
     const before = fake.requests.length;
-    expect((await m.call('POST', `/owned/${SESSION}/stop`, { body: { id: ID(8) } })).status).toBe(400);
-    expect((await m.call('POST', `/owned/${SESSION}/stop`, { body: { id: SESSION, force: true } })).status).toBe(400);
-    expect((await m.call('POST', `/owned/${SESSION}/resume`, { body: { id: SESSION, other: 1 } })).status).toBe(400);
+    expect((await m.call('POST', `/owned/${SESSION}/interrupt`, { body: { id: SESSION } })).status).toBe(400);
+    expect((await m.call('POST', `/owned/${SESSION}/stop`, { body: { id: SESSION } })).status).toBe(400);
+    expect((await m.call('POST', `/owned/${SESSION}/forget`, { body: { id: SESSION } })).status).toBe(400);
+    expect((await m.call('POST', `/owned/${SESSION}/resume`, { body: { id: SESSION, acknowledgeLeftover: true } })).status).toBe(400);
+    expect((await m.call('POST', `/owned/${SESSION}/permission-mode`, { body: { id: SESSION, mode: 'acceptEdits' } })).status).toBe(400);
+    expect((await m.call('POST', `/owned/${SESSION}/switch`, { body: { id: SESSION, target: 'hc' } })).status).toBe(400);
+    expect((await m.call('POST', `/owned/${SESSION}/adopt`, { body: { id: SESSION } })).status).toBe(400);
+    expect((await m.call('POST', `/owned/${SESSION}/adopt-kill`, { body: { id: SESSION, confirm: SESSION.slice(0, 8) } })).status).toBe(400);
+    expect((await m.call('POST', `/owned/${SESSION}/permissions/req-1`, { body: { id: SESSION, requestId: 'req-1', decision: 'allow' } })).status).toBe(400);
     expect(fake.requests.length).toBe(before);
   });
 
-  it('called by the page actions switchOwned, adoptOwned, adoptKillOwned and decideOwnedPermission (the URL placeholders {id} and {requestId} are ALSO in the body): the echo is dropped, never forwarded to the daemon', async () => {
+  it('the page actions switchOwned, adoptOwned, adoptKillOwned and decideOwnedPermission send the fields the route reads, nothing of the URL placeholders {id} and {requestId}', async () => {
     const fake = await up();
     fake.external[ID(8)] = { state: 'other-terminal', pid: 5001 };
     fake.permissions[SESSION] = [{ requestId: 'req-1', toolName: 'Bash', input: {}, permissionSuggestions: [], receivedAt: 5 }];
     const m = mod();
-    expect((await m.call('POST', `/owned/${SESSION}/switch`, { body: { id: SESSION, target: 'hc', force: false } })).status).toBe(200);
+    expect((await m.call('POST', `/owned/${SESSION}/switch`, { body: { target: 'hc', force: false } })).status).toBe(200);
     expect(fake.requests.at(-1)).toMatchObject({ path: `/sessions/${SESSION}/switch`, body: { target: 'hc', force: false } });
+    expect((await m.call('POST', `/owned/${ID(8)}/adopt-kill`, { body: { confirm: ID(8).slice(0, 8), force: false } })).status).toBe(200);
     expect(fake.requests.at(-1)?.body).not.toHaveProperty('id');
-    expect((await m.call('POST', `/owned/${ID(8)}/adopt-kill`, { body: { id: ID(8), confirm: ID(8).slice(0, 8), force: false } })).status).toBe(200);
-    expect(fake.requests.at(-1)?.body).not.toHaveProperty('id');
-    expect((await m.call('POST', `/owned/${SESSION}/permissions/req-1`, { body: { id: SESSION, requestId: 'req-1', decision: 'allow' } })).body).toMatchObject({ ok: true, decision: 'allow' });
+    expect((await m.call('POST', `/owned/${SESSION}/permissions/req-1`, { body: { decision: 'allow' } })).body).toMatchObject({ ok: true, decision: 'allow' });
     expect(fake.requests.at(-1)?.body).toEqual({ decision: 'allow' });
-    // Another value for the path parameter is still refused.
-    const before = fake.requests.length;
-    expect((await m.call('POST', `/owned/${SESSION}/switch`, { body: { id: ID(9), target: 'hc' } })).status).toBe(400);
-    expect(fake.requests.length).toBe(before);
   });
 
   it('a refusal of the daemon keeps its status, code and fix; a failure of the daemon is a 502 with its fix', async () => {

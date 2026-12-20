@@ -150,6 +150,6 @@ export function registerHcPermissionRoutes(kit: RouteKit, options: ModuleOptions
         throw error;
       }
     }),
-    { sensitive: true, echoedParams: true },
+    { sensitive: true },
   );
 }

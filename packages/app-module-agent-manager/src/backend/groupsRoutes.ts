@@ -138,7 +138,7 @@ export function registerGroupsRoutes(kit: RouteKit): void {
       }),
     );
     return ok({ ok: true, group: groupDto(result as UserGroup) });
-  }, { shellErrors: true, echoedParams: true });
+  }, { shellErrors: true });
 
   kit.route('POST', '/groups/:id/delete', async (req) => {
     const id = parseGroupId(req.params?.['id']);
@@ -151,7 +151,7 @@ export function registerGroupsRoutes(kit: RouteKit): void {
       }),
     );
     return ok({ ok: true, id, ungrouped: freed });
-  }, { shellErrors: true, echoedParams: true });
+  }, { shellErrors: true });
 
   kit.route('POST', '/sessions/:sessionId/group', async (req) => {
     const sessionId = parseSessionId(req.params?.['sessionId']);
@@ -198,7 +198,7 @@ export function registerGroupsRoutes(kit: RouteKit): void {
       }),
     );
     return ok({ ok: true, sessionId, groupId, beforeSessionId: before });
-  }, { shellErrors: true, echoedParams: true });
+  }, { shellErrors: true });
 }
 
 /**
@@ -232,5 +232,5 @@ export function registerMarksRoutes(kit: RouteKit): void {
       }),
     );
     return ok({ ok: true, sessionId, ...result });
-  }, { shellErrors: true, echoedParams: true });
+  }, { shellErrors: true });
 }

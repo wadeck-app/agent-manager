@@ -63,7 +63,7 @@ $actions:
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
-  # The owned bar of the selected agent (OwnedBar). The payload is `{ id }` (the session id): it fills {id} (strictParams: encoded, an empty id fails before any request) and the route drops the echo in the body (echoedParams).
+  # The owned bar of the selected agent (OwnedBar). The payload is `{ id }` (the session id): it fills {id} (strictParams: encoded, an empty id fails before any request) and `omitUrlParamsFromBody` keeps it out of the body (no body is sent).
   # No success message: the bar writes its own note. A failure is written under the buttons or in the dialog.
   interruptOwned:
     url: POST /api/modules/agent-manager/owned/{id}/interrupt
@@ -71,12 +71,14 @@ $actions:
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
     strictParams: true
+    omitUrlParamsFromBody: true
   stopOwned:
     url: POST /api/modules/agent-manager/owned/{id}/stop
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
     strictParams: true
+    omitUrlParamsFromBody: true
   # Payload `{ id }` or `{ id, acknowledgeLeftover: true }` (only after the user accepted that an old claude process may still run).
   resumeOwned:
     url: POST /api/modules/agent-manager/owned/{id}/resume
@@ -84,12 +86,14 @@ $actions:
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
     strictParams: true
+    omitUrlParamsFromBody: true
   forgetOwned:
     url: POST /api/modules/agent-manager/owned/{id}/forget
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
     strictParams: true
+    omitUrlParamsFromBody: true
   # Payload `{ id, mode }`: `mode` is the body.
   setOwnedPermissionMode:
     url: POST /api/modules/agent-manager/owned/{id}/permission-mode
@@ -97,6 +101,7 @@ $actions:
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
     strictParams: true
+    omitUrlParamsFromBody: true
   # The "Start the daemon" button (no payload, no body). The button shows its own loading, done and failed states.
   startDaemon:
     url: POST /api/modules/agent-manager/daemon/start
@@ -110,6 +115,7 @@ $actions:
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
     strictParams: true
+    omitUrlParamsFromBody: true
   # Add bypass: payload `{ sessionId, category, mode, rationale }`, `sessionId` fills {sessionId}, the rest is the body.
   addBypass:
     url: POST /api/modules/agent-manager/guardrails/sessions/{sessionId}/grants
@@ -117,6 +123,7 @@ $actions:
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
     strictParams: true
+    omitUrlParamsFromBody: true
   # The reply box (PIN). Payload `{ sessionId, text, messageId, priority, confirmNow?, images? }`: `sessionId` fills {sessionId}, the rest is the body (`messageId` makes a retry safe: the server never delivers one id twice).
   # No success message: the message shows in the log. A failure is written on the message (Retry).
   sendReply:
@@ -125,6 +132,7 @@ $actions:
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
     strictParams: true
+    omitUrlParamsFromBody: true
   # "Use here" and "Follow the default" of the transport picker. Payload `{ sessionId, transportId }` (`transportId: null` follows the default again).
   setSessionTransport:
     url: PUT /api/modules/agent-manager/sessions/{sessionId}/reply/transport
@@ -132,6 +140,7 @@ $actions:
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
     strictParams: true
+    omitUrlParamsFromBody: true
   # The batch dialogs (PIN, one prompt for the batch). The payload is the body; `requestId` makes a second try of the same batch safe (nothing is sent, granted or revoked twice).
   sendBatchReply:
     url: POST /api/modules/agent-manager/sessions/batch/reply
@@ -155,18 +164,21 @@ $actions:
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
     strictParams: true
+    omitUrlParamsFromBody: true
   setSessionPin:
     url: POST /api/modules/agent-manager/sessions/{sessionId}/pin
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
     strictParams: true
+    omitUrlParamsFromBody: true
   setSessionSeen:
     url: POST /api/modules/agent-manager/sessions/{sessionId}/seen
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
     strictParams: true
+    omitUrlParamsFromBody: true
   # The custom groups of the list. Move: payload `{ sessionId, groupId, beforeSessionId? }` (`groupId: null` takes the session out of its group). Update: `{ id, name?, color?, collapsed?, sort?, bodyColor? }`, `id` is the group.
   moveToGroup:
     url: POST /api/modules/agent-manager/sessions/{sessionId}/group
@@ -174,6 +186,7 @@ $actions:
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
     strictParams: true
+    omitUrlParamsFromBody: true
   createGroup:
     url: POST /api/modules/agent-manager/groups
     notify: false
@@ -185,12 +198,14 @@ $actions:
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
     strictParams: true
+    omitUrlParamsFromBody: true
   deleteGroup:
     url: POST /api/modules/agent-manager/groups/{id}/delete
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
     strictParams: true
+    omitUrlParamsFromBody: true
   reorderGroups:
     url: POST /api/modules/agent-manager/groups/order
     notify: false
@@ -215,6 +230,7 @@ $actions:
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
     strictParams: true
+    omitUrlParamsFromBody: true
   # The adoption of an external session (PIN). Payload `{ id, force }` (adopt) or `{ id, confirm, force }` (adopt and end the process by pid): `id` fills {id}, the rest is the body.
   adoptOwned:
     url: POST /api/modules/agent-manager/owned/{id}/adopt
@@ -222,12 +238,14 @@ $actions:
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
     strictParams: true
+    omitUrlParamsFromBody: true
   adoptKillOwned:
     url: POST /api/modules/agent-manager/owned/{id}/adopt-kill
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
     strictParams: true
+    omitUrlParamsFromBody: true
   # The permission cards (PIN). Web session: payload `{ id, requestId, decision, message? }`, `id` and `requestId` fill the URL. Session in a herdr-core terminal: payload `{ sessionId, decision, promptId }`, `sessionId` fills the URL.
   decideOwnedPermission:
     url: POST /api/modules/agent-manager/owned/{id}/permissions/{requestId}
@@ -235,12 +253,14 @@ $actions:
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
     strictParams: true
+    omitUrlParamsFromBody: true
   decideHcPermission:
     url: POST /api/modules/agent-manager/sessions/{sessionId}/hc-permission
     notify: false
     # The caller writes the failure itself (popover, dialog, message): the page adds no second notification.
     notifyFailure: false
     strictParams: true
+    omitUrlParamsFromBody: true
 
 $type: PageContent
 # `full`: the page frame adds no width cap of its own (the default "xl" stopped the workspace at 1152 px, whatever the screen). The workspace (AgentWorkspace) stretches over the frame padding itself.

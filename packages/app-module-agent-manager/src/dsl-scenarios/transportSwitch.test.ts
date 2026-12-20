@@ -48,21 +48,22 @@ describe('the "transport-switch" scenario', () => {
     expect(back.selectedTransportId).toBe('socket');
   });
 
-  it('PUT /sessions/:id/reply/transport accepts the page action payload (the session id is also in the body) and a null transport follows the default again', async () => {
+  it('PUT /sessions/:id/reply/transport accepts the page action payload ({transportId} only) and a null transport follows the default again', async () => {
     const table = routes();
-    const put = await table[`PUT ${BASE}/reply/transport`]!(request({ sessionId: 's', transportId: 'hc' }));
+    expect((await table[`PUT ${BASE}/reply/transport`]!(request({ sessionId: 's', transportId: 'hc' }))).status).toBe(400);
+    const put = await table[`PUT ${BASE}/reply/transport`]!(request({ transportId: 'hc' }));
     expect(put.body).toMatchObject({ ok: true, selectedTransportId: 'hc', sessionOverrideTransportId: 'hc' });
     expect(((await table[`GET ${BASE}/reply/status`]!(request())).body as Transports).selectedTransportId).toBe('hc');
-    await table[`PUT ${BASE}/reply/transport`]!(request({ sessionId: 's', transportId: null }));
+    await table[`PUT ${BASE}/reply/transport`]!(request({ transportId: null }));
     expect(((await table[`GET ${BASE}/reply/status`]!(request())).body as Transports).selectedTransportId).toBe('socket');
   });
 
   it('PUT /sessions/:id/reply/transport refuses an unknown transport and an unknown field with the top-level message the shell fetcher throws, and keeps the choice', async () => {
     const table = routes();
-    const unknown = await table[`PUT ${BASE}/reply/transport`]!(request({ sessionId: 's', transportId: 'nope' }));
+    const unknown = await table[`PUT ${BASE}/reply/transport`]!(request({ transportId: 'nope' }));
     expect(unknown.status).toBe(400);
     expect((unknown.body as { message: string }).message).toContain('nope');
-    const extra = await table[`PUT ${BASE}/reply/transport`]!(request({ sessionId: 's', transportId: 'hc', other: 1 }));
+    const extra = await table[`PUT ${BASE}/reply/transport`]!(request({ transportId: 'hc', other: 1 }));
     expect(extra.status).toBe(400);
     expect((extra.body as { message: string }).message).toContain("'other'");
     expect(((await table[`GET ${BASE}/reply/status`]!(request())).body as Transports).selectedTransportId).toBe('socket');

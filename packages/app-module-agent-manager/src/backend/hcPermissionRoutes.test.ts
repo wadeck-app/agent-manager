@@ -106,15 +106,15 @@ describe('POST /sessions/:sessionId/hc-permission', () => {
     expect(approval.decisions).toEqual([{ decision: 'allow', promptId: PROMPT.promptId }]);
   });
 
-  it('called by the page action decideHcPermission ({sessionId} of the URL is ALSO in the body): the echo is dropped, another session id is still refused and types nothing', async () => {
+  it('the page action sends {decision, promptId} without the {sessionId} of the URL (omitUrlParamsFromBody): an echoed sessionId is refused as any unknown field and types nothing', async () => {
     const id = putSession(box, process.pid);
     const approval = fakeApproval();
     const echoed = await post(approval, id, { sessionId: id, decision: 'allow', promptId: PROMPT.promptId });
-    expect(echoed.status).toBe(200);
+    expect(echoed.status).toBe(400);
+    expect(approval.decisions).toEqual([]);
+    const clean = await post(approval, id, { decision: 'allow', promptId: PROMPT.promptId });
+    expect(clean.status).toBe(200);
     expect(approval.decisions).toEqual([{ decision: 'allow', promptId: PROMPT.promptId }]);
-    const other = await post(approval, id, { sessionId: ID(2), decision: 'allow', promptId: PROMPT.promptId });
-    expect(other.status).toBe(400);
-    expect(approval.decisions).toHaveLength(1);
   });
 
   it('deny: types esc', async () => {

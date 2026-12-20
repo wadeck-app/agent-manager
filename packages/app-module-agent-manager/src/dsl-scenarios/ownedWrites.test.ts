@@ -54,16 +54,17 @@ describe('the "owned-writes" scenario answers the writes of the owned bar and ch
     ]);
   });
 
-  it('stop: the answer is the ended session, and the list and the daemon record say exited and resumable afterwards (the echoed id of the page action is accepted)', async () => {
+  it('stop: the answer is the ended session, and the list and the daemon record say exited and resumable afterwards (no body: the id of the URL is not repeated in it)', async () => {
     const table = fresh();
     const id = await idOf(table, 'Write: live (stop, mode)');
-    const answer = await table[`POST ${BASE}/owned/:id/stop`]!(request(id, { id }));
+    expect((await table[`POST ${BASE}/owned/:id/stop`]!(request(id, { id }))).status).toBe(400);
+    const answer = await table[`POST ${BASE}/owned/:id/stop`]!(request(id));
     expect(answer.status).toBeUndefined();
     expect(answer.body).toMatchObject({ ok: true, session: { id, status: 'exited', state: 'exited', resumable: true } });
     expect(await rowOf(table, id)).toMatchObject({ alive: false, ownedState: 'exited', state: 'ended' });
     expect(await dtoOf(table, id)).toMatchObject({ status: 'exited', resumable: true });
     // Stopped: a second stop is refused, as the daemon refuses a session that is not live.
-    const again = await table[`POST ${BASE}/owned/:id/stop`]!(request(id, { id }));
+    const again = await table[`POST ${BASE}/owned/:id/stop`]!(request(id));
     expect(again.status).toBe(409);
     expect(messageOf(again)).toContain('The session is not live');
   });
@@ -72,7 +73,7 @@ describe('the "owned-writes" scenario answers the writes of the owned bar and ch
     const table = fresh();
     const id = await idOf(table, 'Write: running (interrupt)');
     expect(await rowOf(table, id)).toMatchObject({ ownedState: 'running' });
-    expect((await table[`POST ${BASE}/owned/:id/interrupt`]!(request(id, { id }))).body).toMatchObject({ ok: true, sessionId: id, stillQueued: [] });
+    expect((await table[`POST ${BASE}/owned/:id/interrupt`]!(request(id))).body).toMatchObject({ ok: true, sessionId: id, stillQueued: [] });
     expect(await rowOf(table, id)).toMatchObject({ ownedState: 'idle', alive: true });
     expect(await dtoOf(table, id)).toMatchObject({ state: 'idle' });
   });
@@ -80,21 +81,21 @@ describe('the "owned-writes" scenario answers the writes of the owned bar and ch
   it('resume: an ended session is live and idle afterwards', async () => {
     const table = fresh();
     const id = await idOf(table, 'Write: ended (resume, forget)');
-    const answer = await table[`POST ${BASE}/owned/:id/resume`]!(request(id, { id }));
+    const answer = await table[`POST ${BASE}/owned/:id/resume`]!(request(id));
     expect(answer.body).toMatchObject({ ok: true, session: { id, status: 'live', state: 'idle' } });
     expect(await rowOf(table, id)).toMatchObject({ alive: true, ownedState: 'idle' });
     // Live: resuming again is refused.
-    expect((await table[`POST ${BASE}/owned/:id/resume`]!(request(id, { id }))).status).toBe(409);
+    expect((await table[`POST ${BASE}/owned/:id/resume`]!(request(id))).status).toBe(409);
   });
 
   it('resume with a leftover process: refused until the body acknowledges it, nothing changes on the refusal', async () => {
     const table = fresh();
     const id = await idOf(table, 'Write: ended, old process may still run (resume asks)');
-    const refused = await table[`POST ${BASE}/owned/:id/resume`]!(request(id, { id }));
+    const refused = await table[`POST ${BASE}/owned/:id/resume`]!(request(id));
     expect(refused.status).toBe(409);
     expect(messageOf(refused)).toMatch(/pid 4321.*may still run.*acknowledge/);
     expect(await rowOf(table, id)).toMatchObject({ alive: false });
-    const accepted = await table[`POST ${BASE}/owned/:id/resume`]!(request(id, { id, acknowledgeLeftover: true }));
+    const accepted = await table[`POST ${BASE}/owned/:id/resume`]!(request(id, { acknowledgeLeftover: true }));
     expect(accepted.body).toMatchObject({ ok: true, session: { id, status: 'live' } });
     // Resumed: the record no longer has the leftover pid.
     expect((await dtoOf(table, id))?.leftoverPid).toBeUndefined();
@@ -103,20 +104,20 @@ describe('the "owned-writes" scenario answers the writes of the owned bar and ch
   it('forget: an ended session leaves the list and the daemon record', async () => {
     const table = fresh();
     const id = await idOf(table, 'Write: ended (resume, forget)');
-    expect((await table[`POST ${BASE}/owned/:id/forget`]!(request(id, { id }))).body).toEqual({ ok: true, id });
+    expect((await table[`POST ${BASE}/owned/:id/forget`]!(request(id))).body).toEqual({ ok: true, id });
     expect(await rowOf(table, id)).toBeUndefined();
     expect(await dtoOf(table, id)).toBeUndefined();
     // Gone: the daemon no longer knows it.
-    expect((await table[`POST ${BASE}/owned/:id/forget`]!(request(id, { id }))).status).toBe(404);
+    expect((await table[`POST ${BASE}/owned/:id/forget`]!(request(id))).status).toBe(404);
   });
 
   it('permission mode: the record says the new mode afterwards, an unknown mode is refused with the valid ones', async () => {
     const table = fresh();
     const id = await idOf(table, 'Write: live (stop, mode)');
     expect((await dtoOf(table, id))?.permissionMode).toBe('default');
-    expect((await table[`POST ${BASE}/owned/:id/permission-mode`]!(request(id, { id, mode: 'acceptEdits' }))).body).toEqual({ ok: true, sessionId: id, mode: 'acceptEdits' });
+    expect((await table[`POST ${BASE}/owned/:id/permission-mode`]!(request(id, { mode: 'acceptEdits' }))).body).toEqual({ ok: true, sessionId: id, mode: 'acceptEdits' });
     expect((await dtoOf(table, id))?.permissionMode).toBe('acceptEdits');
-    const bad = await table[`POST ${BASE}/owned/:id/permission-mode`]!(request(id, { id, mode: 'yolo' }));
+    const bad = await table[`POST ${BASE}/owned/:id/permission-mode`]!(request(id, { mode: 'yolo' }));
     expect(bad.status).toBe(400);
     expect(messageOf(bad)).toContain('acceptEdits');
     expect((await dtoOf(table, id))?.permissionMode).toBe('acceptEdits');
@@ -125,7 +126,7 @@ describe('the "owned-writes" scenario answers the writes of the owned bar and ch
   it('a body field the route does not know is refused as the real route refuses it (the payload of the page action stays exact)', async () => {
     const table = fresh();
     const id = await idOf(table, 'Write: live (stop, mode)');
-    const stop = await table[`POST ${BASE}/owned/:id/stop`]!(request(id, { id, mode: 'plan' }));
+    const stop = await table[`POST ${BASE}/owned/:id/stop`]!(request(id, { mode: 'plan' }));
     expect(stop.status).toBe(400);
     expect(messageOf(stop)).toContain("Unknown field(s) in the body: 'mode'");
     expect(await rowOf(table, id)).toMatchObject({ alive: true });
@@ -136,11 +137,11 @@ describe('the "owned-writes" scenario answers the writes of the owned bar and ch
     const live = await idOf(table, 'Refused: live (every write fails)');
     const ended = await idOf(table, 'Refused: ended (every write fails)');
     const attempts = [
-      table[`POST ${BASE}/owned/:id/interrupt`]!(request(live, { id: live })),
-      table[`POST ${BASE}/owned/:id/stop`]!(request(live, { id: live })),
-      table[`POST ${BASE}/owned/:id/permission-mode`]!(request(live, { id: live, mode: 'plan' })),
-      table[`POST ${BASE}/owned/:id/resume`]!(request(ended, { id: ended })),
-      table[`POST ${BASE}/owned/:id/forget`]!(request(ended, { id: ended })),
+      table[`POST ${BASE}/owned/:id/interrupt`]!(request(live)),
+      table[`POST ${BASE}/owned/:id/stop`]!(request(live)),
+      table[`POST ${BASE}/owned/:id/permission-mode`]!(request(live, { mode: 'plan' })),
+      table[`POST ${BASE}/owned/:id/resume`]!(request(ended)),
+      table[`POST ${BASE}/owned/:id/forget`]!(request(ended)),
     ];
     for (const answer of await Promise.all(attempts)) {
       expect(answer.status).toBe(409);
@@ -154,7 +155,7 @@ describe('the "owned-writes" scenario answers the writes of the owned bar and ch
   it('every write takes a moment (the busy state can be seen), none is held', async () => {
     const table = fresh();
     const id = await idOf(table, 'Write: live (stop, mode)');
-    const answer = await table[`POST ${BASE}/owned/:id/permission-mode`]!(request(id, { id, mode: 'plan' }));
+    const answer = await table[`POST ${BASE}/owned/:id/permission-mode`]!(request(id, { mode: 'plan' }));
     expect(answer.delayMs).toBeGreaterThan(0);
     expect(answer.delayMs).toBeLessThan(5000);
   });

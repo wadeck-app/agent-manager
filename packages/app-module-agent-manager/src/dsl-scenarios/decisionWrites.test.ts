@@ -32,9 +32,9 @@ async function idOf(table: Table, name: string): Promise<string> {
 const messageOf = (answer: { body?: unknown }): string => (answer.body as { message: string }).message;
 const waiting = async (table: Table, id: string) => ((await table[`GET ${BASE}/owned/:id/permissions`]!(request(id))).body as OwnedPermissionsOk).permissions.map((permission) => permission.requestId);
 const hcOf = async (table: Table, id: string) => (await table[`GET ${BASE}/sessions/:id/hc-permission`]!(request(id))).body as HcPermissionOk;
-// The page action sends the placeholders of its URL in the body too: `{ id, requestId, ...}` and `{ sessionId, ...}`.
-const decide = (table: Table, id: string, requestId: string, body: object) => table[`POST ${BASE}/owned/:id/permissions/:requestId`]!(request(id, { id, requestId, ...body }, { requestId }));
-const decideHc = (table: Table, id: string, body: object) => table[`POST ${BASE}/sessions/:id/hc-permission`]!(request(id, { sessionId: id, ...body }));
+// The page actions declare omitUrlParamsFromBody: the body is the decision only, never the placeholders of the URL.
+const decide = (table: Table, id: string, requestId: string, body: object) => table[`POST ${BASE}/owned/:id/permissions/:requestId`]!(request(id, { ...body }, { requestId }));
+const decideHc = (table: Table, id: string, body: object) => table[`POST ${BASE}/sessions/:id/hc-permission`]!(request(id, { ...body }));
 
 const WEB = 'Decision: Web (allow, deny)';
 const TERMINAL = 'Decision: terminal (allow, deny)';
@@ -49,9 +49,11 @@ describe('the "decision-writes" scenario answers the permission decisions and ch
     expect(await hcOf(table, await idOf(table, TERMINAL))).toMatchObject({ ok: true, state: 'prompt', prompt: { promptId: 'prompt-1' } });
   });
 
-  it('Web, allow: the request leaves the list and the row counts one less (the echoed id and requestId of the page action are accepted)', async () => {
+  it('Web, allow: the request leaves the list and the row counts one less (the body is what the page action sends: no id nor requestId of the URL)', async () => {
     const table = fresh();
     const id = await idOf(table, WEB);
+    const echoed = await table[`POST ${BASE}/owned/:id/permissions/:requestId`]!(request(id, { id, requestId: 'req-1', decision: 'allow' }, { requestId: 'req-1' }));
+    expect(echoed.status).toBe(400);
     const answer = await decide(table, id, 'req-1', { decision: 'allow' });
     expect(answer.body).toEqual({ ok: true, sessionId: id, requestId: 'req-1', decision: 'allow' });
     expect(await waiting(table, id)).toEqual(['req-2']);
@@ -95,7 +97,7 @@ describe('the "decision-writes" scenario answers the permission decisions and ch
     expect(await waiting(table, id)).toEqual(['req-1', 'req-2']);
   });
 
-  it('terminal, allow: the keys typed are enter, the dialog is gone and the row is working again (the echoed sessionId is accepted)', async () => {
+  it('terminal, allow: the keys typed are enter, the dialog is gone and the row is working again (the body has no sessionId of the URL)', async () => {
     const table = fresh();
     const id = await idOf(table, TERMINAL);
     const answer = await decideHc(table, id, { decision: 'allow', promptId: 'prompt-1' });

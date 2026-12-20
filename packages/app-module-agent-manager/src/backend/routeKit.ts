@@ -41,12 +41,6 @@ export interface RouteOptions {
    * also carries "message. hint" there (the nested { error: { message, hint } } would become "[object Object]"). Implied by `sensitive`.
    */
   shellErrors?: boolean;
-  /**
-   * The caller is a page `$actions` handler: it sends the `{placeholders}` of the URL ALSO in the body (dsl-renderer `useActionHandlers`), so `{ id }` arrives next to the
-   * path parameter `:id`. A body field that repeats a path parameter (same name, same value) is dropped before the route reads the body; a route that refuses unknown
-   * fields (and its "this route takes no body") then still accepts the call. A field of another name, or another value, is kept (and refused by the route as before).
-   */
-  echoedParams?: boolean;
 }
 
 export interface RouteKit {
@@ -115,17 +109,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-/** The request without the body fields that repeat a path parameter (same name and same value): what a page action sends next to its URL placeholders. */
-function withoutEchoedParams(req: RouteRequest): RouteRequest {
-  const { params, body } = req;
-  if (params === undefined || !isRecord(body)) {
-    return req;
-  }
-  const kept = Object.fromEntries(Object.entries(body).filter(([key, value]) => !(Object.hasOwn(params, key) && params[key] === value)));
-  // Not a spread: the real request keeps its fields as getters of its prototype.
-  return Object.keys(kept).length === Object.keys(body).length ? req : { params, query: req.query, headers: req.headers, body: kept };
-}
-
 /** Methods that never change state: every other method needs the same-origin and token check (T-08), whoever registers the route. */
 const READ_METHODS = ['GET', 'HEAD'];
 
@@ -146,7 +129,7 @@ export function createRouteKit(ctx: ModuleContext, writeStderr: (text: string) =
             }
           }
           const request = req as unknown as RouteRequest;
-          const answer = await run(options?.echoedParams === true ? withoutEchoedParams(request) : request);
+          const answer = await run(request);
           return out.code(answer.status).send(answer.body);
         } catch (error) {
           const failure = failureOf(error);

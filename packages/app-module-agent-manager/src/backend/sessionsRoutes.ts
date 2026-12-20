@@ -267,7 +267,7 @@ function registerUserState(kit: RouteKit, source: OwnedSource): void {
     const pinned = parsePinBody(req.body);
     const state = await guarded(() => updateUserState(kit.dataDir, (current) => ({ ...current, pinned: pinned ? [...new Set([...current.pinned, sessionId])] : current.pinned.filter((id) => id !== sessionId) })));
     return ok({ ok: true, sessionId, pinned, pinnedCount: state.pinned.length });
-  }, { shellErrors: true, echoedParams: true });
+  }, { shellErrors: true });
   kit.route('POST', '/sessions/:sessionId/seen', async (req) => {
     const sessionId = parseSessionId(req.params?.['sessionId']);
     requireNoBody(req.body);
@@ -288,7 +288,7 @@ function registerUserState(kit: RouteKit, source: OwnedSource): void {
       updateUserState(kit.dataDir, (current) => ({ ...current, seen: { ...current.seen, [sessionId]: now } })),
     );
     return ok({ ok: true, sessionId, seenAt: new Date(now).toISOString() });
-  }, { shellErrors: true, echoedParams: true });
+  }, { shellErrors: true });
 }
 
 export function registerSessionsRoutes(kit: RouteKit, options: ModuleOptions = {}): void {

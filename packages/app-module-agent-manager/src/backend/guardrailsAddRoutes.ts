@@ -260,6 +260,6 @@ export function registerAddRoutes(kit: RouteKit, options: GrantsOptions, owned: 
       const outcome = await core.grantOne(session, body, token);
       return outcome.ok ? ok(outcome.added) : fail(outcome.status, outcome.code, outcome.message, outcome.hint);
     }),
-    { sensitive: true, echoedParams: true },
+    { sensitive: true },
   );
 }

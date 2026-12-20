@@ -62,16 +62,16 @@ describe('the "list-writes" scenario answers the pin, seen, marks and custom gro
     expect(await rowNamed(table, DONE)).toMatchObject({ state: 'done', seen: false });
   });
 
-  it('pin: the row is pinned in the order of the pins and unpinned again (the echoed sessionId of the page action is accepted)', async () => {
+  it('pin: the row is pinned in the order of the pins and unpinned again (the body is {pinned}, the sessionId is only in the URL)', async () => {
     const table = fresh();
     const one = await rowNamed(table, ONE);
     const two = await rowNamed(table, TWO);
-    const answer = await table[PIN]!(request({ id: one.sessionId }, { sessionId: one.sessionId, pinned: true }));
+    const answer = await table[PIN]!(request({ id: one.sessionId }, { pinned: true }));
     expect(answer.body).toMatchObject({ ok: true, sessionId: one.sessionId, pinned: true, pinnedCount: 1 });
-    await table[PIN]!(request({ id: two.sessionId }, { sessionId: two.sessionId, pinned: true }));
+    await table[PIN]!(request({ id: two.sessionId }, { pinned: true }));
     expect(await rowNamed(table, ONE)).toMatchObject({ pinned: true, pinOrder: 0 });
     expect(await rowNamed(table, TWO)).toMatchObject({ pinned: true, pinOrder: 1 });
-    await table[PIN]!(request({ id: one.sessionId }, { sessionId: one.sessionId, pinned: false }));
+    await table[PIN]!(request({ id: one.sessionId }, { pinned: false }));
     expect(await rowNamed(table, ONE)).toMatchObject({ pinned: false, pinOrder: -1 });
     expect(await rowNamed(table, TWO)).toMatchObject({ pinned: true, pinOrder: 0 });
   });
@@ -79,22 +79,23 @@ describe('the "list-writes" scenario answers the pin, seen, marks and custom gro
   it('pin: a body that is not {pinned: boolean} is refused with the top-level message, and nothing is pinned', async () => {
     const table = fresh();
     const one = await rowNamed(table, ONE);
-    const text = await table[PIN]!(request({ id: one.sessionId }, { sessionId: one.sessionId, pinned: 'yes' }));
+    const text = await table[PIN]!(request({ id: one.sessionId }, { pinned: 'yes' }));
     expect(text.status).toBe(400);
     expect(messageOf(text)).toContain('pinned');
-    const extra = await table[PIN]!(request({ id: one.sessionId }, { sessionId: one.sessionId, pinned: true, order: 3 }));
+    const extra = await table[PIN]!(request({ id: one.sessionId }, { pinned: true, order: 3 }));
     expect(extra.status).toBe(400);
     expect(messageOf(extra)).toContain("'order'");
     expect(await rowNamed(table, ONE)).toMatchObject({ pinned: false });
   });
 
-  it('seen: a finished session goes back to idle and counts as seen; the echoed sessionId is accepted, any other field is refused', async () => {
+  it('seen: a finished session goes back to idle and counts as seen; the call has no body, any field (the echoed sessionId too) is refused', async () => {
     const table = fresh();
     const done = await rowNamed(table, DONE);
-    const extra = await table[SEEN]!(request({ id: done.sessionId }, { sessionId: done.sessionId, at: 1 }));
+    const extra = await table[SEEN]!(request({ id: done.sessionId }, { at: 1 }));
     expect(extra.status).toBe(400);
+    expect((await table[SEEN]!(request({ id: done.sessionId }, { sessionId: done.sessionId }))).status).toBe(400);
     expect(await rowNamed(table, DONE)).toMatchObject({ state: 'done', seen: false });
-    const answer = await table[SEEN]!(request({ id: done.sessionId }, { sessionId: done.sessionId }));
+    const answer = await table[SEEN]!(request({ id: done.sessionId }));
     expect(answer.body).toMatchObject({ ok: true, sessionId: done.sessionId });
     expect(await rowNamed(table, DONE)).toMatchObject({ state: 'idle', seen: true });
   });
@@ -103,15 +104,15 @@ describe('the "list-writes" scenario answers the pin, seen, marks and custom gro
     const table = fresh();
     const one = await rowNamed(table, ONE);
     const params = { id: one.sessionId };
-    expect((await table[MARKS]!(request(params, { sessionId: one.sessionId, flag: true }))).body).toMatchObject({ ok: true, flag: true, unread: false });
-    expect((await table[MARKS]!(request(params, { sessionId: one.sessionId, unread: true }))).body).toMatchObject({ ok: true, flag: true, unread: true });
+    expect((await table[MARKS]!(request(params, { flag: true }))).body).toMatchObject({ ok: true, flag: true, unread: false });
+    expect((await table[MARKS]!(request(params, { unread: true }))).body).toMatchObject({ ok: true, flag: true, unread: true });
     expect(await rowNamed(table, ONE)).toMatchObject({ flagged: true, unread: true });
-    await table[MARKS]!(request(params, { sessionId: one.sessionId, flag: false, unread: false }));
+    await table[MARKS]!(request(params, { flag: false, unread: false }));
     expect(await rowNamed(table, ONE)).toMatchObject({ flagged: false, unread: false });
-    const empty = await table[MARKS]!(request(params, { sessionId: one.sessionId }));
+    const empty = await table[MARKS]!(request(params));
     expect(empty.status).toBe(400);
     expect(messageOf(empty)).toContain('no mark');
-    const text = await table[MARKS]!(request(params, { sessionId: one.sessionId, flag: 'yes' }));
+    const text = await table[MARKS]!(request(params, { flag: 'yes' }));
     expect(text.status).toBe(400);
     expect(messageOf(text)).toContain('flag');
   });
@@ -124,7 +125,7 @@ describe('the "list-writes" scenario answers the pin, seen, marks and custom gro
       ['Backend', 'blue', 0],
       ['Frontend', null, 1],
     ]);
-    const renamed = await table[UPDATE]!(request({ id: backend }, { id: backend, name: 'Services', collapsed: true }));
+    const renamed = await table[UPDATE]!(request({ id: backend }, { name: 'Services', collapsed: true }));
     expect(renamed.body).toMatchObject({ ok: true, group: { id: backend, name: 'Services', collapsed: true } });
     expect((await groupsOf(table)).find((group) => group.id === backend)).toMatchObject({ name: 'Services', collapsed: true });
     expect((await table[ORDER]!(request({}, { ids: [frontend, backend] }))).body).toEqual({ ok: true, ids: [frontend, backend] });
@@ -135,7 +136,7 @@ describe('the "list-writes" scenario answers the pin, seen, marks and custom gro
     const stale = await table[ORDER]!(request({}, { ids: [frontend] }));
     expect(stale.status).toBe(409);
     expect(messageOf(stale)).toContain('exactly the current groups');
-    expect((await table[DELETE]!(request({ id: frontend }, { id: frontend }))).body).toMatchObject({ ok: true, id: frontend, ungrouped: 0 });
+    expect((await table[DELETE]!(request({ id: frontend }))).body).toMatchObject({ ok: true, id: frontend, ungrouped: 0 });
     expect((await groupsOf(table)).map((group) => group.name)).toEqual(['Services']);
   });
 
@@ -150,7 +151,7 @@ describe('the "list-writes" scenario answers the pin, seen, marks and custom gro
     const full = await table[CREATE]!(request({}, { name: 'Full' }));
     expect(full.status).toBe(409);
     expect(messageOf(full)).toContain('Too many groups');
-    const missing = await table[UPDATE]!(request({ id: 'nope' }, { id: 'nope', name: 'x' }));
+    const missing = await table[UPDATE]!(request({ id: 'nope' }, { name: 'x' }));
     expect(missing.status).toBe(404);
     expect(messageOf(missing)).toContain('No group nope');
     expect(await groupsOf(table)).toEqual([]);
@@ -162,7 +163,7 @@ describe('the "list-writes" scenario answers the pin, seen, marks and custom gro
     const one = await rowNamed(table, ONE);
     const two = await rowNamed(table, TWO);
     const three = await rowNamed(table, THREE);
-    const moveTo = (row: SessionRowDto, body: Record<string, unknown>) => table[MOVE]!(request({ id: row.sessionId }, { sessionId: row.sessionId, ...body }));
+    const moveTo = (row: SessionRowDto, body: Record<string, unknown>) => table[MOVE]!(request({ id: row.sessionId }, { ...body }));
     expect((await moveTo(one, { groupId: group })).body).toMatchObject({ ok: true, groupId: group, beforeSessionId: null });
     await moveTo(two, { groupId: group });
     await moveTo(three, { groupId: group, beforeSessionId: one.sessionId });
@@ -178,7 +179,7 @@ describe('the "list-writes" scenario answers the pin, seen, marks and custom gro
     const group = await createGroup(table, 'Backend');
     const one = await rowNamed(table, ONE);
     const two = await rowNamed(table, TWO);
-    const moveTo = (row: SessionRowDto, body: Record<string, unknown>) => table[MOVE]!(request({ id: row.sessionId }, { sessionId: row.sessionId, ...body }));
+    const moveTo = (row: SessionRowDto, body: Record<string, unknown>) => table[MOVE]!(request({ id: row.sessionId }, { ...body }));
     expect((await moveTo(one, {})).status).toBe(400);
     expect((await moveTo(one, { groupId: 'nope' })).status).toBe(404);
     expect((await moveTo(one, { groupId: null, beforeSessionId: two.sessionId })).status).toBe(400);
@@ -193,8 +194,8 @@ describe('the "list-writes" scenario answers the pin, seen, marks and custom gro
     const table = fresh();
     const group = await createGroup(table, 'Backend');
     const one = await rowNamed(table, ONE);
-    await table[MOVE]!(request({ id: one.sessionId }, { sessionId: one.sessionId, groupId: group }));
-    expect((await table[DELETE]!(request({ id: group }, { id: group }))).body).toMatchObject({ ok: true, id: group, ungrouped: 1 });
+    await table[MOVE]!(request({ id: one.sessionId }, { groupId: group }));
+    expect((await table[DELETE]!(request({ id: group }))).body).toMatchObject({ ok: true, id: group, ungrouped: 1 });
     expect(await rowNamed(table, ONE)).toMatchObject({ customGroupId: null, customGroupOrder: -1 });
   });
 
@@ -204,10 +205,10 @@ describe('the "list-writes" scenario answers the pin, seen, marks and custom gro
     const params = { id: refused.sessionId };
     const group = await createGroup(table, 'Backend');
     const attempts = [
-      await table[PIN]!(request(params, { sessionId: refused.sessionId, pinned: true })),
-      await table[SEEN]!(request(params, { sessionId: refused.sessionId })),
-      await table[MARKS]!(request(params, { sessionId: refused.sessionId, flag: true })),
-      await table[MOVE]!(request(params, { sessionId: refused.sessionId, groupId: group })),
+      await table[PIN]!(request(params, { pinned: true })),
+      await table[SEEN]!(request(params)),
+      await table[MARKS]!(request(params, { flag: true })),
+      await table[MOVE]!(request(params, { groupId: group })),
     ];
     for (const answer of attempts) {
       expect(answer.status).toBe(500);

@@ -132,16 +132,18 @@ describe('POST /guardrails/sessions/:sessionId/grants: the happy path and the to
     expect(JSON.parse(readFileSync(cli.grantsFile, 'utf8'))).toHaveLength(1);
   });
 
-  it('called by a page action (the URL placeholder {sessionId} is ALSO in the body): the echoed session id is dropped, the rest is read as before', async () => {
+  it('the page action sends the body without {sessionId} (omitUrlParamsFromBody): the body is read as it is; the old echoed {sessionId} is refused as any unknown field', async () => {
     putSession(box, 4242, { cwd: project });
     const cli = fake('ok');
-    const { status, body } = await post(mod(), { ...(good as object), sessionId: SESSION });
+    const { status, body } = await post(mod(), good);
     expect(status).toBe(200);
     expect(body).toMatchObject({ ok: true, category: 'rm', sessionId: SESSION });
     expect(cli.calls().at(-1)?.argv).toContain(SESSION);
-    // Another session id in the body is not an echo: refused, nothing granted.
-    const other = await post(mod(), { ...(good as object), sessionId: OTHER });
-    expect(other.status).toBe(400);
+    const callsBefore = cli.calls().length;
+    const echoed = await post(mod(), { ...(good as object), sessionId: SESSION });
+    expect(echoed.status).toBe(400);
+    expect(echoed.body).toMatchObject({ ok: false, error: { message: expect.stringContaining("'sessionId'") } });
+    expect(cli.calls()).toHaveLength(callsBefore);
   });
 
   it('the token appears nowhere: not in argv, not in the environment of the child, not in the audit file, not in the response', async () => {

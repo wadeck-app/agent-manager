@@ -44,10 +44,12 @@ describe('the "bypass-writes" scenario answers add and revoke and changes the by
     expect(rules.categories.filter((category) => category.bypassable).map((category) => category.name)).toEqual(['kill', 'rm']);
   });
 
-  it('add: the answer says what was made, and the new bypass is in the grants route and the overview (the echoed sessionId of the page action is accepted)', async () => {
+  it('add: the answer says what was made, and the new bypass is in the grants route and the overview (the body is what the page action sends: no sessionId of the URL)', async () => {
     const table = fresh();
     const id = await idOf(table, 'Bypass: writes');
-    const answer = await table[`POST ${BASE}/guardrails/sessions/:id/grants`]!(request(id, { sessionId: id, category: 'kill', mode: '10m', rationale: 'stop the dev server' }));
+    const echoed = await table[`POST ${BASE}/guardrails/sessions/:id/grants`]!(request(id, { sessionId: id, category: 'kill', mode: '10m', rationale: 'stop the dev server' }));
+    expect(echoed.status).toBe(400);
+    const answer = await table[`POST ${BASE}/guardrails/sessions/:id/grants`]!(request(id, { category: 'kill', mode: '10m', rationale: 'stop the dev server' }));
     const added = answer.body as GrantAddedDto;
     expect(added).toMatchObject({ ok: true, category: 'kill', mode: '10m', sessionId: id, auditError: '' });
     expect(added.id).toMatch(/^[0-9a-f]{8}$/);
@@ -59,12 +61,12 @@ describe('the "bypass-writes" scenario answers add and revoke and changes the by
   it('add: a "once" bypass lists with one use left, and an unknown category or duration is refused with the valid ones and writes nothing', async () => {
     const table = fresh();
     const id = await idOf(table, 'Bypass: writes');
-    await table[`POST ${BASE}/guardrails/sessions/:id/grants`]!(request(id, { sessionId: id, category: 'kill', mode: 'once', rationale: 'x' }));
+    await table[`POST ${BASE}/guardrails/sessions/:id/grants`]!(request(id, { category: 'kill', mode: 'once', rationale: 'x' }));
     expect((await grantsOf(table, id)).find((grant) => grant.category === 'kill')).toMatchObject({ mode: 'once', usesLeft: 1 });
-    const category = await table[`POST ${BASE}/guardrails/sessions/:id/grants`]!(request(id, { sessionId: id, category: 'secrets', mode: '10m', rationale: 'x' }));
+    const category = await table[`POST ${BASE}/guardrails/sessions/:id/grants`]!(request(id, { category: 'secrets', mode: '10m', rationale: 'x' }));
     expect(category.status).toBe(400);
     expect(messageOf(category)).toContain('Use one of: kill, rm');
-    const mode = await table[`POST ${BASE}/guardrails/sessions/:id/grants`]!(request(id, { sessionId: id, category: 'rm', mode: '1y', rationale: 'x' }));
+    const mode = await table[`POST ${BASE}/guardrails/sessions/:id/grants`]!(request(id, { category: 'rm', mode: '1y', rationale: 'x' }));
     expect(mode.status).toBe(400);
     expect(await grantsOf(table, id)).toHaveLength(2);
   });
@@ -72,7 +74,7 @@ describe('the "bypass-writes" scenario answers add and revoke and changes the by
   it('add: a body field the route does not know (the folder, for one) is refused, as the real route refuses it', async () => {
     const table = fresh();
     const id = await idOf(table, 'Bypass: writes');
-    const answer = await table[`POST ${BASE}/guardrails/sessions/:id/grants`]!(request(id, { sessionId: id, category: 'rm', mode: '10m', rationale: 'x', cwd: '/etc' }));
+    const answer = await table[`POST ${BASE}/guardrails/sessions/:id/grants`]!(request(id, { category: 'rm', mode: '10m', rationale: 'x', cwd: '/etc' }));
     expect(answer.status).toBe(400);
     expect(messageOf(answer)).toContain("'cwd'");
     expect(await grantsOf(table, id)).toHaveLength(1);
@@ -82,11 +84,11 @@ describe('the "bypass-writes" scenario answers add and revoke and changes the by
     const table = fresh();
     const id = await idOf(table, 'Bypass: writes');
     const [grant] = await grantsOf(table, id);
-    const answer = await table[`POST ${BASE}/guardrails/grants/:id/revoke`]!(request(grant!.id, { id: grant!.id, sessionId: id }));
+    const answer = await table[`POST ${BASE}/guardrails/grants/:id/revoke`]!(request(grant!.id, { sessionId: id }));
     expect(answer.body as GrantRevokedDto).toMatchObject({ ok: true, id: grant!.id, category: 'rm', sessionId: id, auditError: '' });
     expect(await grantsOf(table, id)).toEqual([]);
     expect((await overviewOf(table)).grants.filter((candidate) => candidate.sessionId === id)).toEqual([]);
-    const again = await table[`POST ${BASE}/guardrails/grants/:id/revoke`]!(request(grant!.id, { id: grant!.id, sessionId: id }));
+    const again = await table[`POST ${BASE}/guardrails/grants/:id/revoke`]!(request(grant!.id, { sessionId: id }));
     expect(again.status).toBe(404);
     expect(messageOf(again)).toContain('may have expired or been revoked already');
   });
@@ -95,8 +97,8 @@ describe('the "bypass-writes" scenario answers add and revoke and changes the by
     const table = fresh();
     const id = await idOf(table, 'Bypass: writes');
     const [grant] = await grantsOf(table, id);
-    expect((await table[`POST ${BASE}/guardrails/grants/:id/revoke`]!(request(grant!.id, { id: grant!.id }))).status).toBe(400);
-    const extra = await table[`POST ${BASE}/guardrails/grants/:id/revoke`]!(request(grant!.id, { id: grant!.id, sessionId: id, cwd: '/etc' }));
+    expect((await table[`POST ${BASE}/guardrails/grants/:id/revoke`]!(request(grant!.id))).status).toBe(400);
+    const extra = await table[`POST ${BASE}/guardrails/grants/:id/revoke`]!(request(grant!.id, { sessionId: id, cwd: '/etc' }));
     expect(extra.status).toBe(400);
     expect(await grantsOf(table, id)).toHaveLength(1);
   });
@@ -105,8 +107,8 @@ describe('the "bypass-writes" scenario answers add and revoke and changes the by
     const table = fresh();
     const id = await idOf(table, 'Bypass: refused');
     const [grant] = await grantsOf(table, id);
-    const add = await table[`POST ${BASE}/guardrails/sessions/:id/grants`]!(request(id, { sessionId: id, category: 'rm', mode: '10m', rationale: 'x' }));
-    const revoke = await table[`POST ${BASE}/guardrails/grants/:id/revoke`]!(request(grant!.id, { id: grant!.id, sessionId: id }));
+    const add = await table[`POST ${BASE}/guardrails/sessions/:id/grants`]!(request(id, { category: 'rm', mode: '10m', rationale: 'x' }));
+    const revoke = await table[`POST ${BASE}/guardrails/grants/:id/revoke`]!(request(grant!.id, { sessionId: id }));
     for (const answer of [add, revoke]) {
       expect(answer.status).toBe(409);
       expect(messageOf(answer)).toMatch(/^The PIN was entered more than 10 minutes ago: enter it again and retry\. The PIN may also be locked/);
@@ -118,7 +120,7 @@ describe('the "bypass-writes" scenario answers add and revoke and changes the by
   it('every write takes a moment (the busy state can be seen), none is held', async () => {
     const table = fresh();
     const id = await idOf(table, 'Bypass: writes');
-    const answer = await table[`POST ${BASE}/guardrails/sessions/:id/grants`]!(request(id, { sessionId: id, category: 'rm', mode: '10m', rationale: 'x' }));
+    const answer = await table[`POST ${BASE}/guardrails/sessions/:id/grants`]!(request(id, { category: 'rm', mode: '10m', rationale: 'x' }));
     expect(answer.delayMs).toBeGreaterThan(0);
     expect(answer.delayMs).toBeLessThan(5000);
   });

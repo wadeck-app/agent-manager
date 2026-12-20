@@ -193,7 +193,7 @@ describe('the Agents page', () => {
 
   it('runs the writes of the workspace as $actions handlers (sent by the shell fetcher), each handed to the workspace as a prop, and the manifest declares the CSRF route the shell needs', () => {
     // Each caller writes its own failure (dialog, popover, message): the page adds no second notification.
-    const strict = (url: string) => ({ url, notify: false, notifyFailure: false, strictParams: true });
+    const strict = (url: string) => ({ url, notify: false, notifyFailure: false, strictParams: true, omitUrlParamsFromBody: true });
     const lax = (url: string) => ({ url, notify: false, notifyFailure: false });
     expect(page()['$actions']).toEqual({
       setDefaultTransport: lax('PUT /api/modules/agent-manager/reply/transport/default'),
@@ -240,6 +240,16 @@ describe('the Agents page', () => {
     // It gets the rows of the page source and the overview of the guardrails source (the page owns both polls; the component makes no request for them) and its own props only.
     expect(workspace[0]).toEqual({ $type: 'agent-manager:AgentWorkspace', $if: '$sources.sessions.ok', sessions: '$sources.sessions.sessions', userStateError: '$sources.sessions.userStateError', customGroups: '$sources.sessions.customGroups', hiddenDead: '$sources.sessions.hiddenDead', ownedError: '$sources.sessions.ownedError', ownedErrorText: '$sources.sessions.ownedErrorText', unreadableText: '$sources.sessions.unreadableText', guardrailsErrorText: '$sources.sessions.guardrailsErrorText', ownedDownText: '$sources.sessions.ownedDownText', ownedStateErrorText: '$sources.sessions.ownedStateErrorText', daemonStaleText: '$sources.sessions.daemonStaleText', guardrails: '$sources.guardrails', grants: '$sources.grants', rules: '$sources.rules', backgroundTasks: '$sources.backgroundTasks', models: '$sources.models', owned: '$sources.owned', setDefaultTransport: '$ctx.setDefaultTransport', interruptOwned: '$ctx.interruptOwned', stopOwned: '$ctx.stopOwned', resumeOwned: '$ctx.resumeOwned', forgetOwned: '$ctx.forgetOwned', setOwnedPermissionMode: '$ctx.setOwnedPermissionMode', startDaemon: '$ctx.startDaemon', revokeBypass: '$ctx.revokeBypass', addBypass: '$ctx.addBypass', sendReply: '$ctx.sendReply', setSessionTransport: '$ctx.setSessionTransport', sendBatchReply: '$ctx.sendBatchReply', addBatchBypass: '$ctx.addBatchBypass', removeBatchBypass: '$ctx.removeBatchBypass', markSession: '$ctx.markSession', setSessionPin: '$ctx.setSessionPin', setSessionSeen: '$ctx.setSessionSeen', moveToGroup: '$ctx.moveToGroup', createGroup: '$ctx.createGroup', updateGroup: '$ctx.updateGroup', deleteGroup: '$ctx.deleteGroup', reorderGroups: '$ctx.reorderGroups', launchOwned: '$ctx.launchOwned', forkOwned: '$ctx.forkOwned', switchOwned: '$ctx.switchOwned', adoptOwned: '$ctx.adoptOwned', adoptKillOwned: '$ctx.adoptKillOwned', decideOwnedPermission: '$ctx.decideOwnedPermission', decideHcPermission: '$ctx.decideHcPermission' });
     expect(readFileSync(join(viewsDir, 'sessions-page.yaml'), 'utf8')).not.toMatch(/sessions-layout|layout-(groups|inbox|tree|cards|palette)-style|DataTable/);
+  });
+
+  // The routes refuse a body field they do not know: a field the URL consumed ({id}) must not be repeated in the body (dsl-renderer omitUrlParamsFromBody).
+  it('every $actions entry whose url has a {placeholder} declares omitUrlParamsFromBody: true, and no other one does', () => {
+    const actions = Object.entries((page()['$actions'] ?? {}) as Record<string, { url: string; omitUrlParamsFromBody?: unknown }>);
+    expect(actions.length).toBeGreaterThan(0);
+    const missing = actions.filter(([, spec]) => /\{[^}]+\}/.test(spec.url) && spec.omitUrlParamsFromBody !== true).map(([name]) => name);
+    expect(missing, `$actions with a {placeholder} in the url and no omitUrlParamsFromBody: true (the page would send the placeholder field in the body too, which the route refuses): ${missing.join(', ')}`).toEqual([]);
+    const useless = actions.filter(([, spec]) => !/\{[^}]+\}/.test(spec.url) && spec.omitUrlParamsFromBody !== undefined).map(([name]) => name);
+    expect(useless, `$actions without a {placeholder} in the url that set omitUrlParamsFromBody: ${useless.join(', ')}`).toEqual([]);
   });
 
   it('uses the full page width (the workspace stretches itself over the frame padding)', () => {

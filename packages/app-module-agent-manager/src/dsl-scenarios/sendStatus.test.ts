@@ -78,7 +78,7 @@ describe('the "send-status" scenario holds every state of a sent message on dema
 
   it('a page action sends the session id in the body too: it is dropped as the real route drops it, and the message reaches the status the page polls (id, text, priority)', async () => {
     const table = routes();
-    const answer = await table[`POST ${BASE}/reply`]!(request({ sessionId: 's', text: 'from the page', messageId: 'm-page-1', priority: 'next' }));
+    const answer = await table[`POST ${BASE}/reply`]!(request({ text: 'from the page', messageId: 'm-page-1', priority: 'next' }));
     expect(answer.status ?? 200).toBe(200);
     expect(answer.body).toMatchObject({ ok: true, messageId: 'm-page-1', duplicate: false });
     const status = await table[`GET ${BASE}/reply/status`]!(request());
@@ -96,13 +96,13 @@ describe('the "send-status" scenario holds every state of a sent message on dema
 
   it('refuses a field the real route does not know (the payload of the page action stays exact) and a priority "now" without confirmNow, and sends nothing', async () => {
     const table = routes();
-    const extra = await table[`POST ${BASE}/reply`]!(request({ sessionId: 's', text: 'x', transportId: 'hc' }));
+    const extra = await table[`POST ${BASE}/reply`]!(request({ text: 'x', transportId: 'hc' }));
     expect(extra.status).toBe(400);
     expect((extra.body as { message: string }).message).toContain("'transportId'");
-    const now = await table[`POST ${BASE}/reply`]!(request({ sessionId: 's', text: 'x', priority: 'now' }));
+    const now = await table[`POST ${BASE}/reply`]!(request({ text: 'x', priority: 'now' }));
     expect(now.status).toBe(400);
     expect((now.body as { message: string; error: { hint: string } }).message).toContain('confirmNow');
-    const withConfirm = await table[`POST ${BASE}/reply`]!(request({ sessionId: 's', text: 'x', priority: 'now', confirmNow: true, messageId: 'm-now' }));
+    const withConfirm = await table[`POST ${BASE}/reply`]!(request({ text: 'x', priority: 'now', confirmNow: true, messageId: 'm-now' }));
     expect(withConfirm.status ?? 200).toBe(200);
     const status = await table[`GET ${BASE}/reply/status`]!(request());
     expect((status.body as { messages: { priority: string }[] }).messages.map((message) => message.priority)).toEqual(['now']);

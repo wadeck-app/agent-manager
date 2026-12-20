@@ -452,9 +452,8 @@ function adoptScenario(input: AdoptScenarioInput): { routes: Record<string, Scen
     routes: {
       ...base,
       [`GET ${BASE}/owned/:id/adopt-check`]: () => ({ body: { ok: true, check: input.check } }),
-      // The page action sends `{ id }` (the placeholder of its URL) in the body too: the real route drops it (`echoedParams`), so it is a known field here.
       [`POST ${BASE}/owned/:id/adopt`]: ({ body }: ScenarioRequest) => {
-        const extra = unknownFields(body, 'id', ADOPT_FIELDS);
+        const extra = unknownFields(body, ADOPT_FIELDS);
         if (extra.length > 0) {
           return { delayMs: 500, ...unknownBody(extra, ADOPT_FIELDS) };
         }
@@ -469,7 +468,7 @@ function adoptScenario(input: AdoptScenarioInput): { routes: Record<string, Scen
         return { delayMs: 500, ...adopted() };
       },
       [`POST ${BASE}/owned/:id/adopt-kill`]: ({ body }: ScenarioRequest) => {
-        const extra = unknownFields(body, 'id', ADOPT_KILL_FIELDS);
+        const extra = unknownFields(body, ADOPT_KILL_FIELDS);
         if (extra.length > 0) {
           return { delayMs: 500, ...unknownBody(extra, ADOPT_KILL_FIELDS) };
         }
@@ -578,8 +577,7 @@ function sendStatusScenario(): { routes: Record<string, ScenarioHandler> } {
       },
       [`GET ${BASE}/sessions/:id/reply/status`]: () => ({ body: { ...replyStatus(id, [transport({})]), messages: sent.map(record) } }),
       [`POST ${BASE}/sessions/:id/reply`]: ({ body }: ScenarioRequest) => {
-        // A page action sends the session id in the body too: the real route drops that echo, and refuses any other field.
-        const extra = unknownFields(body, 'sessionId', REPLY_FIELDS);
+        const extra = unknownFields(body, REPLY_FIELDS);
         if (extra.length > 0) {
           return unknownBody(extra, REPLY_FIELDS);
         }
@@ -674,8 +672,7 @@ function transportSwitchScenario(): { routes: Record<string, ScenarioHandler> } 
         return { body: { ok: true, defaultTransportId: defaultId } };
       },
       [`PUT ${BASE}/sessions/:id/reply/transport`]: ({ body }: ScenarioRequest) => {
-        // The page action sends the session id in the body too (the real route drops that echo); any other field is refused.
-        const extra = unknownFields(body, 'sessionId', ['transportId']);
+        const extra = unknownFields(body, ['transportId']);
         if (extra.length > 0) {
           return unknownBody(extra, ['transportId']);
         }
@@ -816,15 +813,12 @@ function refusal(status: number, code: string, message: string, hint: string): {
   return { status, body: { ok: false, error: { code, message, hint }, message: markMessage(code, `${message}. ${hint}`) } };
 }
 
-/**
- * The body fields of a page action that the route does not know, once the echo of the URL placeholder is dropped (a page action sends `{ id }` in the body next to
- * `{id}` of its URL; the route drops it, `echoedParams` in routeKit.ts). Empty when the body is fine, so the mock refuses a payload the real route would refuse.
- */
-function unknownFields(body: unknown, echoed: string, known: readonly string[]): string[] {
+/** The body fields the route does not know (empty when the body is fine), so the mock refuses a payload the real route would refuse. */
+function unknownFields(body: unknown, known: readonly string[]): string[] {
   if (typeof body !== 'object' || body === null) {
     return [];
   }
-  return Object.keys(body).filter((key) => key !== echoed && !known.includes(key));
+  return Object.keys(body).filter((key) => !known.includes(key));
 }
 
 /** The fields of a request body (empty when it is not an object), to read them one by one without a cast. */
@@ -912,7 +906,7 @@ function ownedWritesScenario(): { routes: Record<string, ScenarioHandler> } {
       ...routesOf({ rows, entries, owned }),
       [`POST ${BASE}/owned/:id/interrupt`]: ({ params, body }: ScenarioRequest) => {
         const id = params['id'] ?? '';
-        const extra = unknownFields(body, 'id', []);
+        const extra = unknownFields(body, []);
         const refuse = extra.length > 0 ? unknownBody(extra, []) : gate(id, true);
         if (refuse !== undefined) {
           return withDelay(refuse);
@@ -924,7 +918,7 @@ function ownedWritesScenario(): { routes: Record<string, ScenarioHandler> } {
       },
       [`POST ${BASE}/owned/:id/stop`]: ({ params, body }: ScenarioRequest) => {
         const id = params['id'] ?? '';
-        const extra = unknownFields(body, 'id', []);
+        const extra = unknownFields(body, []);
         const refuse = extra.length > 0 ? unknownBody(extra, []) : gate(id, true);
         if (refuse !== undefined) {
           return withDelay(refuse);
@@ -933,7 +927,7 @@ function ownedWritesScenario(): { routes: Record<string, ScenarioHandler> } {
       },
       [`POST ${BASE}/owned/:id/resume`]: ({ params, body }: ScenarioRequest) => {
         const id = params['id'] ?? '';
-        const extra = unknownFields(body, 'id', ['acknowledgeLeftover']);
+        const extra = unknownFields(body, ['acknowledgeLeftover']);
         const refuse = extra.length > 0 ? unknownBody(extra, ['acknowledgeLeftover']) : gate(id, false);
         if (refuse !== undefined) {
           return withDelay(refuse);
@@ -945,7 +939,7 @@ function ownedWritesScenario(): { routes: Record<string, ScenarioHandler> } {
       },
       [`POST ${BASE}/owned/:id/forget`]: ({ params, body }: ScenarioRequest) => {
         const id = params['id'] ?? '';
-        const extra = unknownFields(body, 'id', []);
+        const extra = unknownFields(body, []);
         const refuse = extra.length > 0 ? unknownBody(extra, []) : gate(id, false);
         if (refuse !== undefined) {
           return withDelay(refuse);
@@ -956,7 +950,7 @@ function ownedWritesScenario(): { routes: Record<string, ScenarioHandler> } {
       },
       [`POST ${BASE}/owned/:id/permission-mode`]: ({ params, body }: ScenarioRequest) => {
         const id = params['id'] ?? '';
-        const extra = unknownFields(body, 'id', ['mode']);
+        const extra = unknownFields(body, ['mode']);
         const mode = (body as { mode?: unknown } | undefined)?.mode;
         const refuse = extra.length > 0 ? unknownBody(extra, ['mode']) : gate(id, true);
         if (refuse !== undefined) {
@@ -1053,7 +1047,7 @@ function bypassWritesScenario(): { routes: Record<string, ScenarioHandler> } {
       [`GET ${BASE}/guardrails/sessions/:id/rules`]: ({ params }: ScenarioRequest) => ({ body: rules(params['id'] ?? '') }),
       [`POST ${BASE}/guardrails/grants/:id/revoke`]: ({ params, body }: ScenarioRequest) => {
         const grantId = params['id'] ?? '';
-        const extra = unknownFields(body, 'id', ['sessionId']);
+        const extra = unknownFields(body, ['sessionId']);
         if (extra.length > 0) {
           return withDelay(unknownBody(extra, ['sessionId']));
         }
@@ -1076,7 +1070,7 @@ function bypassWritesScenario(): { routes: Record<string, ScenarioHandler> } {
       [`POST ${BASE}/guardrails/sessions/:id/grants`]: ({ params, body }: ScenarioRequest) => {
         const sessionId = params['id'] ?? '';
         const known = ['category', 'mode', 'rationale'];
-        const extra = unknownFields(body, 'sessionId', known);
+        const extra = unknownFields(body, known);
         if (extra.length > 0) {
           return withDelay(unknownBody(extra, known));
         }
@@ -1162,7 +1156,7 @@ function batchWritesScenario(): { routes: Record<string, ScenarioHandler> } {
       // Registered by the real module before /sessions/:sessionId/reply; the scenario router also prefers the static segment.
       [`POST ${BASE}/sessions/batch/reply`]: ({ body }: ScenarioRequest) => {
         const known = ['ids', 'text', 'requestId'];
-        const extra = unknownFields(body, '', known);
+        const extra = unknownFields(body, known);
         if (extra.length > 0) {
           return unknownBody(extra, known);
         }
@@ -1213,7 +1207,7 @@ function batchWritesScenario(): { routes: Record<string, ScenarioHandler> } {
       },
       [`POST ${BASE}/guardrails/batch/grants`]: ({ body }: ScenarioRequest) => {
         const known = ['requestId', 'category', 'mode', 'rationale', 'sessions'];
-        const extra = unknownFields(body, '', known);
+        const extra = unknownFields(body, known);
         if (extra.length > 0) {
           return withDelay(unknownBody(extra, known));
         }
@@ -1261,7 +1255,7 @@ function batchWritesScenario(): { routes: Record<string, ScenarioHandler> } {
       },
       [`POST ${BASE}/guardrails/batch/revoke`]: ({ body }: ScenarioRequest) => {
         const known = ['requestId', 'items'];
-        const extra = unknownFields(body, '', known);
+        const extra = unknownFields(body, known);
         if (extra.length > 0) {
           return withDelay(unknownBody(extra, known));
         }
@@ -1386,7 +1380,7 @@ function listWritesScenario(): { routes: Record<string, ScenarioHandler> } {
         if (refused(found)) {
           return found;
         }
-        const extra = unknownFields(body, 'sessionId', ['pinned']);
+        const extra = unknownFields(body, ['pinned']);
         if (extra.length > 0) {
           return unknownBody(extra, ['pinned']);
         }
@@ -1403,7 +1397,7 @@ function listWritesScenario(): { routes: Record<string, ScenarioHandler> } {
         if (refused(found)) {
           return found;
         }
-        const extra = unknownFields(body, 'sessionId', []);
+        const extra = unknownFields(body, []);
         if (extra.length > 0) {
           return unknownBody(extra, []);
         }
@@ -1415,7 +1409,7 @@ function listWritesScenario(): { routes: Record<string, ScenarioHandler> } {
         if (refused(found)) {
           return found;
         }
-        const extra = unknownFields(body, 'sessionId', ['flag', 'unread']);
+        const extra = unknownFields(body, ['flag', 'unread']);
         if (extra.length > 0) {
           return unknownBody(extra, ['flag', 'unread']);
         }
@@ -1438,7 +1432,7 @@ function listWritesScenario(): { routes: Record<string, ScenarioHandler> } {
         if (refused(found)) {
           return found;
         }
-        const extra = unknownFields(body, 'sessionId', ['groupId', 'beforeSessionId']);
+        const extra = unknownFields(body, ['groupId', 'beforeSessionId']);
         if (extra.length > 0) {
           return unknownBody(extra, ['groupId', 'beforeSessionId']);
         }
@@ -1470,7 +1464,7 @@ function listWritesScenario(): { routes: Record<string, ScenarioHandler> } {
         return { body: { ok: true, sessionId: found.id, groupId: target?.dto.id ?? null, beforeSessionId: before } };
       },
       [`POST ${BASE}/groups`]: ({ body }: ScenarioRequest) => {
-        const extra = unknownFields(body, '', ['name', 'color']);
+        const extra = unknownFields(body, ['name', 'color']);
         if (extra.length > 0) {
           return unknownBody(extra, ['name', 'color']);
         }
@@ -1491,7 +1485,7 @@ function listWritesScenario(): { routes: Record<string, ScenarioHandler> } {
       },
       // Before /groups/:id (a static segment first, as the real module registers them): 'order' is never a group id.
       [`POST ${BASE}/groups/order`]: ({ body }: ScenarioRequest) => {
-        const extra = unknownFields(body, '', ['ids']);
+        const extra = unknownFields(body, ['ids']);
         if (extra.length > 0) {
           return unknownBody(extra, ['ids']);
         }
@@ -1514,7 +1508,7 @@ function listWritesScenario(): { routes: Record<string, ScenarioHandler> } {
           return noGroup(params['id'] ?? '');
         }
         const known = ['name', 'color', 'collapsed', 'sort', 'bodyColor'];
-        const extra = unknownFields(body, 'id', known);
+        const extra = unknownFields(body, known);
         if (extra.length > 0) {
           return unknownBody(extra, known);
         }
@@ -1560,7 +1554,7 @@ function listWritesScenario(): { routes: Record<string, ScenarioHandler> } {
         if (group === undefined) {
           return noGroup(id);
         }
-        const extra = unknownFields(body, 'id', []);
+        const extra = unknownFields(body, []);
         if (extra.length > 0) {
           return unknownBody(extra, []);
         }
@@ -1780,7 +1774,7 @@ function launchWritesScenario(): { routes: Record<string, ScenarioHandler> } {
     routes: {
       ...routesOf({ rows: store.rows, entries: store.entries, owned: store.owned }),
       [`POST ${BASE}/owned/launch`]: ({ body }: ScenarioRequest) => {
-        const extra = unknownFields(body, '', LAUNCH_FIELDS);
+        const extra = unknownFields(body, LAUNCH_FIELDS);
         if (extra.length > 0) {
           return withDelay(unknownBody(extra, LAUNCH_FIELDS));
         }
@@ -1803,7 +1797,7 @@ function launchWritesScenario(): { routes: Record<string, ScenarioHandler> } {
         return withDelay({ body: { ok: true, session } });
       },
       [`POST ${BASE}/owned/fork`]: ({ body }: ScenarioRequest) => {
-        const extra = unknownFields(body, '', FORK_FIELDS);
+        const extra = unknownFields(body, FORK_FIELDS);
         if (extra.length > 0) {
           return withDelay(unknownBody(extra, FORK_FIELDS));
         }
@@ -1939,11 +1933,10 @@ function decisionWritesScenario(): { routes: Record<string, ScenarioHandler> } {
         const id = params['id'] ?? '';
         return { body: hc.get(id) ?? { ok: false, error: { code: 'no-terminal', message: 'This session was not started in a herdr-core terminal', hint: 'Start it with hc.' } } };
       },
-      // The page action sends `{ id, requestId }` (the placeholders of its URL) in the body too: both are known fields here, as `echoedParams` drops them in the real route.
       [`POST ${BASE}/owned/:id/permissions/:requestId`]: ({ params, body }: ScenarioRequest) => {
         const id = params['id'] ?? '';
         const requestId = params['requestId'] ?? '';
-        const extra = unknownFields(body, 'id', [...DECISION_FIELDS, 'requestId']);
+        const extra = unknownFields(body, DECISION_FIELDS);
         if (extra.length > 0) {
           return withDelay(unknownBody(extra, DECISION_FIELDS));
         }
@@ -1970,10 +1963,9 @@ function decisionWritesScenario(): { routes: Record<string, ScenarioHandler> } {
         settleWeb(id);
         return withDelay({ body: { ok: true, sessionId: id, requestId, decision } satisfies OwnedDecisionOk });
       },
-      // The page action sends `{ sessionId }` (the placeholder of its URL) in the body too: a known field here, as `echoedParams` drops it in the real route.
       [`POST ${BASE}/sessions/:id/hc-permission`]: ({ params, body }: ScenarioRequest) => {
         const id = params['id'] ?? '';
-        const extra = unknownFields(body, 'sessionId', HC_DECISION_FIELDS);
+        const extra = unknownFields(body, HC_DECISION_FIELDS);
         if (extra.length > 0) {
           return withDelay(unknownBody(extra, HC_DECISION_FIELDS));
         }
@@ -2027,7 +2019,7 @@ function switchWritesScenario(): { routes: Record<string, ScenarioHandler> } {
       ...routesOf({ rows: store.rows, entries: store.entries, owned: store.owned }),
       [`POST ${BASE}/owned/:id/switch`]: ({ params, body }: ScenarioRequest) => {
         const id = params['id'] ?? '';
-        const extra = unknownFields(body, 'id', SWITCH_FIELDS);
+        const extra = unknownFields(body, SWITCH_FIELDS);
         if (extra.length > 0) {
           return withDelay(unknownBody(extra, SWITCH_FIELDS));
         }

@@ -292,19 +292,24 @@ describe('custom groups: routes', () => {
     expect(file.groups).toHaveLength(1);
   });
 
-  it('called by the page actions (the URL placeholders {id} and {sessionId} are ALSO in the body): update, delete and move drop the echo, another value is still refused, and every refusal carries the top-level "message. hint" of the shell fetcher', async () => {
+  it('the page actions send the body without the {id} and {sessionId} of the URL (omitUrlParamsFromBody): update, delete and move read it, the old echoed field is refused as any unknown one, and every refusal carries the top-level "message. hint" of the shell fetcher', async () => {
     const { call } = makeModule({ dataDir: data });
     const group = await create(call, 'Backend');
-    const renamed = await call('POST', `/groups/${group}`, { body: { id: group, name: 'Services' } });
+    const renamed = await call('POST', `/groups/${group}`, { body: { name: 'Services' } });
     expect(renamed.body).toMatchObject({ ok: true, group: { id: group, name: 'Services' } });
-    const moved = await move(call, 1, { sessionId: ID(1), groupId: group });
+    const moved = await move(call, 1, { groupId: group });
     expect(moved.body).toMatchObject({ ok: true, groupId: group });
     expect(members(group)).toEqual([ID(1)]);
-    const stray = await call('POST', `/groups/${group}`, { body: { id: ID(7), name: 'Other' } });
-    expect(stray.status).toBe(400);
-    expect(stray.body.message).toContain(stray.body.hint);
-    expect((await move(call, 1, { sessionId: ID(2), groupId: null })).status).toBe(400);
-    const deleted = await call('POST', `/groups/${group}/delete`, { body: { id: group } });
+    const echoedId = await call('POST', `/groups/${group}`, { body: { id: group, name: 'Other' } });
+    expect(echoedId.status).toBe(400);
+    expect(echoedId.body.message).toContain("'id'");
+    expect(echoedId.body.message).toContain(echoedId.body.hint);
+    const echoedSession = await move(call, 1, { sessionId: ID(1), groupId: null });
+    expect(echoedSession.status).toBe(400);
+    expect(echoedSession.body.message).toContain("'sessionId'");
+    expect(members(group)).toEqual([ID(1)]);
+    // No body at all: the delete has no field left once its {id} filled the URL.
+    const deleted = await call('POST', `/groups/${group}/delete`);
     expect(deleted.body).toMatchObject({ ok: true, id: group, ungrouped: 1 });
     const missing = await call('POST', '/groups/order', { body: { ids: [ID(5)] } });
     expect(missing.body.message).toContain(missing.body.hint);
