@@ -1,6 +1,6 @@
 import type { Config } from 'tailwindcss';
 // @ts-expect-error - plain JS preset shipped by dsl-ui, no type declarations
-import dslUiPreset, { dslUiContent } from '@wadeck-app/dsl-ui/tailwind-preset';
+import dslUiPreset from '@wadeck-app/dsl-ui/tailwind-preset';
 
 /**
  * Tailwind config of the module's stylesheet (scripts/build-css.ts sets the content globs to absolute paths).
@@ -12,11 +12,8 @@ import dslUiPreset, { dslUiContent } from '@wadeck-app/dsl-ui/tailwind-preset';
  */
 export default {
   presets: [dslUiPreset],
-  content: [
-    './src/**/*.{ts,tsx}',
-    // Required: Tailwind reads `content` from the top-level config only, so the preset cannot contribute scan paths.
-    ...(dslUiContent as string[]),
-  ],
+  // Only the module's own sources: the shell imports the dsl-ui stylesheet once and owns its classes (user decision 2026-12-20).
+  content: ['./src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {

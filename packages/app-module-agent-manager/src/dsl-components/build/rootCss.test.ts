@@ -80,7 +80,8 @@ describe('the module stylesheet', () => {
   it('keeps the responsive variants and the dark variant as plain utilities', async () => {
     const all = rules(await parsed);
     expect(all.find(({ rule, at }) => at.length === 0 && rule.selector === '.hidden'), 'the .hidden rule is missing').toBeDefined();
-    expect(all.find(({ rule, at }) => rule.selector === '.lg\\:flex' && at.some((a) => a.includes('min-width: 1024px'))), 'the lg:flex rule is missing').toBeDefined();
+    // A responsive class of the module's own sources (ListLayoutPanelFork); dsl-ui is not scanned.
+    expect(all.find(({ rule, at }) => rule.selector === '.sm\\:w-80' && at.some((a) => a.includes('min-width: 640px'))), 'the sm:w-80 rule is missing').toBeDefined();
     const dark = all.filter(({ rule }) => rule.selector.includes('.dark *'));
     expect(dark.length).toBeGreaterThan(0);
     expect(dark.every(({ rule }) => /^\.[^ ]+:is\(\.dark \*\)$/.test(rule.selector))).toBe(true);

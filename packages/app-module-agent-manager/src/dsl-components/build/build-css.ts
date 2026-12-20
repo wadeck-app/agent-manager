@@ -13,8 +13,6 @@ import autoprefixer from 'autoprefixer';
 import postcss from 'postcss';
 import tailwindcss from 'tailwindcss';
 import baseTailwind from '../../../tailwind.config.js';
-// @ts-expect-error - plain JS preset shipped by dsl-ui, no type declarations
-import { dslUiContent } from '@wadeck-app/dsl-ui/tailwind-preset';
 import { rootDefaultsCss } from '../../commons/amVars.js';
 import { LIB_CSS, MODULE_STYLE_CSS, SRC_DIR, VIEWS_DIR } from './paths.js';
 
@@ -22,8 +20,7 @@ const toGlob = (p: string): string => p.replaceAll('\\', '/');
 
 /**
  * The utilities the components (and the module's YAML) use. The shell scans only its own sources and dsl-ui, so none of these classes
- * would exist there. dsl-ui is scanned too, exactly as the shell does: the shell loads this sheet after its own, and a utility both define
- * must be ordered the same way (module-authoring.md, "Shipping components").
+ * would exist there. dsl-ui is NOT scanned: the shell imports its stylesheet once and owns its classes (user decision 2026-12-20).
  */
 export async function buildCss(outfile: string = MODULE_STYLE_CSS): Promise<void> {
   // The variables at `:root` come first: the custom properties the utilities read (density scale, row tints) exist for the shell header and the portals too.
@@ -38,7 +35,6 @@ export async function buildCss(outfile: string = MODULE_STYLE_CSS): Promise<void
       // The generated entries hold no markup, only wrappers.
       `!${toGlob(path.join(SRC_DIR, 'dsl-components', 'generated', '**'))}`,
       toGlob(path.join(VIEWS_DIR, '*.yaml')),
-      ...(dslUiContent as string[]),
     ],
   };
   const result = await postcss([tailwindcss(config), autoprefixer]).process(source, { from: LIB_CSS, to: outfile });
