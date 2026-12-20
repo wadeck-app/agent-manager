@@ -7,7 +7,8 @@ import { callModel } from './toolModels.js';
 describe('the trailing part of a tool call row', () => {
   it('the duration never breaks onto two lines', () => {
     const model = callModel(toolCall('a', { status: 'ok', durationMs: 2400, startedAt: 1_000, finishedAt: 3_400 }));
-    render(<>{model.trailing}</>);
-    expect(screen.getByText('2.4 s')).toHaveClass('whitespace-nowrap');
+    const { container } = render(<>{model.trailing}</>);
+    expect(screen.getByText('2.4 s')).toBeInTheDocument();
+    expect(container.querySelector('[class*="whitespace-nowrap"]')).toHaveTextContent('2.4 s');
   });
 });
