@@ -52,6 +52,7 @@ describe('the font routes', () => {
   it('answer an unknown name with a 404 that lists the available files', () => {
     const { answer } = serve('nope.woff2');
     expect(answer.status).toBe(404);
+    expect(JSON.stringify(answer.body)).toContain('geist-');
     expect(JSON.stringify(answer.body)).toContain('jetbrains-mono-');
   });
 });
@@ -59,12 +60,13 @@ describe('the font routes', () => {
 describe('the stylesheet', () => {
   const css = fs.readFileSync(path.join(import.meta.dirname, '..', '..', 'dsl-components', 'styles', 'agents.css'), 'utf8');
 
-  it('loads exactly the files the route serves (JetBrains Mono only: the page font follows the dsl-ui theme), with a swap', () => {
+  it('loads exactly the files the route serves (Geist and JetBrains Mono), with a swap; the page font is the font-am utility', () => {
     const urls = [...css.matchAll(/url\('\/api\/modules\/agent-manager\/fonts\/([^']+)'\)/g)].map((m) => m[1]);
     expect(urls.sort()).toEqual(Object.keys(FONT_FILES).sort());
     expect(css.match(/font-display: swap;/g)).toHaveLength(Object.keys(FONT_FILES).length);
-    expect(Object.keys(FONT_FILES).every((file) => file.startsWith('jetbrains-mono-'))).toBe(true);
-    expect(css).not.toContain('Geist');
+    expect(Object.keys(FONT_FILES).filter((file) => file.startsWith('geist-'))).toHaveLength(1);
+    expect(css).toContain("font-family: 'AM Geist';");
+    expect(css).not.toContain('Geist Mono');
   });
 
   it('declares the weights and the italic the log renders under one family, applied only through the .am-log-font class', () => {

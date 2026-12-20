@@ -1,4 +1,5 @@
-import { Card, Text } from '@wadeck-app/dsl-ui';
+import { Text } from '@wadeck-app/dsl-ui';
+import { PageFontCard } from '@/dsl-forks/PageFontCard.js';
 import { useDensityVars } from '../ui/useDensityVars.js';
 
 export interface PageNoteProps {
@@ -16,8 +17,8 @@ export interface PageNoteProps {
 export function PageNote({ text }: PageNoteProps) {
   useDensityVars();
   return (
-    <Card padding="sm" shadow={false}>
+    <PageFontCard>
       <Text text={text} size="sm" />
-    </Card>
+    </PageFontCard>
   );
 }

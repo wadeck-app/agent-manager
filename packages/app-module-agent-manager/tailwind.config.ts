@@ -24,6 +24,10 @@ export default {
         // element, so a themed subtree and a portal get their own muted and content tokens.
         'muted-tint': 'color-mix(in srgb, var(--color-muted) 78%, var(--color-content))',
       },
+      fontFamily: {
+        // The page font (Geist, the Herdr panel font, settled 2026-11-25), a class on the root element of each page component. The faces are in styles/agents.css; a dsl-ui portal (dialog, popover) is outside the page and keeps the theme font.
+        am: ["'AM Geist', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"],
+      },
       fontSize: {
         // Secondary text, timestamps, counts (never below 12 px).
         'am-xs': ['var(--am-fs-xs)', { lineHeight: 'var(--am-lh-xs)' }],

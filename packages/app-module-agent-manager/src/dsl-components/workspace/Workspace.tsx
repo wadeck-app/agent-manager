@@ -1,4 +1,5 @@
 import { SplitPane, UrlParamContext, useFillContentArea, useUrlParam, VerticalStack } from '@wadeck-app/dsl-ui';
+import { PageFontRoot } from '@/dsl-forks/PageFontRoot.js';
 import { useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { wireActions, type BackgroundTasksSourceValue, type GrantsSourceValue, type GuardrailsSourceValue, type ModelsSourceValue, type OwnedSourceValue, type PageActions, type RulesSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
 import { NewSessionDialog } from '../launch/NewSessionDialog.js';
@@ -77,7 +78,6 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
   setMarksRef.current = actions.setMarks;
   const loading = sessions === undefined;
   const [showParam, setShowParam] = useUrlParam('show');
-  const show = showParam === 'all' ? 'all' : 'alive';
   const [sessionParam, setSessionParam] = useUrlParam('session');
   const selectedId = sessionParam === null || sessionParam === '' ? undefined : sessionParam.toLowerCase();
   const selected = useMemo(() => rows.find((session) => agentId(session) === selectedId), [rows, selectedId]);
@@ -151,11 +151,11 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
 
   return (
     <WorkspaceProviders existingIds={existingIds} daemonDown={ownedError?.code === 'daemon-not-running'} onAdopted={launched} liveThreads={liveThreads} rowLook={prefs.rowLook} onRowLook={prefs.changeRowLook} chatLayout={prefs.chatLayout} onChatLayout={prefs.changeChatLayout} guardrails={guardrails} grants={grants} rules={rules} backgroundTasks={backgroundTasks} models={models} owned={owned} onRefresh={onRefresh} actions={pageActions}>
-      <VerticalStack fill elementRef={root} data-agent-workspace="" data-surface-level="1">
+      <PageFontRoot fill elementRef={root} data-agent-workspace="" data-surface-level="1">
         <Toolbar
           count={rows.length}
           hiddenDead={hiddenDead}
-          show={show}
+          show={showParam === 'all' ? 'all' : 'alive'}
           onShow={(value) => setShowParam(value === 'all' ? 'all' : '')}
           mode={mode}
           onMode={prefs.changeMode}
@@ -223,7 +223,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
             detailOpen={selectedId !== undefined}
           />
         </VerticalStack>
-      </VerticalStack>
+      </PageFontRoot>
     </WorkspaceProviders>
   );
 }

@@ -5,8 +5,19 @@
 @tailwind components;
 @tailwind utilities;
 
+/* The font of the module PAGE is Geist, the font of the Herdr panel (the A/B question of the font was settled on 2026-11-25: Geist). It is applied by the `font-am` utility (tailwind.config.ts) on the root element of each page component, never by a global rule: the dialogs and popovers of dsl-ui are portaled outside the page and keep the theme font.
+   The file is served by the backend (backend/fonts/fontRoutes.ts: the CSP allows only same-origin fonts and `package` ships no asset folder), from the geist package 1.9.2 (SIL OFL 1.1, src/backend/fonts/THIRD_PARTY_NOTICES.md). The family name is prefixed `AM` so no other module meets it.
+   `font-display: swap` shows the fallback stack at once; a font that fails to load leaves the fallback stack, never invisible text. Code, ids and paths keep the app monospace font. Bump the version in the file name with the package. */
+@font-face {
+  font-family: 'AM Geist';
+  src: url('/api/modules/agent-manager/fonts/geist-1.9.2.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* The font of the SESSION LOG (the scroller of detail/log/ScrollLog.tsx, class `am-log-font`: messages, thinking, tool calls and their output, hooks, code blocks) is JetBrains Mono, requested 2026-11-26. The left list, the header, the toolbar,
-   dialogs and the composer keep the theme font: the class is on the log container only (a test checks it). Files: the latin subset of the npm package @fontsource/jetbrains-mono 5.3.0 (SIL OFL 1.1, src/backend/fonts/THIRD_PARTY_NOTICES.md), served by
+   the composer and the page keep Geist (dialogs, portaled, keep the theme font): the class is on the log container only (a test checks it). Files: the latin subset of the npm package @fontsource/jetbrains-mono 5.3.0 (SIL OFL 1.1, src/backend/fonts/THIRD_PARTY_NOTICES.md), served by
    backend/fonts/fontRoutes.ts. Weights 400, 500, 700 and the 400 italic (thinking): 600 maps to the 700 file. A glyph outside the latin subset falls to the next family of the stack. */
 @font-face {
   font-family: 'AM JetBrains Mono';

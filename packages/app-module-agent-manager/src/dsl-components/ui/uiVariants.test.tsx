@@ -193,10 +193,10 @@ describe('the header shell', () => {
 });
 
 describe('the font', () => {
-  it('the module sets no page font: the text follows the dsl-ui theme (the stylesheet loads only the log font)', () => {
+  it('the stylesheet declares Geist (the page font, applied by the font-am class on the page roots) and the log font, and sets no data-font', () => {
     const css = fs.readFileSync(path.join(__dirname, '..', 'styles', 'agents.css'), 'utf8');
-    expect(css).not.toContain('AM Geist');
+    expect(css).toContain("font-family: 'AM Geist';");
     expect(css).not.toContain('data-font');
-    expect([...css.matchAll(/font-family: '([^']+)'/g)].map((m) => m[1])).toEqual(['AM JetBrains Mono', 'AM JetBrains Mono', 'AM JetBrains Mono', 'AM JetBrains Mono']);
+    expect([...css.matchAll(/font-family: '([^']+)'/g)].map((m) => m[1])).toEqual(['AM Geist', 'AM JetBrains Mono', 'AM JetBrains Mono', 'AM JetBrains Mono', 'AM JetBrains Mono']);
   });
 });

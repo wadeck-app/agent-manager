@@ -62,7 +62,7 @@ export default defineConfig({
           restoreMocks: true,
           globalSetup: ['../../test-support/guardRealConfig.ts'],
           setupFiles: ['../../test-support/isolateEnv.ts', './src/dsl-components/test-setup.ts'],
-          include: ['src/dsl-components/**/*.test.{ts,tsx}'],
+          include: ['src/dsl-components/**/*.test.{ts,tsx}', 'src/dsl-forks/**/*.test.{ts,tsx}'],
           ...timeouts,
         },
       },

@@ -86,6 +86,25 @@ describe('the module stylesheet', () => {
     expect(dark.every(({ rule }) => /^\.[^ ]+:is\(\.dark \*\)$/.test(rule.selector))).toBe(true);
   });
 
+  it('declares the Geist @font-face and the font-am utility, and overrides no standard font utility', async () => {
+    const root = await parsed;
+    const faces: string[] = [];
+    root.walkAtRules('font-face', (face) => {
+      face.walkDecls('font-family', (decl) => {
+        faces.push(decl.value);
+      });
+    });
+    expect(faces).toContain("'AM Geist'");
+    const family = rules(root).find(({ rule }) => rule.selector === '.font-am');
+    expect(family, 'the .font-am rule is missing').toBeDefined();
+    const declared = (family as { rule: Rule }).rule.nodes.filter((node) => node.type === 'decl') as unknown as { prop: string; value: string }[];
+    expect(declared).toEqual([expect.objectContaining({ prop: 'font-family', value: expect.stringMatching(/^'AM Geist', ui-sans-serif/) })]);
+    // Tailwind's own families stay the dsl-ui ones (the module sheet is global): font-sans is not emitted, font-mono keeps the Tailwind stack.
+    expect(rules(root).filter(({ rule }) => /^\.font-(sans|serif)$/.test(rule.selector))).toEqual([]);
+    const mono = rules(root).find(({ rule }) => rule.selector === '.font-mono');
+    expect((mono as { rule: Rule }).rule.toString()).toContain('ui-monospace, SFMono-Regular');
+  });
+
   it('emits no .container component', async () => {
     expect(rules(await parsed).some(({ rule }) => rule.selector.includes('container'))).toBe(false);
   });

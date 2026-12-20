@@ -6,6 +6,7 @@ import { BlockedSessionsSection } from './BlockedSessionsSection.js';
 import { DenialsSection } from './DenialsSection.js';
 import { GrantsSection } from './GrantsSection.js';
 import { RulesSection } from './RulesSection.js';
+import { PageFontRoot } from '@/dsl-forks/PageFontRoot.js';
 import { ScanSection } from './ScanSection.js';
 import type { GuardrailsOverviewDto } from '../shared.js';
 
@@ -20,7 +21,7 @@ export function GuardrailsPage({ overview, failed = false }: { overview: Guardra
   const data = overview;
   return (
     // The host wrapper of a custom component gives no margin (the header line touched the first card): the stack pads its own top.
-    <VerticalStack gap="gap-3" paddingY="lg">
+    <PageFontRoot spaced>
       {data === undefined && !failed ? <Spinner size="sm" label="Reading the plugin files..." /> : null}
       {data?.killSwitch.active ? (
         <Banner variant="danger">
@@ -39,6 +40,6 @@ export function GuardrailsPage({ overview, failed = false }: { overview: Guardra
       <DenialsSection />
       {data !== undefined ? <RulesSection configs={data.configs} projects={data.projects.length} note={data.rulesNote} /> : null}
       {data !== undefined ? <ScanSection overview={data} /> : null}
-    </VerticalStack>
+    </PageFontRoot>
   );
 }
