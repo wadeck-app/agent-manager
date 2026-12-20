@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LAUNCH_STORAGE_KEY } from '../logic/launchForm.js';
-import { ownedDto } from '../logic/fixtures.js';
+import { ownedDto } from '@/commons/situations/sessions.js';
 import { renderWithActions as renderWithFeed, stubFetch } from '../owned/testActions.js';
 import type { ApiError } from '../shared.js';
 import { UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';

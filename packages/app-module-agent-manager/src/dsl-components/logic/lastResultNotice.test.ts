@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ownedDto } from './fixtures.js';
+import { ownedDto } from '@/commons/situations/sessions.js';
 import { lastResultNotice } from './lastResultNotice.js';
 
 const result = (overrides: Partial<NonNullable<ReturnType<typeof ownedDto>['lastResult']>> = {}) => ({ subtype: 'success', isError: true, at: 5, ...overrides });

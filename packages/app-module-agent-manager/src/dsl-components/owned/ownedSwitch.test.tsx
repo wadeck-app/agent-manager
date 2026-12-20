@@ -3,7 +3,7 @@ import { FeedHost, render } from '../detail/permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DetailHeader } from '../detail/DetailHeader.js';
-import { ownedDto, ownedRow } from '../logic/fixtures.js';
+import { ownedDto, ownedRow } from '@/commons/situations/sessions.js';
 import { applyOwnedDto, ownedStateChip, rowFromOwned } from '../logic/owned.js';
 import { OwnedStateChip } from './OwnedStateChip.js';
 import { stubFetch } from './testFetch.js';

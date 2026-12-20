@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { SelectionKeys } from '../batch/SelectionKeys.js';
 import type { AgentRow } from '../data/types.js';
-import { row } from '../logic/fixtures.js';
+import { row } from '@/commons/situations/sessions.js';
 import { parseQuery } from '../logic/fuzzy.js';
 import { agentId } from '../logic/states.js';
 import { DEFAULT_VIEW_OPTIONS } from '../logic/viewOptions.js';

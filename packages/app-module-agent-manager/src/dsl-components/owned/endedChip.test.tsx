@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ownedRow } from '../logic/fixtures.js';
+import { ownedRow } from '@/commons/situations/sessions.js';
 import { ownedStateChip } from '../logic/owned.js';
 import type { OwnedExitDto } from '../shared.js';
 import { hoverTip, liveTooltip } from '../detail/status/liveTooltip.js';

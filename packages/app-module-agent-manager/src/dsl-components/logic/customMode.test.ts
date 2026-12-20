@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { customSections, effectiveRow, resolveDrop, sortMembers, UNGROUPED_ID, type DropContext } from './customMode.js';
-import { row } from './fixtures.js';
+import { row } from '@/commons/situations/sessions.js';
 import type { CustomGroupDto, SessionRowDto } from '../shared.js';
 
 const group = (id: string, order: number, overrides: Partial<CustomGroupDto> = {}): CustomGroupDto => ({ id, name: id.toUpperCase(), color: null, collapsed: false, order, sort: 'manual', bodyColor: null, ...overrides });

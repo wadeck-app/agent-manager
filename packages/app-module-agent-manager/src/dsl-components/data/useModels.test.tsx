@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { GuardrailsFeedProvider, type ModelsSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
-import { overview } from '../logic/permissionsFixtures.js';
+import { overview } from '@/commons/situations/permissions.js';
 import { useModels } from './useModels.js';
 
 const OK: ModelsSourceValue = { ok: true, provider: { kind: 'bedrock', evidence: [] }, choices: [{ value: 'id-1', label: 'Haiku', hint: 'Exact id' }], note: 'a note' };

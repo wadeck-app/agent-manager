@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ownedRow } from '../logic/fixtures.js';
+import { ownedRow } from '@/commons/situations/sessions.js';
 import type { OwnedPermissionDto } from '../shared.js';
 import { PermissionCard } from './PermissionCard.js';
 import { renderWithActions as render, stubFetch } from './testActions.js';

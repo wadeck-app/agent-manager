@@ -2,7 +2,7 @@ import { render as renderBase, type RenderResult } from '@testing-library/react'
 import { useCallback, useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { failureText, requestJson } from '@/dsl-components/data/http.js';
 import { GuardrailsFeedProvider, type ModelsSourceValue, type OwnedSourceValue, type PageActions, type SetDefaultTransport } from './GuardrailsFeedContext.js';
-import { overview } from '@/dsl-components/logic/permissionsFixtures.js';
+import { overview } from '@/commons/situations/permissions.js';
 import { fetchBackedReads } from '@/commons/testPageReads.js';
 
 /** A page source the stand-in below can read through the stubbed `fetch`, as the page would. */

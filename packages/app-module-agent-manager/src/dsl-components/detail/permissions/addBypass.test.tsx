@@ -1,7 +1,7 @@
 import { fireEvent, render as renderBase, screen, waitFor, within, type RenderResult } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { overview } from '@/dsl-components/logic/permissionsFixtures.js';
+import { overview } from '@/commons/situations/permissions.js';
 import { stubFetch } from '@/dsl-components/owned/testFetch.js';
 import { DEFAULT_RATIONALE, permissionsOf, row } from '../deps.js';
 import type { CliGrantDto, RuleCategoryDto, SessionGrantsDto, SessionRulesDto } from '../deps.js';

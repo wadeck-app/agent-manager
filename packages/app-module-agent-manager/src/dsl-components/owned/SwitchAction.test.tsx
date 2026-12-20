@@ -2,7 +2,7 @@ import { hoverTip, liveTooltip } from '../detail/status/liveTooltip.js';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ownedDto, ownedRow } from '../logic/fixtures.js';
+import { ownedDto, ownedRow } from '@/commons/situations/sessions.js';
 import { prose } from '../logic/prose.js';
 import type { AdoptReadinessDto, SessionRowDto } from '../shared.js';
 import { DaemonStateProvider } from './DaemonState.js';

@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { render } from './renderWithFeed.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { overview } from '@/dsl-components/logic/permissionsFixtures.js';
+import { overview } from '@/commons/situations/permissions.js';
 
 import { permissionsOf, row } from '../deps.js';
 import type { CliGrantDto, SessionGrantsDto } from '../deps.js';

@@ -10,7 +10,7 @@ import { HeaderActions, type HeaderActionsProps } from '../detail/HeaderActions.
 import { DetailHeader } from '../detail/DetailHeader.js';
 import { THREAD_TOOLTIP, ThreadButton } from '../detail/log/ThreadButton.js';
 import { parseQuery } from '../logic/fuzzy.js';
-import { ownedRow, row } from '../logic/fixtures.js';
+import { ownedRow, row } from '@/commons/situations/sessions.js';
 import { DEFAULT_UI_VARIANTS, type UiVariantValues } from '../logic/uiVariants.js';
 import { DEFAULT_VIEW_OPTIONS, type ViewOptions } from '../logic/viewOptions.js';
 import { TreeList } from '../lists/TreeList.js';

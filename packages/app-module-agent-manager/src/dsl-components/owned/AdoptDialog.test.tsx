@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DetailHeader } from '../detail/DetailHeader.js';
 import { ADOPT_POLL_MS } from '../logic/adoptExternal.js';
-import { ownedDto, ownedRow, row } from '../logic/fixtures.js';
+import { ownedDto, ownedRow, row } from '@/commons/situations/sessions.js';
 import type { AdoptCheckDto, AdoptReadinessDto } from '../shared.js';
 import { AdoptProvider } from './AdoptProvider.js';
 import { DaemonStateProvider } from './DaemonState.js';

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { row } from '../logic/fixtures.js';
+import { row } from '@/commons/situations/sessions.js';
 import { HerdrRowBody } from './HerdrRowBody.js';
 import { RowIconButton } from './RowIconButton.js';
 

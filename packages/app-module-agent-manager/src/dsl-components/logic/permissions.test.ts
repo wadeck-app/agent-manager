@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GrantDto, SessionBlocksDto } from '../shared.js';
-import { overview } from './permissionsFixtures.js';
+import { overview } from '@/commons/situations/permissions.js';
 import * as permissionsModule from './permissions.js';
 import { GUARDRAILS_REVOKE_ENABLED, permissionsOf, sameFolder } from './permissions.js';
 

@@ -1,7 +1,7 @@
 import { hoverTip, liveTooltip } from '../detail/status/liveTooltip.js';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { row } from '../logic/fixtures.js';
+import { row } from '@/commons/situations/sessions.js';
 import { SessionsTable } from './SessionsTable.js';
 
 describe('SessionsTable', () => {

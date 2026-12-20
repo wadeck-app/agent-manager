@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { FeedHost } from '../detail/permissions/renderWithFeed.js';
-import { answer, subagent } from '../detail/log/entryFixtures.js';
+import { answer, subagent } from '@/commons/situations/logEntries.js';
 import { useSubagents } from './useSubagents.js';
 
 function pageOf(actions: PageActions) {

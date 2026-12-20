@@ -1,4 +1,4 @@
-import type { GrantDto, GuardrailsOverviewDto, SessionBlocksDto } from '../shared.js';
+import type { GrantDto, GuardrailsOverviewDto, SessionBlocksDto } from '@/dsl-components/shared.js';
 
 /** A GET /guardrails/overview answer with these grants and counters (tests). */
 export const overview = (grants: GrantDto[], sessions: SessionBlocksDto[] = []): GuardrailsOverviewDto => ({

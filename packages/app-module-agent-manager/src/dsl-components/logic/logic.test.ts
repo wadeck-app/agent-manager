@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { row } from './fixtures.js';
+import { row } from '@/commons/situations/sessions.js';
 import { filterSessions, fuzzyScore, parseQuery, resolveState } from './fuzzy.js';
 import { countByState, flatten, groupSessions } from './grouping.js';
 import { firstNonEmptyTab, nextNeedingYou, tabCounts, tabSessions } from './inbox.js';

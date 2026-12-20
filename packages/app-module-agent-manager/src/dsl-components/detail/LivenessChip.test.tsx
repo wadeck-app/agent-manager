@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react';
 import { render } from './permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { row } from '../logic/fixtures.js';
+import { row } from '@/commons/situations/sessions.js';
 import { DEFAULT_UI_VARIANTS } from '../logic/uiVariants.js';
 import { DaemonStateProvider } from '../owned/DaemonState.js';
 import { stubFetch } from '../owned/testFetch.js';

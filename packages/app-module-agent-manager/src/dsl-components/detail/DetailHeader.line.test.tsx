@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { render } from './permissions/renderWithFeed.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_UI_VARIANTS, type UiVariantValues } from '../logic/uiVariants.js';
-import { ownedDto, ownedRow, row } from '../logic/fixtures.js';
+import { ownedDto, ownedRow, row } from '@/commons/situations/sessions.js';
 import { DaemonStateProvider } from '../owned/DaemonState.js';
 import { stubFetch } from '../owned/testFetch.js';
 import { UiVariantsContext } from '../ui/UiVariants.js';

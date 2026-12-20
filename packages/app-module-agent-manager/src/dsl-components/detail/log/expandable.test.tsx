@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { LogEntry } from '../deps.js';
-import { toolCall, userPrompt } from './entryFixtures.js';
+import { toolCall, userPrompt } from '@/commons/situations/logEntries.js';
 import { ChatFrame } from './ChatFrame.js';
 import { buildRows } from './grouping.js';
 import { describeEntry, describeRow } from './rowModel.js';

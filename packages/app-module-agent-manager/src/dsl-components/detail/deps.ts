@@ -13,7 +13,7 @@ export { addableCategories, categoryOptions, confirmLine, DEFAULT_RATIONALE, dec
 export type { GrantAddedDto, GrantModeDto, RuleCategoryDto, SessionRulesDto } from '../shared.js';
 export type { PermissionsView } from '../logic/permissions.js';
 export type { AgentRow } from '../data/types.js';
-export { row } from '../logic/fixtures.js';
+export { row } from '@/commons/situations/sessions.js';
 export { getErrorMessage } from '../logic/errorText.js';
 export { Banner } from '@wadeck-app/dsl-ui';
 export { FoldedBanner } from '../ui/FoldedBanner.js';

@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { row } from '../logic/fixtures.js';
+import { row } from '@/commons/situations/sessions.js';
 import { HerdrRowBody } from './HerdrRowBody.js';
 
 const NOW = 2_000_000;

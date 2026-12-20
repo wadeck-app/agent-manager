@@ -3,10 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LogResponse } from '../deps.js';
 import { row } from '../deps.js';
-import { ownedDto } from '@/dsl-components/logic/fixtures.js';
+import { ownedDto } from '@/commons/situations/sessions.js';
 import { renderWithActions as render, stubFetch } from '@/dsl-components/owned/testActions.js';
 import { resetPending } from '../pending.js';
-import { answer, assistantText, toolCall, userPrompt } from './entryFixtures.js';
+import { answer, assistantText, toolCall, userPrompt } from '@/commons/situations/logEntries.js';
 import { LogViewer } from './LogViewer.js';
 
 const SOURCE = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';

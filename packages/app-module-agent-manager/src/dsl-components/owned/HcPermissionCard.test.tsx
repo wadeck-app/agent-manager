@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { row } from '../logic/fixtures.js';
+import { row } from '@/commons/situations/sessions.js';
 import type { HcPermissionPromptDto } from '../shared.js';
 import { HcPermissionCard, wantsHcCard } from './HcPermissionCard.js';
 import { renderWithActions as render, stubFetch } from './testActions.js';

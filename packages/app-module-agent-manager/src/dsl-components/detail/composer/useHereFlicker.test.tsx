@@ -6,7 +6,7 @@ import { row } from '../deps.js';
 import { resetPending } from '../pending.js';
 import { Composer } from './Composer.js';
 import { resetDrafts } from './draftStore.js';
-import { statusFixture } from './fixtures.js';
+import { statusFixture } from '@/commons/situations/replyStatus.js';
 import type { FeedActions } from '../permissions/GuardrailsFeedContext.js';
 import { render } from '../permissions/renderWithFeed.js';
 

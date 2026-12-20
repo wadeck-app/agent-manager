@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CustomGroupDto } from '../shared.js';
 import { applyLayout, dropBefore, groupOfRow, inLowerHalf, layoutOf, layoutsEqual, moveInLayout, partitionByGroup, reorderedGroupIds, stepGroupIds } from './customGroups.js';
-import { row } from './fixtures.js';
+import { row } from '@/commons/situations/sessions.js';
 import { DEFAULT_VIEW_OPTIONS } from './viewOptions.js';
 import { orderedSessionIds } from './order.js';
 

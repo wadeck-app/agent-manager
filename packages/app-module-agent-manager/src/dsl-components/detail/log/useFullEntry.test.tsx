@@ -5,7 +5,7 @@ import type { LogEntry } from '../deps.js';
 import type { EntryOk } from '@/dsl-components/shared.js';
 import { FeedHost } from '../permissions/renderWithFeed.js';
 import type { PageActions } from '../permissions/GuardrailsFeedContext.js';
-import { assistantText, toolCall } from './entryFixtures.js';
+import { assistantText, toolCall } from '@/commons/situations/logEntries.js';
 import { LogSessionContext } from './LogSessionContext.js';
 import { useFullEntry } from './useFullEntry.js';
 

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { row } from '../deps.js';
 import type { SessionGrantsDto } from '../deps.js';
-import { overview } from '@/dsl-components/logic/permissionsFixtures.js';
+import { overview } from '@/commons/situations/permissions.js';
 import { GuardrailsFeedProvider, type GrantsSourceValue } from './GuardrailsFeedContext.js';
 import { useSessionGrants } from './useSessionGrants.js';
 

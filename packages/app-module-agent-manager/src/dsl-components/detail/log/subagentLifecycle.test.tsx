@@ -1,6 +1,6 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { subagent } from './entryFixtures.js';
+import { subagent } from '@/commons/situations/logEntries.js';
 import { countNeedingEye, flattenSubagents, formatAge, isStale, type KeepAge } from './subagentModel.js';
 import { SubagentRow } from './SubagentRow.js';
 import { SubagentsView } from './SubagentsView.js';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LogEntry } from '../deps.js';
-import { assistantText, toolCall } from './entryFixtures.js';
+import { assistantText, toolCall } from '@/commons/situations/logEntries.js';
 import { buildRows, mergeSystemRows } from './grouping.js';
 
 const hook = (key: string): LogEntry => ({ key, offset: 0, kind: 'hook', hookEvent: 'PreToolUse', hookName: 'PreToolUse:Bash', outcome: 'success', attachmentType: 'hook_success' });

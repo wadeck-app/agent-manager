@@ -5,7 +5,7 @@ import { GroupsList } from '../lists/GroupsList.js';
 import { InboxList } from '../lists/InboxList.js';
 import { TreeList } from '../lists/TreeList.js';
 import type { ListProps } from '../lists/common.js';
-import { ownedRow, row } from '../logic/fixtures.js';
+import { ownedRow, row } from '@/commons/situations/sessions.js';
 import { parseQuery } from '../logic/fuzzy.js';
 import { tabCounts } from '../logic/inbox.js';
 import { DEFAULT_VIEW_OPTIONS } from '../logic/viewOptions.js';

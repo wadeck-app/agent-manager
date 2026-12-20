@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answer, assistantText, subagent, toolCall, userPrompt } from './entryFixtures.js';
+import { answer, assistantText, subagent, toolCall, userPrompt } from '@/commons/situations/logEntries.js';
 import { relativeTime } from './format.js';
 import { buildRows, summariseGroup, toggleOpen } from './grouping.js';
 import { initialLogState, logReducer, mergeAfter, prependOlder } from './logReducer.js';

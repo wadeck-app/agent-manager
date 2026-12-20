@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { AgentRow } from '../data/types.js';
 import { parseQuery } from '../logic/fuzzy.js';
-import { row } from '../logic/fixtures.js';
+import { row } from '@/commons/situations/sessions.js';
 import { agentId } from '../logic/states.js';
 import { DEFAULT_VIEW_OPTIONS, type ViewOptions } from '../logic/viewOptions.js';
 import type { ListProps } from './common.js';

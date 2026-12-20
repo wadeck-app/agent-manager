@@ -5,7 +5,7 @@ import type { LogEntry, ReplyMessageDto } from '../deps.js';
 import type { FeedActions } from '../permissions/GuardrailsFeedContext.js';
 import { row } from '../deps.js';
 import { addPending, getPending, rememberImages, resetPending, syncDelivery } from '../pending.js';
-import { answer, userPrompt } from './entryFixtures.js';
+import { answer, userPrompt } from '@/commons/situations/logEntries.js';
 import { LogViewer } from './LogViewer.js';
 
 const session = row({ displayName: 'test-agent-manager-setup' });

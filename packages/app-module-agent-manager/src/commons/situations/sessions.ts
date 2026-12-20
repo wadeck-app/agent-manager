@@ -1,4 +1,4 @@
-import type { OwnedSessionDto, SessionRowDto } from '../shared.js';
+import type { OwnedSessionDto, SessionRowDto } from '@/dsl-components/shared.js';
 
 let counter = 0;
 

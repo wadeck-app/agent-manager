@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { row } from '../logic/fixtures.js';
+import { row } from '@/commons/situations/sessions.js';
 import type { CustomGroupDto } from '../shared.js';
 import * as useCustomGroupsModule from '../workspace/useCustomGroups.js';
 import { AgentWorkspace } from './AgentWorkspace.js';

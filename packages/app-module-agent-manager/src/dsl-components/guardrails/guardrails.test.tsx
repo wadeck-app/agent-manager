@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { blockedCountsText, blockedText, bypassCommand, recentBlockedText, recentChipLabel, recentChipRows, recentChipTooltip, clockText, COMMAND_PREVIEW, previewOf, remainingText, subagentOf } from '../logic/guardrails.js';
-import { row } from '../logic/fixtures.js';
+import { row } from '@/commons/situations/sessions.js';
 import { folderName } from '../logic/folderPicker.js';
 import { RowMarks } from '../lists/RowMarks.js';
 import type { GuardrailBlocksDto, DenialDto, DenialsDto, GuardrailsOverviewDto } from '../shared.js';

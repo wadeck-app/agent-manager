@@ -3,7 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ownedDto, ownedRow, row } from '../logic/fixtures.js';
+import { ownedDto, ownedRow, row } from '@/commons/situations/sessions.js';
 import { renderWithActions as renderWithFeed, stubFetch } from '../owned/testActions.js';
 import { DaemonStateProvider } from '../owned/DaemonState.js';
 import { ForkDialog } from './ForkDialog.js';

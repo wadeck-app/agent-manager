@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from '../detail/permissions/renderWithFeed.js';
 import { parseQuery } from '../logic/fuzzy.js';
 import { DEFAULT_VIEW_OPTIONS } from '../logic/viewOptions.js';
-import { row } from '../logic/fixtures.js';
+import { row } from '@/commons/situations/sessions.js';
 import { matchPositions } from '../logic/fuzzy.js';
 import { SHORTCUTS } from '../logic/shortcuts.js';
 import { Highlight } from '../lists/Highlight.js';

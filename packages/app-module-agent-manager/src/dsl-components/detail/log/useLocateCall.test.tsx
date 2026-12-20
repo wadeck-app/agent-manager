@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { LocateOk } from '../deps.js';
 import { FeedHost } from '../permissions/renderWithFeed.js';
 import type { PageActions } from '../permissions/GuardrailsFeedContext.js';
-import { subagent, toolCall } from './entryFixtures.js';
+import { subagent, toolCall } from '@/commons/situations/logEntries.js';
 import { flattenSubagents } from './subagentModel.js';
 import { useLocateCall } from './useLocateCall.js';
 

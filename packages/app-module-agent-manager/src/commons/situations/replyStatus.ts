@@ -1,4 +1,4 @@
-import type { ReplyStatusOk } from '../deps.js';
+import type { ReplyStatusOk } from '@/dsl-components/detail/deps.js';
 
 /** A GET reply/status answer for tests: one selected `socket` transport, one audited message. */
 export function statusFixture(options: { sessionAlive?: boolean; transportAvailable?: boolean } = {}): ReplyStatusOk {

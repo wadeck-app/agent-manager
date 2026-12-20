@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LogEntry } from '../deps.js';
-import { assistantText, toolCall, userPrompt } from './entryFixtures.js';
+import { assistantText, toolCall, userPrompt } from '@/commons/situations/logEntries.js';
 import { DEFAULT_FILTERS, FILTER_PREFS_KEY, FILTER_READ_PROBLEM, FILTER_WRITE_PROBLEM, applyFilters, categoryOf, readFilterPrefs, useLogFilters } from './logFilters.js';
 
 afterEach(() => {

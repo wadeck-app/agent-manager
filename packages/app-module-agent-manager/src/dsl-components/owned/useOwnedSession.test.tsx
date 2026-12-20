@@ -2,8 +2,8 @@ import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { GuardrailsFeedProvider, type OwnedSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
-import { ownedDto } from '../logic/fixtures.js';
-import { overview } from '../logic/permissionsFixtures.js';
+import { ownedDto } from '@/commons/situations/sessions.js';
+import { overview } from '@/commons/situations/permissions.js';
 import { useOwnedSession } from './useOwnedSession.js';
 
 const A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';

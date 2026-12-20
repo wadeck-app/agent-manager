@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { hoverTip, liveTooltip } from '../detail/status/liveTooltip.js';
-import { row } from '../logic/fixtures.js';
+import { row } from '@/commons/situations/sessions.js';
 import { RowTip } from '../lists/RowTip.js';
 
 /*

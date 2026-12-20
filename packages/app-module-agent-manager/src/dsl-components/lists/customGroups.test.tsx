@@ -3,7 +3,7 @@ import { act, createEvent, fireEvent, render, screen, waitFor, within } from '@t
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { AgentRow } from '../data/types.js';
-import { row } from '../logic/fixtures.js';
+import { row } from '@/commons/situations/sessions.js';
 import { parseQuery } from '../logic/fuzzy.js';
 import { DEFAULT_VIEW_OPTIONS, type ViewOptions } from '../logic/viewOptions.js';
 import type { CustomGroupDto } from '../shared.js';

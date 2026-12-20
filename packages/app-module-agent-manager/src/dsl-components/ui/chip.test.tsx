@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { SessionsTable } from '../components/SessionsTable.js';
-import { row } from '../logic/fixtures.js';
+import { row } from '@/commons/situations/sessions.js';
 import { HostBadge } from '../owned/OwnedChips.js';
 import { OwnedStateChip } from '../owned/OwnedStateChip.js';
 import { Chip, type ChipVariant } from './Chip.js';

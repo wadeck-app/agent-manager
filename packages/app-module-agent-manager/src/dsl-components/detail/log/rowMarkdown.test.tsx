@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { assistantText } from './entryFixtures.js';
+import { assistantText } from '@/commons/situations/logEntries.js';
 import { describeEntry } from './rowModel.js';
 
 const UUID = '22222222-0000-4000-8000-000000000001';

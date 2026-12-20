@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AdoptReadinessDto } from '../shared.js';
 import { applyOwnedDto } from './owned.js';
 import { moveTipRows, switchViewOf } from './adoptSwitch.js';
-import { ownedDto, ownedRow, row } from './fixtures.js';
+import { ownedDto, ownedRow, row } from '@/commons/situations/sessions.js';
 
 /** What the button of a session says and how it looks (#71): the readiness is the colour AND the words, never the colour alone. */
 

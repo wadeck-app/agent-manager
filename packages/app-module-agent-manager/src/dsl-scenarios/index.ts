@@ -36,6 +36,7 @@ import type {
   TransportStatusDto,
 } from '../commons/api.js';
 import { markMessage } from '../commons/errorMarks.js';
+import { ownedDto as baseOwnedDto, row as baseRow } from '../commons/situations/sessions.js';
 import { forkNameOf } from '../commons/forkName.js';
 import { checkGroupName, GROUP_COLORS, GROUP_SORTS, isGroupColor, isGroupSort, MAX_GROUPS, placeMember } from '../commons/groups.js';
 import type { BatchGrantResult, BatchGrantsOk, BatchRevokeOk, BatchRevokeResult, CliGrantDto, GrantAddedDto, GrantDto, GrantModeDto, GrantRevokedDto, GuardrailBlocksDto, GuardrailsOverviewDto, RuleCategoryDto, SessionGrantsDto, SessionRulesDto } from '../commons/guardrails.js';
@@ -93,42 +94,31 @@ interface RowInput {
   guardrailBlocks?: GuardrailBlocksDto;
 }
 
+/** A scenario row: the shared session builder (commons/situations) with this scenario's identity, timing and ownership. */
 function row(input: RowInput): SessionRowDto {
   const owned = input.owned === true;
-  return {
+  return baseRow({
     sessionId: input.id,
     displayName: input.name,
-    folder: 'shop',
     cwd: '/work/shop',
     pid: 4000 + input.id.length,
     harness: 'Claude Code 2.1.330',
-    harnessVariant: 'success',
     version: '2.1.330',
     status: input.status,
     alive: input.alive !== false,
     ...(input.liveness === undefined ? {} : { livenessCheck: input.liveness.check, ...(input.liveness.detail === undefined ? {} : { livenessDetail: input.liveness.detail }) }),
     statusUpdatedAt: Date.now() - input.minutesAgo * MINUTE,
     state: input.state,
-    pinned: false,
-    pinOrder: -1,
-    customGroupId: null,
-    customGroupOrder: -1,
-    flagged: false,
-    unread: false,
-    seen: true,
     reason: input.reason ?? '',
     lastActivity: 'Review the migration plan',
-    activityNote: '',
-    subagentCount: 0,
     launchedBy: owned ? 'agent-manager' : 'discovered',
     ...(owned ? { ownedId: input.id } : {}),
     host: owned ? (input.host ?? 'stream-json') : null,
     ...(owned ? { ownedState: input.ownedState ?? 'idle' } : {}),
-    pendingPermissions: 0,
     adoptReadiness: input.readiness ?? noReadiness(),
     model: { id: 'claude-sonnet-5-5', displayName: 'Sonnet 5.5', known: true },
     ...(input.guardrailBlocks === undefined ? {} : { guardrailBlocks: input.guardrailBlocks }),
-  };
+  });
 }
 
 function sessionsBody(rows: SessionRowDto[], daemonStaleText = '', ownedError: ApiError | null = null): SessionsOk {
@@ -239,22 +229,18 @@ function replyStatus(sessionId: string, transports: TransportStatusDto[]): Reply
   };
 }
 
+/** A scenario's owned session: the shared owned-session builder with this scenario's id, model and running state. */
 function ownedDto(id: string): OwnedSessionDto {
-  return {
+  return baseOwnedDto({
     id,
-    hostKind: 'stream-json',
     cwd: '/work/shop',
     model: 'claude-sonnet-5-5',
     permissionMode: 'default',
     name: 'Billing migration',
     claudeVersion: '2.1.330',
     startedAt: Date.now() - 30 * MINUTE,
-    status: 'live',
     state: 'running',
-    resumable: false,
-    pendingPermissions: 0,
-    messages: [],
-  };
+  });
 }
 
 function ownedList(dtos: OwnedSessionDto[]): OwnedListOk {

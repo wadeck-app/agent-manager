@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react';
 import { render } from './permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { row } from '../logic/fixtures.js';
+import { row } from '@/commons/situations/sessions.js';
 import { stubFetch } from '../owned/testFetch.js';
 import type { GuardrailBlocksDto } from '../shared.js';
 import { BlockedChip } from './BlockedChip.js';

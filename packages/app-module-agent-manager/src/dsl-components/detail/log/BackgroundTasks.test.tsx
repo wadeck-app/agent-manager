@@ -1,7 +1,7 @@
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import { useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { overview } from '@/dsl-components/logic/permissionsFixtures.js';
+import { overview } from '@/commons/situations/permissions.js';
 import { permissionsOf, row, type BackgroundTasksOk } from '../deps.js';
 import { GuardrailsFeedProvider, type BackgroundTasksSourceValue } from '../permissions/GuardrailsFeedContext.js';
 import { useBackgroundTasks, type BackgroundTasksState } from './useBackgroundTasks.js';

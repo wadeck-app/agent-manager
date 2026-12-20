@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { FeedActions, PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { FeedHost } from '../detail/permissions/renderWithFeed.js';
-import { row } from '../logic/fixtures.js';
+import { row } from '@/commons/situations/sessions.js';
 import type { CliGrantDto, RuleCategoryDto, SessionGrantsDto, SessionRulesDto } from '../shared.js';
 import { useBatchGrants, useBatchRules } from './useBatchReads.js';
 

@@ -5,7 +5,7 @@ import type { LogEntry, LogResponse } from '../deps.js';
 import { FeedHost } from '../permissions/renderWithFeed.js';
 import type { PageActions } from '../permissions/GuardrailsFeedContext.js';
 import { resetPending } from '../pending.js';
-import { answer, assistantText } from './entryFixtures.js';
+import { answer, assistantText } from '@/commons/situations/logEntries.js';
 import { LOCATE_PAGE_LIMIT, PAGE_LIMIT } from './sizes.js';
 import { useLog } from './useLog.js';
 

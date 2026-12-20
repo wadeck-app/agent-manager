@@ -1,5 +1,5 @@
-import type { LogEntry, LogOk, SubagentDto } from '../deps.js';
-import type { ToolCall } from './grouping.js';
+import type { LogEntry, LogOk, SubagentDto } from '@/dsl-components/detail/deps.js';
+import type { ToolCall } from '@/dsl-components/detail/log/grouping.js';
 
 /** Test builders of log entries and answers (only the tests import this file). */
 export function userPrompt(key: string, text: string, timestamp = 1_000): LogEntry {

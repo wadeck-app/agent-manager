@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { composerBlock } from './composerBlock.js';
 import { needsPolling } from './deliveryItems.js';
-import { statusFixture } from './fixtures.js';
+import { statusFixture } from '@/commons/situations/replyStatus.js';
 
 describe('composerBlock', () => {
   it('lets a living session with an available transport send', () => {

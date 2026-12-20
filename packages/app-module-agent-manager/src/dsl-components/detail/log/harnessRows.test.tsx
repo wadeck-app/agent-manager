@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LogEntry } from '../deps.js';
 import { row } from '../deps.js';
 import { resetPending } from '../pending.js';
-import { answer, userPrompt } from './entryFixtures.js';
+import { answer, userPrompt } from '@/commons/situations/logEntries.js';
 import { LogViewer } from './LogViewer.js';
 
 const session = row({ displayName: 'claude-plugin-owner' });

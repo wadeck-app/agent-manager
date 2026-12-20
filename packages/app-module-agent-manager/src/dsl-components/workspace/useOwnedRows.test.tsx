@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ownedDto, ownedRow, row } from '../logic/fixtures.js';
+import { ownedDto, ownedRow, row } from '@/commons/situations/sessions.js';
 import { rowFromOwned } from '../logic/owned.js';
 import { OWNED_TTL_MS, reflectedByPoll, useOwnedRows } from './useOwnedRows.js';
 

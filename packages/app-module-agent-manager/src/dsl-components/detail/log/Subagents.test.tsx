@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LocateResponse, LogResponse, SubagentDto } from '../deps.js';
 import { row } from '../deps.js';
 import { resetPending } from '../pending.js';
-import { answer, assistantText, subagent, toolCall } from './entryFixtures.js';
+import { answer, assistantText, subagent, toolCall } from '@/commons/situations/logEntries.js';
 import { LogViewer } from './LogViewer.js';
 import { SUBAGENT_PREFS_KEY } from './subagentPrefs.js';
 

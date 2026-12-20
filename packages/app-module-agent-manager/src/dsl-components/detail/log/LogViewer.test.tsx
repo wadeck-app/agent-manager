@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LogResponse } from '../deps.js';
 import { row } from '../deps.js';
 import { addPending, getPending, resetPending } from '../pending.js';
-import { answer, assistantText, toolCall, userPrompt } from './entryFixtures.js';
+import { answer, assistantText, toolCall, userPrompt } from '@/commons/situations/logEntries.js';
 import { LogViewer } from './LogViewer.js';
 
 const session = row({ displayName: 'shop-owner' });

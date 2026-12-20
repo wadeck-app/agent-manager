@@ -6,12 +6,12 @@ import { row } from '../deps.js';
 import { ChatLayoutProvider } from '@/dsl-components/ui/ChatLayoutContext.js';
 import { resetPending } from '../pending.js';
 import { ChatFrame } from './ChatFrame.js';
-import { answer, assistantText, toolCall, userPrompt } from './entryFixtures.js';
+import { answer, assistantText, toolCall, userPrompt } from '@/commons/situations/logEntries.js';
 import { LogSessionContext } from './LogSessionContext.js';
 import { LogViewer } from './LogViewer.js';
 import { describeEntry } from './rowModel.js';
 import { ShortenedText, type TextEntry } from './ShortenedText.js';
-import { LIMITS_OF_ENTRY } from './shortenedFixtures.js';
+import { LIMITS_OF_ENTRY } from '@/commons/situations/shortenedLog.js';
 
 const ELLIPSIS = '...';
 const session = row({ displayName: 'shop-owner' });

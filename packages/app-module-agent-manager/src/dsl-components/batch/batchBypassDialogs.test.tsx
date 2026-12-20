@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { render as renderWithFeed } from '../detail/permissions/renderWithFeed.js';
 import { stubFetch as stubRoutes, type Call, type FakeAnswer } from '../owned/testFetch.js';
-import { row } from '../logic/fixtures.js';
+import { row } from '@/commons/situations/sessions.js';
 import type { BatchGrantResult, BatchRevokeResult, CliGrantDto, RuleCategoryDto, SessionGrantsDto, SessionRulesDto } from '../shared.js';
 import { BatchAddBypassDialog } from './BatchAddBypassDialog.js';
 import { BatchRemoveBypassDialog } from './BatchRemoveBypassDialog.js';

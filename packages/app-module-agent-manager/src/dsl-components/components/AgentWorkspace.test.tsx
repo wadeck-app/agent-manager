@@ -3,12 +3,12 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { cloneElement, isValidElement, useState, type ReactNode } from 'react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { statusFixture } from '../detail/composer/fixtures.js';
+import { statusFixture } from '@/commons/situations/replyStatus.js';
 import type { PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { pageActionRunners } from '../owned/testActions.js';
 import type { Call } from '../owned/testFetch.js';
 import { failureText } from '../data/http.js';
-import { row } from '../logic/fixtures.js';
+import { row } from '@/commons/situations/sessions.js';
 import { MODE_STORAGE_KEY } from '../logic/mode.js';
 import { VIEW_OPTIONS_STORAGE_KEY } from '../logic/viewOptions.js';
 import { tabbableId } from '../ui/hooks.js';

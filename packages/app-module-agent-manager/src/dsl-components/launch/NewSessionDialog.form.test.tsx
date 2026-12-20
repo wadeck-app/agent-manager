@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { focusByKeyboard, hoverTip, liveTooltip } from '../detail/status/liveTooltip.js';
 import { LAUNCH_STORAGE_KEY } from '../logic/launchForm.js';
-import { ownedDto } from '../logic/fixtures.js';
+import { ownedDto } from '@/commons/situations/sessions.js';
 import { renderWithActions as renderWithFeed, stubFetch } from '../owned/testActions.js';
 import { NewSessionDialog } from './NewSessionDialog.js';
 

@@ -7,7 +7,7 @@ import { row } from '../deps.js';
 import { DetailHeader } from '../DetailHeader.js';
 import { resetPending } from '../pending.js';
 import { resetPublishedStatus } from '../status/useSessionStatus.js';
-import { answer, assistantText, toolCall, userPrompt } from './entryFixtures.js';
+import { answer, assistantText, toolCall, userPrompt } from '@/commons/situations/logEntries.js';
 import { resetFilterSummaries } from './filterSummary.js';
 import { filterBar, filterToggle } from './filterTestKit.js';
 import { FILTER_PREFS_KEY, FILTER_WRITE_PROBLEM, type LogCategory } from './logFilters.js';

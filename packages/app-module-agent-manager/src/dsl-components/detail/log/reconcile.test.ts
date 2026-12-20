@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LogEntry } from '../deps.js';
 import { PENDING_EXPIRY_MS, type PendingMessage } from '../pending.js';
-import { userPrompt } from './entryFixtures.js';
+import { userPrompt } from '@/commons/situations/logEntries.js';
 import { drawable, echoes, reconcilePending, SEEN_GRACE_MS } from './reconcile.js';
 import { hideWebQueueLines } from './webQueue.js';
 

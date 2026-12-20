@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { row } from '../logic/fixtures.js';
+import { row } from '@/commons/situations/sessions.js';
 import { RowMenu } from './RowMenu.js';
 
 const done = row({ displayName: 'finished-one', state: 'done', statusUpdatedAt: 100 });

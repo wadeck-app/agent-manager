@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { detailLine } from '../lists/common.js';
 import { forkBlockedReason } from './forkForm.js';
-import { ownedDto, ownedRow } from './fixtures.js';
+import { ownedDto, ownedRow } from '@/commons/situations/sessions.js';
 import { switchViewOf } from './adoptSwitch.js';
 import { applyOwnedDto, ownedStateChip, rowFromOwned, toolOf } from './owned.js';
 

@@ -5,7 +5,7 @@ import type { LogEntry } from '../deps.js';
 import { row } from '../deps.js';
 import { stubFetch } from '@/dsl-components/owned/testFetch.js';
 import { resetPending } from '../pending.js';
-import { answer, userPrompt } from './entryFixtures.js';
+import { answer, userPrompt } from '@/commons/situations/logEntries.js';
 import { LogViewer } from './LogViewer.js';
 
 // The search of the anchor row (link back from a thread): stops at the page that holds it, and tells apart "not there", "search limit" and "error".

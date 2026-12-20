@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { row } from '../logic/fixtures.js';
+import { row } from '@/commons/situations/sessions.js';
 import type { BatchRecipientResult, ReplyStatusOk, TransportStatusDto } from '../shared.js';
 import { eligibilityOf, previewText, resultsText, retryableIds, sendBlockText, summaryText } from './batchModel.js';
 

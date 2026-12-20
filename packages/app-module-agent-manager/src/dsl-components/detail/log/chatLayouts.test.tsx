@@ -4,7 +4,7 @@ import { CHAT_LAYOUT_CHOICES, CHAT_LAYOUT_IDS, DEFAULT_CHAT_LAYOUT, type ChatLay
 import { ChatLayoutProvider } from '@/dsl-components/ui/ChatLayoutContext.js';
 import { ChatFrame } from './ChatFrame.js';
 import { CHAT_LAYOUTS } from './chatLayouts.js';
-import { assistantText, userPrompt } from './entryFixtures.js';
+import { assistantText, userPrompt } from '@/commons/situations/logEntries.js';
 import { describeEntry } from './rowModel.js';
 
 const MARKDOWN = 'Here is the plan:\n\n- first item\n- second item\n\n```ts\nconst answer = 42;\n```\n\nSee [the docs](https://example.com/docs).';

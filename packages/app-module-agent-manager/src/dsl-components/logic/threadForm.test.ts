@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LogEntry } from '../shared.js';
-import { assistantText, userPrompt } from '../detail/log/entryFixtures.js';
+import { assistantText, userPrompt } from '@/commons/situations/logEntries.js';
 import { THREAD_MAX, THREAD_MEANING, quoteIsLong, shortMessage, threadLimitLine, threadAnchorOf, threadBody, threadChipText } from './threadForm.js';
 
 const UUID = '27bf9648-39df-453b-bd04-99816f5c1819';

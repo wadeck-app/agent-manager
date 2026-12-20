@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { render } from '../detail/permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ownedDto, ownedRow } from '../logic/fixtures.js';
+import { ownedDto, ownedRow } from '@/commons/situations/sessions.js';
 import type { OwnedSessionDto } from '../shared.js';
 import { BG_NO_INTERRUPT, OwnedBar } from './OwnedBar.js';
 import { stubFetch } from './testFetch.js';

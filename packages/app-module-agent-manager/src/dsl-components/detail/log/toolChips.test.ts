@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toolCall } from './entryFixtures.js';
+import { toolCall } from '@/commons/situations/logEntries.js';
 import { callChips, groupChips, groupTooltip, toolLabel, type MetaChip } from './toolChips.js';
 import type { ToolCall } from './grouping.js';
 

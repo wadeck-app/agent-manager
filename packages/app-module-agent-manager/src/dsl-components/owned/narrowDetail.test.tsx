@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import { render } from '../detail/permissions/renderWithFeed.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ownedDto, ownedRow } from '../logic/fixtures.js';
+import { ownedDto, ownedRow } from '@/commons/situations/sessions.js';
 import { OwnedBar } from './OwnedBar.js';
 import { REASON_PLACEHOLDER } from './PermissionRequest.js';
 import { stubFetch } from './testFetch.js';
