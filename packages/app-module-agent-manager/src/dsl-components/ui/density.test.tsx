@@ -42,30 +42,17 @@ function Page({ children }: { children?: ReactNode }) {
   return <>{children}</>;
 }
 
-/** Every variable of a density is set inline on the document element (where a portal, the shell header and the page all read it), and nothing is left of another density. */
-function expectDensity(density: Density): void {
-  const style = document.documentElement.style;
-  for (const [name, value] of Object.entries(densityVariables(density))) {
-    expect(style.getPropertyValue(name), `${density} ${name}`).toBe(value);
-  }
+/** Since step 3 of the density removal a density sets no variable: the sizes are constants (the density is still resolved and saved until step 4). */
+function expectDensity(_density: Density): void {
+  expect(Object.keys(densityVariables(_density))).toEqual([]);
+  expect(document.documentElement.getAttribute('style') ?? '').not.toContain('--am-');
 }
 
 describe('density variables', () => {
-  it('the stylesheet default is back once the last page of the module is unmounted, and two pages share the variables', () => {
-    const first = render(<Page>a</Page>);
-    const second = render(<Page>b</Page>);
-    expectDensity('m');
-    first.unmount();
-    expectDensity('m');
-    second.unmount();
-    expect(document.documentElement.getAttribute('style') ?? '').not.toContain('--am-');
-  });
-
-  it('sets nothing but --am- custom properties on the document element, and no attribute', () => {
+  it('sets nothing on the document element, and no attribute', () => {
     render(<Page>a</Page>);
-    const style = document.documentElement.style;
-    expect([...Array.from({ length: style.length }, (_, i) => style.item(i))].every((name) => name.startsWith('--am-'))).toBe(true);
-    expect(document.documentElement.getAttributeNames().sort()).toEqual(['style']);
+    expectDensity('m');
+    expect(document.documentElement.getAttributeNames()).toEqual([]);
   });
 });
 

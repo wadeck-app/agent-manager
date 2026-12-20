@@ -6,9 +6,8 @@ import dslUiPreset from '@wadeck-app/dsl-ui/tailwind-preset';
  * Tailwind config of the module's stylesheet (scripts/build-css.ts sets the content globs to absolute paths).
  * The preset owns the colour mapping (semantic tokens, hue tokens) and the dark-mode selector.
  *
- * The type and icon scale of the page is driven by CSS variables (defaults at `:root` from the stylesheet build, the chosen density set on the document element by
- * ui/useDensityVars.ts), so the user's S / M / L setting resizes everything with no class change: the standard `text-xs`, `text-sm` and `text-base` come from the dsl-ui preset and read the shell tokens (`--text-xs`, ...); the spacing tokens read
- * the variables, and the tokens below name the roles that have no Tailwind step.
+ * The type scale is the shell's: the standard `text-xs`, `text-sm` and `text-base` come from the dsl-ui preset and read the shell tokens (`--text-xs`, ...). The spacing tokens below
+ * are constants (the former Medium density values) and name the roles that have no Tailwind step.
  */
 export default {
   presets: [dslUiPreset],
@@ -40,13 +39,13 @@ export default {
       animation: { 'am-pulse': 'am-pulse 1.1s ease-out 3' },
       spacing: {
         // Icon of a row (state), icon next to text, a comfortable hit target, the height of one list row.
-        'am-icon': 'var(--am-icon)',
-        'am-icon-sm': 'var(--am-icon-sm)',
-        'am-dot': 'var(--am-dot)',
-        'am-hit': 'var(--am-hit)',
-        'am-row': 'var(--am-row)',
-        // The sub-agent panel grows with the text.
-        'am-aside': 'var(--am-aside)',
+        'am-icon': '20px',
+        'am-icon-sm': '16px',
+        'am-dot': '10px',
+        'am-hit': '36px',
+        'am-row': '52px',
+        // Width of the sub-agent panel.
+        'am-aside': '340px',
       },
       maxWidth: {
         // Comfortable measure of prose (about 100 characters).

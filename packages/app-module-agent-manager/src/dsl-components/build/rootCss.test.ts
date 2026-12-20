@@ -5,8 +5,7 @@ import path from 'node:path';
 import postcss, { type AtRule, type Container, type Rule } from 'postcss';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildCss } from './build-css.js';
-import { DENSITY_SCALE, SCALE_VARIABLES, scaleCss } from '@/commons/densityScale.js';
-import { DEFAULT_DENSITY, densityVariables, staticVariables } from '@/commons/amVars.js';
+import { staticVariables } from '@/commons/amVars.js';
 
 /**
  * The module has no CSS scope: the shell layers the sheet of every module, so the stylesheet holds plain utilities. What the old wrapper carried (the density scale, the row tints,
@@ -57,7 +56,7 @@ describe('the module stylesheet', () => {
     expect(important.filter((found) => !found.includes('\\!'))).toEqual([]);
   });
 
-  it('sets only `--am-` custom properties on `:root` (the one global rule of the sheet), the static ones and the default density', async () => {
+  it('sets only `--am-` custom properties on `:root` (the one global rule of the sheet), the static ones', async () => {
     const root = await parsed;
     const rootRules = rules(root).filter(({ rule }) => rule.selector === ':root');
     expect(rootRules).toHaveLength(1);
@@ -68,7 +67,7 @@ describe('the module stylesheet', () => {
       }
     });
     expect(Object.keys(declared).every((name) => name.startsWith('--am-'))).toBe(true);
-    expect(declared).toEqual({ ...staticVariables(), ...densityVariables(DEFAULT_DENSITY) });
+    expect(declared).toEqual(staticVariables());
   });
 
   it('the standard type steps read the shell tokens (not a fixed size, not a module variable)', async () => {
@@ -116,39 +115,16 @@ describe('the module stylesheet', () => {
   });
 });
 
-describe('the density variables', () => {
-  it('define the type and icon scale per density, none of them below 12 px', () => {
-    for (const density of ['s', 'm', 'ml', 'l'] as const) {
-      const vars = densityVariables(density);
-      const sizes = Object.entries(vars).filter(([name]) => /^--am-fs-/.test(name));
-      // Three page steps (xs, sm, base): a table that loses a step fails here.
-      expect(sizes.length, density).toBe(3);
-      for (const [name, value] of sizes) {
-        expect(Number.parseFloat(value), `${density} ${name}`).toBeGreaterThanOrEqual(12);
-      }
-      for (const [name, value] of Object.entries(vars).filter(([key]) => /^--am-(icon|icon-sm|dot|hit)$/.test(key))) {
-        expect(Number.parseFloat(value), `${density} ${name}`).toBeGreaterThan(0);
-      }
-    }
+describe('the sizes of the page', () => {
+  it('rows, icons, dots, hit targets and the aside are constants: the sheet reads no density variable', async () => {
+    const outfile = path.join(tmp, 'sizes.css');
+    await buildCss(outfile);
+    const css = fs.readFileSync(outfile, 'utf8');
+    expect(css).not.toMatch(/--am-(fs|lh|icon|dot|hit|row|aside)/);
+    expect(css).toMatch(/\.h-am-icon-sm\s*\{\s*height: 16px/);
   });
 
-  it('hold exactly the sizes of commons/densityScale.ts (the source of the popover hints) for every density, and the literals of the old stylesheet', () => {
-    for (const density of ['s', 'm', 'ml', 'l'] as const) {
-      const found = Object.fromEntries(Object.entries(densityVariables(density)).filter(([name]) => /^--am-(fs|lh|icon|dot|hit|row|aside)/.test(name)));
-      const expected = Object.fromEntries(Object.entries(DENSITY_SCALE[density]).map(([key, value]) => [SCALE_VARIABLES[key as keyof typeof SCALE_VARIABLES], scaleCss(value)]));
-      expect(found, density).toEqual(expected);
-    }
-    // A typo in the table fails here.
-    expect(densityVariables('s')).toMatchObject({ '--am-fs-xs': '12px', '--am-lh-xs': '16px', '--am-fs-sm': '14px', '--am-lh-sm': '20px', '--am-fs-base': '16px', '--am-lh-base': '24px', '--am-icon': '18px', '--am-icon-sm': '14px', '--am-dot': '8px', '--am-hit': '32px', '--am-row': '44px', '--am-aside': '300px' });
-    expect(densityVariables('m')).toMatchObject({ '--am-fs-xs': '13px', '--am-lh-xs': '18px', '--am-fs-sm': '15px', '--am-lh-sm': '22px', '--am-fs-base': '16px', '--am-lh-base': '24px', '--am-icon': '20px', '--am-icon-sm': '16px', '--am-dot': '10px', '--am-hit': '36px', '--am-row': '52px', '--am-aside': '340px' });
-    expect(densityVariables('ml')).toMatchObject({ '--am-fs-xs': '13px', '--am-lh-xs': '19px', '--am-fs-sm': '16px', '--am-lh-sm': '23px', '--am-fs-base': '17px', '--am-lh-base': '25px', '--am-icon': '22px', '--am-icon-sm': '17px', '--am-dot': '11px', '--am-hit': '38px', '--am-row': '56px', '--am-aside': '400px' });
-    expect(densityVariables('l')).toMatchObject({ '--am-fs-xs': '14px', '--am-lh-xs': '20px', '--am-fs-sm': '17px', '--am-lh-sm': '25px', '--am-fs-base': '18px', '--am-lh-base': '27px', '--am-icon': '24px', '--am-icon-sm': '18px', '--am-dot': '12px', '--am-hit': '40px', '--am-row': '60px', '--am-aside': '460px' });
-  });
-
-  it('keep the row tints and the muted tints out of the density variables and out of `:root`', () => {
-    for (const density of ['s', 'm', 'ml', 'l'] as const) {
-      expect(Object.keys(densityVariables(density)).some((name) => /herdr|muted/.test(name))).toBe(false);
-    }
+  it('keeps the row tints and the muted tints out of `:root`', () => {
     // The tints and muted mixes reference theme tokens: a var() in a custom property resolves where it is declared, so none may sit at `:root`.
     expect(Object.keys(staticVariables()).some((name) => /herdr|muted/.test(name))).toBe(false);
   });

@@ -12,7 +12,7 @@ interface SelectAllSlotForkProps {
 }
 
 export function SelectAllSlotFork({ children, compact = false }: SelectAllSlotForkProps) {
-  const className = compact ? 'inline-flex min-w-[1.375rem]' : 'inline-flex min-w-[calc(var(--am-fs-xs)*9.5)]';
+  const className = compact ? 'inline-flex min-w-[1.375rem]' : 'inline-flex min-w-[calc(var(--text-xs,0.75rem)*9.5)]';
   return (
     <span data-select-all-slot="" className={className}>
       {children}
