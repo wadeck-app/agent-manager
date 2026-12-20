@@ -1,4 +1,4 @@
-import { ButtonAction, Icon, HorizontalStack, VerticalStack, useAbTest, useRegisterAbTests, Text } from '@wadeck-app/dsl-ui';
+import { ButtonAction, Icon, HorizontalStack, VerticalStack, Text } from '@wadeck-app/dsl-ui';
 import { ThreadDialog, useChatLayout, useMediaQuery, useMinWidth, useNow } from '../deps.js';
 import { ScrollLog } from '@/dsl-forks/detail/log/ScrollLog.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -7,7 +7,7 @@ import { settlePending, useDelivery, usePending } from '../pending.js';
 import { buildRows, mergeSystemRows, toggleOpen } from './grouping.js';
 import { drawable, reconcilePending } from './reconcile.js';
 import { markQueue } from './queueRows.js';
-import { DEFAULT_EMPTY_THINKING_VARIANT, EMPTY_THINKING_VARIANTS, shapeEmptyThinking, type EmptyThinkingVariant } from './emptyThinking.js';
+import { foldEmptyThinking } from './emptyThinking.js';
 import { hideWebQueueLines } from './webQueue.js';
 import { applyFilters, useLogFilters } from './logFilters.js';
 import { LogFilterBar } from './LogFilterBar.js';
@@ -86,16 +86,9 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
   // The filters (hooks, tools, agent messages) apply to the entries before they become rows. The call that started the selected sub-agent stays whatever they say:
   // a click on the panel must always have a row to show. The queue lines of a message sent from here are redundant with its bubble: not drawn.
   const filters = useLogFilters();
-  const emptyThinking = useAbTest<EmptyThinkingVariant>({
-    id: 'empty-thinking',
-    label: 'Empty thinking',
-    initial: DEFAULT_EMPTY_THINKING_VARIANT,
-    options: Object.fromEntries(EMPTY_THINKING_VARIANTS.map((entry) => [entry.id, { label: entry.label, hint: entry.hint }])) as Record<EmptyThinkingVariant, { label: string; hint: string }>,
-  });
-  useRegisterAbTests([emptyThinking]);
   const filtered = useMemo(
-    () => applyFilters(shapeEmptyThinking(markQueue(hideWebQueueLines(state.entries)), emptyThinking.value), filters.prefs, (entry) => agent !== undefined && entry.kind === 'tool-call' && callStarted(entry, agent)),
-    [state.entries, filters.prefs, agent, emptyThinking.value],
+    () => applyFilters(foldEmptyThinking(markQueue(hideWebQueueLines(state.entries))), filters.prefs, (entry) => agent !== undefined && entry.kind === 'tool-call' && callStarted(entry, agent)),
+    [state.entries, filters.prefs, agent],
   );
   const rows = useMemo(() => mergeSystemRows(buildRows(filtered.entries, filters.grouped)), [filtered.entries, filters.grouped]);
   const chatLayout = CHAT_LAYOUTS[useChatLayout()];

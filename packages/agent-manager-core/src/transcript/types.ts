@@ -117,8 +117,8 @@ export type ThinkingEntry = EntryBase & {
   textTruncated: boolean;
   textBytes: number;
   durationMs?: number;
-  /** Set by the module (not read from the transcript) on an empty block, by the A/B test `empty-thinking`: how many consecutive empty blocks this one stands for, and how it is drawn. */
-  emptyStyle?: { count: number; totalMs: number; tip: boolean };
+  /** Set by the module (not read from the transcript) on an empty block: how many consecutive empty blocks this one stands for, and their total time. */
+  fold?: { count: number; totalMs: number };
 };
 
 export type ToolCallStatus = 'running' | 'ok' | 'error' | 'unknown';

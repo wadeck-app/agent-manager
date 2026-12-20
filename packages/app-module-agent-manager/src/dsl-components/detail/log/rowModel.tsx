@@ -43,16 +43,15 @@ function describeEntryBase(entry: LogEntry, deliveryOf?: DeliveryLookup): RowMod
         ),
       };
     case 'thinking': {
-      const style = entry.emptyStyle;
-      const ms = style === undefined ? entry.durationMs : style.totalMs;
+      const fold = entry.fold;
+      const ms = fold === undefined ? entry.durationMs : fold.totalMs;
       return {
         key: entry.key,
         role: 'meta',
         icon: 'info',
         label: 'Thinking',
-        // No text: the summary says why there is nothing to open (a variant of the A/B test empty-thinking says it differently, or not at all).
-        summary: style !== undefined ? (style.count > 1 ? `x${style.count}` : '') : entry.text === '' ? 'The transcript keeps no text for this thinking block.' : firstLine(entry.text),
-        ...(style?.tip === true ? { tooltip: 'The transcript keeps no text for this thinking block.' } : {}),
+        // No text: nothing to open; a folded run says how many blocks it stands for.
+        summary: fold !== undefined ? (fold.count > 1 ? `x${fold.count}` : '') : firstLine(entry.text),
         tone: 'muted',
         expandable: entry.text !== '' && (exceeds(entry.text, firstLine(entry.text)) || entry.textTruncated),
         ...at,

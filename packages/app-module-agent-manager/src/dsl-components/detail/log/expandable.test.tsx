@@ -43,7 +43,7 @@ describe('which rows open: a row opens only when its body says more than its lin
     expect(describeEntry(thinking('x', { textTruncated: true })).expandable).toBe(true);
     const empty = describeEntry(thinking(''));
     expect(empty.expandable).toBe(false);
-    expect(empty.summary).toContain('keeps no text');
+    expect(empty.summary).toBe('');
   });
 
   it('a message of the harness (a peer, a task) opens only when it has more than one line, an image or a cut', () => {
