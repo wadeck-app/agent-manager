@@ -1,12 +1,18 @@
 # Guardrails (nav "Guardrails", path /guardrails: a sibling of /agents and /table, not nested under either, because the shell highlights every menu entry whose path is a prefix of the URL).
 # This page is READ-ONLY: grants, counters, rules files and the denial timeline are read from the plugin's own files and nothing here changes them (Add bypass, Revoke and the batch actions are on the Agents page).
-# The overview is polled every 5 s by this page, errors answered as data (inlineErrors: errorText). The denial timeline is fetched by the component itself (on demand, filters, and the PIN for command texts).
+# The overview is polled every 5 s by this page, errors answered as data (inlineErrors: errorText). The denial timeline is read on demand by the component through the `$queries` below (filters, and the PIN for command texts: the shell fetcher opens its dialog).
 $sources:
   overview:
     url: GET /api/modules/agent-manager/guardrails/overview
     poll: 5s
     params:
       inlineErrors: 'true'
+
+# The denial timeline. Payload `{ day, category, session, limit }`: an empty day, category or session drops its pair (`{x?}`), the limit is always sent.
+# `readDenialsCommands` is the same list with the unmasked command texts: a PIN-gated route (commons/routeClasses.ts), the shell asks the PIN.
+$queries:
+  readDenials: "GET /api/modules/agent-manager/guardrails/denials?day={day?}&category={category?}&session={session?}&limit={limit}"
+  readDenialsCommands: "GET /api/modules/agent-manager/guardrails/denials/commands?day={day?}&category={category?}&session={session?}&limit={limit}"
 
 $type: PageContent
 maxWidth: full
@@ -18,3 +24,5 @@ sections:
     guardrails: $sources.overview
   - $type: agent-manager:GuardrailsPage
     overview: $sources.overview
+    readDenials: $ctx.readDenials
+    readDenialsCommands: $ctx.readDenialsCommands

@@ -5,8 +5,16 @@ import { row } from '@/commons/situations/sessions.js';
 import { folderName } from '../logic/folderPicker.js';
 import { RowMarks } from '../lists/RowMarks.js';
 import type { GuardrailBlocksDto, DenialDto, DenialsDto, GuardrailsOverviewDto } from '../shared.js';
-import { GuardrailsPage } from '../components/GuardrailsPage.js';
+import { GuardrailsPage as PageBody, type GuardrailsPageProps } from '../components/GuardrailsPage.js';
+import { guardrailsPageReads } from '@/commons/testPageReads.js';
 import { PageTitle } from '../components/PageTitle.js';
+
+// The page's `$queries` (guardrails-page.yaml) as runners over the stubbed `fetch`, passed as the page passes `$ctx.<name>`.
+const reads = guardrailsPageReads();
+
+function GuardrailsPage(props: GuardrailsPageProps) {
+  return <PageBody {...reads} {...props} />;
+}
 
 const json = (body: unknown, ok = true, status = 200): Response => ({ ok, status, json: async () => body }) as unknown as Response;
 
@@ -283,6 +291,19 @@ describe('GuardrailsPage', () => {
     // Not a hexadecimal character: refused in the field, never sent.
     fireEvent.change(screen.getByRole('textbox', { name: 'Session prefix' }), { target: { value: 'zz' } });
     expect(screen.getByRole('textbox', { name: 'Session prefix' })).toHaveValue('ab12');
+  });
+
+  it('drops the empty filters from the request and always sends the limit', async () => {
+    const mock = stub();
+    render(<GuardrailsPage overview={OVERVIEW} />);
+    await findSectionTable('Recent denials');
+    expect(String(mock.mock.calls[0]![0])).toBe('/api/modules/agent-manager/guardrails/denials?limit=100');
+  });
+
+  it('says how to wire the page when it passes no reader (never a silent empty list)', async () => {
+    stub();
+    render(<PageBody />);
+    expect(await screen.findByText(/does not run \$queries\.readDenials/)).toBeInTheDocument();
   });
 
   it('reports the journal problems and the unread rest', async () => {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { requestJson } from '../data/http.js';
+import { ActionNotWiredError, runAction } from '../data/http.js';
+import type { ActionRunner } from '../detail/permissions/GuardrailsFeedContext.js';
 import type { DenialsDto } from '../shared.js';
 
 export interface Loaded<T> {
@@ -23,15 +24,15 @@ export interface DenialsLoaded extends Loaded<DenialsDto> {
   commandsError: string;
 }
 
-function queryOf(filter: DenialFilter): string {
-  const params = new URLSearchParams();
-  for (const [name, value] of [['day', filter.day], ['category', filter.category], ['session', filter.session]] as const) {
-    if (value !== '') {
-      params.set(name, value);
-    }
-  }
-  params.set('limit', String(filter.limit));
-  return `?${params.toString()}`;
+/** The runners of the page's `$queries` that read the denial timeline (guardrails-page.yaml): the list, and the list with the command texts (PIN). */
+export interface DenialReads {
+  readDenials: ActionRunner<DenialFilter>;
+  readDenialsCommands: ActionRunner<DenialFilter>;
+}
+
+/** A reader the page did not pass: rejects with how to wire it (shown as the error of the section, never an empty list). */
+function notWired(name: keyof DenialReads): ActionRunner<DenialFilter> {
+  return () => Promise.reject(new ActionNotWiredError(`This page does not run $queries.${name}: declare it under $queries and pass \`${name}: $ctx.${name}\` to agent-manager:GuardrailsPage (see guardrails-page.yaml).`));
 }
 
 /**
@@ -39,7 +40,7 @@ function queryOf(filter: DenialFilter): string {
  * `wantCommands` it asks the PIN-protected route; when that fails (PIN cancelled, no PIN set) the reason is `commandsError` and the list is fetched
  * without the texts, and the PIN is not asked again until the user turns the option off and on.
  */
-export function useDenials(filter: DenialFilter, wantCommands: boolean): DenialsLoaded {
+export function useDenials(filter: DenialFilter, wantCommands: boolean, reads: Partial<DenialReads>): DenialsLoaded {
   const [state, setState] = useState<Loaded<DenialsDto>>({ value: undefined, error: '', loading: true });
   const [commandsError, setCommandsError] = useState('');
   const [tick, setTick] = useState(0);
@@ -50,21 +51,24 @@ export function useDenials(filter: DenialFilter, wantCommands: boolean): Denials
       setCommandsError('');
     }
   }, [wantCommands]);
-  const query = queryOf(filter);
+  // The page's runners (refs: the runner may change identity per render without re-reading).
+  const readsRef = useRef(reads);
+  readsRef.current = reads;
+  const { day, category, session, limit } = filter;
   useEffect(() => {
     const controller = new AbortController();
     setState((previous) => ({ ...previous, loading: true }));
     void (async () => {
       let result;
       if (wantCommands && !gaveUp.current) {
-        result = await requestJson<DenialsDto>(`/guardrails/denials/commands${query}`, { signal: controller.signal });
+        result = await runAction<DenialsDto>(() => (readsRef.current.readDenialsCommands ?? notWired('readDenialsCommands'))({ day, category, session, limit }));
         if (!result.ok && !controller.signal.aborted) {
           gaveUp.current = true;
           setCommandsError(result.text);
           result = undefined;
         }
       }
-      result ??= await requestJson<DenialsDto>(`/guardrails/denials${query}`, { signal: controller.signal });
+      result ??= await runAction<DenialsDto>(() => (readsRef.current.readDenials ?? notWired('readDenials'))({ day, category, session, limit }));
       if (controller.signal.aborted) {
         return;
       }
@@ -72,7 +76,7 @@ export function useDenials(filter: DenialFilter, wantCommands: boolean): Denials
       setState((previous) => (done.ok ? { value: done.value, error: '', loading: false } : { value: previous.value, error: done.text, loading: false }));
     })();
     return () => controller.abort();
-  }, [query, wantCommands, tick]);
+  }, [day, category, session, limit, wantCommands, tick]);
   const reload = useCallback(() => setTick((value) => value + 1), []);
   return { ...state, reload, commandsError };
 }

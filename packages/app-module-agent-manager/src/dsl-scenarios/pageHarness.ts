@@ -114,7 +114,7 @@ export function mountPage(scenarioId: string, options: { search?: string } = {})
     }
     return answered.body;
   };
-  // The components that read on their own go through `requestJson` -> the shell stand-in of test-setup -> the global `fetch`: answered by the same table.
+  // A test double that reaches the global `fetch` (a component that still calls it, `fetchBackedReads`) is answered by the same table.
   vi.stubGlobal('fetch', async (input: string, init?: { method?: string; body?: string }): Promise<Response> => {
     const answered = await send(init?.method ?? 'GET', String(input), init?.body === undefined ? undefined : parseBody(init.body));
     return { ok: answered.status < 400, status: answered.status, json: async () => answered.body } as unknown as Response;

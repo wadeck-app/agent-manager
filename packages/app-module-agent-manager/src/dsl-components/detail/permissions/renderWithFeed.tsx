@@ -1,18 +1,16 @@
 import { render as renderBase, type RenderResult } from '@testing-library/react';
 import { useCallback, useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
-import { failureText, requestJson } from '@/dsl-components/data/http.js';
+import { failureText, runAction } from '@/dsl-components/data/http.js';
 import { GuardrailsFeedProvider, type ModelsSourceValue, type OwnedSourceValue, type PageActions, type SetDefaultTransport } from './GuardrailsFeedContext.js';
 import { overview } from '@/commons/situations/permissions.js';
-import { fetchBackedReads } from '@/commons/testPageReads.js';
+import { fetchBackedReads, fetchBackedSource } from '@/commons/testPageReads.js';
 
 /** A page source the stand-in below can read through the stubbed `fetch`, as the page would. */
 type FetchedSource = 'models' | 'owned';
 
-const ROUTE: Record<FetchedSource, string> = { models: '/models', owned: '/owned' };
-
-/** What the page source holds for one request: the body, or `{ ok: false, errorText }` (what `inlineErrors` serves). */
+/** What the page source holds for one request (read through the fetch-backed runner of the page's `$sources`, as its `$queries` are): the body, or `{ ok: false, errorText }` (what `inlineErrors` serves). */
 async function read<T extends { ok: boolean }>(source: FetchedSource): Promise<T | { ok: false; errorText: string }> {
-  const result = await requestJson<T>(ROUTE[source]);
+  const result = await runAction<T>(() => fetchBackedSource(source)());
   if (!result.ok) {
     return { ok: false, errorText: result.text };
   }

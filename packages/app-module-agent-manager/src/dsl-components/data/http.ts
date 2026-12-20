@@ -1,10 +1,5 @@
-import { appFetcher } from '@wadeck-app/app-core-sdk/shell';
 import { getErrorMessage } from '../logic/errorText.js';
-import { CSRF_HEADER, CSRF_PATH, isSensitiveRequest } from '../shared.js';
 import { unmarkMessage } from '@/commons/errorMarks.js';
-
-/** Where the routes of this module live (relative: the shell and the module share an origin). */
-export const API_BASE = '/api/modules/agent-manager';
 
 /** Where the pages of this module live in the shell (a link to `/agents` alone is "Page not found": the shell serves a module under /modules/<id>/). */
 export const PAGE_BASE = '/modules/agent-manager';
@@ -48,39 +43,6 @@ export function networkText(error: unknown): string {
   return `Cannot reach the app-core server (${detail}). Check that it is running, then retry.`;
 }
 
-type Method = 'GET' | 'POST' | 'PUT';
-
-// The token of the write routes (GET /csrf): one request per page load, shared by every write (the promise is cached); forgotten when the server says it is stale.
-let tokenPromise: Promise<{ header: string; token: string } | { error: string }> | undefined;
-
-async function fetchToken(): Promise<{ header: string; token: string } | { error: string }> {
-  try {
-    const response = await fetch(`${API_BASE}${CSRF_PATH}`);
-    const body: unknown = await response.json();
-    if (response.ok && isRecord(body) && typeof body['token'] === 'string') {
-      return { header: typeof body['header'] === 'string' ? body['header'] : CSRF_HEADER, token: body['token'] };
-    }
-    return { error: `The write token could not be fetched. ${failureText(body, response.status)}` };
-  } catch (error) {
-    return { error: `The write token could not be fetched. ${networkText(error)}` };
-  }
-}
-
-function csrfToken(): Promise<{ header: string; token: string } | { error: string }> {
-  tokenPromise ??= fetchToken();
-  return tokenPromise;
-}
-
-/** For tests: starts with this token already fetched (a test that does not care about the token fetch need not answer GET /csrf). */
-export function seedCsrfToken(token: string): void {
-  tokenPromise = Promise.resolve({ header: CSRF_HEADER, token });
-}
-
-/** For tests: forgets the cached write token. */
-export function resetCsrfToken(): void {
-  tokenPromise = undefined;
-}
-
 /** What the fetcher threw as text: the message of an Error, the message (and hint) of a plain object; '' when nothing readable is there (never "[object Object]"). */
 function thrownText(error: unknown): string {
   if (error instanceof Error) {
@@ -113,7 +75,7 @@ export function shellFailureText(error: unknown): string {
 
 /**
  * The text for the user when a page `$actions` handler (run by the shell fetcher) rejected: the same mapping as a failed `sensitiveCall` (`shellFailureText`),
- * with the machine code the route put in front of the text taken off. For a write the page runs as a handler instead of `requestJson`.
+ * with the machine code the route put in front of the text taken off. For a write or a read the page runs as a handler.
  */
 export function actionFailureText(error: unknown): string {
   const { text } = unmarkMessage(shellFailureText(error));
@@ -121,7 +83,7 @@ export function actionFailureText(error: unknown): string {
 }
 
 /**
- * Runs a page `$actions` handler (`await actions.stopOwned({ id })`) and gives its answer as the `Outcome` a `requestJson` call gave, so a component keeps its own handling.
+ * Runs a page `$actions` handler (`await actions.stopOwned({ id })`) and gives its answer as an `Outcome`, so a component keeps its own handling.
  * A rejection (the shell fetcher threw: a refusal of the route, the PIN dialog cancelled, the network) becomes `{ ok: false, text }` with the text of `actionFailureText`; a
  * handler that sent nothing (it resolved `undefined`: the same action was still running, the first call must end first) says so. The page also announces a failure as a notification.
  */
@@ -137,105 +99,4 @@ export async function runAction<T>(run: () => Promise<unknown>): Promise<Outcome
     return { ok: false, text: 'The request was not sent: the same action is still running (another call of it has not ended). Wait for it, then retry.' };
   }
   return { ok: true, value: value as T };
-}
-
-function errorCode(body: unknown): string | undefined {
-  const error = isRecord(body) ? body['error'] : undefined;
-  return isRecord(error) && typeof error['code'] === 'string' ? error['code'] : undefined;
-}
-
-const abortError = (): DOMException => new DOMException('The request was cancelled', 'AbortError');
-
-/** appFetcher with the caller's AbortSignal: on abort it rejects at once with an AbortError and the late answer of the shell is dropped, never applied. */
-async function sensitiveCall(url: string, body: unknown, headers: Record<string, string>, signal: AbortSignal | undefined): Promise<unknown> {
-  if (signal?.aborted === true) {
-    throw abortError();
-  }
-  const call = appFetcher(url, undefined, body, headers);
-  if (signal === undefined) {
-    return call;
-  }
-  return new Promise<unknown>((resolve, reject) => {
-    const onAbort = (): void => {
-      reject(abortError());
-    };
-    signal.addEventListener('abort', onAbort, { once: true });
-    call.then(
-      (value) => {
-        signal.removeEventListener('abort', onAbort);
-        resolve(value);
-      },
-      (error: unknown) => {
-        signal.removeEventListener('abort', onAbort);
-        reject(error);
-      },
-    );
-  });
-}
-
-/**
- * GET, POST or PUT JSON. Resolves with the parsed body or a user-readable failure, never rejects (an aborted request resolves as an empty failure).
- * Every plain non-GET request carries the CSRF header (see commons/csrf.ts). On a 403 'csrf-invalid' (the module restarted) the token is fetched again and the
- * request is sent ONCE more; any other refusal ('csrf-required' ...) is shown as the server wrote it, with its hint.
- * A sensitive request goes through the shell fetcher, which adds the CSRF header (manifest `csrf.route`) and repeats a stale token itself: the module sends no token there.
- */
-export async function requestJson<T>(path: string, init?: { method?: Method; body?: unknown; signal?: AbortSignal }): Promise<Outcome<T>> {
-  const method = init?.method ?? 'GET';
-  try {
-    const sensitive = isSensitiveRequest(method, path);
-    for (let attempt = 0; ; attempt += 1) {
-      const headers: Record<string, string> = {};
-      // The shell fetcher sets its own Content-Type when there is a body: a second one (any case) is merged by fetch into "application/json, application/json", which the server answers 415 (seen live with app-core-cli on 2026-11-22).
-      if (init?.body !== undefined && !sensitive) {
-        headers['content-type'] = 'application/json';
-      }
-      if (method !== 'GET' && !sensitive) {
-        const token = await csrfToken();
-        if ('error' in token) {
-          tokenPromise = undefined;
-          return { ok: false, text: token.error };
-        }
-        headers[token.header] = token.token;
-      }
-      if (sensitive) {
-        // The shell's own fetcher: Bearer token, CSRF token (and its repeat), PIN dialog, one retry. It throws the server's message with `status` and `code` (see forShellFetcher in routeKit.ts).
-        try {
-          const value = await sensitiveCall(`${method} ${API_BASE}${path}`, init?.body, headers, init?.signal);
-          return { ok: true, value: value as T };
-        } catch (error) {
-          if (error instanceof DOMException && error.name === 'AbortError') {
-            return { ok: false, text: '' };
-          }
-          // A machine code that the route put in front of the text (the shell fetcher throws nothing else): taken off, and returned as `code`.
-          const { text, code } = unmarkMessage(shellFailureText(error));
-          return { ok: false, text, ...(code === undefined ? {} : { code }) };
-        }
-      }
-      const response = await fetch(`${API_BASE}${path}`, {
-        method,
-        headers: Object.keys(headers).length === 0 ? undefined : headers,
-        body: init?.body === undefined ? undefined : JSON.stringify(init.body),
-        signal: init?.signal,
-      });
-      let body: unknown;
-      try {
-        body = await response.json();
-      } catch {
-        return { ok: false, text: `The server answered HTTP ${response.status} with something that is not JSON. Check the app-core output.` };
-      }
-      if (response.status === 403 && method !== 'GET' && errorCode(body) === 'csrf-invalid' && attempt === 0) {
-        tokenPromise = undefined;
-        continue;
-      }
-      if (!response.ok) {
-        return { ok: false, text: failureText(body, response.status), ...(errorCode(body) === undefined ? {} : { code: errorCode(body) }) };
-      }
-      return { ok: true, value: body as T };
-    }
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') {
-      return { ok: false, text: '' };
-    }
-    return { ok: false, text: networkText(error) };
-  }
 }

@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { denialColumns, type DenialTableRow } from './denialColumns.js';
 import { Empty } from './Empty.js';
 import { PAGE_ROWS, ShowMoreToggle } from './ShowMoreToggle.js';
-import { useDenials, type DenialFilter } from './useGuardrails.js';
+import { useDenials, type DenialFilter, type DenialReads } from './useGuardrails.js';
 
 const LIMITS = [50, 100, 250, 500];
 const SESSION_OK = /^[0-9a-f]{0,8}$/i;
@@ -12,12 +12,12 @@ const SESSION_OK = /^[0-9a-f]{0,8}$/i;
  * The newest denials and asks of the plugin's journal (all projects), with filters. The tail of the journal only, newest first, in a bounded read. Command
  * texts come from a PIN-protected route and are asked for on purpose ("Show commands"): they are not masked.
  */
-export function DenialsSection() {
+export function DenialsSection({ reads }: { reads: Partial<DenialReads> }) {
   const [filter, setFilter] = useState<DenialFilter>({ day: '', category: '', session: '', limit: 100 });
   const [wantCommands, setWantCommands] = useState(false);
   const [allRows, setAllRows] = useState(false);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-  const loaded = useDenials(filter, wantCommands);
+  const loaded = useDenials(filter, wantCommands, reads);
   const value = loaded.value;
   // A chosen day stays in the list even when a refresh does not return it.
   const dayChoices = [...new Set([...(value?.days ?? []), ...(filter.day === '' ? [] : [filter.day])])].sort().reverse();
