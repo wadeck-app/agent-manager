@@ -240,18 +240,23 @@ describe('the transport selector', () => {
     status = statusFixture();
     status.transports[0] = { ...status.transports[0]!, marker };
     render(<Composer session={session} />);
-    const send = await screen.findByRole('button', { name: 'Send' });
-    focusByKeyboard(send);
-    expect(liveTooltip().textContent).toMatch(expected);
+    // The Send button is drawn before the status arrives and may be replaced when it does (the focus is then lost): focus again until the card is open.
+    await screen.findByRole('button', { name: 'Send' });
+    await waitFor(() => {
+      focusByKeyboard(screen.getByRole('button', { name: 'Send' }));
+      expect(liveTooltip().textContent).toMatch(expected);
+    });
   });
 
   it('the Send tooltip claims nothing about a marker when the setting could not be read', async () => {
     status = statusFixture();
     status.transports[0] = { ...status.transports[0]!, marker: null };
     render(<Composer session={session} />);
-    const send = await screen.findByRole('button', { name: 'Send' });
-    focusByKeyboard(send);
-    expect(liveTooltip().textContent).toMatch(/Enter or Ctrl\+Enter/);
+    await screen.findByRole('button', { name: 'Send' });
+    await waitFor(() => {
+      focusByKeyboard(screen.getByRole('button', { name: 'Send' }));
+      expect(liveTooltip().textContent).toMatch(/Enter or Ctrl\+Enter/);
+    });
     expect(liveTooltip().textContent).not.toMatch(/marker/i);
   });
 
