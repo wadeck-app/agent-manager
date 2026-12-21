@@ -64,7 +64,7 @@ async function pickCategory(dialog: HTMLElement, name: string): Promise<void> {
   const combobox = within(dialog).getByRole('combobox', { name: /category/i });
   fireEvent.change(combobox, { target: { value: name } });
   fireEvent.click(await screen.findByRole('option', { name: new RegExp(`^${name}:`) }));
-  await waitFor(() => expect(within(within(dialog).getByRole('group', { name: 'Chosen categories' })).getByText(name)).toBeInTheDocument());
+  await waitFor(() => expect(within(within(dialog).getByRole('group', { name: 'Categories' })).getByText(name)).toBeInTheDocument());
 }
 
 describe('Add bypass: the control', () => {
@@ -118,11 +118,35 @@ describe('Add bypass: the dialog', () => {
     expect(within(dialog).getByText('Allow rm for 30 min in shop-owner (/w/shop)')).toBeInTheDocument();
     await pickCategory(dialog, 'git-push');
     expect(within(dialog).getByText('Allow rm, git-push for 30 min in shop-owner (/w/shop)')).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove rm' }));
+    // rm is a quick chip: pressing it again removes it.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'rm' }));
     expect(within(dialog).getByText('Allow git-push for 30 min in shop-owner (/w/shop)')).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove git-push' }));
     expect(within(dialog).queryByText(/^Allow /)).toBeNull();
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeDisabled();
+  });
+
+  it('each category name shows ONCE in the form (its chip) and ONCE in the confirm sentence: no tag list, no coverage line', async () => {
+    stubFetch({ ...CSRF });
+    const quick = rules({ categories: [rule('git-commit-push'), rule('rm'), rule('kill'), rule('git-push')] });
+    render(<PermissionsPanel session={session} feed={feed(okCli())} />, quick);
+    const dialog = await openDialog();
+    for (const name of ['git-commit-push', 'rm', 'kill']) {
+      fireEvent.click(within(dialog).getByRole('button', { name }));
+    }
+    expect(within(dialog).getByText('Allow git-commit-push, rm, kill once in shop-owner (/w/shop)')).toBeInTheDocument();
+    // One text node at a time (chips are glued together in textContent), the sr-only tooltips left out: they hold no category name.
+    const copy = dialog.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll('[role="tooltip"]').forEach((node) => node.remove());
+    const nodes: string[] = [];
+    for (const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT); walker.nextNode(); ) {
+      nodes.push(walker.currentNode.textContent ?? '');
+    }
+    // 2 = the chip + the confirm sentence. Before AGENT-74: git-commit-push 4, rm 3, kill 3 (chip, tag, sentence, plus the coverage line for git-commit-push).
+    for (const name of ['git-commit-push', 'rm', 'kill']) {
+      // Whole words only: "rm" is also inside "confirm" of the intro line.
+      expect(nodes.reduce((total, node) => total + (node.match(new RegExp(`(?<![\\w-])${name}(?![\\w-])`, 'g'))?.length ?? 0), 0), name).toBe(2);
+    }
   });
 
   it('with nothing chosen the button is off with a visible reason', async () => {
@@ -220,7 +244,7 @@ describe('Add bypass: the dialog', () => {
     expect(screen.getByRole('dialog', { name: 'Add a bypass' })).toBeInTheDocument();
     expect(screen.queryByRole('status')).toBeNull();
     expect(within(dialog).getByLabelText(/Reason/)).toHaveValue('because');
-    expect(within(within(dialog).getByRole('group', { name: 'Chosen categories' })).getByText('git-push')).toBeInTheDocument();
+    expect(within(within(dialog).getByRole('group', { name: 'Categories' })).getByText('git-push')).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
   });
 

@@ -17,6 +17,20 @@ export function commonCategories(lists: readonly (readonly RuleCategoryDto[])[])
   return addableCategories(first).filter((rule) => everywhere.every((names) => names.has(rule.name)));
 }
 
+/** The categories that a bypass can lift in at least one folder but not in every one: what `commonCategories` leaves out, in the order first met. */
+export function notSharedCategories(lists: readonly (readonly RuleCategoryDto[])[]): string[] {
+  const common = new Set(commonCategories(lists).map((rule) => rule.name));
+  const left = new Set<string>();
+  for (const list of lists) {
+    for (const rule of addableCategories(list)) {
+      if (!common.has(rule.name)) {
+        left.add(rule.name);
+      }
+    }
+  }
+  return [...left];
+}
+
 export const sessionsOf = (count: number): string => (count === 1 ? '1 session' : `${count} sessions`);
 export const bypassesOf = (count: number): string => (count === 1 ? '1 bypass' : `${count} bypasses`);
 

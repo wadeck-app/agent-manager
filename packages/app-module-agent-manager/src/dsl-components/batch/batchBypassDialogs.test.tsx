@@ -85,10 +85,11 @@ describe('BatchAddBypassDialog', () => {
     }
     const combobox = await within(dialog).findByRole('combobox', { name: /category/i });
     // One category on offer is the choice: it is the chosen tag, and nothing is left to add in the list.
-    await waitFor(() => expect(within(within(dialog).getByRole('group', { name: 'Chosen categories' })).getByText('rm')).toBeInTheDocument());
+    await waitFor(() => expect(within(within(dialog).getByRole('group', { name: 'Categories' })).getByText('rm')).toBeInTheDocument());
     expect(combobox).toBeDisabled();
     expect(calls.filter((call) => call.path.endsWith('/rules')).map((call) => call.path).sort()).toEqual([`/guardrails/sessions/${shopA.sessionId}/rules`, `/guardrails/sessions/${api.sessionId}/rules`].sort());
-    expect(within(dialog).getByText(/can be bypassed in every selected folder/)).toBeInTheDocument();
+    // /w/shop and /w/api differ: the categories left out are named, with the reason.
+    expect(within(dialog).getByText(/git-push, kill are not listed: they cannot be bypassed in every selected folder/)).toBeInTheDocument();
     // The reason is optional: a category to lift is all the button needs.
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
   });
@@ -286,6 +287,32 @@ describe('BatchAddBypassDialog', () => {
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
   });
 
+  it('each category name shows ONCE in the form (its chip) and ONCE in the sentence that is confirmed: no tag list, no coverage line, no count line, no hint when no folder differs', async () => {
+    stubFetch({ ...CSRF, [RULES(shopA.sessionId)]: { body: rulesOf(shopA.sessionId, '/w/shop', [rule('git-commit-push'), rule('rm'), rule('kill'), rule('alpha')]) } });
+    render(<BatchAddBypassDialog rows={[shopA, shopB]} onClose={vi.fn()} />);
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByRole('combobox', { name: /category/i });
+    for (const name of ['git-commit-push', 'rm', 'kill']) {
+      fireEvent.click(within(dialog).getByRole('button', { name }));
+    }
+    const sentence = await within(dialog).findByText('Allow git-commit-push, rm, kill once in 2 sessions');
+    expect(sentence).toBeInTheDocument();
+    // One text node at a time (chips are glued together in textContent), the sr-only tooltips left out: they hold no category name.
+    const copy = dialog.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll('[role="tooltip"]').forEach((node) => node.remove());
+    const nodes: string[] = [];
+    for (const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT); walker.nextNode(); ) {
+      nodes.push(walker.currentNode.textContent ?? '');
+    }
+    // 2 = the chip + the confirm sentence. Before AGENT-74: git-commit-push 4, rm 3, kill 3 (chip, tag, sentence, plus the coverage line for git-commit-push).
+    for (const name of ['git-commit-push', 'rm', 'kill']) {
+      // Whole words only: "rm" is also inside "confirm" of the intro line.
+      expect(nodes.reduce((total, node) => total + (node.match(new RegExp(`(?<![\\w-])${name}(?![\\w-])`, 'g'))?.length ?? 0), 0), name).toBe(2);
+    }
+    expect(within(dialog).queryByText(/not listed/)).toBeNull();
+    expect(within(dialog).queryByText('Most used')).toBeNull();
+  });
+
   it('SEVERAL categories: one request holds them all (one PIN), the sentence lists them, the results say the category of each problem, the copy has one line per pair', async () => {
     const answer: BatchGrantResult[] = [
       granted(shopA, 'c0ffee01', 'rm'),
@@ -303,7 +330,8 @@ describe('BatchAddBypassDialog', () => {
     await within(dialog).findByRole('combobox', { name: /category/i });
     fireEvent.click(within(dialog).getByRole('button', { name: 'rm' }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'kill' }));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove kill' }));
+    // kill is a quick chip: pressing it again removes it.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'kill' }));
     const combobox = within(dialog).getByRole('combobox', { name: /category/i });
     fireEvent.change(combobox, { target: { value: 'git' } });
     fireEvent.click(await screen.findByRole('option', { name: /^git-push:/ }));

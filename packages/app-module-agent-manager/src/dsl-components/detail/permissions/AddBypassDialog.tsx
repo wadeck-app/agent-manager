@@ -106,7 +106,7 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
               </VerticalStack>
             </Banner>
           )}
-          {busy ? <Spinner size="sm" label="Waiting for the PIN and the plugin..." /> : null}
+          {busy ? <Spinner size="sm" label="Adding the bypass..." /> : null}
         </VerticalStack>
       </FormScope>
     </AppDialog>

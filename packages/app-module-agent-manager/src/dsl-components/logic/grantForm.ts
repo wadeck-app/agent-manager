@@ -107,9 +107,14 @@ export function stillOffered(selected: readonly string[], offered: readonly { na
 /** The most used categories, one click away in both Add bypass dialogs: a fixed list in a fixed order (no ranking, nothing jumps around). */
 export const QUICK_CATEGORIES: readonly string[] = ['git-commit-push', 'rm', 'kill'];
 
-/** What a quick category lifts when its name alone does not say it; shown once the category is chosen, next to the sentence that is confirmed. */
+/**
+ * What a quick category lifts, for the tooltip of its chip. The plugin's rules (RuleCategoryDto) carry no description, so these three come from the person who chose the
+ * quick list; no text is invented for any other name.
+ */
 const QUICK_COVERS: Readonly<Record<string, string>> = {
-  'git-commit-push': 'git-commit-push covers git commit and git push.',
+  'git-commit-push': 'Covers git commit and git push.',
+  rm: 'Delete files.',
+  kill: 'End processes.',
 };
 
 /** The quick categories the plugin offers (the ones it does not offer are left out), in the fixed order. */
@@ -117,7 +122,7 @@ export function quickCategories(offered: readonly { name: string }[]): string[] 
   return QUICK_CATEGORIES.filter((name) => offered.some((rule) => rule.name === name));
 }
 
-/** The sentence about what a chosen category covers, '' when the name is enough. */
+/** What a quick category covers (its tooltip), '' when the name is enough. */
 export function categoryCovers(name: string): string {
   return QUICK_COVERS[name] ?? '';
 }
@@ -135,7 +140,3 @@ export function grantWarnings(results: readonly BatchGrantResult[]): string[] {
     .filter((text) => text !== '');
 }
 
-/** What the chosen categories cover, one sentence per category that needs it, '' when the names are enough. */
-export function categoriesCover(names: readonly string[]): string {
-  return names.map(categoryCovers).filter((text) => text !== '').join(' ');
-}

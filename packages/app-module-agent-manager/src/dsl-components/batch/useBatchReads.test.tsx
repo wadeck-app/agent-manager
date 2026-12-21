@@ -111,7 +111,7 @@ describe('useBatchRules (progress, cache, parallel reads)', () => {
     expect(result.current.categories.map((category) => category.name)).toEqual(['rm', 'git-push']);
     release[api.sessionId]?.();
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current).toMatchObject({ done: 2, total: 2 });
+    expect(result.current).toMatchObject({ done: 2, total: 2, notShared: ['git-push', 'kill'] });
     expect(result.current.categories.map((category) => category.name)).toEqual(['rm']);
   });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RuleCategoryDto } from '../shared.js';
-import { addableCategories, categoriesCover, grantProblemLines, grantWarnings, categoryOptions, sortCategories, confirmLine, decisionWords, MAX_CATEGORIES, stillOffered, toggleCategory, MODE_CHOICES, modeWords, rationaleOf, rationaleProblem, sourceWords, DEFAULT_RATIONALE } from './grantForm.js';
+import { addableCategories, categoryCovers, grantProblemLines, grantWarnings, categoryOptions, sortCategories, confirmLine, decisionWords, MAX_CATEGORIES, stillOffered, toggleCategory, MODE_CHOICES, modeWords, rationaleOf, rationaleProblem, sourceWords, DEFAULT_RATIONALE } from './grantForm.js';
 
 const rule = (name: string, over: Partial<RuleCategoryDto> = {}): RuleCategoryDto => ({ name, decision: 'deny', source: 'default', bypassable: true, hardcoded: false, ...over });
 
@@ -85,8 +85,10 @@ describe('the Add bypass form', () => {
     expect(grantProblemLines([results[0] as (typeof results)[0]])).toEqual([]);
   });
 
-  it('says what the chosen categories cover, once per category that needs it', () => {
-    expect(categoriesCover(['rm', 'git-commit-push'])).toBe('git-commit-push covers git commit and git push.');
-    expect(categoriesCover(['rm'])).toBe('');
+  it('says what a quick category covers, and nothing for a name it knows nothing about', () => {
+    expect(categoryCovers('git-commit-push')).toMatch(/git commit and git push/);
+    expect(categoryCovers('rm')).toMatch(/delete files/i);
+    expect(categoryCovers('kill')).toMatch(/end processes/i);
+    expect(categoryCovers('zip')).toBe('');
   });
 });

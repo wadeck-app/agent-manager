@@ -25,7 +25,7 @@ function Harness({ categories = ALL, onChange = () => undefined, initial = [], m
 describe('CategoryField quick choices', () => {
   it('shows git-commit-push, rm, kill first in that fixed order, whatever the list order', () => {
     render(<Harness />);
-    const group = screen.getByRole('group', { name: 'Most used categories' });
+    const group = screen.getByRole('group', { name: 'Categories' });
     expect(Array.from(group.querySelectorAll('button')).map((button) => button.textContent)).toEqual(['git-commit-push', 'rm', 'kill']);
   });
 
@@ -45,13 +45,13 @@ describe('CategoryField quick choices', () => {
     expect(screen.getByRole('button', { name: 'rm' })).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('says what git-commit-push covers once it is among the chosen ones', () => {
-    render(<Harness />);
-    expect(screen.queryByText(/git commit and git push/i)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'rm' }));
-    expect(screen.queryByText(/git commit and git push/i)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'git-commit-push' }));
-    expect(screen.getByText(/git commit and git push/i)).toBeInTheDocument();
+  it('what a quick chip covers is in its tooltip (git-commit-push, rm, kill), never as a standing line', () => {
+    render(<Harness initial={['git-commit-push']} />);
+    // The text exists only as the description of the chip (role tooltip, read by assistive technology), not as a line of the field.
+    expect(screen.getByText(/git commit and git push/i).closest('[role="tooltip"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'git-commit-push' })).toHaveAccessibleDescription(/git commit and git push/i);
+    expect(screen.getByRole('button', { name: 'rm' })).toHaveAccessibleDescription(/delete files/i);
+    expect(screen.getByRole('button', { name: 'kill' })).toHaveAccessibleDescription(/end processes/i);
   });
 
   it('leaves out a quick category the plugin does not offer (never shown as an unavailable grant)', () => {
@@ -63,7 +63,7 @@ describe('CategoryField quick choices', () => {
 
   it('shows no quick row when none of the three is on offer; the full list stays', () => {
     render(<Harness categories={[rule('alpha')]} />);
-    expect(screen.queryByRole('group', { name: 'Most used categories' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Categories' })).toBeNull();
     expect(screen.getByRole('combobox', { name: /category/i })).toBeInTheDocument();
   });
 });
@@ -85,21 +85,29 @@ describe('CategoryField full list and selection', () => {
     expect(names.some((name) => name.startsWith('zip:'))).toBe(true);
   });
 
-  it('the chosen categories are removable items, in the order chosen; the quick toggles and the tags are the one selection', () => {
+  it('EACH chosen name is shown ONCE: a quick one is its pressed chip, another one is a removable chip after the quick ones in the same row', () => {
     const onChange = vi.fn();
-    render(<Harness onChange={onChange} initial={['zip', 'rm']} />);
-    const group = screen.getByRole('group', { name: 'Chosen categories' });
-    expect(within(group).getByText('zip')).toBeInTheDocument();
-    expect(within(group).getByText('rm')).toBeInTheDocument();
+    const { container } = render(<Harness onChange={onChange} initial={['zip', 'rm', 'alpha']} />);
+    const group = screen.getByRole('group', { name: 'Categories' });
+    // Order of the row: the quick ones (fixed order), then the others in the order chosen.
+    expect(group.textContent?.replace(/Covers [^.]*\.|Delete files\.|End processes\./g, '')).toBe('git-commit-pushrmkillzipalpha');
     expect(screen.getByRole('button', { name: 'rm' })).toHaveAttribute('aria-pressed', 'true');
+    for (const name of ['zip', 'rm', 'alpha']) {
+      expect((container.textContent ?? '').split(name).length - 1).toBe(1);
+    }
+    expect(screen.queryByRole('group', { name: 'Chosen categories' })).toBeNull();
+    expect(screen.queryByText('Most used')).toBeNull();
     fireEvent.click(within(group).getByRole('button', { name: 'Remove zip' }));
-    expect(onChange).toHaveBeenLastCalledWith(['rm']);
-    expect(within(screen.getByRole('group', { name: 'Chosen categories' })).queryByText('zip')).toBeNull();
+    expect(onChange).toHaveBeenLastCalledWith(['rm', 'alpha']);
+    expect(within(screen.getByRole('group', { name: 'Categories' })).queryByText('zip')).toBeNull();
   });
 
-  it('no tag row while nothing is chosen', () => {
-    render(<Harness />);
-    expect(screen.queryByRole('group', { name: 'Chosen categories' })).toBeNull();
+  it('with no quick category on offer the row exists only once something is chosen', () => {
+    const first = render(<Harness categories={[rule('alpha')]} />);
+    expect(screen.queryByRole('group', { name: 'Categories' })).toBeNull();
+    first.unmount();
+    render(<Harness categories={[rule('alpha')]} initial={['alpha']} />);
+    expect(within(screen.getByRole('group', { name: 'Categories' })).getByText('alpha')).toBeInTheDocument();
   });
 
   it('at the cap nothing more can be added: the other toggles and the list are off, a sentence says why, and a chosen one can still be removed', () => {

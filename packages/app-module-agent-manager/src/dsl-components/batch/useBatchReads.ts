@@ -3,7 +3,7 @@ import { runAction } from '../data/http.js';
 import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import type { AgentRow } from '../data/types.js';
 import type { RuleCategoryDto, SessionGrantsDto, SessionRulesDto } from '../shared.js';
-import { commonCategories, MAX_BATCH_GRANT_SESSIONS, type GrantEntry } from './batchBypass.js';
+import { commonCategories, MAX_BATCH_GRANT_SESSIONS, notSharedCategories, type GrantEntry } from './batchBypass.js';
 
 /** Grant reads in flight at once: each one starts the plugin's script on the server, so 20 at the same time would be a burst. */
 const GRANT_CONCURRENCY = 2;
@@ -53,6 +53,8 @@ export interface BatchRules {
   total: number;
   /** The categories that a bypass can lift in every folder read so far (final once `loading` is false). */
   categories: RuleCategoryDto[];
+  /** The categories a bypass can lift in some folder read but not in every one (left out of `categories`; the dialog says so). */
+  notShared: string[];
   /** The folders whose rules could not be read: their sessions are not part of `categories`, and the server refuses them one by one if the batch includes them. */
   problems: ReadProblem[];
 }
@@ -68,7 +70,7 @@ export function useBatchRules(rows: readonly AgentRow[]): BatchRules {
   const actionsRef = useRef(actions);
   actionsRef.current = actions;
   const key = rows.map((row) => row.sessionId).join(',');
-  const [state, setState] = useState<BatchRules>({ loading: true, done: 0, total: 0, categories: [], problems: [] });
+  const [state, setState] = useState<BatchRules>({ loading: true, done: 0, total: 0, categories: [], notShared: [], problems: [] });
   useEffect(() => {
     const controller = new AbortController();
     const folders = new Map<string, AgentRow[]>();
@@ -83,7 +85,7 @@ export function useBatchRules(rows: readonly AgentRow[]): BatchRules {
     });
     const problems: ReadProblem[] = [];
     let done = lists.filter((list) => list !== undefined).length;
-    const snapshot = (loading: boolean): BatchRules => ({ loading, done, total: groups.length, categories: commonCategories(lists.filter((list) => list !== undefined)), problems: [...problems] });
+    const snapshot = (loading: boolean): BatchRules => ({ loading, done, total: groups.length, categories: commonCategories(lists.filter((list) => list !== undefined)), notShared: notSharedCategories(lists.filter((list) => list !== undefined)), problems: [...problems] });
     setState(snapshot(done < groups.length));
     const missing = groups.filter((_, index) => lists[index] === undefined);
     void eachLimited(missing, RULES_CONCURRENCY, controller.signal, async ([folder, group]) => {

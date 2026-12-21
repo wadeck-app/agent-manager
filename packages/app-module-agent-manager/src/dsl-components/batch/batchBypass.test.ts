@@ -1,11 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import type { BatchGrantResult, CliGrantDto, RuleCategoryDto } from '../shared.js';
-import { commonCategories, grantBlockText, grantConfirmLine, grantedBySession, grantProblemText, grantResultsText, grantSummaryText, groupGrants, mergeGrantResults, retryGroups, retryableGrants, revokeConfirmLine, revokeSummaryText, splitGrantResults, type GrantEntry } from './batchBypass.js';
+import { commonCategories, notSharedCategories, grantBlockText, grantConfirmLine, grantedBySession, grantProblemText, grantResultsText, grantSummaryText, groupGrants, mergeGrantResults, retryGroups, retryableGrants, revokeConfirmLine, revokeSummaryText, splitGrantResults, type GrantEntry } from './batchBypass.js';
 
 const rule = (name: string, over: Partial<RuleCategoryDto> = {}): RuleCategoryDto => ({ name, decision: 'deny', source: 'default', bypassable: true, hardcoded: false, ...over });
 const result = (sessionId: string, status: BatchGrantResult['status'], code = '', category = 'rm'): BatchGrantResult => ({ sessionId, name: sessionId, category, status, code, text: '' });
 const grant = (id: string, category: string): CliGrantDto => ({ id, category, mode: 'once', sessionId: 's', expiresAt: 0, remainingMs: 0, remainingText: '1 min', usesLeft: 1, reason: '', origin: 'ui' });
 const entry = (sessionId: string, name: string, id: string, category: string): GrantEntry => ({ sessionId, name, grant: grant(id, category) });
+
+describe('notSharedCategories', () => {
+  it('names the categories a bypass can lift in some folder but not in every one (what the common list leaves out), none when the folders agree', () => {
+    const first = [rule('rm'), rule('git-push')];
+    const second = [rule('rm'), rule('kill'), rule('ssh-config', { bypassable: false })];
+    expect(notSharedCategories([first, second])).toEqual(['git-push', 'kill']);
+    expect(notSharedCategories([first, first])).toEqual([]);
+    expect(notSharedCategories([first])).toEqual([]);
+    expect(notSharedCategories([])).toEqual([]);
+  });
+});
 
 describe('commonCategories', () => {
   it('keeps the categories that a bypass can lift in EVERY folder, in the order of the first', () => {

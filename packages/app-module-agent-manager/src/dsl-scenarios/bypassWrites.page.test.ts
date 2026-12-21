@@ -20,7 +20,7 @@ describe('the real Agents page over the "bypass-writes" scenario', () => {
     await user.type(within(dialog).getByRole('combobox', { name: /category/i }), 'kill');
     await user.click(await screen.findByRole('option', { name: /^kill:/ }));
     // The pick is ADDED to the selection (a removable tag) and the sentence names it.
-    expect(within(within(dialog).getByRole('group', { name: 'Chosen categories' })).getByText('kill')).toBeInTheDocument();
+    expect(within(within(dialog).getByRole('group', { name: 'Categories' })).getByText('kill')).toBeInTheDocument();
     expect(within(dialog).getByText(/^Allow kill once in /)).toBeInTheDocument();
     await user.type(within(dialog).getByLabelText(/Reason/), 'stop the dev server');
     await user.click(within(dialog).getByRole('button', { name: 'Add bypass' }));

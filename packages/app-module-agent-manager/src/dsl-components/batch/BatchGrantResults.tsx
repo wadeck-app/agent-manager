@@ -39,7 +39,7 @@ export function BatchGrantResults({ results, error, busy }: { results: readonly 
           </VerticalStack>
         </Collapsible>
       )}
-      {busy ? <Spinner size="sm" label="Waiting for the PIN and the plugin..." /> : null}
+      {busy ? <Spinner size="sm" label="Adding the bypass..." /> : null}
     </VerticalStack>
   );
 }

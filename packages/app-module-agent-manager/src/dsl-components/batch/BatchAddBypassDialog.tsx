@@ -90,6 +90,8 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
     }
   };
 
+  // The list holds the categories bypassable in EVERY folder; the hint appears only when that left some out (a standing "only the common ones are listed" says nothing).
+  const notShared = rules.loading || rules.notShared.length === 0 ? undefined : `${rules.notShared.join(', ')} ${rules.notShared.length === 1 ? 'is' : 'are'} not listed: ${rules.notShared.length === 1 ? 'it cannot' : 'they cannot'} be bypassed in every selected folder.`;
   const names = rows.map((row) => row.displayName);
   const title = `Add a bypass to ${sessionsOf(rows.length)}`;
 
@@ -151,7 +153,7 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
             outro="They are not part of the list below; the server refuses them one by one if they stay in the batch."
             problems={rules.problems}
           />
-          <CategoryField categories={rules.categories} value={selected} onChange={change(setChosen)} disabled={busy || rules.categories.length === 0} description="Only categories that can be bypassed in every selected folder are listed." />
+          <CategoryField categories={rules.categories} value={selected} onChange={change(setChosen)} disabled={busy || rules.categories.length === 0} description={notShared} />
           <VerticalStack gap="gap-1">
             <Text text="Duration" weight="medium" />
             <SegmentedControl ariaLabel="Duration" size="sm" options={MODE_CHOICES.map((choice) => ({ value: choice.value, label: choice.label, tooltip: choice.meaning }))} value={mode} onChange={(value) => change(setMode)(value as GrantModeDto)} disabled={busy} />
@@ -160,7 +162,7 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
           {selected.length === 0 ? null : <Text text={grantConfirmLine(selected, mode, rows.length)} weight="medium" />}
           {structural === '' || rules.loading ? null : <Text text={structural} tone="warning" size="xs" />}
           {error === '' ? null : <Banner variant="danger">{error}</Banner>}
-          {busy ? <Spinner size="sm" label="Waiting for the PIN and the plugin..." /> : null}
+          {busy ? <Spinner size="sm" label="Adding the bypass..." /> : null}
         </VerticalStack>
       </FormScope>
     </AppDialog>
