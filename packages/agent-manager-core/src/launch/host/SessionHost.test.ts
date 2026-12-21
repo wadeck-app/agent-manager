@@ -278,17 +278,32 @@ describe('thread: a fork that stops at a message (--resume-session-at)', () => {
   const locate = (file: string) => async () => ({ ok: true as const, path: file, projectDir: '/projects/p', via: 'slug' as const });
 
   async function waitForArgv(logFile: string): Promise<string[]> {
+    // Waits for the LINE, not for the file: the file can exist before the fake has written (or finished writing) its argv line (a slow macOS runner failed on that).
+    const argvOf = (): string[] | undefined => {
+      if (!existsSync(logFile)) {
+        return undefined;
+      }
+      return readFileSync(logFile, 'utf8')
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => {
+          try {
+            return (JSON.parse(line) as { argv?: string[] }).argv;
+          } catch {
+            // A line still being written.
+            return undefined;
+          }
+        })
+        .find((candidate) => candidate !== undefined && candidate.includes('-p'));
+    };
     const deadline = Date.now() + 10_000;
-    while (!existsSync(logFile) && Date.now() < deadline) {
+    let argv = argvOf();
+    while (argv === undefined && Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, 50));
+      argv = argvOf();
     }
-    const argv = readFileSync(logFile, 'utf8')
-      .split('\n')
-      .filter(Boolean)
-      .map((line) => (JSON.parse(line) as { argv?: string[] }).argv)
-      .find((candidate) => candidate !== undefined && candidate.includes('-p'));
     if (argv === undefined) {
-      throw new Error('the fake claude logged no argv');
+      throw new Error(`the fake claude logged no argv within 10 s (${existsSync(logFile) ? 'the log file exists but has no complete argv line with -p' : 'the log file was never created'}): ${logFile}`);
     }
     return argv;
   }
