@@ -97,8 +97,9 @@ export const CHAT_LAYOUT_CLASSES = {
     },
     assistant: {
       outer: 'flex justify-start',
-      // `w-fit`: the surface wrapper is a shrink-to-fit flex item, so a bare percentage max-width resolved against the card's own content width and wrapped the text early.
-      card: 'group relative flex w-fit max-w-[88%] flex-col gap-1 rounded-r-md border-l-4 py-1 pl-3 pr-3',
+      // The 88% cap is on the wrapper (a flex item of the row, so the percentage is of the row): on the card it was of the shrink-to-fit wrapper, i.e. of the card's own content, and a short message wrapped with room on the right (measured live 2026-12-21: 232 px card, 263 px of text).
+      wrapper: 'min-w-0 max-w-[88%]',
+      card: 'group relative flex max-w-full flex-col gap-1 rounded-r-md border-l-4 py-1 pl-3 pr-3',
       tone: 'border-hue-purple bg-muted-bg',
       leadClass: '',
       bare: true,
@@ -118,6 +119,8 @@ export interface ChatSideClasses {
   name?: string;
   /** A plain div instead of a Card: the classes draw everything. */
   bare?: boolean;
+  /** Classes of the surface wrapper around the card (the row's flex item): the width cap lives here, so a percentage is of the row. */
+  wrapper?: string;
 }
 
 /** The classes of one layout. */

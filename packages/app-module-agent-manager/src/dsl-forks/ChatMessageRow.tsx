@@ -44,7 +44,13 @@ export function ChatMessageRow({ role, layout, interrupted, muted, highlighted, 
     );
   return (
     <div data-chat-role={role} className={highlighted ? `${rowClass} ${HIGHLIGHT}` : rowClass}>
-      {Object.keys(surfaceProps).length > 0 ? <div {...surfaceProps}>{card}</div> : card}
+      {Object.keys(surfaceProps).length > 0 ? (
+        <div {...surfaceProps} className={side.wrapper}>
+          {card}
+        </div>
+      ) : (
+        card
+      )}
     </div>
   );
 }

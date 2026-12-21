@@ -29,8 +29,9 @@ describe('the mirror layout (the default)', () => {
     expect(user.outer).not.toBe(assistant.outer);
     expect(user.card).not.toBe(assistant.card);
     expect(user.tone).not.toBe(assistant.tone);
-    const maxWidth = (card: string) => Number(/max-w-\[(\d+)%\]/.exec(card)?.[1]);
-    expect(maxWidth(user.card)).toBeLessThan(maxWidth(assistant.card));
+    // The cap of a side is on its wrapper when it has one (a percentage of the row), else on its card.
+    const maxWidth = (side: { card: string; wrapper?: string }) => Number(/max-w-\[(\d+)%\]/.exec(side.wrapper ?? side.card)?.[1]);
+    expect(maxWidth(user)).toBeLessThan(maxWidth(assistant));
   });
 
   it('a message of yours keeps its text, its sender, its age and the Thread action', () => {
