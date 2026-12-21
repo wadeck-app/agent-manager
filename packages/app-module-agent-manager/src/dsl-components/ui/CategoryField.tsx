@@ -1,6 +1,6 @@
-import { FieldAutocomplete } from '@wadeck-app/dsl-ui';
+import { FieldAutocomplete, HorizontalStack, Text, ToggleButton, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useMemo } from 'react';
-import { categoryOptions, sortCategories } from '../logic/grantForm.js';
+import { categoryCovers, categoryOptions, quickCategories, sortCategories } from '../logic/grantForm.js';
 import type { RuleCategoryDto } from '../shared.js';
 
 export interface CategoryFieldProps {
@@ -14,10 +14,28 @@ export interface CategoryFieldProps {
 }
 
 /**
- * The category of a bypass, chosen in an autocompleted list sorted alphabetically (one choice among the plugin's categories: typing only filters the list,
- * the choice is the option picked). Shared by the Add bypass dialog of one session and of a batch.
+ * The category of a bypass: the most used ones (fixed order, see QUICK_CATEGORIES) as one-click toggles, then the full list in an autocompleted field sorted
+ * alphabetically (typing only filters the list). A click only chooses: the grant is made by the confirm button of the dialog, after its sentence. Shared by the Add
+ * bypass dialog of one session and of a batch.
  */
 export function CategoryField({ categories, value, onChange, disabled, description }: CategoryFieldProps) {
   const options = useMemo(() => categoryOptions(sortCategories(categories)), [categories]);
-  return <FieldAutocomplete label="Category" value={value} onChange={onChange} options={options} disabled={disabled} description={description} placeholder="Type to search the categories" />;
+  const quick = useMemo(() => quickCategories(categories), [categories]);
+  const covers = categoryCovers(value);
+  return (
+    <VerticalStack gap="gap-2">
+      {quick.length === 0 ? null : (
+        <VerticalStack gap="gap-1">
+          <Text text="Most used" weight="medium" />
+          <HorizontalStack gap="gap-2" wrap ariaLabel="Most used categories">
+            {quick.map((name) => (
+              <ToggleButton key={name} size="sm" label={name} checked={value === name} onChange={() => onChange(name)} disabled={disabled} />
+            ))}
+          </HorizontalStack>
+          {covers === '' ? null : <Text text={covers} size="xs" tone="muted" />}
+        </VerticalStack>
+      )}
+      <FieldAutocomplete label="Category" value={value} onChange={onChange} options={options} disabled={disabled} description={description} placeholder="Type to search the categories" />
+    </VerticalStack>
+  );
 }

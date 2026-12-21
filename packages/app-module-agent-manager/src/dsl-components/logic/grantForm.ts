@@ -84,3 +84,21 @@ export function confirmLine(category: string, mode: GrantModeDto, sessionName: s
   const who = sessionName.trim() === '' ? 'this session' : sessionName.trim();
   return `Allow ${category} ${mode === 'once' ? '' : 'for '}${modeWords(mode)} in ${who} (${folder})`;
 }
+
+/** The most used categories, one click away in both Add bypass dialogs: a fixed list in a fixed order (no ranking, nothing jumps around). */
+export const QUICK_CATEGORIES: readonly string[] = ['git-commit-push', 'rm', 'kill'];
+
+/** What a quick category lifts when its name alone does not say it; shown once the category is chosen, next to the sentence that is confirmed. */
+const QUICK_COVERS: Readonly<Record<string, string>> = {
+  'git-commit-push': 'git-commit-push covers git commit and git push.',
+};
+
+/** The quick categories the plugin offers (the ones it does not offer are left out), in the fixed order. */
+export function quickCategories(offered: readonly { name: string }[]): string[] {
+  return QUICK_CATEGORIES.filter((name) => offered.some((rule) => rule.name === name));
+}
+
+/** The sentence about what a chosen category covers, '' when the name is enough. */
+export function categoryCovers(name: string): string {
+  return QUICK_COVERS[name] ?? '';
+}
