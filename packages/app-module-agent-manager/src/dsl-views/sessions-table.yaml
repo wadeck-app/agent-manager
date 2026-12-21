@@ -3,6 +3,7 @@
 $sources:
   sessions:
     $type: http
+    response: SessionsSourceResponse
     url: /api/modules/agent-manager/sessions
     poll: 5s
     params:

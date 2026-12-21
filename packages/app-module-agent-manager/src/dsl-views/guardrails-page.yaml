@@ -4,6 +4,7 @@
 $sources:
   overview:
     $type: http
+    response: GuardrailsOverviewResponse
     url: /api/modules/agent-manager/guardrails/overview
     poll: 5s
     params:

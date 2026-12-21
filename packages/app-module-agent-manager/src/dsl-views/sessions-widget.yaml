@@ -1,6 +1,7 @@
 $sources:
   summary:
     $type: http
+    response: SummaryResponse
     url: /api/modules/agent-manager/summary
     poll: 5s
     params:

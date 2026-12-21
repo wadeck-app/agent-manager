@@ -13,6 +13,7 @@
 $sources:
   sessions:
     $type: http
+    response: SessionsSourceResponse
     url: /api/modules/agent-manager/sessions
     poll: 5s
     params:
@@ -21,6 +22,7 @@ $sources:
     strictParams: false
   guardrails:
     $type: http
+    response: GuardrailsOverviewResponse
     url: /api/modules/agent-manager/guardrails/overview
     poll: 5s
     params:
@@ -30,6 +32,7 @@ $sources:
   grants:
     # Each read starts the plugin's admin CLI: no `poll`, it follows the selected session (?session=) and the refresh after a bypass, never the 5 s tick of the sources above.
     $type: http
+    response: SessionGrantsResponse
     url: /api/modules/agent-manager/guardrails/sessions/{session}/grants
     params:
       inlineErrors: 'true'
@@ -38,6 +41,7 @@ $sources:
   # The categories of the plugin for the folder of the selected session (Permissions tab). Same rule as `grants`: each read starts the plugin's admin CLI, so it follows the selected session and `refresh('rules')`, never a tick.
   rules:
     $type: http
+    response: SessionRulesResponse
     url: /api/modules/agent-manager/guardrails/sessions/{session}/rules
     params:
       inlineErrors: 'true'
@@ -46,6 +50,7 @@ $sources:
   # The background tasks of the selected session (log of the detail). No `poll`: the log asks for a new read with `refresh('backgroundTasks')` when its cursor moves.
   backgroundTasks:
     $type: http
+    response: BackgroundTasksSourceResponse
     url: /api/modules/agent-manager/sessions/{session}/background-tasks
     params:
       inlineErrors: 'true'
@@ -54,6 +59,7 @@ $sources:
   # The older model versions valid for the provider of the daemon (launch, fork and thread dialogs). No `poll`: the daemon reads its env and transcripts for it; the dialogs ask again with `refresh('models')` when the last answer failed.
   models:
     $type: http
+    response: ModelsSourceResponse
     url: /api/modules/agent-manager/models
     params:
       inlineErrors: 'true'
@@ -61,6 +67,7 @@ $sources:
   # The daemon's record of every owned session (header of the selected agent, fork and thread dialogs). No `poll` (the list above already says the state): the header asks again with `refresh('owned')` when the selection or the owned state of its row changes.
   owned:
     $type: http
+    response: OwnedSourceResponse
     url: /api/modules/agent-manager/owned
     params:
       inlineErrors: 'true'
