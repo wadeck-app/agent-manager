@@ -1,4 +1,3 @@
-// violations-suppress: app-module/source-layout app-core-cli check reads the response types of the views from src/dsl-types.ts, this exact path
 /**
  * Response types of the `$type: http` sources of the views (`response: <Name>` in src/dsl-views/*.yaml). `app-core-cli check` compiles the props bound to
  * `$sources.<key>...` against them. Each type is the JSON the route really sends, read from the handler (backend/*Routes.ts), not a wish.
