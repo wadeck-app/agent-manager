@@ -1,6 +1,6 @@
-import { useMessageLayout, VerticalStack, Card } from '../deps.js';
+import { useChatLayout, VerticalStack, Card } from '../deps.js';
 import { ChatMessage } from './ChatMessage.js';
-import { chatLayoutOf } from './chatLayouts.js';
+import { CHAT_LAYOUTS } from './chatLayouts.js';
 import type { FrameProps } from './frameTypes.js';
 import { RowHeader } from './RowHeader.js';
 import type { RowModel } from './rowModel.js';
@@ -10,7 +10,7 @@ function isMessage(model: RowModel): model is RowModel & { role: 'user' | 'assis
 }
 
 export function ChatFrame({ model, open, onToggle, context, now, highlighted, onThread }: FrameProps) {
-  const layout = chatLayoutOf(useMessageLayout());
+  const layout = CHAT_LAYOUTS[useChatLayout()];
   const expandable = model.expandable;
   const bodyOpen = !expandable || open;
   const body = bodyOpen && model.body !== null ? model.body(context) : null;

@@ -61,7 +61,7 @@ describe('the delivery state of a sent message: plain text, the row never change
     expect(skeletons[0]).toContain('data-indicator');
   });
 
-  it.each(['rule', 'bubbles', 'claude-ai', 'terminal'] as const)('layout %s: the markup around the state word is the same in every state', (layout) => {
+  it.each(['mirror', 'rule', 'bubbles', 'claude-ai', 'terminal'] as const)('layout %s: the markup around the state word is the same in every state', (layout) => {
     const skeletons = STATES.map((state) => {
       const { container, unmount } = draw(state, CHAT_LAYOUTS[layout]);
       const html = skeleton(container);

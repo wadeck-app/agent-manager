@@ -31,7 +31,7 @@ export function ChatMessageRow({ role, layout, interrupted, muted, highlighted, 
   const toneClass = interrupted ? classes.interrupt : side.tone;
   const cardClass = `${side.card} ${toneClass} ${muted ? 'opacity-80' : ''}`;
   const rowClass = `${classes.column} ${side.outer}`;
-  // A design under test (bare) draws everything with its classes: a plain div, not the Card (its border, shadow, surface and padding would fight them).
+  // A layout with `bare` draws everything with its classes: a plain div, not the Card (its border, shadow, surface and padding would fight them).
   const card =
     side.bare === true ? (
       <div className={cardClass} data-chat-card="">

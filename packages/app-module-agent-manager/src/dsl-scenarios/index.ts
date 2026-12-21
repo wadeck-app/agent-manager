@@ -38,6 +38,7 @@ import type {
 import { markMessage } from '../commons/errorMarks.js';
 import { ownedDto as baseOwnedDto, row as baseRow } from '../commons/situations/sessions.js';
 import { forkNameOf } from '../commons/forkName.js';
+import { emptyEntries, MANY_COUNT, manyEntries, MY_MESSAGES_IDS, olderPage, olderTail } from './myMessagesData.js';
 import { checkGroupName, GROUP_COLORS, GROUP_SORTS, isGroupColor, isGroupSort, MAX_GROUPS, placeMember } from '../commons/groups.js';
 import type { BatchGrantResult, BatchGrantsOk, BatchRevokeOk, BatchRevokeResult, CliGrantDto, GrantAddedDto, GrantDto, GrantModeDto, GrantRevokedDto, GuardrailBlocksDto, GuardrailsOverviewDto, RuleCategoryDto, SessionGrantsDto, SessionRulesDto } from '../commons/guardrails.js';
 
@@ -2058,7 +2059,55 @@ function switchWritesScenario(): { routes: Record<string, ScenarioHandler> } {
   };
 }
 
+/** The log answer that never comes in a useful time: the state "still loading" held on the screen. */
+const HELD_LOG_MS = 3_600_000;
+
+// The A/B test my-messages (how the person gets back the messages they sent): one session per state of the lists, all from the real log route. The test is chosen in the A/B dock (or ?ab.my-messages=<id>).
+function myMessagesScenario(): { routes: Record<string, ScenarioHandler> } {
+  const now = Date.now();
+  const rows = [
+    row({ id: MY_MESSAGES_IDS.many, name: `My messages: ${MANY_COUNT} sent`, state: 'idle', status: 'idle', minutesAgo: 1 }),
+    row({ id: MY_MESSAGES_IDS.older, name: 'My messages: older not loaded', state: 'idle', status: 'idle', minutesAgo: 2 }),
+    row({ id: MY_MESSAGES_IDS.empty, name: 'My messages: none sent', state: 'idle', status: 'idle', minutesAgo: 3 }),
+    row({ id: MY_MESSAGES_IDS.loading, name: 'My messages: log loading', state: 'idle', status: 'idle', minutesAgo: 4 }),
+    row({ id: MY_MESSAGES_IDS.broken, name: 'My messages: log unreadable', state: 'idle', status: 'idle', minutesAgo: 5 }),
+  ];
+  const base = routesOf({ rows, entries: {} });
+  const unreadable = { ok: false, error: { code: 'transcript-unreadable', message: 'The transcript cannot be read: permission denied', hint: 'Check the file and its permissions, then use Retry.' } };
+  return {
+    routes: {
+      ...base,
+      [`GET ${BASE}/sessions/:id/log`]: ({ params, query }: ScenarioRequest) => {
+        const id = params['id'] ?? '';
+        const after = query.get('after') !== null;
+        if (id === MY_MESSAGES_IDS.loading) {
+          return { delayMs: HELD_LOG_MS, body: logBody(id, []) };
+        }
+        if (id === MY_MESSAGES_IDS.broken) {
+          return { status: 500, body: unreadable };
+        }
+        if (id === MY_MESSAGES_IDS.empty) {
+          return { body: logBody(id, after ? [] : emptyEntries(now)) };
+        }
+        if (id === MY_MESSAGES_IDS.older) {
+          // The tail holds 3 messages and an older cursor; the page behind the cursor holds 6 more.
+          const older = query.get('before') !== null;
+          return { body: { ...logBody(id, after ? [] : older ? olderPage(now) : olderTail(now)), olderCursor: after || older ? null : 'older-1' } };
+        }
+        return { body: logBody(id, after ? [] : manyEntries(now)) };
+      },
+    },
+  };
+}
+
 export default defineScenarios([
+  {
+    id: 'my-messages',
+    label: 'My messages: the messages you sent to an agent, every variant of the A/B test, every state of the list',
+    hint: 'Pick a variant in the A/B dock, row "My messages" (or open the page with ?ab.my-messages=recall, search, chips, rail or sticky). Select "My messages: 45 sent": 45 of your messages sit among a /compact command, a peer message, a task notification, a sub-agent prompt and a message sent from the page, none of which is listed; the lists show the last 30 and say "15 older messages of the loaded log not shown". Up arrow: click the field, press ArrowUp (message 45, again goes older, ArrowDown comes back); with a draft typed, ArrowUp does nothing. History search: the history button next to the paperclip or Ctrl+R, type to filter, Enter puts the message in the field (never sent). Recent chips: click a chip; with a draft in the field a question asks Replace, Add after or Cancel. Outline rail: numbered dots on the right of the log, hover reads, click scrolls the log; the number 12 is a long message (one-line preview, full text in the tooltip). Last sent bar: Show scrolls the log, Reuse fills the field, the chevron lists the last 5. "older not loaded": 3 messages loaded, the list says older entries are not loaded and Load older entries brings 6 more. "none sent": every variant says there is no message yet. "log loading": every variant says it is loading and keeps saying it (the log never answers). "log unreadable": every variant shows the error with what to do.',
+    pages: PAGES,
+    create: myMessagesScenario,
+  },
   {
     id: 'queued-messages',
     label: 'Messages typed while the agent is busy (waiting, read mid-turn, started)',

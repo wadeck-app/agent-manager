@@ -29,19 +29,20 @@ function Page({ onSave }: { onSave: (layout: ChatLayoutVariant) => void }) {
 }
 
 describe('the Chat setting', () => {
-  it('the Chat section of the list menu has the four choices with a one-line description and the rule checked', () => {
+  it('the Chat section of the list menu has the five choices with a one-line description and mirror checked', () => {
     render(<Page onSave={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'List layout and view options' }));
     const section = document.querySelector<HTMLElement>('[data-section="chat"]') as HTMLElement;
     expect(within(section).getByText('Chat')).toBeInTheDocument();
     const group = within(section).getByRole('radiogroup', { name: 'Chat layout' });
     expect(within(group).getAllByRole('radio').map((radio) => radio.closest('label')?.textContent)).toEqual([
-      expect.stringContaining('Rule (default)'),
+      expect.stringContaining('Mirror rules (default)'),
+      expect.stringContaining('Rule'),
       expect.stringContaining('Bubbles'),
       expect.stringContaining('Claude.ai'),
       expect.stringContaining('Terminal'),
     ]);
-    expect(within(group).getByRole('radio', { name: /^Rule/ })).toBeChecked();
+    expect(within(group).getByRole('radio', { name: /^Mirror rules/ })).toBeChecked();
     expect(within(group).queryByRole('radio', { name: /Slack|Card|IRC|Document/ })).toBeNull();
   });
 
@@ -68,7 +69,7 @@ describe('the Chat setting', () => {
 
   it('without a provider the control fails loudly instead of looking as if it worked', () => {
     const { result } = renderHook(() => useChatLayoutControl());
-    expect(result.current.layout).toBe('rule');
+    expect(result.current.layout).toBe('mirror');
     expect(() => result.current.setLayout('terminal')).toThrow(/no ChatLayoutProvider/);
   });
 });

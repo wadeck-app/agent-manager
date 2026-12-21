@@ -1,15 +1,7 @@
 import type { AgentRow } from '../data/types.js';
-import { CardsDock } from './CardsDock.js';
-import { Composer } from './composer/Composer.js';
-import { HcPermissionCard } from '../owned/HcPermissionCard.js';
-import { PermissionCard } from '../owned/PermissionCard.js';
-import { BannerStackProvider } from '../ui/BannerStack.js';
-import { BannerStackSlot } from '../ui/BannerStackSlot.js';
-import { LogViewer } from './log/LogViewer.js';
 import type { LogViewerProps } from './log/LogViewer.js';
-import { VerticalStack } from '@wadeck-app/dsl-ui';
-import { DetailLogAreaFork } from '@/dsl-forks/DetailLogAreaFork.js';
-import { BannerStackSlotFork } from '@/dsl-forks/BannerStackSlotFork.js';
+import { AgentDetailPane } from './AgentDetailPane.js';
+import { MyMessagesProvider } from './myMessages/MyMessagesContext.js';
 
 /**
  * What the detail pane shows under the header: the log of the session (scrolls inside, with the sub-agent panel beside it), the permission requests of a Web session
@@ -23,23 +15,11 @@ export interface AgentDetailProps {
   focusMessageId?: string;
 }
 
-export function AgentDetail({ session, onThreadStarted, focusMessageId }: AgentDetailProps) {
+export function AgentDetail(props: AgentDetailProps) {
+  // The A/B test my-messages (how the person gets back the messages they sent) is declared once for the pane.
   return (
-    <BannerStackProvider>
-      <VerticalStack gap="gap-0" fill data-agent-detail="">
-        {/* The log keeps a usable minimum height (7rem) whatever the cards below take. */}
-        <DetailLogAreaFork>
-          <LogViewer session={session} {...(onThreadStarted === undefined ? {} : { onThreadStarted })} {...(focusMessageId === undefined ? {} : { focusMessageId })} />
-        </DetailLogAreaFork>
-        <CardsDock>
-          <PermissionCard key={session.sessionId.toLowerCase()} session={session} />
-          <HcPermissionCard key={`hc-${session.sessionId.toLowerCase()}`} session={session} />
-        </CardsDock>
-        <BannerStackSlotFork>
-          <BannerStackSlot />
-        </BannerStackSlotFork>
-        <Composer session={session} />
-      </VerticalStack>
-    </BannerStackProvider>
+    <MyMessagesProvider>
+      <AgentDetailPane {...props} />
+    </MyMessagesProvider>
   );
 }

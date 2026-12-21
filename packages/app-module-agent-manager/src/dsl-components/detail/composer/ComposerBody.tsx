@@ -15,6 +15,8 @@ import { useSettledLife } from './useSettledLife.js';
 import { useSyncDelivery } from './useSyncDelivery.js';
 import { ComposerField } from './ComposerField.js';
 import { useComposerHandlers } from './useComposerHandlers.js';
+import { MyMessagesAbove, MyMessagesHint, MyMessagesLeading } from '../myMessages/MyMessagesComposerParts.js';
+import { useMyMessagesComposer } from '../myMessages/useMyMessagesComposer.js';
 
 export function ComposerBody({ session, reencode }: ComposerProps) {
   const sessionId = session.sessionId;
@@ -73,6 +75,9 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
     onDraftClear: () => draft.clear(),
   });
 
+  // The messages the person sent before (A/B test my-messages): putting one in the field never overwrites a draft without asking, and never sends.
+  const mine = useMyMessagesComposer({ sessionId, text, setText: draft.setText, field: handlers.field });
+
   // The reason of the block, when there is one, is already on the screen: the action only explains Send when nothing else does.
   const waitingReason = action !== undefined && (!handlers.inactive || block?.kind === 'resuming') ? OWNED_ACTION_SEND_REASON[action] : undefined;
   const interruptArmed = priority === 'now';
@@ -80,6 +85,7 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
   return (
     <VerticalStack data-composer gap="gap-2" padding="md">
       <ComposerBanners block={block} onRetry={status === undefined ? live.refresh : undefined} problems={handlers.problems} notes={handlers.notes} action={action} />
+      <MyMessagesAbove mine={mine} />
       <ImageThumbs images={images} disabled={sending} onRemove={draft.removeImage} />
       <ComposerField
         field={handlers.field}
@@ -94,7 +100,12 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
         onAttachFiles={(files) => void draft.attach(files)}
         text={text}
         onTextChange={(value) => draft.setText(value)}
-        onKeyDown={handlers.onKeyDown}
+        onKeyDown={(event) => {
+          if (!mine.onKeyDown(event)) {
+            handlers.onKeyDown(event);
+          }
+        }}
+        leading={<MyMessagesLeading mine={mine} inactive={handlers.inactive} />}
         onPaste={handlers.onPaste}
         displayName={session.displayName}
         resuming={block?.kind === 'resuming'}
@@ -111,6 +122,7 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
         marker={selectedTransport?.marker}
         onSend={() => handlers.requestSend()}
       />
+      <MyMessagesHint mine={mine} />
       {handlers.pausedPress && action !== undefined ? (
         <Text data={{ 'send-paused': '' }} text={`Sending is paused: ${OWNED_ACTION_SEND_REASON[action]}`} size="xs" tone="muted" live />
       ) : null}

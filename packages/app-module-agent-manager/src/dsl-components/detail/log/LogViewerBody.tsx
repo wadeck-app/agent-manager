@@ -1,8 +1,8 @@
 import { ButtonAction, Icon, HorizontalStack, VerticalStack, Text } from '@wadeck-app/dsl-ui';
-import { ThreadDialog, useMessageLayout, useMediaQuery, useMinWidth, useNow } from '../deps.js';
+import { ThreadDialog, useChatLayout, useMediaQuery, useMinWidth, useNow } from '../deps.js';
 import { ScrollLog } from '@/dsl-forks/detail/log/ScrollLog.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { chatLayoutOf } from './chatLayouts.js';
+import { CHAT_LAYOUTS } from './chatLayouts.js';
 import { settlePending, useDelivery, usePending } from '../pending.js';
 import { buildRows, mergeSystemRows, toggleOpen } from './grouping.js';
 import { drawable, reconcilePending } from './reconcile.js';
@@ -30,6 +30,7 @@ import { useFocusMessage } from './useFocusMessage.js';
 import { useLocateCall } from './useLocateCall.js';
 import { useLog } from './useLog.js';
 import { useLogScroll } from './useLogScroll.js';
+import { usePublishMyMessages } from '../myMessages/usePublishMyMessages.js';
 import type { LogViewerProps } from './logViewerTypes.js';
 
 export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogViewerProps) {
@@ -91,7 +92,7 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
     [state.entries, filters.prefs, agent],
   );
   const rows = useMemo(() => mergeSystemRows(buildRows(filtered.entries, filters.grouped)), [filtered.entries, filters.grouped]);
-  const chatLayout = chatLayoutOf(useMessageLayout());
+  const chatLayout = CHAT_LAYOUTS[useChatLayout()];
   // The header owns the filter button: it counts with what this log loaded.
   const { counts, hidden, hiddenTotal } = filtered;
   useEffect(() => {
@@ -109,6 +110,8 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
   const subagentHot = useMemo(() => new Set(agent === undefined || locate.state.phase !== 'found' ? [] : rows.filter((row) => rowMatches(row, agent)).map((row) => row.key)), [agent, rows, locate.state.phase]);
 
   const { scroller, onScroll, toBottom, requestOlder, unseen } = useLogScroll({ state, loadingOlder, loadOlder, waitingCount: waiting.length });
+  // The messages the person sent, for the variants of the A/B test my-messages (nothing is computed while it is off).
+  usePublishMyMessages({ sessionId, loaded: state.loaded, entries: state.entries, olderCursor: state.olderCursor, loadingOlder, loadOlder: requestOlder, problem });
   const { focusRowKey, focusPulse, anchorNote, hot } = useFocusMessage({ focusMessageId, rows, loaded: state.loaded, olderCursor: state.olderCursor, loadOlderUntil, scroller, subagentHot });
 
   // The call comes into view, every time it is shown (a second click on the same sub-agent shows it again). A group of calls that holds it opens.

@@ -7,14 +7,15 @@ import { getErrorMessage } from './errorText.js';
  */
 
 /** The layouts, the default first. */
-export const CHAT_LAYOUT_IDS = ['rule', 'bubbles', 'claude-ai', 'terminal'] as const;
+export const CHAT_LAYOUT_IDS = ['mirror', 'rule', 'bubbles', 'claude-ai', 'terminal'] as const;
 export type ChatLayoutVariant = (typeof CHAT_LAYOUT_IDS)[number];
 
-export const DEFAULT_CHAT_LAYOUT: ChatLayoutVariant = 'rule';
+export const DEFAULT_CHAT_LAYOUT: ChatLayoutVariant = 'mirror';
 
 export const CHAT_LAYOUT_STORAGE_KEY = 'agent-manager.chatLayout';
 
 export const CHAT_LAYOUT_CHOICES: Record<ChatLayoutVariant, { label: string; hint: string }> = {
+  mirror: { label: 'Mirror rules', hint: 'Yours narrow with a thick rule on the right edge, the agent wide with a thick purple rule on the left edge' },
   rule: { label: 'Rule', hint: 'A coloured rule on the left, a small name and the age above' },
   bubbles: { label: 'Bubbles', hint: 'The agent in a bordered bubble on the left, yours tinted on the right' },
   'claude-ai': { label: 'Claude.ai', hint: 'One centred reading column, the agent as plain text, yours in a soft pill' },

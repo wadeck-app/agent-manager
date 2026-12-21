@@ -7,19 +7,19 @@ afterEach(() => {
 });
 
 describe('the chat layout setting', () => {
-  it('four choices, the rule is the default, the four that were dropped are not valid any more', () => {
-    expect([...CHAT_LAYOUT_IDS]).toEqual(['rule', 'bubbles', 'claude-ai', 'terminal']);
-    expect(DEFAULT_CHAT_LAYOUT).toBe('rule');
+  it('five choices, mirror is the default, the four that were dropped are not valid any more', () => {
+    expect([...CHAT_LAYOUT_IDS]).toEqual(['mirror', 'rule', 'bubbles', 'claude-ai', 'terminal']);
+    expect(DEFAULT_CHAT_LAYOUT).toBe('mirror');
     for (const dropped of ['slack', 'card', 'irc', 'doc']) {
       expect(isChatLayout(dropped)).toBe(false);
     }
   });
 
-  it('nothing stored is the default and not a problem (a user of the old dock gets the rule without an error)', () => {
-    expect(readChatLayout()).toEqual({ layout: 'rule', problem: '' });
+  it('nothing stored is the default and not a problem (a user of the old dock gets the default without an error)', () => {
+    expect(readChatLayout()).toEqual({ layout: 'mirror', problem: '' });
     // The old dock key is simply not read.
     window.localStorage.setItem('ab.ui-chat-layout', 'slack');
-    expect(readChatLayout()).toEqual({ layout: 'rule', problem: '' });
+    expect(readChatLayout()).toEqual({ layout: 'mirror', problem: '' });
   });
 
   it('a saved choice is read back', () => {
@@ -30,10 +30,10 @@ describe('the chat layout setting', () => {
 
   it('a stored value that is not a choice gives the default AND a sentence that names the key, the value and the fix', () => {
     const parsed = parseChatLayout('slack');
-    expect(parsed.layout).toBe('rule');
+    expect(parsed.layout).toBe('mirror');
     expect(parsed.problem).toContain(CHAT_LAYOUT_STORAGE_KEY);
     expect(parsed.problem).toContain('"slack"');
-    expect(parsed.problem).toContain('rule, bubbles, claude-ai, terminal');
+    expect(parsed.problem).toContain('mirror, rule, bubbles, claude-ai, terminal');
     expect(parsed.problem).toContain('Pick a layout');
   });
 
@@ -42,7 +42,7 @@ describe('the chat layout setting', () => {
       throw new Error('denied');
     });
     const read = readChatLayout();
-    expect(read.layout).toBe('rule');
+    expect(read.layout).toBe('mirror');
     expect(read.problem).toContain('denied');
   });
 

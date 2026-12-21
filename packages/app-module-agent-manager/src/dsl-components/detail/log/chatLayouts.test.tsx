@@ -27,15 +27,15 @@ function frame(entry: ReturnType<typeof userPrompt>, variant: ChatLayoutVariant 
 afterEach(() => vi.restoreAllMocks());
 
 describe('chat layouts', () => {
-  it('has four layouts, a descriptor and a one-line description for each, and the default is the rule', () => {
-    expect([...CHAT_LAYOUT_IDS]).toEqual(['rule', 'bubbles', 'claude-ai', 'terminal']);
+  it('has five layouts, a descriptor and a one-line description for each, and the default is mirror', () => {
+    expect([...CHAT_LAYOUT_IDS]).toEqual(['mirror', 'rule', 'bubbles', 'claude-ai', 'terminal']);
     for (const id of CHAT_LAYOUT_IDS) {
       expect(CHAT_LAYOUTS[id]).toBeDefined();
       expect(CHAT_LAYOUT_CHOICES[id].hint).not.toContain('\n');
     }
     // The layouts that were dropped (slack, card, irc, doc) have no descriptor left.
     expect(Object.keys(CHAT_LAYOUTS).sort()).toEqual([...CHAT_LAYOUT_IDS].sort());
-    expect(DEFAULT_CHAT_LAYOUT).toBe('rule');
+    expect(DEFAULT_CHAT_LAYOUT).toBe('mirror');
   });
 
   it('without a provider the rule layout names the sender in the header (the coloured rule is a look, not tested)', () => {

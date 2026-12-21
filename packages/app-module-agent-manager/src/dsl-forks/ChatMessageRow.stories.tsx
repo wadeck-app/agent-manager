@@ -22,16 +22,5 @@ export const Muted: Story = { args: { muted: true } };
 export const Highlighted: Story = { args: { highlighted: true } };
 export const WithSurfaceProps: Story = { args: { surfaceProps: { 'data-surface': 'message' } } };
 
-// The designs of the A/B test chat-message-design: one pair (yours, the agent's) per design.
-export const UserSplit: Story = { args: { layout: 'split' } };
-export const AssistantSplit: Story = { args: { role: 'assistant', layout: 'split', children: 'The build passes.' } };
 export const UserMirror: Story = { args: { layout: 'mirror' } };
 export const AssistantMirror: Story = { args: { role: 'assistant', layout: 'mirror', children: 'The build passes.' } };
-export const UserBand: Story = { args: { layout: 'band' } };
-export const AssistantBand: Story = { args: { role: 'assistant', layout: 'band', children: 'The build passes.' } };
-export const UserPill: Story = { args: { layout: 'pill' } };
-export const AssistantPill: Story = { args: { role: 'assistant', layout: 'pill', children: 'The build passes.' } };
-export const UserLanes: Story = { args: { layout: 'lanes' } };
-export const AssistantLanes: Story = { args: { role: 'assistant', layout: 'lanes', children: 'The build passes.' } };
-export const UserGlyph: Story = { args: { layout: 'glyph' } };
-export const AssistantGlyph: Story = { args: { role: 'assistant', layout: 'glyph', children: 'The build passes.' } };
