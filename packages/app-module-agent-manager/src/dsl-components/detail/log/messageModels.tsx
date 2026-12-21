@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { LogEntry, ReplyMessageDto } from '../deps.js';
 import { peerText } from './reconcile.js';
 import { firstLine, formatDuration } from './format.js';
+import { MessageImages } from './MessageImages.js';
 import { ShortenedText } from './ShortenedText.js';
 import { exceeds, type RowModel } from './rowModelTypes.js';
 
@@ -39,7 +40,7 @@ export function promptModel(entry: Extract<LogEntry, { kind: 'user-prompt' }>, d
     return webReplyModel(entry, delivery);
   }
   const base = { key: entry.key, tone: 'normal' as const, ...(entry.timestamp === undefined ? {} : { timestamp: entry.timestamp }) };
-  const images = entry.images.length > 0 ? <Text text={`${entry.images.length} image(s) attached, not shown.`} tone="muted" size="sm" /> : null;
+  const images = entry.images.length > 0 ? <MessageImages entry={entry} /> : null;
   const body = (): ReactNode => (
     <VerticalStack gap="gap-1">
       <ShortenedText entry={entry} render={(text) => <Text text={entry.source === 'peer' ? peerText(text) : text} size="sm" wrap="anywhere" />} />

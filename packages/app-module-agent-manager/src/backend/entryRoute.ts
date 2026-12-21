@@ -51,7 +51,7 @@ function offsetOf(name: string, text: string | undefined, required: boolean): nu
 }
 
 /** The bytes of the line that starts at `offset` (newline included), or the failure to answer. Reads that line only, in chunks, never the rest of the file. */
-async function readLineAt(path: string, offset: number, what: string): Promise<Buffer | RouteAnswer> {
+export async function readLineAt(path: string, offset: number, what: string): Promise<Buffer | RouteAnswer> {
   const fh = await open(path, 'r');
   try {
     const { size } = await fh.stat();
@@ -136,7 +136,7 @@ async function entryOnLine(path: string, offset: number, line: Buffer, key: stri
   return found[0] ?? notFound(`The line at offset ${offset} holds no entry '${key}'`);
 }
 
-const isAnswer = (value: unknown): value is RouteAnswer => value !== null && typeof value === 'object' && 'status' in value && 'body' in value;
+export const isAnswer = (value: unknown): value is RouteAnswer => value !== null && typeof value === 'object' && 'status' in value && 'body' in value;
 
 /** The call completed with its result (the line at `resultOffset`), the result text whole up to FULL_RESULT_CHARS. */
 async function withResult(path: string, call: ToolCallEntry, offset: number, line: Buffer, resultOffset: number): Promise<ToolCallEntry | RouteAnswer> {

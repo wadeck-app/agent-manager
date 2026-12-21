@@ -85,40 +85,8 @@ export function fillText(draft: string, message: string, mode: 'replace' | 'appe
   return mode === 'append' && draft.trim() !== '' ? `${draft}\n\n${message}` : message;
 }
 
-export interface RecallInput {
-  /** The text of the field now. */
-  text: string;
-  /** The index (0 = newest) of the message the field shows, undefined when the cycle has not started. */
-  index: number | undefined;
-  /** The messages, newest first. */
-  messages: readonly string[];
-  key: 'ArrowUp' | 'ArrowDown';
-}
-
-export interface RecallResult {
-  text: string;
-  index: number | undefined;
-  /** ArrowUp on the oldest message: nothing older, said by the hint. */
-  atEnd?: true;
-}
-
-/**
- * ArrowUp / ArrowDown in the field, like the history of a shell. It acts only on an empty field or on a field that still holds, unedited, the message it
- * recalled: any other text is the user's draft and is left alone (undefined: the key keeps its normal meaning, the cursor moves).
- */
-export function recallStep({ text, index, messages, key }: RecallInput): RecallResult | undefined {
-  const pristine = index !== undefined && text === messages[index];
-  if (messages.length === 0 || !(text === '' || pristine)) {
-    return undefined;
-  }
-  if (key === 'ArrowUp') {
-    if (index === undefined) {
-      return { text: messages[0]!, index: 0 };
-    }
-    return index + 1 >= messages.length ? { text, index, atEnd: true } : { text: messages[index + 1]!, index: index + 1 };
-  }
-  if (index === undefined) {
-    return undefined;
-  }
-  return index === 0 ? { text: '', index: undefined } : { text: messages[index - 1]!, index: index - 1 };
+/** The messages whose text holds every word of the query (any case); an empty query keeps them all, in the same order. */
+export function filterMessages(items: readonly MyMessage[], query: string): MyMessage[] {
+  const words = query.toLowerCase().split(/\s+/).filter((word) => word !== '');
+  return words.length === 0 ? [...items] : items.filter((item) => words.every((word) => item.text.toLowerCase().includes(word)));
 }

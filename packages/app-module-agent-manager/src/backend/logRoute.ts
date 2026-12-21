@@ -32,6 +32,7 @@ import type { LogActivity, LogEntry, LogLimits, LogOk, LogTruncation, SessionSta
 import { CodedRequestError, fail, shaped } from './apiError.js';
 import { registerBackgroundRoute } from './backgroundRoute.js';
 import { registerEntryRoute } from './entryRoute.js';
+import { registerImageRoute } from './imageRoute.js';
 import { registerLocateRoute } from './locateCall.js';
 import { sessionCostOf } from './sessionCost.js';
 import { statusOf } from './sessionStatus.js';
@@ -415,6 +416,7 @@ function capBody(entries: Entry[], from: 'newest' | 'oldest'): { kept: Entry[]; 
 export function registerLogRoute(kit: RouteKit, owned: OwnedSource): void {
   registerLocateRoute(kit, owned);
   registerEntryRoute(kit, owned);
+  registerImageRoute(kit, owned);
   registerBackgroundRoute(kit, owned);
   kit.route(
     'GET',

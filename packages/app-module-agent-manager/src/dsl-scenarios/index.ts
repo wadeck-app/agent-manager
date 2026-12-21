@@ -39,6 +39,7 @@ import { markMessage } from '../commons/errorMarks.js';
 import { ownedDto as baseOwnedDto, row as baseRow } from '../commons/situations/sessions.js';
 import { forkNameOf } from '../commons/forkName.js';
 import { emptyEntries, MANY_COUNT, manyEntries, MY_MESSAGES_IDS, olderPage, olderTail } from './myMessagesData.js';
+import { IMAGES_ID, imagesEntries, imagesHandler } from './imagesData.js';
 import { checkGroupName, GROUP_COLORS, GROUP_SORTS, isGroupColor, isGroupSort, MAX_GROUPS, placeMember } from '../commons/groups.js';
 import type { BatchGrantResult, BatchGrantsOk, BatchRevokeOk, BatchRevokeResult, CliGrantDto, GrantAddedDto, GrantDto, GrantModeDto, GrantRevokedDto, GuardrailBlocksDto, GuardrailsOverviewDto, RuleCategoryDto, SessionGrantsDto, SessionRulesDto } from '../commons/guardrails.js';
 
@@ -2100,11 +2101,24 @@ function myMessagesScenario(): { routes: Record<string, ScenarioHandler> } {
   };
 }
 
+// The images of user messages (AGENT-62): one message with 3 images (readable, gone from the transcript, too large) and a queued message with two. The mock route answers each by its position, with a delay so the loading box can be seen.
+function logImagesScenario(): { routes: Record<string, ScenarioHandler> } {
+  const routes = routesOf({ rows: [row({ id: IMAGES_ID, name: 'Log images', state: 'idle', status: 'idle', minutesAgo: 1 })], entries: { [IMAGES_ID]: imagesEntries() } });
+  return { routes: { ...routes, [`GET ${BASE}/sessions/:id/log/image`]: imagesHandler } };
+}
+
 export default defineScenarios([
+  {
+    id: 'log-images',
+    label: 'Images in the log: thumbnails, the enlarged view, an image that cannot be shown',
+    hint: 'Select "Log images". The message "the three screenshots of the failing page" shows three boxes that fill in one by one (loading), then ONE thumbnail (64x64, cropped) and two lines under it: "Image 2 of 3 is not shown: ..." (the transcript no longer holds it, with the recorded source path) and "Image 3 of 3 is not shown: ..." (too large, with what to do). Click the thumbnail: the image opens in a centred modal with its source path; Escape, the close button or a click outside close it and the focus goes back to the thumbnail. The queued message "You (queued)" has two thumbnails: open one, then go to the other with the arrow buttons or the Left and Right keys ("1 / 2"). "this one never finishes loading" keeps its grey loading box (the answer never comes). The bytes are a mock gradient; the real route is covered by the tests.',
+    pages: PAGES,
+    create: logImagesScenario,
+  },
   {
     id: 'my-messages',
     label: 'My messages: the messages you sent to an agent, every variant of the A/B test, every state of the list',
-    hint: 'Pick a variant in the A/B dock, row "My messages" (or open the page with ?ab.my-messages=recall, search, chips, rail or sticky). Select "My messages: 45 sent": 45 of your messages sit among a /compact command, a peer message, a task notification, a sub-agent prompt and a message sent from the page, none of which is listed; the lists show the last 30 and say "15 older messages of the loaded log not shown". Up arrow: click the field, press ArrowUp (message 45, again goes older, ArrowDown comes back); with a draft typed, ArrowUp does nothing. History search: the history button next to the paperclip or Ctrl+R, type to filter, Enter puts the message in the field (never sent). Recent chips: click a chip; with a draft in the field a question asks Replace, Add after or Cancel. Outline rail: numbered dots on the right of the log, hover reads, click scrolls the log; the number 12 is a long message (one-line preview, full text in the tooltip). Last sent bar: Show scrolls the log, Reuse fills the field, the chevron lists the last 5. "older not loaded": 3 messages loaded, the list says older entries are not loaded and Load older entries brings 6 more. "none sent": every variant says there is no message yet. "log loading": every variant says it is loading and keeps saying it (the log never answers). "log unreadable": every variant shows the error with what to do.',
+    hint: 'Pick a variant in the A/B dock, row "My messages" (or open the page with ?ab.my-messages=search, sticky, gutter, stripe, recent or bookmarks). Select "My messages: 45 sent": 45 of your messages sit among a /compact command, a peer message, a task notification, a sub-agent prompt and a message sent from the page, none of which is listed; the lists show the last 30 and say "15 older messages of the loaded log not shown". History search: the history button next to the paperclip or Ctrl+R, type to filter, Enter puts the message in the field (never sent). Last sent bar: Show scrolls the log, Reuse fills the field, the chevron lists the last 5. Gutter icons (IntelliJ gutter): a person icon left of the log on each row of your messages, hover reads it, click opens a list with Show and Reuse. Error stripe (IntelliJ): a thin ruler on the right with a tick per message and a band for the part on screen; hover reads, click scrolls the log, the arrows step message by message. Recent locations (IntelliJ Ctrl+E, in the field or the log): filter, list with ages, the selected message in full below; Enter fills the field, Shift+Enter shows it in the log. Bookmarks (IntelliJ): a flag left of each of your messages, a click numbers it 1 to 9 (kept in this browser per session), the list button on top shows them with Show, Reuse and Remove. With a draft in the field every variant asks Replace, Add after or Cancel; none sends anything. The message numbered 12 is a long multi-line one (one-line preview, full text in the tooltip or the lower pane). "older not loaded": 3 messages loaded, the lists say older entries are not loaded and Load older entries brings 6 more. "none sent": every variant says there is no message yet. "log loading": every variant says it is loading and keeps saying it (the log never answers). "log unreadable": every variant shows the error with what to do.',
     pages: PAGES,
     create: myMessagesScenario,
   },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LogEntry } from '../shared.js';
-import { collectMyMessages, fillText, isHumanPrompt, MY_MESSAGES_CAP, oneLine, recallStep } from './myMessages.js';
+import { collectMyMessages, fillText, filterMessages, isHumanPrompt, MY_MESSAGES_CAP, oneLine } from './myMessages.js';
 
 function prompt(index: number, text: string, extra: Record<string, unknown> = {}): LogEntry {
   return { kind: 'user-prompt', key: `p${index}`, offset: index * 10, timestamp: 1_000 + index, uuid: `u${index}`, source: 'human', queued: false, isMeta: false, text, textTruncated: false, textBytes: text.length, images: [], ...extra } as unknown as LogEntry;
@@ -86,28 +86,18 @@ describe('fillText: a draft is never overwritten silently', () => {
   });
 });
 
-describe('recallStep: ArrowUp and ArrowDown in the field', () => {
-  const messages = ['newest', 'middle', 'oldest'];
+describe('filterMessages', () => {
+  const items = collectMyMessages([prompt(1, 'Fix the Login bug'), prompt(2, 'run the tests'), prompt(3, 'login tests again')], false).items;
 
-  it('ArrowUp on an empty field recalls the newest message, again goes older and stops at the oldest', () => {
-    expect(recallStep({ text: '', index: undefined, messages, key: 'ArrowUp' })).toEqual({ text: 'newest', index: 0 });
-    expect(recallStep({ text: 'newest', index: 0, messages, key: 'ArrowUp' })).toEqual({ text: 'middle', index: 1 });
-    expect(recallStep({ text: 'oldest', index: 2, messages, key: 'ArrowUp' })).toEqual({ text: 'oldest', index: 2, atEnd: true });
+  it('keeps every message for an empty query', () => {
+    expect(filterMessages(items, '  ')).toHaveLength(3);
   });
 
-  it('ArrowDown goes newer and, past the newest, gives the empty field back', () => {
-    expect(recallStep({ text: 'middle', index: 1, messages, key: 'ArrowDown' })).toEqual({ text: 'newest', index: 0 });
-    expect(recallStep({ text: 'newest', index: 0, messages, key: 'ArrowDown' })).toEqual({ text: '', index: undefined });
+  it('needs every word, in any case and any order', () => {
+    expect(filterMessages(items, 'TESTS login').map((item) => item.text)).toEqual(['login tests again']);
   });
 
-  it('does nothing on a field with text of its own: the draft is not touched', () => {
-    expect(recallStep({ text: 'my draft', index: undefined, messages, key: 'ArrowUp' })).toBeUndefined();
-    // The recalled text was edited: the cycle is over.
-    expect(recallStep({ text: 'newest, edited', index: 0, messages, key: 'ArrowUp' })).toBeUndefined();
-  });
-
-  it('does nothing without messages, and ArrowDown on an empty field does nothing', () => {
-    expect(recallStep({ text: '', index: undefined, messages: [], key: 'ArrowUp' })).toBeUndefined();
-    expect(recallStep({ text: '', index: undefined, messages, key: 'ArrowDown' })).toBeUndefined();
+  it('returns nothing when no message matches', () => {
+    expect(filterMessages(items, 'deploy')).toEqual([]);
   });
 });

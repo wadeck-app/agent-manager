@@ -1,0 +1,33 @@
+/**
+ * @fork
+ * @upstream MarkSlot
+ * @lacks an absolutely placed mark inside a track, by a CSS length for its top and optionally its height (a gutter icon on a row, a stripe tick, the band of the visible part); no dsl-ui layout takes an offset
+ * @considered VerticalStack
+ */
+import type { ReactNode } from 'react';
+
+export interface MarkSlotProps {
+  /** Distance from the top of the track, as a CSS length ("12px", "30%"). */
+  top: string;
+  /** Height as a CSS length; absent: the height of the content. */
+  height?: string;
+  /** `tick`: a thin bar across the track. `band`: a soft area (the part of the log on screen). `icon`: the content, centred. */
+  look: 'tick' | 'band' | 'icon';
+  /** The key of the message the mark stands for. */
+  markKey?: string;
+  children?: ReactNode;
+}
+
+const LOOK_CLASS = {
+  tick: 'inset-x-0 h-0.5 bg-primary',
+  band: 'inset-x-0 bg-muted-bg opacity-70',
+  icon: 'inset-x-0 flex justify-center',
+};
+
+export function MarkSlot({ top, height, look, markKey, children }: MarkSlotProps) {
+  return (
+    <div data-mark-key={markKey} data-mark-look={look} style={{ top, ...(height === undefined ? {} : { height }) }} className={`absolute ${LOOK_CLASS[look]}`}>
+      {children}
+    </div>
+  );
+}

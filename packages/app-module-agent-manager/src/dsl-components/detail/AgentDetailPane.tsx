@@ -7,7 +7,9 @@ import { BannerStackSlot } from '../ui/BannerStackSlot.js';
 import { LogViewer } from './log/LogViewer.js';
 import { HorizontalStack, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useMyMessagesVariant } from './myMessages/MyMessagesContext.js';
-import { MessageRail } from './myMessages/MessageRail.js';
+import { MessageGutter } from './myMessages/MessageGutter.js';
+import { MessageStripe } from './myMessages/MessageStripe.js';
+import { useRecentShortcut } from './myMessages/openRequests.js';
 import { StickyLastMessage } from './myMessages/StickyLastMessage.js';
 import { useMyMessages } from './myMessages/myMessagesStore.js';
 import { DetailLogAreaFork } from '@/dsl-forks/DetailLogAreaFork.js';
@@ -18,6 +20,7 @@ import type { AgentDetailProps } from './AgentDetail.js';
 export function AgentDetailPane({ session, onThreadStarted, focusMessageId }: AgentDetailProps) {
   const variant = useMyMessagesVariant();
   const mine = useMyMessages(session.sessionId);
+  useRecentShortcut(session.sessionId, variant === 'recent');
   const log = <LogViewer session={session} {...(onThreadStarted === undefined ? {} : { onThreadStarted })} {...(focusMessageId === undefined ? {} : { focusMessageId })} />;
   return (
     <BannerStackProvider>
@@ -25,10 +28,11 @@ export function AgentDetailPane({ session, onThreadStarted, focusMessageId }: Ag
         {/* The log keeps a usable minimum height (7rem) whatever the cards below take. */}
         <DetailLogAreaFork>
           {variant === 'sticky' ? <StickyLastMessage sessionId={session.sessionId} view={mine} /> : null}
-          {variant === 'rail' ? (
-            <HorizontalStack fill gap="gap-0">
+          {variant === 'gutter' || variant === 'bookmarks' || variant === 'stripe' ? (
+            <HorizontalStack fill gap="gap-0" align="items-stretch">
+              {variant === 'stripe' ? null : <MessageGutter sessionId={session.sessionId} view={mine} mode={variant === 'bookmarks' ? 'bookmarks' : 'list'} />}
               {log}
-              <MessageRail view={mine} />
+              {variant === 'stripe' ? <MessageStripe view={mine} /> : null}
             </HorizontalStack>
           ) : (
             log

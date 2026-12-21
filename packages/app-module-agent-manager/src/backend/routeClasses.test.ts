@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NOT_SENSITIVE_ENTRY_READ_ROUTES, NOT_SENSITIVE_ROUTES, SENSITIVE_ROUTES, isSensitiveRequest } from '../commons/routeClasses.js';
+import { NOT_SENSITIVE_ENTRY_READ_ROUTES, NOT_SENSITIVE_IMAGE_READ_ROUTES, NOT_SENSITIVE_ROUTES, SENSITIVE_ROUTES, isSensitiveRequest } from '../commons/routeClasses.js';
 import { createRouteKit } from './routeKit.js';
 import { makeModule } from './testKit.js';
 import type { ModuleContext } from '@wadeck-app/app-core-sdk';
@@ -66,5 +66,14 @@ describe('the entry read route (T-25)', () => {
     expect(makeModule().registered.find((route) => route.key === 'GET /sessions/:sessionId/log/entry')?.effect).toBeUndefined();
     expect(SENSITIVE_ROUTES).not.toContain('GET /sessions/:sessionId/log/entry');
     expect(isSensitiveRequest('GET', '/sessions/abc/log/entry')).toBe(false);
+  });
+});
+
+describe('the image read route (T-36)', () => {
+  it('is a registered GET without the sensitive effect: the bytes come from the transcript line, no PIN dialog per thumbnail', () => {
+    expect(NOT_SENSITIVE_IMAGE_READ_ROUTES).toEqual(['GET /sessions/:sessionId/log/image']);
+    expect(makeModule().registered.find((route) => route.key === 'GET /sessions/:sessionId/log/image')?.effect).toBeUndefined();
+    expect(SENSITIVE_ROUTES).not.toContain('GET /sessions/:sessionId/log/image');
+    expect(isSensitiveRequest('GET', '/sessions/abc/log/image')).toBe(false);
   });
 });

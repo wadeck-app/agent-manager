@@ -15,7 +15,7 @@ import { useSettledLife } from './useSettledLife.js';
 import { useSyncDelivery } from './useSyncDelivery.js';
 import { ComposerField } from './ComposerField.js';
 import { useComposerHandlers } from './useComposerHandlers.js';
-import { MyMessagesAbove, MyMessagesHint, MyMessagesLeading } from '../myMessages/MyMessagesComposerParts.js';
+import { MyMessagesAbove, MyMessagesLeading } from '../myMessages/MyMessagesComposerParts.js';
 import { useMyMessagesComposer } from '../myMessages/useMyMessagesComposer.js';
 
 export function ComposerBody({ session, reencode }: ComposerProps) {
@@ -122,7 +122,6 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
         marker={selectedTransport?.marker}
         onSend={() => handlers.requestSend()}
       />
-      <MyMessagesHint mine={mine} />
       {handlers.pausedPress && action !== undefined ? (
         <Text data={{ 'send-paused': '' }} text={`Sending is paused: ${OWNED_ACTION_SEND_REASON[action]}`} size="xs" tone="muted" live />
       ) : null}

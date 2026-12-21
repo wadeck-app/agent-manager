@@ -1,9 +1,9 @@
 import { useState, type KeyboardEvent, type RefObject } from 'react';
-import { useMyMessagesVariant } from './MyMessagesContext.js';
-import { useMyMessages, type MyMessagesView } from './myMessagesStore.js';
 import type { MyMessagesVariant } from '@/dsl-components/logic/myMessagesAb.js';
+import { useMyMessagesVariant } from './MyMessagesContext.js';
+import { useOpenRecentRequests } from './openRequests.js';
+import { useMyMessages, type MyMessagesView } from './myMessagesStore.js';
 import { useFieldFill, type FieldFill } from './useFieldFill.js';
-import { useRecall } from './useRecall.js';
 
 interface Input {
   sessionId: string;
@@ -16,11 +16,11 @@ export interface MyMessagesComposer {
   variant: MyMessagesVariant;
   view: MyMessagesView;
   fill: FieldFill;
-  /** The line under the field of the variant `recall`. */
-  recallHint: string | undefined;
   searchOpen: boolean;
   setSearchOpen: (open: boolean) => void;
-  /** True when the key was used (ArrowUp / ArrowDown of the variant `recall`, Ctrl+R of the variant `search`). */
+  recentOpen: boolean;
+  setRecentOpen: (open: boolean) => void;
+  /** True when the key was used (Ctrl+R of the variant `search`). Ctrl+E of the variant `recent` is handled for the whole pane (openRequests.ts). */
   onKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => boolean;
 }
 
@@ -29,15 +29,16 @@ export function useMyMessagesComposer({ sessionId, text, setText, field }: Input
   const variant = useMyMessagesVariant();
   const view = useMyMessages(sessionId);
   const fill = useFieldFill({ sessionId, text, setText, field });
-  const recall = useRecall({ enabled: variant === 'recall', view, text, setText });
   const [searchOpen, setSearchOpen] = useState(false);
+  const [recentOpen, setRecentOpen] = useState(false);
+  useOpenRecentRequests(sessionId, variant === 'recent', () => setRecentOpen(true));
   const onKeyDown: MyMessagesComposer['onKeyDown'] = (event) => {
     if (variant === 'search' && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'r') {
       event.preventDefault();
       setSearchOpen(true);
       return true;
     }
-    return recall.onKeyDown(event);
+    return false;
   };
-  return { variant, view, fill, recallHint: variant === 'recall' ? recall.hint : undefined, searchOpen, setSearchOpen, onKeyDown };
+  return { variant, view, fill, searchOpen, setSearchOpen, recentOpen, setRecentOpen, onKeyDown };
 }

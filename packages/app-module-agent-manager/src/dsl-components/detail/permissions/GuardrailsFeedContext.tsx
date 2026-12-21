@@ -103,6 +103,8 @@ export interface FeedActions {
   /** GET /sessions/{sessionId}/log/entry?key=&offset=: the whole entry; `readLogEntryResult` adds `resultOffset` (the line of the result of a tool call). */
   readLogEntry: ActionRunner<{ sessionId: string; key: string; offset: number }>;
   readLogEntryResult: ActionRunner<{ sessionId: string; key: string; offset: number; resultOffset: number }>;
+  /** GET /sessions/{sessionId}/log/image?offset=&index=: one image of a user message, from the inline data of its transcript line (T-36). */
+  readLogImage: ActionRunner<{ sessionId: string; offset: number; index: number }>;
   /** GET /sessions/{sessionId}/log/locate?toolUseId=: where the call that started a sub-agent is. */
   locateCall: ActionRunner<{ sessionId: string; toolUseId: string }>;
   /** GET /guardrails/sessions/{sessionId}/rules and /grants: the batch dialogs read sessions other than the selected one. */
@@ -206,6 +208,7 @@ const NOT_WIRED: FeedActions = {
   readLogBefore: notWired('readLogBefore'),
   readLogEntry: notWired('readLogEntry'),
   readLogEntryResult: notWired('readLogEntryResult'),
+  readLogImage: notWired('readLogImage'),
   locateCall: notWired('locateCall'),
   readRules: notWired('readRules'),
   readGrants: notWired('readGrants'),

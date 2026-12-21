@@ -312,6 +312,8 @@ $queries:
   # The whole content of one shortened entry. Payload `{ sessionId, key, offset }`, plus `resultOffset` for `readLogEntryResult` (a tool call whose result is in another line).
   readLogEntry: { $type: get, url: "/api/modules/agent-manager/sessions/{sessionId}/log/entry?key={key}&offset={offset}" }
   readLogEntryResult: { $type: get, url: "/api/modules/agent-manager/sessions/{sessionId}/log/entry?key={key}&offset={offset}&resultOffset={resultOffset}" }
+  # One image of a user message (thumbnail and enlarged view). Payload `{ sessionId, offset, index }`: the offset of the prompt entry and the position of the image in it.
+  readLogImage: { $type: get, url: "/api/modules/agent-manager/sessions/{sessionId}/log/image?offset={offset}&index={index}" }
   # Where the call that started a sub-agent is in the transcript. Payload `{ sessionId, toolUseId }`.
   locateCall: { $type: get, url: "/api/modules/agent-manager/sessions/{sessionId}/log/locate?toolUseId={toolUseId}" }
   # The batch dialogs read OTHER sessions than the selected one (the `grants` / `rules` sources follow the selected session only): one read per session or folder, payload `{ sessionId }`.
@@ -415,6 +417,7 @@ sections:
     readLogBefore: $ctx.readLogBefore
     readLogEntry: $ctx.readLogEntry
     readLogEntryResult: $ctx.readLogEntryResult
+    readLogImage: $ctx.readLogImage
     locateCall: $ctx.locateCall
     readRules: $ctx.readRules
     readGrants: $ctx.readGrants

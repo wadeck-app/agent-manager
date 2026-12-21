@@ -570,6 +570,32 @@ export interface EntryOk {
 export type EntryResponse = EntryOk | ApiFailure;
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
+// GET /sessions/:sessionId/log/image?offset=<offset>&index=<n>
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+//
+// One image of a user message. `offset` is the `offset` of the user-prompt entry of the log answer, `index` the position (from 0) in its `images`. The bytes are the
+// inline base64 of that transcript line (research/transcript-images.md): the route never reads a file of the disk. `sourcePath` is the path Claude Code recorded for it,
+// as TEXT (never opened), absent when none is recorded.
+// Failures ({ ok: false, error }): 'bad-request' (400), 'unknown-session' (404), 'image-not-found' (404: the transcript changed, reload the log), 'image-no-data' (422: no
+// inline data), 'image-type-unsupported' (415: not png, jpeg, gif or webp), 'image-corrupt' (422: the bytes are not that type), 'image-too-large' (413), 'entry-too-large',
+// 'registry-unreadable', 'transcript-unreadable'. Every message names the recorded path (or says there is none) and every failure has a hint.
+
+export interface ImageOk {
+  ok: true;
+  sessionId: string;
+  image: {
+    /** png, jpeg, gif or webp. */
+    mediaType: string;
+    /** Decoded size. */
+    bytes: number;
+    dataBase64: string;
+    sourcePath?: string;
+  };
+}
+
+export type ImageResponse = ImageOk | ApiFailure;
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
 // GET /sessions/:sessionId/background-tasks
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 //

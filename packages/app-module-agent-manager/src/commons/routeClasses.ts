@@ -36,6 +36,7 @@
  * | GET /guardrails/denials/commands        | sensitive     | the unmasked command text of blocked calls       |
  * | GET /guardrails/overview, /denials      | not sensitive | read-only, no command text (see threat-model T-13) |
  * | GET /sessions/:sessionId/log/entry      | not sensitive (read) | the whole content of ONE entry the log shortened, from one transcript line, see below (T-25) |
+ * | GET /sessions/:sessionId/log/image      | not sensitive (read) | ONE image of a user message from the inline base64 of one transcript line, never from a disk path, see below (T-36) |
  *
  * Why the folder reads carry no PIN: a PIN dialog per click would make a folder tree unusable, and what they answer is bounded by construction, not by the PIN:
  * folder NAMES (never a file or a content) inside the roots of the user's choice (`launchRoots`) and the parents of the folders his sessions already run in;
@@ -118,3 +119,12 @@ export const NOT_SENSITIVE_APPROVAL_READ_ROUTES: readonly string[] = ['GET /sess
  * writes nothing. Threat-model line: T-25.
  */
 export const NOT_SENSITIVE_ENTRY_READ_ROUTES: readonly string[] = ['GET /sessions/:sessionId/log/entry'];
+
+/**
+ * GET /sessions/:sessionId/log/image answers ONE image of a user message, as the inline base64 the transcript line holds, and is deliberately without a PIN: the
+ * thumbnails of a message load when it is drawn (a PIN dialog per image makes the log unusable), the bytes are already in the transcript any process of the same
+ * user can read, and the route adds nothing the log does not already show except the decoded picture. It reads ONE line at a byte offset of the transcript of a session
+ * of the registry; it never reads a path of the disk (the `[Image: source: <path>]` text the transcript may hold is returned as display text only, never opened), so
+ * there is no path to forge or to traverse. Only png, jpeg, gif and webp whose first bytes match, up to 8 MiB. It writes nothing. Threat-model line: T-36.
+ */
+export const NOT_SENSITIVE_IMAGE_READ_ROUTES: readonly string[] = ['GET /sessions/:sessionId/log/image'];
