@@ -10,6 +10,7 @@ const meta = {
     tabbable: true,
     into: false,
     open: true,
+    headerClassName: 'pl-4',
     headerContent: 'Reviews (2)',
     bodyContent: 'Two agents in this group',
     hasEmptyState: false,

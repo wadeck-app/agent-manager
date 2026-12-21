@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { LIST_LEFT_INSET } from '../commons/herdrRowClasses.js';
 
 /**
  * @fork
@@ -36,9 +37,11 @@ export function UngroupedSection({
       {...dndProps}
       className={className}
     >
-      <p className="border-t border-border px-3 pb-1 pt-3 text-xs font-medium text-muted">{headerText}</p>
+      <div className="border-t border-border">
+        <p className={`${LIST_LEFT_INSET} pb-1 pr-3 pt-3 text-xs font-medium text-muted`}>{headerText}</p>
+      </div>
       {isEmpty ? (
-        <p className="px-3 py-2 text-xs text-muted">{emptyText}</p>
+        <p className={`${LIST_LEFT_INSET} py-2 pr-3 text-xs text-muted`}>{emptyText}</p>
       ) : (
         children
       )}

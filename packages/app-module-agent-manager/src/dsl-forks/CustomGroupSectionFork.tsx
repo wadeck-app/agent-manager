@@ -6,6 +6,7 @@
  */
 
 import type { KeyboardEvent, ReactNode } from 'react';
+import { LIST_LEFT_INSET } from '../commons/herdrRowClasses.js';
 
 export interface CustomGroupSectionForkProps {
   groupId: string;
@@ -13,6 +14,8 @@ export interface CustomGroupSectionForkProps {
   tabbable: boolean;
   into: boolean;
   open: boolean;
+  /** The box of the header (its left inset is the one of the rows, so the select-all box shares their column). */
+  headerClassName: string;
   headerContent: ReactNode;
   bodyContent: ReactNode;
   hasEmptyState: boolean;
@@ -29,6 +32,7 @@ export function CustomGroupSectionFork({
   tabbable,
   into,
   open,
+  headerClassName,
   headerContent,
   bodyContent,
   hasEmptyState,
@@ -51,6 +55,7 @@ export function CustomGroupSectionFork({
           tabIndex={tabbable ? 0 : -1}
           onClick={onHeaderClick}
           onKeyDown={onKeyDown}
+          className={headerClassName}
           {...dndHeaderProps}
         >
           {headerContent}
@@ -58,7 +63,7 @@ export function CustomGroupSectionFork({
         {open ? (
           <div role="group" aria-label={groupName}>
             {hasEmptyState ? (
-              <div {...dndEmptyProps}>{bodyContent}</div>
+              <div {...dndEmptyProps} className={`${LIST_LEFT_INSET} py-1 pr-3`}>{bodyContent}</div>
             ) : (
               bodyContent
             )}

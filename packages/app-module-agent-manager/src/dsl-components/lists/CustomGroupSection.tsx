@@ -3,7 +3,7 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import type { AgentRow } from '../data/types.js';
 import type { GroupSection } from '../logic/customGroups.js';
 import { GROUP_LOOK } from '../ui/groupLook.js';
-import { GroupHeaderName } from '../ui/groupHeaderLook.js';
+import { GroupHeaderName, groupHeaderBox } from '../ui/groupHeaderLook.js';
 import { StatusColumn } from '../ui/StatusColumn.js';
 import { useUiVariant } from '../ui/UiVariants.js';
 import { DropBar } from '@/dsl-forks/DropBar.js';
@@ -85,6 +85,7 @@ export function CustomGroupSection({ section, open, tabbable, dnd, onToggle, onE
       tabbable={tabbable}
       into={into}
       open={open}
+      headerClassName={groupHeaderBox(headerStyle, look.edge)}
       headerContent={headerContent}
       bodyContent={bodyContent}
       hasEmptyState={sessions.length === 0}

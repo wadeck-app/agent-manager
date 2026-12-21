@@ -71,10 +71,10 @@ describe('the group checkbox is the first item of its header (one column with th
     expectBoxFirst(container);
   });
 
-  it('the by-workspace folders of the Tree', () => {
+  it('the Tree: its custom groups (empty one included) and its by-workspace folders', () => {
     const { container } = render(
       <Wrap inMode>
-        <TreeList sessions={[a1, free]} {...common} />
+        <TreeList sessions={[a1, free]} {...common} groups={api} />
       </Wrap>,
     );
     expectBoxFirst(container);

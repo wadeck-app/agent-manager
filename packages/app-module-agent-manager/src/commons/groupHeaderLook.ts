@@ -1,3 +1,4 @@
+import { LIST_LEFT_INSET } from './herdrRowClasses.js';
 import type { GroupHeaderVariant } from './variants.js';
 import type { AgentState } from './api.js';
 
@@ -22,11 +23,12 @@ export const GROUP_STATE_EDGE: Record<'pinned' | AgentState, string> = { pinned:
 export function groupHeaderBox(variant: GroupHeaderVariant, edge: string): string {
   switch (variant) {
     case 'herdr':
-      return 'mt-2 min-h-[26px] pl-4 pr-2.5';
+      return `mt-2 min-h-[26px] ${LIST_LEFT_INSET} pr-2.5`;
     case 'bar':
+      // The 4 px edge and 12 px of padding make the same 16 px as LIST_LEFT_INSET.
       return `mt-2 min-h-[34px] border-l-4 ${edge} bg-muted-bg pl-3 pr-2.5`;
     case 'pill':
-      return 'mt-2 min-h-[34px] pl-4 pr-2.5';
+      return `mt-2 min-h-[34px] ${LIST_LEFT_INSET} pr-2.5`;
     default:
       throw new Error(`groupHeaderBox: unhandled variant ${String(variant)}`);
   }
