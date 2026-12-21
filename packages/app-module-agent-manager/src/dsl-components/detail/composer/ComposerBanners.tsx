@@ -16,8 +16,9 @@ interface ComposerBannersProps {
 export function ComposerBanners({ block, onRetry, problems, notes, action }: ComposerBannersProps) {
   return (
     <>
-      {block !== undefined && block.kind !== 'resuming' ? (
-        <StackedBanner id="composer-block" variant={block.kind === 'checking' ? 'info' : 'warning'} text={block.text} action={block.kind === 'blocked' && onRetry !== undefined ? { label: 'Retry', onClick: onRetry } : undefined} />
+      {/* 'checking' is transient and ends well most of the time: Send stays disabled meanwhile, a banner would only flash. Only a real block is said. */}
+      {block?.kind === 'blocked' ? (
+        <StackedBanner id="composer-block" variant="warning" text={block.text} action={onRetry !== undefined ? { label: 'Retry', onClick: onRetry } : undefined} />
       ) : null}
       {problems.map((problem) => (
         <Banner key={problem} variant="danger">
