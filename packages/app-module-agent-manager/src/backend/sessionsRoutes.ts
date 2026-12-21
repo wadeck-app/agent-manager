@@ -1,5 +1,5 @@
 import { getErrorMessage, resolveSessionsDir, sortByStatusUpdatedDesc } from '@wadeck-app/agent-manager-core';
-import type { CsrfOk, SessionRowDto } from '../commons/api.js';
+import type { ApiError, CsrfOk, SessionCountsDto, SessionRowDto, SessionsFailed, SessionsOk } from '../commons/api.js';
 import { CSRF_HEADER, CSRF_PATH } from '../commons/csrf.js';
 import { stateOf } from './agentState.js';
 import { adoptReadinessOf } from './adoptReadiness.js';
@@ -24,8 +24,42 @@ import { registerDaemonStartRoute } from './daemonStartRoute.js';
 import { registerHcPermissionRoutes } from './hcPermissionRoutes.js';
 import { registerFoldersRoutes } from './foldersRoutes.js';
 import { daemonNote } from './sessionLookup.js';
-import { RequestError, type RouteKit, ok, queryValue } from './routeKit.js';
+import { RequestError, type InlineFailure, type RouteKit, ok, queryValue } from './routeKit.js';
 import { readRegistry } from './registryRead.js';
+
+/** GET /sessions as a view source (`inlineErrors=true`): the list, the registry failure (HTTP 200, `ok: false`, no list) or an unexpected failure as data. */
+export type SessionsSourceResponse = SessionsOk | SessionsFailed | InlineFailure;
+
+/** GET /summary when the registry was read: the counts of the alive sessions by status group. */
+export interface SummaryOk extends SessionCountsDto {
+  ok: true;
+  /** Absent on success (declared so a view can read it on the union: the binding check does not narrow on `ok`). */
+  errorText?: undefined;
+  generatedAt: string;
+  ownedError: ApiError | null;
+  /** `ownedError` in one line; empty when none. */
+  ownedErrorText: string;
+  /** Number of registry files that could not be read. */
+  unreadable: number;
+  unreadableText: string;
+}
+
+/** GET /summary when the registry cannot be read (HTTP 200). */
+export interface SummaryFailed {
+  ok: false;
+  generatedAt: string;
+  error: ApiError;
+  errorText: string;
+}
+
+/**
+ * The binding check does not narrow on `$if: $sources.summary.ok`: a property read in a view must exist on every member of the union. The members that do not
+ * send the counts say so with `?: undefined` (they really are absent from their JSON).
+ */
+type NoCounts = { [K in keyof SessionCountsDto]?: undefined };
+
+/** GET /summary as a view source (`inlineErrors=true`). */
+export type SummaryResponse = SummaryOk | (SummaryFailed & NoCounts) | (InlineFailure & NoCounts);
 
 const SHOW_VALUES = ['alive', 'all'] as const;
 type Show = (typeof SHOW_VALUES)[number];
@@ -88,7 +122,7 @@ function registerSessions(kit: RouteKit, source: OwnedSource, guardrailsOptions:
     if (!registry.ok) {
       const { message, hint } = registry.error;
       const errorText = `${message}. ${hint}`;
-      return ok({ ok: false, show, dir, generatedAt, sessions: [], customGroups: [], userStateError: '', unreadable: [], error: registry.error, errorText, summary: null });
+      return ok({ ok: false, show, dir, generatedAt, sessions: [], customGroups: [], userStateError: '', unreadable: [], error: registry.error, errorText, summary: null } satisfies SessionsFailed);
     }
     // The registry rows joined with the owned records by session id (one daemon call, cached): a daemon that cannot be asked is data (`ownedError`), the rows stay.
     const joined = await joinOwned(registry.sessions, source, now);
@@ -201,7 +235,7 @@ function registerSessions(kit: RouteKit, source: OwnedSource, guardrailsOptions:
       hiddenText: hiddenDeadText(hiddenDead),
       emptyText: emptyText(shown.length, hiddenDead),
       summary: summarize(all),
-    });
+    } satisfies SessionsOk);
   });
 }
 
@@ -214,12 +248,12 @@ function registerSummary(kit: RouteKit, source: OwnedSource): void {
     const generatedAt = new Date(now).toISOString();
     if (!registry.ok) {
       const { message, hint } = registry.error;
-      return ok({ ok: false, generatedAt, error: registry.error, errorText: `${message}. ${hint}` });
+      return ok({ ok: false, generatedAt, error: registry.error, errorText: `${message}. ${hint}` } satisfies SummaryFailed);
     }
     // Joined with the owned sessions like GET /sessions (one cached daemon call): a pending permission counts as waiting, a session with no registry file yet is counted.
     const joined = await joinOwned(registry.sessions, source, now);
     const counts = summarize(joined.sessions);
-    return ok({ ok: true, generatedAt, ...counts, ownedError: joined.ownedError, ownedErrorText: joined.ownedError === null ? '' : errorTextOf(joined.ownedError), unreadable: registry.unreadable.length, unreadableText: unreadableText(registry.unreadable) });
+    return ok({ ok: true, generatedAt, ...counts, ownedError: joined.ownedError, ownedErrorText: joined.ownedError === null ? '' : errorTextOf(joined.ownedError), unreadable: registry.unreadable.length, unreadableText: unreadableText(registry.unreadable) } satisfies Omit<SummaryOk, 'errorText'>);
   });
 }
 

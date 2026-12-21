@@ -170,10 +170,31 @@ export interface AdoptReadinessDto {
   reasons: string[];
 }
 
+/** The registry row counts of GET /sessions (`summary`) and GET /summary. */
+export interface SessionCountsDto {
+  busy: number;
+  idle: number;
+  other: number;
+  /** Alive sessions: busy + idle + other. */
+  alive: number;
+  /** Sessions whose process is gone but whose registry file is still there. */
+  dead: number;
+}
+
 /** GET /sessions answer when the registry was read. */
 export interface SessionsOk {
   ok: true;
   show: 'alive' | 'all';
+  /** The registry folder that was read. */
+  dir: string;
+  /** Highest Claude Code version among the sessions; absent when none reports one. */
+  latestVersion?: string;
+  /** Why the guardrails chips are missing; empty when they are fine. */
+  guardrailsErrorText: string;
+  /** One line about `hiddenDead`, empty when none. */
+  hiddenText: string;
+  /** Counts by status group among the alive sessions. */
+  summary: SessionCountsDto;
   /** ISO time of the answer. */
   generatedAt: string;
   /** Most recent status change first. */
@@ -220,12 +241,17 @@ export interface OwnedDown {
 /** GET /sessions answer when the registry cannot be read (HTTP 200, no list). */
 export interface SessionsFailed {
   ok: false;
-  error: { code: string; message: string; hint: string };
+  show: 'alive' | 'all';
+  dir: string;
+  generatedAt: string;
+  error: ApiError;
   /** message and hint in one line. */
   errorText: string;
   sessions: [];
   customGroups: [];
   userStateError: '';
+  unreadable: [];
+  summary: null;
 }
 
 export type SessionsResponse = SessionsOk | SessionsFailed;

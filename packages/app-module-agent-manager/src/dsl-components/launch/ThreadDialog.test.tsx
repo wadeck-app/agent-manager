@@ -39,8 +39,10 @@ describe('Thread dialog: the daemon is not running', () => {
       </DaemonStateProvider>,
     );
     expect(startButton()).toBeDisabled();
-    expect(screen.getByText(/daemon is not running, so you cannot start a thread/)).toBeInTheDocument();
+    expect(screen.getByText(/daemon is not running/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Start the daemon' })).toBeInTheDocument();
+    // One compact line: no block with a title, an explanation and a big button.
+    expect(screen.queryByText(/this page notices within 5 seconds/)).toBeNull();
     expect(calls.some((call) => call.path === '/owned/fork')).toBe(false);
   });
 });
@@ -51,25 +53,26 @@ describe('Thread dialog', () => {
     open(row({ sessionId: SOURCE, displayName: 'shop', cwd: '/work/shop' }));
     expect(screen.getByRole('dialog', { name: 'Start a side thread' })).toBeInTheDocument();
     expect(screen.getByLabelText('Name')).toHaveValue(threadNameOf(MESSAGE));
-    expect(screen.getByText('Opens a new Web session that knows this conversation up to this message. The original is not changed.')).toBeInTheDocument();
+    expect(screen.getByText('Starts a new Web session from this conversation up to this message.')).toBeInTheDocument();
     // The folder text is muted via dsl-ui Text tone prop
     expect(screen.getByText('Folder: /work/shop')).toBeInTheDocument();
     expect(screen.queryByText(/Not known for this session/)).toBeNull();
     expect(screen.queryByText(/same files/)).toBeNull();
   });
 
-  it('quotes the message in a three-line preview without an inner scroll box; a long one gets Show full', async () => {
+  it('quotes the message in a short preview (at most 140 characters, no inner scroll box); a long one gets Show full that gives the whole text', async () => {
     stubFetch({});
     const long = 'a long message about the build '.repeat(20);
     render(<ThreadDialog session={row({ sessionId: SOURCE })} anchor={{ uuid: ANCHOR, text: long }} onClose={vi.fn()} onStarted={vi.fn()} />);
-    // Quote element has data-thread-quote and displays three lines clamped via dsl-ui Text component behavior
     const quote = document.querySelector('[data-thread-quote]') as HTMLElement;
     expect(quote).toBeInTheDocument();
+    expect(quote.textContent?.length).toBeLessThanOrEqual(143);
     // Show full button is present for long messages
     expect(screen.getByRole('button', { name: 'Show full' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Show full' }));
     // After clicking Show full, the button changes to Show less
     expect(screen.getByRole('button', { name: 'Show less' })).toBeInTheDocument();
+    expect(quote.textContent).toBe(long.trim());
   });
 
   it('a short message has no Show full toggle', () => {

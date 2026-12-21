@@ -11,7 +11,7 @@ import { FORMAT_VERSION, JOURNAL_PREFIX, JOURNAL_SUFFIX, MAX_GRANTS_BYTES, MAX_O
 import { createGrantCore, registerAddRoutes } from './guardrailsAddRoutes.js';
 import { registerBatchGrantRoutes } from './guardrailsBatchRoutes.js';
 import { registerGrantsRoutes, type GrantsOptions } from './guardrailsGrantsRoutes.js';
-import { RequestError, type RouteKit, ok, queryValue } from './routeKit.js';
+import { RequestError, type InlineFailure, type RouteKit, ok, queryValue } from './routeKit.js';
 import { readRegistry } from './registryRead.js';
 
 /** What a test replaces; app-core gives the module nothing of this. */
@@ -263,6 +263,9 @@ async function readProject(project: ScannedProject, now: number): Promise<Projec
   project.hasFiles = grantsRead.kind !== 'absent' || counters.present || rulesRead.kind !== 'absent';
   return { project, grants, hidden, counters: counters.sessions, config, problems };
 }
+
+/** GET /guardrails/overview as a view source (`inlineErrors=true`): a failure is data (`InlineFailure`). */
+export type GuardrailsOverviewResponse = GuardrailsOverviewDto | InlineFailure;
 
 async function buildOverview(options: GuardrailsOptions, source: OwnedSource): Promise<GuardrailsOverviewDto> {
   const now = Date.now();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LogEntry } from '../shared.js';
 import { assistantText, userPrompt } from '@/commons/situations/logEntries.js';
-import { THREAD_MAX, THREAD_MEANING, quoteIsLong, shortMessage, threadLimitLine, threadAnchorOf, threadBody, threadChipText } from './threadForm.js';
+import { THREAD_MAX, THREAD_MEANING, quoteIsLong, quotePreview, shortMessage, threadLimitLine, threadAnchorOf, threadBody, threadChipText } from './threadForm.js';
 
 const UUID = '27bf9648-39df-453b-bd04-99816f5c1819';
 const withUuid = (entry: LogEntry, uuid: string = UUID): LogEntry => ({ ...entry, uuid });
@@ -52,8 +52,8 @@ describe('the chip of a thread', () => {
     expect(threadBody({ sourceSessionId: 's', atMessageId: UUID, atMessageQuote: 'why red?', name: '', model: '', permissionMode: '' })).toEqual({ sourceSessionId: 's', atMessageId: UUID, atMessageQuote: 'why red?' });
   });
 
-  it('the meaning is one sentence pair that says what the thread knows and that the original stays', () => {
-    expect(THREAD_MEANING).toBe('Opens a new Web session that knows this conversation up to this message. The original is not changed.');
+  it('the meaning is one short line', () => {
+    expect(THREAD_MEANING).toBe('Starts a new Web session from this conversation up to this message.');
   });
 });
 
@@ -71,8 +71,16 @@ describe('the limit line of the Thread dialog', () => {
 describe('the quote preview', () => {
   it('a short one-line message is shown whole, a long or many-lined one gets the show-full toggle', () => {
     expect(quoteIsLong('why is it red?')).toBe(false);
-    expect(quoteIsLong('a\nb\nc')).toBe(false);
-    expect(quoteIsLong('a\nb\nc\nd')).toBe(true);
+    expect(quoteIsLong('a\nb')).toBe(false);
+    expect(quoteIsLong('a\nb\nc')).toBe(true);
     expect(quoteIsLong('word '.repeat(60))).toBe(true);
+  });
+
+  it('the preview is two lines of at most 140 characters (and "...") in all; a short message is the whole text', () => {
+    expect(quotePreview('  why is it red?\n')).toBe('why is it red?');
+    expect(quotePreview('a\nb\nc')).toBe('a\nb...');
+    const preview = quotePreview('word '.repeat(60));
+    expect(preview.length).toBeLessThanOrEqual(143);
+    expect(preview.endsWith('...')).toBe(true);
   });
 });

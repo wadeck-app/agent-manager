@@ -1,5 +1,6 @@
 import type { Session, StatusGroup } from '@wadeck-app/agent-manager-core';
 import { toolName } from '@wadeck-app/agent-manager-core/launch';
+import type { SessionCountsDto } from '../commons/api.js';
 import { plural } from '../commons/plural.js';
 
 /** What the views read for one session: the core Session plus the texts the DSL cannot compute. Dates stay numbers (the shell formats them). */
@@ -69,15 +70,7 @@ export function presentSession(session: Session, latest?: string): SessionRow {
   };
 }
 
-export interface Summary {
-  busy: number;
-  idle: number;
-  other: number;
-  /** Alive sessions: busy + idle + other. */
-  alive: number;
-  /** Sessions whose process is gone but whose registry file is still there. */
-  dead: number;
-}
+export type Summary = SessionCountsDto;
 
 /** Counts by status group among the alive sessions; the dead ones are counted apart. */
 export function summarize(sessions: readonly Session[]): Summary {

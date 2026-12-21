@@ -1,6 +1,7 @@
 import { getErrorMessage } from '@wadeck-app/agent-manager-core';
 import type { ModuleContext } from '@wadeck-app/app-core-sdk';
 import { createCsrf } from './csrf.js';
+import type { ApiError } from '../commons/api.js';
 import { markMessage } from '../commons/errorMarks.js';
 
 /** The parts of a Fastify request the routes read (the SDK types them loosely). */
@@ -75,13 +76,28 @@ function failureOf(error: unknown): { status: number; body: Record<string, unkno
 }
 
 /**
+ * The body of a failed GET answered with `?inlineErrors=true` (`inline`): the error body plus `ok: false`, `failed`, `httpStatus` and the one-line
+ * `errorText`. Every source of the views passes it, so each response type of the views ends with this one (commons/dsl-types.ts).
+ */
+export interface InlineFailure {
+  ok: false;
+  failed: true;
+  httpStatus: number;
+  errorText: string;
+  /** Body of the failure: a machine code ('BAD_REQUEST', 'INTERNAL'), or the nested error object of the log and reply routes. */
+  error: string | ApiError;
+  message?: string;
+  hint?: string;
+}
+
+/**
  * `?inlineErrors=true`: the caller is a view whose source must not fail (a failed source blanks the whole page): the error is answered
  * 200 as data, with `errorText` (message and hint, one line) to display.
  */
 function inline(failure: { status: number; body: Record<string, unknown> }): { status: number; body: Record<string, unknown> } {
   const message = typeof failure.body['message'] === 'string' ? failure.body['message'] : `Request failed with status ${failure.status}.`;
   const hint = typeof failure.body['hint'] === 'string' ? ` ${failure.body['hint']}` : '';
-  return { status: 200, body: { ...failure.body, ok: false, failed: true, httpStatus: failure.status, errorText: `${message}.${hint}` } };
+  return { status: 200, body: { ...failure.body, ok: false, failed: true, httpStatus: failure.status, errorText: `${message}.${hint}` } satisfies Pick<InlineFailure, 'ok' | 'failed' | 'httpStatus' | 'errorText'> };
 }
 
 /**

@@ -4,7 +4,7 @@ import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import type { AgentRow } from '../data/types.js';
 import { MAX_NAME_CHARS } from '../logic/launchForm.js';
 import { isOwned } from '../logic/owned.js';
-import { THREAD_MEANING, quoteIsLong, shortMessage, threadBody, threadLimitLine } from '../logic/threadForm.js';
+import { THREAD_MEANING, quoteIsLong, quotePreview, shortMessage, threadBody, threadLimitLine } from '../logic/threadForm.js';
 import { useDaemonDown } from '../owned/DaemonState.js';
 import { useLiveThreads } from '../owned/LiveThreads.js';
 import { useOwnedSession } from '../owned/useOwnedSession.js';
@@ -26,8 +26,9 @@ export interface ThreadDialogProps {
 }
 
 /**
- * The Thread dialog, a compact Fork on one message: a title and one sentence, the message as a three-line preview (show full on demand), a name, the model and
- * permission mode folded in "Options", the folder as a small muted line. Model and mode start at the ones of the source when it is an owned session (its record
+ * The Thread dialog, a compact Fork on one message: a title and one short line, the message as a two-line preview (show full on demand), a name, the model and
+ * permission mode folded in "Options", the folder as a small muted line. The daemon being down is one compact line with its button. The page keeps it open through
+ * the address (`?thread=<message id>`, see detail/log/useThreadParam.ts), so a reload or a pasted link reopens it. Model and mode start at the ones of the source when it is an owned session (its record
  * knows them; the button waits until the record is read, so nothing is sent from a guess), else Claude Code decides. The cap of live threads shows as a caption
  * from two on and as an error (the start is off) when it is reached; the refusals of the daemon (unknown message) are shown with their fix and the dialog stays open.
  */
@@ -83,7 +84,9 @@ export function ThreadDialog({ session, anchor, onClose, onStarted }: ThreadDial
       actions={
         <>
           <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={starting} ariaLabel="Cancel" />
-          <ButtonAction variant="primary" type="submit" form={formId} icon="message-square-plus" label="Start thread" loading={starting} disabled={blocked} ariaLabel="Start thread" />
+          {/* Icon "git-branch" (lucide): a thread branches off the conversation at one message. It is not "message-square-plus" (what the user rejected: it reads as "new message"),
+              nor "git-fork" (the header's Fork, the whole session) nor "message-square-share" (the per-message button that opens this dialog). */}
+          <ButtonAction variant="primary" type="submit" form={formId} icon="git-branch" label="Start thread" loading={starting} disabled={blocked} ariaLabel="Start thread" />
         </>
       }
     >
@@ -96,9 +99,9 @@ export function ThreadDialog({ session, anchor, onClose, onStarted }: ThreadDial
         <VerticalStack gap="gap-3">
           <Text text={THREAD_MEANING} size="sm" />
           <VerticalStack gap="gap-1">
-            {/* Quote block: trim and show only first 3 lines when not expanded. Split preserves newlines. */}
+            {/* The quote: a two-line preview (quotePreview), the whole text on demand. */}
             <Text
-              text={full ? anchor.text.trim() : anchor.text.trim().split('\n').slice(0, 3).join('\n')}
+              text={full ? anchor.text.trim() : quotePreview(anchor.text)}
               data={{ 'thread-quote': '' }}
               size="sm"
               block
@@ -107,7 +110,7 @@ export function ThreadDialog({ session, anchor, onClose, onStarted }: ThreadDial
               <ButtonAction variant="link" underline="always" size="xs" ariaExpanded={full} onClick={() => setFull(!full)} label={full ? 'Show less' : 'Show full'} ariaLabel={full ? 'Show less' : 'Show full'} />
             ) : null}
           </VerticalStack>
-          {daemonDown ? <DaemonNotRunning what="start a thread" enables="Start thread" /> : null}
+          {daemonDown ? <DaemonNotRunning compact what="start a thread" enables="Start thread" /> : null}
           {recordPending && !daemonDown ? (readError !== '' ? <Banner variant="danger">{`The daemon record of this session could not be read, so the thread stays off: its model and permission mode are not known. ${readError}`}</Banner> : <Text text="Reading the model and permission mode of this session..." live size="sm" tone="muted" />) : null}
 
           <FieldText label="Name" value={name} onChange={setName} disabled={starting} autoComplete="off" error={nameText} />

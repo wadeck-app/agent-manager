@@ -4,7 +4,10 @@ import { CodedRequestError, fail, shaped } from './apiError.js';
 import type { OwnedSource } from './daemon/ownedSource.js';
 import { GuardrailsAdminError, grantBypass, listRules, type AdminRulesResult } from './guardrailsAdmin.js';
 import { adminCallOf, errorText, folderOf, statusOf, withAuditProblem, writeAudit, type GrantsOptions } from './guardrailsGrantsRoutes.js';
-import { ok, queryValue, type RouteAnswer, type RouteKit, type RouteRequest } from './routeKit.js';
+import { ok, queryValue, type InlineFailure, type RouteAnswer, type RouteKit, type RouteRequest } from './routeKit.js';
+
+/** GET /guardrails/sessions/:sessionId/rules as a view source (`inlineErrors=true`): a failure is `ok: false` with `code` and `errorText`, in the same shape. */
+export type SessionRulesResponse = SessionRulesDto | InlineFailure;
 import { findSession } from './sessionLookup.js';
 
 /*

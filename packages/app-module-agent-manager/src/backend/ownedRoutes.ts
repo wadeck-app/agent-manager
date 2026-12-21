@@ -8,7 +8,7 @@ import type { OwnedView } from './daemon/daemonApi.js';
 import { overlayOwned } from './daemon/ownedJoin.js';
 import { apiErrorOf, errorTextOf } from './daemon/ownedSource.js';
 import type { OwnedSource } from './daemon/ownedSource.js';
-import type { RouteAnswer, RouteKit, RouteRequest } from './routeKit.js';
+import type { InlineFailure, RouteAnswer, RouteKit, RouteRequest } from './routeKit.js';
 import { ok } from './routeKit.js';
 import { findSession } from './sessionLookup.js';
 import { SESSION_ID_PATTERN, requireNoBody } from './userState.js';
@@ -157,6 +157,12 @@ function parseForkBody(body: unknown): ForkBody {
   }
   return { sourceSessionId, ...(name === undefined ? {} : { name }), ...(model === undefined ? {} : { model }), ...(permissionMode === undefined ? {} : { permissionMode }), ...(atMessageId === undefined ? {} : { atMessageId }), ...(atMessageQuote === undefined ? {} : { atMessageQuote }) };
 }
+
+/** GET /models as a view source (`inlineErrors=true`). */
+export type ModelsSourceResponse = ModelsResponse | InlineFailure;
+
+/** GET /owned as a view source (`inlineErrors=true`). */
+export type OwnedSourceResponse = OwnedListResponse | InlineFailure;
 
 export function registerOwnedRoutes(kit: RouteKit, source: OwnedSource): void {
   // GET /owned: the owned sessions and the status of the daemon, or the reason the daemon cannot be asked.

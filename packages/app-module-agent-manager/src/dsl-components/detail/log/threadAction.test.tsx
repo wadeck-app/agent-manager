@@ -54,7 +54,7 @@ describe('the Thread action of the log rows', () => {
     await screen.findByText('all green');
     // The second Thread button belongs to the assistant message.
     await userEvent.click(screen.getAllByRole('button', { name: 'Thread' })[1]!);
-    const dialog = screen.getByRole('dialog', { name: 'Start a side thread' });
+    const dialog = await screen.findByRole('dialog', { name: 'Start a side thread' });
     expect(within(dialog).getByLabelText('Name')).toHaveValue('thread: all green');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Start thread' }));
     await waitFor(() => expect(onThreadStarted).toHaveBeenCalledTimes(1));

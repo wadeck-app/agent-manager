@@ -6,7 +6,10 @@ import { remainingText } from '../commons/remainingText.js';
 import { CodedRequestError, fail, shaped } from './apiError.js';
 import type { OwnedSource } from './daemon/ownedSource.js';
 import { GuardrailsAdminError, listBypasses, resolveAdminScript, revokeBypass, type AdminGrant, type AdminErrorCode } from './guardrailsAdmin.js';
-import { ok, queryValue, type RouteAnswer, type RouteKit } from './routeKit.js';
+import { ok, queryValue, type InlineFailure, type RouteAnswer, type RouteKit } from './routeKit.js';
+
+/** GET /guardrails/sessions/:sessionId/grants as a view source (`inlineErrors=true`): a failure is `ok: false` with `code` and `errorText`, in the same shape. */
+export type SessionGrantsResponse = SessionGrantsDto | InlineFailure;
 import { findSession } from './sessionLookup.js';
 import { latestTranscriptCwd } from './transcriptCwd.js';
 

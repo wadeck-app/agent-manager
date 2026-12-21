@@ -1,7 +1,9 @@
 import { ButtonAction, Icon, HorizontalStack, VerticalStack, Text } from '@wadeck-app/dsl-ui';
-import { ThreadDialog, useChatLayout, useMediaQuery, useMinWidth, useNow } from '../deps.js';
+import { useChatLayout, useMediaQuery, useMinWidth, useNow } from '../deps.js';
 import { ScrollLog } from '@/dsl-forks/detail/log/ScrollLog.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ThreadLink } from './ThreadLink.js';
+import { useThreadParam } from './useThreadParam.js';
 import { CHAT_LAYOUTS } from './chatLayouts.js';
 import { settlePending, useDelivery, usePending } from '../pending.js';
 import { buildRows, mergeSystemRows, toggleOpen } from './grouping.js';
@@ -35,9 +37,9 @@ import type { LogViewerProps } from './logViewerTypes.js';
 
 export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogViewerProps) {
   const { state, problem, loadingOlder, retry, loadOlder, loadOlderUntil } = useLog(session.sessionId);
-  // The Thread dialog: opened on a message row, closed when it starts the thread (the page then selects it) or is cancelled.
-  const [threadAnchor, setThreadAnchor] = useState<{ uuid: string; text: string } | undefined>(undefined);
-  const openThread = useCallback((anchor: { uuid: string; text: string }) => setThreadAnchor(anchor), []);
+  // The Thread dialog is the address (?thread=<message id>): a row opens it, ThreadLink draws it.
+  const thread = useThreadParam();
+  const openThread = useCallback((anchor: { uuid: string }) => thread.open(anchor.uuid), [thread.open]);
   const now = useNow(15_000);
   // The header (outside this component) shows the live status line data: hand it each answer, and forget it when this session is left.
   const sessionId = session.sessionId;
@@ -144,6 +146,7 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
         <VerticalStack fill>
           {/* Hidden by default (the filter button of the header holds the same options); the sentence about unreadable or unsaved choices shows either way. */}
           {state.loaded ? <LogFilterBar feed={filters} filtered={filtered} /> : null}
+          <ThreadLink session={session} thread={thread} log={{ state, loadOlderUntil }} onStarted={onThreadStarted} />
           <LogBanners subagentsNote={items.length === 0 && state.subagentsNote !== '' ? state.subagentsNote : undefined} anchorNote={anchorNote} problem={problem} loaded={state.loaded} onRetry={retry}>
             <LocateBanner feed={locate} />
             <Text text={locateAnnouncement(locate)} live visuallyHidden />
@@ -176,7 +179,6 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
             />
           </ScrollLog>
         </VerticalStack>
-        {threadAnchor !== undefined && onThreadStarted !== undefined ? <ThreadDialog session={session} anchor={threadAnchor} onClose={() => setThreadAnchor(undefined)} onStarted={onThreadStarted} /> : null}
         {/* The rail always exists: the Permissions tab has something to say for every session (its bypasses, or that there are none). */}
         <SubagentAside
           items={items}

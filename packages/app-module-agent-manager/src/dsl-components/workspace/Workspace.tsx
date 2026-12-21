@@ -3,6 +3,7 @@ import { PageFontRoot } from '@/dsl-forks/PageFontRoot.js';
 import { useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { wireActions, type BackgroundTasksSourceValue, type GrantsSourceValue, type GuardrailsSourceValue, type ModelsSourceValue, type OwnedSourceValue, type PageActions, type RulesSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
 import { NewSessionDialog } from '../launch/NewSessionDialog.js';
+import { useSessionParam } from './useSessionParam.js';
 import { closeLaunchUrl, launchUrlOpen } from '../logic/launchUrl.js';
 import { filterSessions, parseQuery } from '../logic/fuzzy.js';
 import { agentId } from '../logic/states.js';
@@ -65,7 +66,6 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
   const { busy, track } = useInFlight();
   // The list writes (pin, seen, marks, groups) are page `$actions` handlers; this hook sits above the feed provider, so it wires them itself (an action the page did not pass says how to wire it).
   const actions = useSessionActions(optimistic, track, useMemo(() => wireActions(pageActions), [pageActions]));
-  const { actionError, setActionError } = actions;
   // The custom groups: the user's own move, rename or reorder shows at once; a refusal is said in the banner and the list goes back to what the server has.
   const grouped = useCustomGroups(ownedRows.rows, customGroups, actions.sendGroupRequest);
   const rows = grouped.rows;
@@ -78,7 +78,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
   setMarksRef.current = actions.setMarks;
   const loading = sessions === undefined;
   const [showParam, setShowParam] = useUrlParam('show');
-  const [sessionParam, setSessionParam] = useUrlParam('session');
+  const [sessionParam, setSessionParam] = useSessionParam();
   const selectedId = sessionParam === null || sessionParam === '' ? undefined : sessionParam.toLowerCase();
   const selected = useMemo(() => rows.find((session) => agentId(session) === selectedId), [rows, selectedId]);
   // The name of the source of a fork, from the rows of the list (undefined when the source is not listed any more).
@@ -145,7 +145,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
     ...(nav.searchNote === '' ? [] : [{ key: 'search', tone: 'warning' as const, summary: 'The search could not open an agent', details: nav.searchNote, onDismiss: nav.clearSearchNote }]),
     ...prefs.otherNotices,
     ...workspaceNotices({ ownedDownText, ownedStateErrorText, daemonStaleText, unreadableText, guardrailsErrorText, userStateError }),
-    ...(actionError === '' ? [] : [{ key: 'action', tone: 'error' as const, summary: actionSummary(actionError), details: actionError, onDismiss: () => setActionError('') }]),
+    ...(actions.actionError === '' ? [] : [{ key: 'action', tone: 'error' as const, summary: actionSummary(actions.actionError), details: actions.actionError, onDismiss: () => actions.setActionError('') }]),
   ];
   const withGroups = mode === 'tree' || mode === 'custom';
 

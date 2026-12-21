@@ -51,6 +51,10 @@ import type { BatchGrantResult, BatchGrantsOk, BatchRevokeOk, BatchRevokeResult,
 const BASE = '/api/modules/agent-manager';
 const MINUTE = 60_000;
 
+/** The session and the message (transcript uuid) of the scenarios "thread-link": the address `?session=THREAD_LINK_ID&thread=THREAD_LINK_MESSAGE` opens the dialog. */
+const THREAD_LINK_ID = '00000000-0000-4000-8000-000000000072';
+const THREAD_LINK_MESSAGE = 'u-thread-link-1';
+
 const LONG_QUOTE =
   'Please review the whole migration plan for the billing service before we start: the order of the steps, the rollback path of each step, the data we copy ' +
   'from the old tables, who owns the cut-over window, and what we tell the support team. I want a short list of risks first, then the detailed answer.';
@@ -127,13 +131,16 @@ function sessionsBody(rows: SessionRowDto[], daemonStaleText = '', ownedError: A
   return {
     ok: true,
     show: 'alive',
+    dir: '/home/user/.claude/sessions',
     generatedAt: new Date().toISOString(),
     sessions: rows,
     customGroups: [],
     userStateError: '',
     unreadable: [],
     unreadableText: '',
+    guardrailsErrorText: '',
     hiddenDead: 0,
+    hiddenText: '',
     emptyText: '',
     ownedError,
     ownedErrorText: ownedError === null ? '' : `${ownedError.message}. ${ownedError.hint}`,
@@ -141,6 +148,8 @@ function sessionsBody(rows: SessionRowDto[], daemonStaleText = '', ownedError: A
     ownedDownText: '',
     ownedStateErrorText: '',
     daemonStaleText,
+    // Mock counts: the alive rows split into busy and idle (the 'other' group is not reached by the scenarios).
+    summary: { busy: rows.filter((r) => r.alive && r.status === 'busy').length, idle: rows.filter((r) => r.alive && r.status !== 'busy').length, other: 0, alive: rows.filter((r) => r.alive).length, dead: rows.filter((r) => !r.alive).length },
   };
 }
 
@@ -2308,6 +2317,32 @@ export default defineScenarios([
         }),
       };
     },
+  },
+  // The Thread dialog is a link (?session=<id>&thread=<message uuid>): one scenario per state the address can reach (daemon up, daemon down; a message the log does not hold needs no data, only a wrong uuid in the address).
+  {
+    id: 'thread-link',
+    label: 'Thread dialog from an address (daemon up)',
+    hint: `Select "Thread link", hover a message and click its thread button: the dialog opens and the address gets &thread=<message id>. Reload: the dialog opens again. Cancel: the parameter goes. Stale link: open ?session=${THREAD_LINK_ID}&thread=unknown-message: a line says the message is not in the log, with Close.`,
+    pages: PAGES,
+    create: () => ({
+      routes: routesOf({
+        rows: [row({ id: THREAD_LINK_ID, name: 'Thread link', state: 'idle', status: 'idle', minutesAgo: 3 })],
+        entries: { [THREAD_LINK_ID]: [userPrompt(1, THREAD_LINK_MESSAGE, 'Review the migration plan'), assistantText(2, 'u-thread-link-2', 'I will list the risks first.')] },
+      }),
+    }),
+  },
+  {
+    id: 'thread-link-daemon-down',
+    label: 'Thread dialog from an address (daemon down)',
+    hint: `Open ?session=${THREAD_LINK_ID}&thread=${THREAD_LINK_MESSAGE}: the dialog shows ONE line "The daemon is not running" with its Start the daemon button, Start thread stays off.`,
+    pages: PAGES,
+    create: () => ({
+      routes: routesOf({
+        rows: [row({ id: THREAD_LINK_ID, name: 'Thread link', state: 'idle', status: 'idle', minutesAgo: 3 })],
+        entries: { [THREAD_LINK_ID]: [userPrompt(1, THREAD_LINK_MESSAGE, 'Review the migration plan'), assistantText(2, 'u-thread-link-2', 'I will list the risks first.')] },
+        ownedError: { code: 'daemon-not-running', message: 'The agent-manager daemon is not running', hint: 'Start it with the button.' },
+      }),
+    }),
   },
   {
     id: 'last-turn-error',

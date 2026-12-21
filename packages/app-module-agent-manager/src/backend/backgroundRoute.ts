@@ -1,10 +1,13 @@
 import { getErrorMessage } from '@wadeck-app/agent-manager-core';
 import { readInFlight, resolveProjectsDir, transcriptPath } from '@wadeck-app/agent-manager-core/transcript';
-import type { BackgroundTasksOk } from '../commons/api.js';
+import type { ApiFailure, BackgroundTasksOk, BackgroundTasksResponse } from '../commons/api.js';
 import { fail, shaped } from './apiError.js';
 import type { OwnedSource } from './daemon/ownedSource.js';
 import { findSession } from './sessionLookup.js';
-import { ok, type RouteAnswer, type RouteKit } from './routeKit.js';
+import { ok, type InlineFailure, type RouteAnswer, type RouteKit } from './routeKit.js';
+
+/** GET /sessions/:sessionId/background-tasks as a view source (`inlineErrors=true`): an `ApiFailure` is answered with `errorText` added (`inlined`). */
+export type BackgroundTasksSourceResponse = Exclude<BackgroundTasksResponse, { ok: false }> | (ApiFailure & { errorText: string }) | InlineFailure;
 
 /** Said when the read stopped before the start of the transcript: a task older than what was read could not be checked. */
 export const OLDER_TASKS_NOTE = 'Older tasks could not be checked: the transcript is too large to read back to its start, so a task started before the part read is not listed.';
@@ -59,5 +62,5 @@ function inlined(answer: RouteAnswer): RouteAnswer {
   if (body.ok !== false || typeof message !== 'string') {
     return answer;
   }
-  return { status: 200, body: { ...body, errorText: `${message}.${typeof hint === 'string' ? ` ${hint}` : ''}` } };
+  return { status: 200, body: { ...body, errorText: `${message}.${typeof hint === 'string' ? ` ${hint}` : ''}` } satisfies Pick<ApiFailure & { errorText: string }, 'errorText'> };
 }

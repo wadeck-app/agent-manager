@@ -5,8 +5,8 @@ import { createTestActionTypes } from '@/dsl-scenarios/testHttpActionTypes.js';
 import { createTestHttpSourceType, type Fetcher } from '@/dsl-scenarios/testHttpSourceType.js';
 import { compileRoutes, matchScenarioRoute, type ScenarioHandler, type ScenarioInstance } from '@wadeck-app/app-core-sdk/scenarios';
 import { render, type RenderResult } from '@testing-library/react';
-import { createElement, useMemo, type ReactElement } from 'react';
-import { MemoryRouter, useNavigate, useSearchParams } from 'react-router-dom';
+import { createElement, useMemo, useRef, type ReactElement } from 'react';
+import { MemoryRouter, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { vi } from 'vitest';
 import sessionsPageYaml from '@/dsl-views/sessions-page.yaml?raw';
 import { thrownMessage } from '@/commons/testPageReads.js';
@@ -65,22 +65,30 @@ function pageRegistry() {
 /** What the shell's URL-param service does: the parameters of the page are the query string of the router. */
 function RouterUrlParams({ children }: { children: ReactElement }) {
   const [params, setParams] = useSearchParams();
+  // As the RouterProvider of dsl-ui: react-router builds a functional update from the params of the last RENDER, so two writes of one tick (a started thread selects its
+  // session, then the dialog closes) would erase each other. The params the next write builds on move on with every write and fall back to the location once it changes.
+  const committed = useRef(params);
+  const latest = useRef(params);
+  if (committed.current !== params) {
+    committed.current = params;
+    latest.current = params;
+  }
   const service = useMemo<UrlParamService>(
     () => ({
       get: (key) => params.get(key),
-      set: (key, value, opts) =>
-        setParams((current) => {
-          const next = new URLSearchParams(current);
-          if (value === null) {
-            next.delete(key);
-          } else {
-            next.set(key, value);
-          }
-          for (const removed of opts?.remove ?? []) {
-            next.delete(removed);
-          }
-          return next;
-        }),
+      set: (key, value, opts) => {
+        const next = new URLSearchParams(latest.current);
+        if (value === null) {
+          next.delete(key);
+        } else {
+          next.set(key, value);
+        }
+        for (const removed of opts?.remove ?? []) {
+          next.delete(removed);
+        }
+        latest.current = next;
+        setParams(next);
+      },
     }),
     [params, setParams],
   );
@@ -88,7 +96,9 @@ function RouterUrlParams({ children }: { children: ReactElement }) {
 }
 
 /** Same ordering as the shell: the router is the ancestor of everything, the header slot of the page (tests have no shell header) comes after the page. */
-function Page({ fetcher }: { fetcher: Fetcher }) {
+function Page({ fetcher, onSearch }: { fetcher: Fetcher; onSearch: (search: string) => void }) {
+  // The address the page holds now, for the tests that check what a click wrote into it.
+  onSearch(useLocation().search);
   // The shell's `navigate` is not needed by the Agents page; the hook only proves a router is mounted above (a missing one fails here with the router's own message).
   useNavigate();
   // As ModuleView of the shell: one `http` source type per fetcher, so the `$type: http` sources of the page run the way they do there.
@@ -102,6 +112,8 @@ function Page({ fetcher }: { fetcher: Fetcher }) {
 export interface MountedPage extends RenderResult {
   /** The requests the page sent so far ('METHOD /path?query'), in order. */
   requests: string[];
+  /** The query string of the address now ('?session=...&thread=...', empty without one). */
+  search: () => string;
 }
 
 /**
@@ -139,6 +151,7 @@ export function mountPage(scenarioId: string, options: { search?: string; routes
   if (typeof Element.prototype.scrollIntoView !== 'function') {
     Element.prototype.scrollIntoView = (): void => undefined;
   }
-  const result = render(createElement(MemoryRouter, { initialEntries: [`${PAGE_ROUTE}${options.search ?? ''}`] }, createElement(Page, { fetcher })));
-  return Object.assign(result, { requests });
+  let search = options.search ?? '';
+  const result = render(createElement(MemoryRouter, { initialEntries: [`${PAGE_ROUTE}${options.search ?? ''}`] }, createElement(Page, { fetcher, onSearch: (value: string) => (search = value) })));
+  return Object.assign(result, { requests, search: () => search });
 }

@@ -1,7 +1,7 @@
 import type { LogEntry, OwnedForkRequest } from '../shared.js';
 
 /** What a thread is, in one place for the dialog and the button (research/session-fork.md, "Mini-fork / side thread"). */
-export const THREAD_MEANING = 'Opens a new Web session that knows this conversation up to this message. The original is not changed.';
+export const THREAD_MEANING = 'Starts a new Web session from this conversation up to this message.';
 
 /** The cap of live threads per source session (DEFAULT_MAX_THREADS_PER_SESSION of the daemon host). */
 export const THREAD_MAX = 3;
@@ -20,10 +20,23 @@ export function threadLimitLine(inUse: number): ThreadLimitLine | undefined {
   return inUse >= 2 ? { tone: 'caption', text: `${inUse} of ${THREAD_MAX} threads in use` } : undefined;
 }
 
-/** More than three lines or about 160 characters: the preview cuts it at three lines and offers "show full". */
-export function quoteIsLong(text: string): boolean {
+/** The preview of the quoted message: two lines and 140 characters at most, cut with an ellipsis (the whole text when it fits). */
+export const QUOTE_PREVIEW_LINES = 2;
+export const QUOTE_PREVIEW_CHARS = 140;
+
+export function quotePreview(text: string): string {
   const trimmed = text.trim();
-  return trimmed.length > 160 || trimmed.split('\n').length > 3;
+  const lines = trimmed.split('\n');
+  const kept = lines.slice(0, QUOTE_PREVIEW_LINES).join('\n');
+  if (lines.length <= QUOTE_PREVIEW_LINES && kept.length <= QUOTE_PREVIEW_CHARS) {
+    return trimmed;
+  }
+  return `${kept.slice(0, QUOTE_PREVIEW_CHARS)}...`;
+}
+
+/** The preview cuts the message: the dialog then offers "show full". */
+export function quoteIsLong(text: string): boolean {
+  return quotePreview(text) !== text.trim();
 }
 
 export type ThreadAnchor = { kind: 'ok'; uuid: string; text: string } | { kind: 'blocked'; reason: string };
