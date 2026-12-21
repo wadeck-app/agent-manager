@@ -96,8 +96,21 @@ jobs:
               shell: bash
               run: node node_modules/@wadeck-app/shared-cli/ci/verify/annotate-failure.mjs "tests (${{ matrix.os }})" "${{ runner.temp }}/tests.log"
 
-    publish:
+    # An unavailable runner (typically macos-latest: the job never starts and ends cancelled) must not block the publish: at least one leg passes and none fails.
+    # A real failure of any leg still fails the gate. Shared action of wadeck-app/ci-templates (README: matrix-gate).
+    gate:
         needs: [build-and-test]
+        if: ${{ !cancelled() }}
+        runs-on: ubuntu-latest
+        permissions:
+            actions: read
+        steps:
+            - uses: wadeck-app/ci-templates/.github/actions/matrix-gate@main
+              with:
+                  job: build-and-test
+
+    publish:
+        needs: [gate]
         # Only main publishes, whether the run comes from a push or a manual dispatch (a dispatch on a branch or a tag must not publish)
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         runs-on: ubuntu-latest
