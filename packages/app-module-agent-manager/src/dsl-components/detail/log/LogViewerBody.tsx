@@ -32,6 +32,7 @@ import { useFocusMessage } from './useFocusMessage.js';
 import { useLocateCall } from './useLocateCall.js';
 import { useLog } from './useLog.js';
 import { useLogScroll } from './useLogScroll.js';
+import { ScrollbarMarks } from '../myMessages/ScrollbarMarks.js';
 import { usePublishMyMessages } from '../myMessages/usePublishMyMessages.js';
 import type { LogViewerProps } from './logViewerTypes.js';
 
@@ -155,6 +156,7 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
             ref={scroller}
             onScroll={onScroll}
             ariaLabel={`Log of ${session.displayName}`}
+            overlay={<ScrollbarMarks sessionId={sessionId} />}
             bottomButton={
               unseen > 0 ? <ButtonAction variant="primary" size="sm" icon="arrow-down" label={`${unseen} new ${unseen === 1 ? 'entry' : 'entries'}`} onClick={toBottom} /> : undefined
             }

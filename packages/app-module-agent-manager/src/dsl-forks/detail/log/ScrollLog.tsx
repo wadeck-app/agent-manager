@@ -13,14 +13,17 @@ export interface ScrollLogProps {
   onScroll: (event: UIEvent<HTMLDivElement>) => void;
   ariaLabel: string;
   bottomButton?: ReactNode;
+  /** Drawn in the box of the scroll area, over its right edge (the marks over the scrollbar). */
+  overlay?: ReactNode;
 }
 
-export const ScrollLog = forwardRef<HTMLDivElement, ScrollLogProps>(({ children, onScroll, ariaLabel, bottomButton }, ref) => {
+export const ScrollLog = forwardRef<HTMLDivElement, ScrollLogProps>(({ children, onScroll, ariaLabel, bottomButton, overlay }, ref) => {
   return (
     <div className="relative min-h-0 flex-1">
       <div ref={ref} onScroll={onScroll} role="log" aria-label={ariaLabel} aria-live="off" tabIndex={0} data-surface-level="2" className={`am-log-font absolute inset-0 flex flex-col overflow-y-auto px-4 py-3 ${FOCUS_RING}`}>
         {children}
       </div>
+      {overlay}
       {bottomButton ? <div className="absolute bottom-3 left-1/2 -translate-x-1/2 shadow-lg">{bottomButton}</div> : null}
     </div>
   );

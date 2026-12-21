@@ -201,6 +201,48 @@ describe('my-messages: IntelliJ error stripe', () => {
   });
 });
 
+describe('my-messages: marks on the scrollbar', () => {
+  it('a tick per message over the log own scrollbar, the strip leaves the scrollbar to the pointer, a tick click scrolls the log', async () => {
+    choose('scrollbar');
+    const scrolled = spyScroll();
+    const { user } = await open(MANY);
+    const strip = await screen.findByRole('group', { name: 'Scrollbar marks of your messages' });
+    await waitFor(() => expect(strip.querySelectorAll('[data-mark-look="tick"]')).toHaveLength(30));
+    // The strip sits in the same box as the scroll area of the log, so it overlays its scrollbar.
+    expect(within(strip.parentElement!).getByRole('log')).toBeInTheDocument();
+    // Only the ticks take the pointer: dragging the scrollbar between two ticks reaches the scrollbar.
+    expect(strip.style.pointerEvents).toBe('none');
+    const ticks = Array.from(strip.querySelectorAll<HTMLElement>('[data-mark-look="tick"]'));
+    expect(ticks.every((tick) => tick.style.pointerEvents === 'auto')).toBe(true);
+    // Newest message = lowest tick; the ticks stay inside the strip.
+    const tops = ticks.map((tick) => parseFloat(tick.style.top));
+    expect(Math.min(...tops)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...tops)).toBeLessThanOrEqual(100);
+    const newest = ticks[tops.indexOf(Math.max(...tops))]!;
+    scrolled.length = 0;
+    await user.click(newest);
+    expect(scrolled.find((element) => element.hasAttribute('data-row-key'))?.textContent).toContain(NEWEST);
+  });
+
+  it('Shift+F2 then F2 in the log step from message to message', async () => {
+    choose('scrollbar');
+    const scrolled = spyScroll();
+    const { user } = await open(MANY);
+    await screen.findByRole('group', { name: 'Scrollbar marks of your messages' });
+    const log = await screen.findByRole('log');
+    log.focus();
+    scrolled.length = 0;
+    await user.keyboard('{Shift>}{F2}{/Shift}');
+    expect(scrolled.find((element) => element.hasAttribute('data-row-key'))?.textContent).toContain(NEWEST);
+  });
+
+  it('says there is no message yet', async () => {
+    choose('scrollbar');
+    await open('My messages: none sent');
+    expect((await screen.findAllByText('You have not sent a message in the loaded part of this log.')).length).toBeGreaterThan(0);
+  });
+});
+
 describe('my-messages: IntelliJ recent locations', () => {
   it('filters, previews the selected message in full, Enter fills the field without sending', async () => {
     choose('recent');
