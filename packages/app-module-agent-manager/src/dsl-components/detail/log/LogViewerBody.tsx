@@ -1,8 +1,8 @@
 import { ButtonAction, Icon, HorizontalStack, VerticalStack, Text } from '@wadeck-app/dsl-ui';
-import { ThreadDialog, useChatLayout, useMediaQuery, useMinWidth, useNow } from '../deps.js';
+import { ThreadDialog, useMessageLayout, useMediaQuery, useMinWidth, useNow } from '../deps.js';
 import { ScrollLog } from '@/dsl-forks/detail/log/ScrollLog.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CHAT_LAYOUTS } from './chatLayouts.js';
+import { chatLayoutOf } from './chatLayouts.js';
 import { settlePending, useDelivery, usePending } from '../pending.js';
 import { buildRows, mergeSystemRows, toggleOpen } from './grouping.js';
 import { drawable, reconcilePending } from './reconcile.js';
@@ -91,7 +91,7 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
     [state.entries, filters.prefs, agent],
   );
   const rows = useMemo(() => mergeSystemRows(buildRows(filtered.entries, filters.grouped)), [filtered.entries, filters.grouped]);
-  const chatLayout = CHAT_LAYOUTS[useChatLayout()];
+  const chatLayout = chatLayoutOf(useMessageLayout());
   // The header owns the filter button: it counts with what this log loaded.
   const { counts, hidden, hiddenTotal } = filtered;
   useEffect(() => {

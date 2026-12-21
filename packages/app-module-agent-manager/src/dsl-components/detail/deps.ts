@@ -37,7 +37,7 @@ export { PageLink } from '../ui/PageLink.js';
 export { BLOCKED_RANKINGS, BLOCKED_RANKING_KEY, BLOCKED_RANKING_LABEL, isBlockedRanking, rankBlocks, readBlockedRanking, saveBlockedRanking } from '../logic/blockedRanking.js';
 export type { BlockedRanking } from '../logic/blockedRanking.js';
 export type { ChatLayoutVariant } from '../logic/chatLayoutPref.js';
-export { useChatLayout } from '../ui/ChatLayoutContext.js';
+export { useChatLayout, useMessageLayout } from '../ui/ChatLayoutContext.js';
 export { ChatLayoutChoices } from '../ui/ChatLayoutChoices.js';
 export { DEFAULT_UI_VARIANTS } from '../logic/uiVariants.js';
 export { UiVariantsContext } from '../ui/UiVariants.js';

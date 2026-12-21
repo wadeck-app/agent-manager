@@ -31,11 +31,17 @@ export function ChatMessageRow({ role, layout, interrupted, muted, highlighted, 
   const toneClass = interrupted ? classes.interrupt : side.tone;
   const cardClass = `${side.card} ${toneClass} ${muted ? 'opacity-80' : ''}`;
   const rowClass = `${classes.column} ${side.outer}`;
-  const card = (
-    <Card className={cardClass} data-chat-card="">
-      {children}
-    </Card>
-  );
+  // A design under test (bare) draws everything with its classes: a plain div, not the Card (its border, shadow, surface and padding would fight them).
+  const card =
+    side.bare === true ? (
+      <div className={cardClass} data-chat-card="">
+        {children}
+      </div>
+    ) : (
+      <Card className={cardClass} data-chat-card="">
+        {children}
+      </Card>
+    );
   return (
     <div data-chat-role={role} className={highlighted ? `${rowClass} ${HIGHLIGHT}` : rowClass}>
       {Object.keys(surfaceProps).length > 0 ? <div {...surfaceProps}>{card}</div> : card}

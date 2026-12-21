@@ -1,5 +1,6 @@
 import type { ChatLayoutVariant } from '../deps.js';
-import { chatClassesOf } from '@/commons/chatLayoutClasses.js';
+import type { ChatDesignVariant } from '@/dsl-components/logic/chatDesignAb.js';
+import { chatClassesOf, type ChatLayoutId } from '@/commons/chatLayoutClasses.js';
 
 /**
  * How the messages of the conversation (yours and the agent ones) are drawn: ONE descriptor per layout, read by ChatMessage (one renderer for the content and
@@ -27,7 +28,7 @@ export interface MessageStyle {
 
 export interface ChatLayout {
   /** The id of the layout: the forks map it to the classes (commons/chatLayoutClasses.ts). */
-  id: ChatLayoutVariant;
+  id: ChatLayoutId;
   /** The space between rows (a gap token of the stack). */
   gap: string;
   user: MessageStyle;
@@ -60,6 +61,28 @@ export const CHAT_LAYOUTS: Record<ChatLayoutVariant, ChatLayout> = {
   'claude-ai': CLAUDE_AI,
   terminal: TERMINAL,
 };
+
+// The designs of the A/B test chat-message-design (logic/chatDesignAb.ts). The rows are as tall as the layout says; what changes is the place, the width, the shape and the sender mark.
+const DESIGN_GAP = (id: ChatDesignVariant) => chatClassesOf(id).gap;
+
+export const CHAT_DESIGNS: Record<ChatDesignVariant, ChatLayout> = {
+  split: { id: 'split', gap: DESIGN_GAP('split'), user: HEADED, assistant: HEADED },
+  mirror: { id: 'mirror', gap: DESIGN_GAP('mirror'), user: HEADED, assistant: HEADED },
+  band: { id: 'band', gap: DESIGN_GAP('band'), user: { ...HEADED, clampLines: 6 }, assistant: HEADED },
+  pill: { id: 'pill', gap: DESIGN_GAP('pill'), user: NONE, assistant: HEADED },
+  lanes: { id: 'lanes', gap: DESIGN_GAP('lanes'), user: NONE, assistant: HEADED },
+  glyph: {
+    id: 'glyph',
+    gap: DESIGN_GAP('glyph'),
+    user: { ...NONE, lead: 'prefix', prefix: '>' },
+    assistant: { ...NONE, lead: 'prefix', prefix: BULLET },
+  },
+};
+
+/** The descriptor of the layout in use: a design under test, else the saved layout. */
+export function chatLayoutOf(id: ChatLayoutId): ChatLayout {
+  return id in CHAT_DESIGNS ? CHAT_DESIGNS[id as ChatDesignVariant] : CHAT_LAYOUTS[id as ChatLayoutVariant];
+}
 
 /** The names of the two senders when nothing else is said (a label that differs, "You (queued)", "You, via web", is shown even where the layout has no name). */
 export const PLAIN_LABEL = { user: 'You', assistant: 'Claude' } as const;
