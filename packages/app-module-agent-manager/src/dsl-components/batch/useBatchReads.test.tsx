@@ -95,3 +95,95 @@ describe('useBatchGrants (readGrants)', () => {
     expect(result.current.problems[0]?.text).toMatch(/does not run \$actions\.readGrants/);
   });
 });
+
+describe('useBatchRules (progress, cache, parallel reads)', () => {
+  const folders = (count: number) => Array.from({ length: count }, (_, index) => row({ displayName: `s${index}`, cwd: `/w/f${index}` }));
+
+  it('counts the folders read so far and offers the categories of those already read', async () => {
+    const release: Record<string, () => void> = {};
+    const readRules = vi.fn<FeedActions['readRules']>(({ sessionId }) => new Promise((resolve) => (release[sessionId] = () => resolve(rulesOf([rule('rm'), rule(sessionId === api.sessionId ? 'kill' : 'git-push')])))));
+    const { result } = renderHook(() => useBatchRules([shopA, api]), { wrapper: wrapper({ readRules }) });
+    await waitFor(() => expect(readRules).toHaveBeenCalledTimes(2));
+    expect(result.current).toMatchObject({ loading: true, done: 0, total: 2, categories: [] });
+    release[shopA.sessionId]?.();
+    await waitFor(() => expect(result.current.done).toBe(1));
+    expect(result.current.loading).toBe(true);
+    expect(result.current.categories.map((category) => category.name)).toEqual(['rm', 'git-push']);
+    release[api.sessionId]?.();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current).toMatchObject({ done: 2, total: 2 });
+    expect(result.current.categories.map((category) => category.name)).toEqual(['rm']);
+  });
+
+  it('a folder that failed counts as done and is a problem', async () => {
+    const readRules = vi.fn<FeedActions['readRules']>(async ({ sessionId }) => {
+      if (sessionId === api.sessionId) {
+        throw new Error('The plugin did not answer.');
+      }
+      return rulesOf([rule('rm')]);
+    });
+    const { result } = renderHook(() => useBatchRules([shopA, api]), { wrapper: wrapper({ readRules }) });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current).toMatchObject({ done: 2, total: 2 });
+    expect(result.current.problems).toHaveLength(1);
+  });
+
+  it('reads at most 4 folders at the same time', async () => {
+    let inFlight = 0;
+    let peak = 0;
+    const readRules = vi.fn<FeedActions['readRules']>(async () => {
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      inFlight -= 1;
+      return rulesOf([rule('rm')]);
+    });
+    const many = folders(10);
+    const { result } = renderHook(() => useBatchRules(many), { wrapper: wrapper({ readRules }) });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(readRules).toHaveBeenCalledTimes(10);
+    expect(peak).toBe(4);
+  });
+
+  it('opening the dialog again on the same folders reuses the answers (no read, no wait)', async () => {
+    const readRules = vi.fn<FeedActions['readRules']>(async () => rulesOf([rule('rm')]));
+    const first = renderHook(() => useBatchRules([shopA, api]), { wrapper: wrapper({ readRules }) });
+    await waitFor(() => expect(first.result.current.loading).toBe(false));
+    first.unmount();
+    expect(readRules).toHaveBeenCalledTimes(2);
+    const second = renderHook(() => useBatchRules([shopB, api]), { wrapper: wrapper({ readRules }) });
+    await waitFor(() => expect(second.result.current.loading).toBe(false));
+    expect(readRules).toHaveBeenCalledTimes(2);
+    expect(second.result.current).toMatchObject({ done: 2, total: 2 });
+    expect(second.result.current.categories.map((category) => category.name)).toEqual(['rm']);
+  });
+
+  it('an answer older than the cache life is read again, and a failure is never kept', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      let fail = true;
+      const readRules = vi.fn<FeedActions['readRules']>(async () => {
+        if (fail) {
+          throw new Error('The plugin did not answer.');
+        }
+        return rulesOf([rule('rm')]);
+      });
+      const first = renderHook(() => useBatchRules([shopA]), { wrapper: wrapper({ readRules }) });
+      await waitFor(() => expect(first.result.current.loading).toBe(false));
+      expect(first.result.current.problems).toHaveLength(1);
+      first.unmount();
+      fail = false;
+      const second = renderHook(() => useBatchRules([shopA]), { wrapper: wrapper({ readRules }) });
+      await waitFor(() => expect(second.result.current.loading).toBe(false));
+      expect(readRules).toHaveBeenCalledTimes(2);
+      expect(second.result.current.problems).toEqual([]);
+      second.unmount();
+      vi.setSystemTime(Date.now() + 3 * 60_000);
+      const third = renderHook(() => useBatchRules([shopA]), { wrapper: wrapper({ readRules }) });
+      await waitFor(() => expect(third.result.current.loading).toBe(false));
+      expect(readRules).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

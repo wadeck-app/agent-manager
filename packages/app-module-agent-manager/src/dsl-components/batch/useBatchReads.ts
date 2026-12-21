@@ -5,11 +5,20 @@ import type { AgentRow } from '../data/types.js';
 import type { RuleCategoryDto, SessionGrantsDto, SessionRulesDto } from '../shared.js';
 import { commonCategories, MAX_BATCH_GRANT_SESSIONS, type GrantEntry } from './batchBypass.js';
 
-/** Reads in flight at once: each one starts the plugin's script on the server, so 20 at the same time would be a burst. */
-const READ_CONCURRENCY = 2;
+/** Grant reads in flight at once: each one starts the plugin's script on the server, so 20 at the same time would be a burst. */
+const GRANT_CONCURRENCY = 2;
 
-/** Runs `run` over `items`, at most READ_CONCURRENCY at a time, stopping early when `signal` aborts. `run` must not throw. */
-async function eachLimited<T>(items: readonly T[], signal: AbortSignal, run: (item: T) => Promise<void>): Promise<void> {
+/**
+ * Rules reads in flight at once. Measured 2026-12-21 (dev app, 15 folders, GET only): one read answers in 80-560 ms with the deliberate 0-500 ms jitter of app-core
+ * on top (at least 80 ms is the plugin script itself), so the wait is mostly jitter that overlaps well: 4 at a time is still a small burst for a ~80 ms script.
+ */
+const RULES_CONCURRENCY = 4;
+
+/** How long the rules of a folder are reused across dialog opens: long enough to reopen the dialog, short enough to see an edit of the rules file soon. */
+const RULES_CACHE_MS = 2 * 60_000;
+
+/** Runs `run` over `items`, at most `limit` at a time, stopping early when `signal` aborts. `run` must not throw. */
+async function eachLimited<T>(items: readonly T[], limit: number, signal: AbortSignal, run: (item: T) => Promise<void>): Promise<void> {
   let next = 0;
   const worker = async (): Promise<void> => {
     while (next < items.length && !signal.aborted) {
@@ -18,7 +27,7 @@ async function eachLimited<T>(items: readonly T[], signal: AbortSignal, run: (it
       await run(item);
     }
   };
-  await Promise.all(Array.from({ length: Math.min(READ_CONCURRENCY, items.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
 }
 
 const folderKey = (row: AgentRow): string => row.cwd.replaceAll('\\', '/').replace(/\/+$/, '').toLowerCase();
@@ -29,16 +38,27 @@ export interface ReadProblem {
   text: string;
 }
 
+/** The categories read per folder (successful reads only: a failure is always read again), shared by every dialog opening for RULES_CACHE_MS. */
+const rulesCache = new Map<string, { at: number; categories: RuleCategoryDto[] }>();
+
+/** Forgets every cached rules read (tests start from none). */
+export function clearRulesCache(): void {
+  rulesCache.clear();
+}
+
 export interface BatchRules {
   loading: boolean;
-  /** The categories that a bypass can lift in every folder that could be read. */
+  /** Folders whose rules are known (read, failed or reused), out of `total`. */
+  done: number;
+  total: number;
+  /** The categories that a bypass can lift in every folder read so far (final once `loading` is false). */
   categories: RuleCategoryDto[];
   /** The folders whose rules could not be read: their sessions are not part of `categories`, and the server refuses them one by one if the batch includes them. */
   problems: ReadProblem[];
 }
 
 /**
- * The rules of the plugin for the folders of the selected sessions: ONE read per distinct folder (the first session of it), at most 2 at a time. The category
+ * The rules of the plugin for the folders of the selected sessions: ONE read per distinct folder (the first session of it), at most 4 at a time, reused for 2 minutes across dialog opens (a failure never is), with the progress. The category
  * list is the intersection of what a bypass can lift in each readable folder, so that the batch offers only what every session can get; a folder that cannot
  * be read is reported with its sessions (never dropped silently). The server checks each session against its OWN folder again when it grants.
  */
@@ -48,17 +68,25 @@ export function useBatchRules(rows: readonly AgentRow[]): BatchRules {
   const actionsRef = useRef(actions);
   actionsRef.current = actions;
   const key = rows.map((row) => row.sessionId).join(',');
-  const [state, setState] = useState<BatchRules>({ loading: true, categories: [], problems: [] });
+  const [state, setState] = useState<BatchRules>({ loading: true, done: 0, total: 0, categories: [], problems: [] });
   useEffect(() => {
     const controller = new AbortController();
-    setState({ loading: true, categories: [], problems: [] });
     const folders = new Map<string, AgentRow[]>();
     for (const row of rows.slice(0, MAX_BATCH_GRANT_SESSIONS)) {
       folders.set(folderKey(row), [...(folders.get(folderKey(row)) ?? []), row]);
     }
-    const lists: RuleCategoryDto[][] = [];
+    const groups = [...folders.entries()];
+    // One slot per folder, in the order of the selection: the categories keep the order of the first folder whichever answers first.
+    const lists: (RuleCategoryDto[] | undefined)[] = groups.map(([folder]) => {
+      const cached = rulesCache.get(folder);
+      return cached !== undefined && Date.now() - cached.at < RULES_CACHE_MS ? cached.categories : undefined;
+    });
     const problems: ReadProblem[] = [];
-    void eachLimited([...folders.values()], controller.signal, async (group) => {
+    let done = lists.filter((list) => list !== undefined).length;
+    const snapshot = (loading: boolean): BatchRules => ({ loading, done, total: groups.length, categories: commonCategories(lists.filter((list) => list !== undefined)), problems: [...problems] });
+    setState(snapshot(done < groups.length));
+    const missing = groups.filter((_, index) => lists[index] === undefined);
+    void eachLimited(missing, RULES_CONCURRENCY, controller.signal, async ([folder, group]) => {
       const [first] = group;
       if (first === undefined) {
         return;
@@ -75,12 +103,11 @@ export function useBatchRules(rows: readonly AgentRow[]): BatchRules {
       } else if (!result.value.ok) {
         problems.push({ names, text: result.value.errorText });
       } else {
-        lists.push(result.value.categories);
+        lists[groups.findIndex(([candidate]) => candidate === folder)] = result.value.categories;
+        rulesCache.set(folder, { at: Date.now(), categories: result.value.categories });
       }
-    }).then(() => {
-      if (!controller.signal.aborted) {
-        setState({ loading: false, categories: commonCategories(lists), problems });
-      }
+      done += 1;
+      setState(snapshot(done < groups.length));
     });
     return () => controller.abort();
   }, [key]);
@@ -113,7 +140,7 @@ export function useBatchGrants(rows: readonly AgentRow[]): BatchGrants {
     const empty: string[] = [];
     const problems: ReadProblem[] = [];
     let done = 0;
-    void eachLimited(wanted, controller.signal, async (row) => {
+    void eachLimited(wanted, GRANT_CONCURRENCY, controller.signal, async (row) => {
       const result = await runAction<SessionGrantsDto>(() => actionsRef.current.readGrants({ sessionId: row.sessionId }));
       if (controller.signal.aborted) {
         return;

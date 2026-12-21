@@ -94,6 +94,29 @@ describe('BatchAddBypassDialog', () => {
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
   });
 
+  it('says how many folders are read while one is slow, keeps the button off, and offers the categories read so far', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const routes = rulesRoutes();
+    stubFetch({
+      ...CSRF,
+      [RULES(shopA.sessionId)]: routes[RULES(shopA.sessionId)] as FakeAnswer,
+      [RULES(api.sessionId)]: async () => {
+        await gate;
+        return routes[RULES(api.sessionId)] as FakeAnswer;
+      },
+    });
+    render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
+    const dialog = await screen.findByRole('dialog', { name: 'Add a bypass to 3 sessions' });
+    expect(await within(dialog).findByText('Reading the categories from the plugin: 1 of 2 folders...')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeDisabled();
+    fireEvent.focus(within(dialog).getByRole('combobox', { name: /Category/ }));
+    expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual(['git-push: denied (default)', 'rm: denied (default)']);
+    release();
+    await waitFor(() => expect(within(dialog).queryByText(/Reading the categories/)).not.toBeInTheDocument());
+    await within(dialog).findByText(/Allow rm once in 3 sessions/);
+  });
+
   it('collapses the names above 5 sessions, lists them below', async () => {
     const many = Array.from({ length: 6 }, (_, index) => row({ displayName: `agent-${index}`, cwd: '/w/shop' }));
     stubFetch({ ...CSRF, [RULES(many[0]?.sessionId ?? '')]: { body: rulesOf('x', '/w/shop', [rule('rm')]) } });

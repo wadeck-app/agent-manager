@@ -134,7 +134,7 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
         <VerticalStack gap="gap-3">
           <Text text="Lift one guardrail for these sessions only. You are asked for your PIN once, when you confirm." />
           <SessionNames names={names} />
-          {rules.loading ? <Spinner size="sm" label="Reading the categories from the plugin..." /> : null}
+          {rules.loading ? <Spinner size="sm" label={`Reading the categories from the plugin: ${rules.done} of ${rules.total} ${rules.total === 1 ? 'folder' : 'folders'}...`} /> : null}
           <ReadProblems
             variant="warning"
             intro={`The categories could not be read for ${sessionsOf(rules.problems.reduce((total, item) => total + item.names.length, 0))}.`}

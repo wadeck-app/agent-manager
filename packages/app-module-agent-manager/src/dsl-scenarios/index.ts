@@ -1104,6 +1104,32 @@ function bypassWritesScenario(): { routes: Record<string, ScenarioHandler> } {
   };
 }
 
+const SLOW_RULES_COUNT = 6;
+/** The first folders of the slow-rules scenario that answer at once; the others never do (held), so the progress stays on "3 of 6 folders". */
+const SLOW_RULES_ANSWERED = 3;
+const slowRulesId = (index: number): string => `00000000-0000-4000-8000-0000000002${String(index).padStart(2, '0')}`;
+
+/**
+ * Six sessions, each in its own folder (the batch Add bypass dialog reads the rules once per folder): the rules of the first three folders answer at once, the other three
+ * are held for an hour, so the dialog HOLDS "Reading the categories from the plugin: 3 of 6 folders..." with the categories read so far and the Add bypass button off.
+ * Mock: nothing is read from a plugin.
+ */
+function batchSlowRulesScenario(): { routes: Record<string, ScenarioHandler> } {
+  const ids = Array.from({ length: SLOW_RULES_COUNT }, (_, index) => slowRulesId(index));
+  const rows = ids.map((id, index) => ({ ...row({ id, name: `Slow rules: ${index + 1}`, state: 'idle', status: 'idle', minutesAgo: 2 }), cwd: `/work/slow-${index + 1}` }));
+  return {
+    routes: {
+      ...routesOf({ rows, entries: {}, owned: [] }),
+      [`GET ${BASE}/guardrails/sessions/:id/rules`]: ({ params }: ScenarioRequest) => {
+        const id = params['id'] ?? '';
+        const index = ids.indexOf(id);
+        const body: SessionRulesDto = { ok: true, code: '', sessionId: id, cwd: `/work/slow-${index + 1}`, cwdNote: '', configPath: '', configPresent: false, configError: '', categories: BYPASS_RULES, errorText: '' };
+        return index < SLOW_RULES_ANSWERED ? { body } : { delayMs: 60 * 60_000, body };
+      },
+    },
+  };
+}
+
 const BATCH_IDS = {
   alpha: '00000000-0000-4000-8000-000000000100',
   beta: '00000000-0000-4000-8000-000000000101',
@@ -2179,6 +2205,13 @@ export default defineScenarios([
     hint: 'Select the five "Batch: ..." rows (checkbox of each row) and use the batch bar. "Send a message": every recipient gets its own line: alpha "sent", beta "queued", gamma "refused" (with the reason), delta "failed" (with the reason); the Retry button sends again only the refused and failed ones, and the delivered messages show in the reply status of alpha and beta. "Add a bypass" (pick kill or rm, a reason): alpha and beta are granted (open their Permissions tab to see the new bypass), gamma is refused, delta fails; pressing the button again with the same form grants nothing twice. "Remove bypasses": tick the bypasses; alpha and beta are revoked, gamma is refused, delta fails. Include "Batch: epsilon (PIN expired)" in any of the three: the whole batch fails with "The PIN was entered more than 10 minutes ago ..." and the dialog keeps its form. Reload the page to start again.',
     pages: PAGES,
     create: batchWritesScenario,
+  },
+  {
+    id: 'batch-slow-rules',
+    label: 'Batch Add bypass over six folders whose rules are slow to read (progress "3 of 6 folders")',
+    hint: 'Select the six "Slow rules: ..." rows (checkbox of each row), then "Add bypass" in the batch bar: the dialog says "Reading the categories from the plugin: 3 of 6 folders..." and keeps saying it (the last three folders never answer, mock held one hour); the categories read so far are listed in the field and the Add bypass button stays off with its reason. Reload the page to start again.',
+    pages: PAGES,
+    create: batchSlowRulesScenario,
   },
   {
     id: 'list-writes',
