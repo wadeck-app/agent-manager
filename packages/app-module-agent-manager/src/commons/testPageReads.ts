@@ -6,11 +6,15 @@ import { markMessage } from '@/commons/errorMarks.js';
 /** The runners of page `$actions` (`$ctx.<name>`): what the page hands to the workspace. */
 export type PageReads = Record<string, (payload?: unknown) => Promise<unknown>>;
 
-/** What the shell fetcher throws for a refusal: the top-level `message` of the body, else "message. hint" of the nested error (with the machine code the page acts on in front, as the route kit writes it). */
-export function thrownMessage(body: unknown): string {
+/** What the shell fetcher throws for a refusal: the top-level `message` of the body (`strict`: only that), else "message. hint" of the nested error (with the machine code the page acts on in front, as the route kit writes it). */
+export function thrownMessage(body: unknown, strict = false): string {
   const record = (body ?? {}) as { message?: unknown; hint?: unknown; error?: { code?: unknown; message?: unknown; hint?: unknown } };
   if (typeof record.message === 'string') {
     return typeof record.hint === 'string' ? `${record.message.replace(/\.$/, '')}. ${record.hint}` : record.message;
+  }
+  // `strict`: what the real shell fetcher does. It throws the top-level `message` and NOTHING else, so a body with only the nested error gives an error with no readable text (the page then says "its error could not be read").
+  if (strict) {
+    return '';
   }
   const { code, message, hint } = record.error ?? {};
   const text = typeof message === 'string' ? (typeof hint === 'string' ? `${message.replace(/\.$/, '')}. ${hint}` : message) : 'The server refused the request.';

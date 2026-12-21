@@ -211,3 +211,20 @@ describe('GET /sessions/:sessionId/log/image: the request', () => {
     expect(answer.body).toMatchObject({ ok: true, image: { dataBase64: PNG } });
   });
 });
+
+describe('GET /sessions/:sessionId/log/image: what the shell fetcher throws', () => {
+  it('every refusal also has the top-level "message. hint" with the reason and the path, the one text the page can read (it throws nothing else)', async () => {
+    const id = putSession(box, process.pid);
+    const line = imageLine(1, [block(PNG, 'image/svg+xml')]);
+    writeLines(transcriptFile(box, id), [line, sourceLine(line, ['temp\\claude\\abc\\images\\1.svg'])]);
+    const answer = await call(await imageUrl(id, 0));
+    const body = answer.body as { message: string; error: { hint: string } };
+    expect(body.message).toContain('image/svg+xml');
+    expect(body.message).toContain('temp\\claude\\abc\\images\\1.svg');
+    expect(body.message).toContain(body.error.hint);
+    const missing = await call(`/sessions/${id}/log/image?offset=7&index=0`);
+    expect(missing.body).toMatchObject({ message: expect.stringContaining('reload') });
+    const bad = await call(`/sessions/${id}/log/image?index=0`);
+    expect(bad.body).toMatchObject({ message: expect.stringContaining('offset') });
+  });
+});

@@ -1,5 +1,6 @@
 import type { ScenarioRequest } from '@wadeck-app/app-core-sdk/scenarios';
 import type { ImageOk, LogEntry } from '../commons/api.js';
+import { markMessage } from '../commons/errorMarks.js';
 
 /** The session of the scenario "log-images". */
 export const IMAGES_ID = '00000000-0000-4000-8000-000000000081';
@@ -33,7 +34,11 @@ export function imagesEntries(): LogEntry[] {
   ];
 }
 
-const failure = (status: number, code: string, message: string, hint: string) => ({ status, body: { ok: false, error: { code, message, hint } } });
+/**
+ * A refusal as the real route sends it (`shellErrors`): the nested error AND the top-level `message` ("message. hint", the code in front). The shell fetcher throws only that
+ * top-level message: without it the page can only say "its error could not be read".
+ */
+const failure = (status: number, code: string, message: string, hint: string) => ({ status, body: { ok: false, message: markMessage(code, `${message.replace(/\.$/, '')}. ${hint}`), error: { code, message, hint } } });
 
 /** The mock of GET /sessions/:id/log/image: the answer of each image of the two messages (a short delay, so the loading box can be seen). */
 export function imagesHandler({ query }: ScenarioRequest) {

@@ -109,10 +109,12 @@ export interface MountedPage extends RenderResult {
  * scenario (`scenarios` id): every request (the page's `$sources` and `$actions` through `fetcher`, the components' own reads through the global `fetch` the shell stand-in
  * of test-setup uses) is answered by the scenario's route table. Needs the `ui` (jsdom) project: a test using it is named `*.page.test.ts` (vitest.config.ts). No JSX here (`.tsx` is only allowed in src/dsl-components), hence `createElement`. The caller restores `fetch` with `vi.unstubAllGlobals()` in an `afterEach`.
  */
-export function mountPage(scenarioId: string, options: { search?: string; routes?: Readonly<Record<string, ScenarioHandler>> } = {}): MountedPage {
+export function mountPage(scenarioId: string, options: { search?: string; routes?: Readonly<Record<string, ScenarioHandler>>; strictShell?: boolean } = {}): MountedPage {
   const scenario = instanceOf(scenarioId);
   // `routes` replaces routes of the scenario for this mount (a held or failing answer of one source).
   const answer = answerer({ ...scenario, routes: { ...scenario.routes, ...options.routes } });
+  // `strictShell`: a refusal throws only its top-level `message`, as the real shell fetcher does (a mock error body with only the nested error is then unreadable, as it is live).
+  const strict = options.strictShell === true;
   const requests: string[] = [];
   const send = async (method: string, url: string, body: unknown): Promise<{ status: number; body: unknown }> => {
     requests.push(`${method} ${url}`);
@@ -124,7 +126,7 @@ export function mountPage(scenarioId: string, options: { search?: string; routes
     const method = space < 0 ? 'GET' : spec.slice(0, space);
     const answered = await send(method, space < 0 ? spec : spec.slice(space + 1), body);
     if (answered.status >= 400) {
-      throw Object.assign(new Error(thrownMessage(answered.body)), { status: answered.status });
+      throw Object.assign(new Error(thrownMessage(answered.body, strict)), { status: answered.status });
     }
     return answered.body;
   };

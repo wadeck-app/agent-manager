@@ -16,7 +16,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const open = () => mountPage('log-images', { search: `?session=${IMAGES_ID}` });
+// The strict shell: a refusal gives the page ONLY its top-level `message`, as live (the lenient default also reads the nested error, which hid this).
+const open = () => mountPage('log-images', { search: `?session=${IMAGES_ID}`, strictShell: true });
 
 describe('the "log-images" scenario holds every state of the images of a message, on the real page', () => {
   it('a message with 3 images: one thumbnail, then one line per image that cannot be shown, with the reason and the path or what to do', async () => {
