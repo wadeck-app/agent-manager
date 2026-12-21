@@ -1,5 +1,5 @@
-import { render } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RowHeader } from './RowHeader.js';
 import type { RowModel } from './rowModel.js';
 
@@ -23,5 +23,38 @@ describe('the header line of a log row', () => {
   it('the other rows (a message, a notice) still flow onto further lines when narrow', () => {
     const { container } = renderRow({ ...base, role: 'meta', icon: 'info', label: 'Notice' });
     expect(container.querySelector('[class*="flex-wrap"]')).not.toBeNull();
+  });
+});
+
+// 2026-12-21 (d8qhek0k): at the width where the right panel is open, a row's summary crashed the page ("Maximum update depth exceeded", React error 185). The dsl-ui Text
+// with `truncate` wraps itself in a Tooltip once it measures as cut, and the wrapped layout is wider (measured live: 163 of 163 px wrapped, 163 of 131 px bare): wrapped
+// it is not cut, so the wrapper goes, so it is cut again, without end. jsdom has no layout: the two measures are stubbed from the live numbers.
+describe('the summary of a row at the width where it is only just cut', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const measureLikeTheBrowser = (): void => {
+    // The summary run is the span that holds the whole summary and no element; it is wrapped when its parent holds nothing else (the Tooltip anchor), bare when it sits among the icon and the label.
+    const truncated = (element: Element): boolean => element.tagName === 'SPAN' && element.childElementCount === 0 && element.textContent === base.summary;
+    const wrapped = (element: Element): boolean => element.parentElement?.childElementCount === 1;
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return truncated(this) ? 163 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return truncated(this) ? (wrapped(this) ? 163 : 131) : 0;
+    });
+  };
+
+  it('settles instead of toggling its tooltip wrapper forever', () => {
+    measureLikeTheBrowser();
+    expect(() => renderRow(base)).not.toThrow();
+  });
+
+  it('still says the whole summary in a tooltip', () => {
+    measureLikeTheBrowser();
+    renderRow(base);
+    fireEvent.mouseEnter(screen.getAllByText(base.summary)[0]!.parentElement!);
+    expect(screen.getByRole('tooltip')).toHaveTextContent(base.summary);
   });
 });

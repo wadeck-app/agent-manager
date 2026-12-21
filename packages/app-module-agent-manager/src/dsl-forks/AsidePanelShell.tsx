@@ -17,6 +17,9 @@ export interface AsidePanelShellProps {
 const WIDE_CLASS = 'w-am-aside';
 const NARROW_CLASS = 'w-64';
 
+// Beats the align-items: center of the row it sits in (the log row is a dsl-ui HorizontalStack): without it the aside is as tall as its content and is centred (kuf7vb71).
+const STRETCH = { alignSelf: 'stretch' } as const;
+
 export function AsidePanelShell({ children, ariaLabel, phone, wide }: AsidePanelShellProps) {
 	const widthClass = wide ? WIDE_CLASS : NARROW_CLASS;
 	const className = phone
@@ -24,7 +27,7 @@ export function AsidePanelShell({ children, ariaLabel, phone, wide }: AsidePanel
 		: `flex min-h-0 shrink-0 flex-col border-l border-border ${widthClass}`;
 
 	return (
-		<aside aria-label={ariaLabel} className={className}>
+		<aside aria-label={ariaLabel} className={className} style={STRETCH}>
 			{children}
 		</aside>
 	);
