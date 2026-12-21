@@ -174,7 +174,8 @@ describe('the one-line header: everything the three rows said', () => {
     const folder = within(headerEl.querySelector('[data-line-item="folder"]') as HTMLElement).getByText(/\.\.\./);
     expect(folder.textContent).toContain('...');
     expect(folder.textContent?.endsWith('src')).toBe(true);
-    hoverTip(folder);
+    // The Text of the path wraps itself in its own (empty while it is not cut) Tooltip: the cwd tooltip is the one around it.
+    hoverTip(folder.parentElement as HTMLElement);
     expect(liveTooltip()).toHaveTextContent(cwd);
   });
 

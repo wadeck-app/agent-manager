@@ -90,7 +90,7 @@ describe('the Thinking and Queue lines toggles', () => {
     expect(popup.querySelector('[data-filter-row="thinking"]')).toHaveTextContent('1');
     expect(popup.querySelector('[data-filter-row="queue"]')).toHaveTextContent('1');
     // Only the hooks (2) are hidden by default.
-    expect(filterButton()).toHaveAccessibleName('Log filters, 2 entries hidden');
+    expect(filterButton()).toHaveAccessibleName('Log filters, 2');
   });
 
   it('turning Thinking off hides the blocks, adds them to the badge, is saved, and Reset brings them back', async () => {
@@ -102,10 +102,10 @@ describe('the Thinking and Queue lines toggles', () => {
     expect(screen.queryByRole('button', { name: /^Thinking/ })).toBeNull();
     expect(screen.queryByText('dequeue')).toBeNull();
     expect(saved()).toEqual({ thinking: false, queue: false });
-    expect(filterButton()).toHaveAccessibleName('Log filters, 4 entries hidden');
+    expect(filterButton()).toHaveAccessibleName('Log filters, 4');
     await userEvent.click(within(popup).getByRole('button', { name: 'Reset filters' }));
     expect(screen.getByRole('button', { name: /^Thinking/ })).toBeInTheDocument();
-    expect(filterButton()).toHaveAccessibleName('Log filters, 2 entries hidden');
+    expect(filterButton()).toHaveAccessibleName('Log filters, 2');
   });
 
   it('the bar shows the toggle too and the hidden marker counts it', async () => {

@@ -72,8 +72,7 @@ describe('the filter bar is hidden by default', () => {
     expect(await screen.findByText('run the tests')).toBeInTheDocument();
     expect(filterBar()).toBeNull();
     expect(screen.queryByText('Hook')).toBeNull();
-    expect(filterButton()).toHaveAccessibleName('Log filters, 2 entries hidden');
-    expect(document.querySelector('[data-filter-badge]')).toHaveTextContent('2');
+    expect(filterButton()).toHaveAccessibleName('Log filters, 2');
   });
 
   it('nothing hidden: the button has no badge and says nothing is hidden', async () => {
@@ -81,7 +80,6 @@ describe('the filter bar is hidden by default', () => {
     page();
     await screen.findByText('run the tests');
     expect(filterButton()).toHaveAccessibleName('Log filters');
-    expect(document.querySelector('[data-filter-badge]')).toBeNull();
   });
 });
 
@@ -111,7 +109,7 @@ describe('the filter popup of the header', () => {
     expect(filterButton()).toHaveAccessibleName('Log filters');
     await userEvent.click(within(popup).getByRole('switch', { name: 'Tools' }));
     expect(screen.queryByRole('button', { name: /^Bash/ })).toBeNull();
-    expect(filterButton()).toHaveAccessibleName('Log filters, 1 entry hidden');
+    expect(filterButton()).toHaveAccessibleName('Log filters, 1');
   });
 
   it('Reset filters brings the defaults back and is off while they are the defaults', async () => {

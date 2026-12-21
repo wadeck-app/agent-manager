@@ -55,7 +55,7 @@ describe('the Background tasks section', () => {
 
   it('a row says in its tooltip that no completion notice was found, never that it runs', () => {
     render(<BackgroundTasks state={READY} />);
-    hoverTip(within(document.querySelector('[data-background-task="t1"]') as HTMLElement).getByText('Bash'));
+    hoverTip(within(document.querySelector('[data-background-task="t1"]') as HTMLElement).getByText('Bash').parentElement as HTMLElement);
     expect(liveTooltip()).toHaveTextContent(NOT_SEEN_FINISHED_TIP);
     expect(NOT_SEEN_FINISHED_TIP).toBe('Not seen finished: no completion notice was found in the transcript; the task may still run or its notice was not written.');
     expect(document.body.textContent).not.toMatch(/\brunning\b/i);

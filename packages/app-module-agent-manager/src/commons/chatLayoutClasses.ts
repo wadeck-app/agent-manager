@@ -97,8 +97,9 @@ export const CHAT_LAYOUT_CLASSES = {
     },
     assistant: {
       outer: 'flex justify-start',
-      card: 'group relative flex max-w-[88%] flex-col gap-1 border-l-4 py-1 pl-3 pr-2',
-      tone: 'border-hue-purple',
+      // `w-fit`: the surface wrapper is a shrink-to-fit flex item, so a bare percentage max-width resolved against the card's own content width and wrapped the text early.
+      card: 'group relative flex w-fit max-w-[88%] flex-col gap-1 rounded-r-md border-l-4 py-1 pl-3 pr-3',
+      tone: 'border-hue-purple bg-muted-bg',
       leadClass: '',
       bare: true,
     },

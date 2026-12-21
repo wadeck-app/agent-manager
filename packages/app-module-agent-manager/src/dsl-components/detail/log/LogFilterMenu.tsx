@@ -1,4 +1,4 @@
-import { Badge, Banner, ButtonAction, Divider, HorizontalStack, IconButton, Popover, Switch, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, Divider, HorizontalStack, IconButton, Popover, Switch, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { ChatLayoutChoices } from '../deps.js';
 import { useFilterSummary } from './filterSummary.js';
 import { hiddenSentence, NAME } from './filterNames.js';
@@ -14,7 +14,6 @@ export function LogFilterMenu({ sessionId }: { sessionId: string }) {
   const feed = useLogFilters();
   const summary = useFilterSummary(sessionId);
   const hidden = summary?.hiddenTotal ?? 0;
-  const label = hidden > 0 ? `Log filters, ${hidden} ${hidden === 1 ? 'entry' : 'entries'} hidden` : 'Log filters';
   const tip =
     summary === undefined ? 'Filter the log (it is loading)' : hidden > 0 ? `Filter the log. Hidden: ${hiddenSentence(summary.hidden)}` : 'Filter the log: nothing is hidden';
   return (
@@ -23,11 +22,8 @@ export function LogFilterMenu({ sessionId }: { sessionId: string }) {
       side="bottom"
       align="end"
       trigger={
-        // The button comes first: the popover marks the first control of its trigger as the one that opens it.
-        <HorizontalStack gap="gap-1" align="items-center">
-          <IconButton tooltip={tip} icon="list-checks" aria-label={label} />
-          {hidden > 0 ? <Badge label={hidden} variant="primary" size="xs" data={{ 'filter-badge': true }} /> : null}
-        </HorizontalStack>
+        // The count is the button's own badge: one control, one tooltip, one cursor (a sibling badge opened the popup without either).
+        <IconButton tooltip={tip} icon="list-checks" aria-label="Log filters" badge={hidden} />
       }
     >
       <VerticalStack gap="gap-2">
