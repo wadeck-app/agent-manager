@@ -411,7 +411,18 @@ describe('read', () => {
   it('quotes what hc says whole in the reason (the letter s is not a separator)', async () => {
     const { approval } = setup({ ...BASE, get: { t2: blocked(1000, 'trust this folder') }, read: { t2: TRUST_SCREEN } });
     const state = await approval.read(session());
-    expect(state).toMatchObject({ kind: 'unsupported', reason: expect.stringContaining('(trust this folder)') });
+    expect(state).toMatchObject({ kind: 'unsupported', reason: expect.stringContaining('(hc says: trust this folder)') });
+  });
+
+  it('says WHY first and what hc says last: a banner folded to one line must not end on "(approve Bash"', async () => {
+    const { approval } = setup({ ...BASE, get: { t2: blocked(1000, 'trust this folder') }, read: { t2: TRUST_SCREEN } });
+    const state = await approval.read(session());
+    if (state.kind !== 'unsupported') {
+      throw new Error(`expected unsupported, got ${state.kind}`);
+    }
+    expect(state.reason).toMatch(/^the terminal t2 cannot be answered from this page: /);
+    expect(state.reason.indexOf('no permission dialog is displayed')).toBeGreaterThan(-1);
+    expect(state.reason.indexOf('no permission dialog is displayed')).toBeLessThan(state.reason.indexOf('(hc says: trust this folder)'));
   });
 
   it('offers the dialog of a hook ask (multi-line command, extra text above the question) with the notice, and types enter for allow', async () => {

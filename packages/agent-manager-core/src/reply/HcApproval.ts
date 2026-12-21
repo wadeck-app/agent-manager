@@ -416,7 +416,8 @@ export function createHcApproval(options: HcApprovalOptions = {}): HcApproval {
           kind: 'unsupported',
           terminal: facts.address,
           code: refusal?.code ?? 'dialog-not-recognized',
-          reason: `the terminal ${facts.address} is blocked on a permission dialog this module cannot answer safely${facts.statusMessage === undefined ? '' : ` (${cut(facts.statusMessage, 80)})`}: ${refusal?.reason ?? 'unknown layout'}`,
+          // The cause first (a banner folds the end of a long text), then what hc says about the dialog.
+          reason: `the terminal ${facts.address} cannot be answered from this page: ${refusal?.reason ?? 'unknown layout'}${facts.statusMessage === undefined ? '' : ` (hc says: ${cut(facts.statusMessage, 80)})`}`,
           fix: 'answer it in its terminal (agent-manager only answers a tool dialog with the cursor on "1. Yes" and "No" last)',
         },
         id: undefined,
