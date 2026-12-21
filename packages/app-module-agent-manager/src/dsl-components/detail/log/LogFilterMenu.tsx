@@ -21,6 +21,7 @@ export function LogFilterMenu({ sessionId }: { sessionId: string }) {
       ariaLabel="Log filters"
       side="bottom"
       align="end"
+      maxHeight="screen"
       trigger={
         // The count is the button's own badge: one control, one tooltip, one cursor (a sibling badge opened the popup without either).
         <IconButton tooltip={tip} icon="list-checks" aria-label="Log filters" badge={hidden} />
