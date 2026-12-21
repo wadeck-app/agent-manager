@@ -1,0 +1,153 @@
+name: Cross-OS (advisory)
+
+# Windows and macOS, apart from the main workflow (CI / Publish, ubuntu only): their runners are not always available (a job can wait 15 to 25 minutes, then end "cancelled"),
+# and the publish must never wait for them. A failure here never stops a publish: read it and fix forward.
+# Read it with: queue wait ci <sha> --workflow "Cross-OS (advisory)"
+# What ran on those systems before the split, and where it runs now:
+#   tests (build, module check, npm test) on windows and macos          -> job tests, on push to main
+#   verify-install and verify-update from the registry on windows/macos -> job verify-published, after a successful publish (workflow_run)
+#   ubuntu (build, check, violations, tests, publish, verify-install/update) stays in publish.yml
+
+on:
+    push:
+        branches: [main]
+    workflow_dispatch:
+    workflow_run:
+        workflows: ['CI / Publish']
+        types: [completed]
+
+permissions:
+    contents: read
+    packages: read
+
+# The commit of the public repo wadeck-app/ci-templates that CI consumes: the same pin as publish.yml (a test requires 40 hex characters there). Bump both together.
+env:
+    CI_TEMPLATES_REF: 3f94890628c24d90ff7abf766de92ebf5b26b214
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.workflow_run.head_sha || github.ref }}
+    cancel-in-progress: false
+
+jobs:
+    tests:
+        if: ${{ github.event_name != 'workflow_run' }}
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [windows-latest, macos-latest]
+        runs-on: ${{ matrix.os }}
+        steps:
+            - uses: actions/checkout@v5
+
+            # Shared CI files (shim template): a pinned checkout of the public repo, no copy. Bump: see CI_TEMPLATES_REF
+            - name: Check out the shared CI templates
+              uses: actions/checkout@v5
+              with:
+                  repository: wadeck-app/ci-templates
+                  ref: ${{ env.CI_TEMPLATES_REF }}
+                  path: .ci-templates
+
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: '24'
+                  registry-url: 'https://npm.pkg.github.com'
+                  scope: '@wadeck-app'
+
+            - name: Install dependencies
+              run: npm ci
+              env:
+                  NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Build TypeScript
+              run: npm run build
+
+            - name: Check the app-core module
+              run: npm run check
+
+            # The log is kept to put its end in an annotation: the job logs are not readable without admin rights
+            - name: Run tests
+              shell: bash
+              env:
+                  AGENT_MANAGER_CI_TEMPLATES: ${{ github.workspace }}/.ci-templates
+              run: |
+                  set -o pipefail
+                  npm test 2>&1 | tee "${{ runner.temp }}/tests.log"
+
+            - name: Annotate the failure of the tests
+              if: failure()
+              shell: bash
+              run: node node_modules/@wadeck-app/shared-cli/ci/verify/annotate-failure.mjs "tests (${{ matrix.os }})" "${{ runner.temp }}/tests.log"
+
+    # What was just published is installed from the registry on Windows and macOS (ubuntu: publish.yml), in an isolated temp environment (npm prefix, config folder, home).
+    verify-published:
+        # Only after a publish: a successful run of the main workflow on main, from a push or a manual dispatch (a pull request run succeeds without publishing)
+        if: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') }}
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [windows-latest, macos-latest]
+        runs-on: ${{ matrix.os }}
+        defaults:
+            run:
+                shell: bash
+        env:
+            VERIFY_PACKAGE: '@wadeck-app/agent-manager-cli'
+            VERIFY_BIN: agent-manager
+            VERIFY_CONFIG_DIR_VAR: AGENT_MANAGER_CONFIG_DIR
+            VERIFY_HOOKS: ${{ github.workspace }}/packages/agent-manager-cli/ci/scripts/verify-hooks.sh
+        steps:
+            # The commit that was published (its hooks and lock file)
+            - uses: actions/checkout@v5
+              with:
+                  ref: ${{ github.event.workflow_run.head_sha }}
+
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: '24'
+                  registry-url: 'https://npm.pkg.github.com'
+                  scope: '@wadeck-app'
+
+            # Only the runtime dependencies of the CLI package, locked by package-lock.json (@wadeck-app/shared-cli brings the verify scripts): no dev tool, no build, no install script
+            - name: Install the shared verify scripts (npm ci of the CLI package, runtime dependencies only)
+              run: npm ci --omit=dev --ignore-scripts --workspace=packages/agent-manager-cli
+              env:
+                  NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+            # The publish job knows its version, this workflow does not: the version ends with the 8 first characters of the commit (YYYY.MM.DD-NNN-<sha8>), read back from the registry
+            - name: Find the published version of this commit
+              id: version
+              env:
+                  NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+              run: |
+                  set -o pipefail
+                  sha8="${HEAD_SHA:0:8}"
+                  versions="$(npm view @wadeck-app/agent-manager-cli versions --json)"
+                  version="$(echo "$versions" | grep -oE "\"[0-9][^\"]*-$sha8\"" | tr -d '"' | tail -n 1)"
+                  if [ -z "$version" ]; then
+                    echo "::error::no published version of @wadeck-app/agent-manager-cli ends with -$sha8 (commit $HEAD_SHA): the main workflow said success but the registry does not list it yet, or the version format changed"
+                    exit 1
+                  fi
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+
+            - name: Install the published version and check it works (install, --version, self-check, explicit failures of the unimplemented commands, register against a dead app-core)
+              run: |
+                  set -o pipefail
+                  bash node_modules/@wadeck-app/shared-cli/ci/verify/verify-install.sh "${{ steps.version.outputs.version }}" 2>&1 | tee "${{ runner.temp }}/verify-install.log"
+              env:
+                  NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Annotate the failure of the install check
+              if: failure()
+              run: node node_modules/@wadeck-app/shared-cli/ci/verify/annotate-failure.mjs "verify-install (${{ matrix.os }})" "${{ runner.temp }}/verify-install.log"
+
+            - name: Update from the previous published version, roll back, update again
+              run: |
+                  set -o pipefail
+                  bash node_modules/@wadeck-app/shared-cli/ci/verify/verify-update.sh "${{ steps.version.outputs.version }}" 2>&1 | tee "${{ runner.temp }}/verify-update.log"
+              env:
+                  NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Annotate the failure of the update check
+              if: failure()
+              run: node node_modules/@wadeck-app/shared-cli/ci/verify/annotate-failure.mjs "verify-update (${{ matrix.os }})" "${{ runner.temp }}/verify-update.log"

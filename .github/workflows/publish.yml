@@ -34,13 +34,9 @@ concurrency:
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-    # The CLI runs on every developer machine: build and test it on all three OS
+    # ubuntu only: the Windows and macOS tests and the post-publish checks on those systems live in the advisory workflow cross-os.yml, so this one never waits for an unavailable runner
     build-and-test:
-        strategy:
-            fail-fast: false
-            matrix:
-                os: [ubuntu-latest, windows-latest, macos-latest]
-        runs-on: ${{ matrix.os }}
+        runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v5
 
@@ -70,15 +66,13 @@ jobs:
             - name: Check the app-core module
               run: npm run check
 
-            # The source rules (.violations/config.ts: ts, cli, react, tailwind, shared). The tool is not a dependency of the repo: installed globally, on one OS (the rules do not depend on it)
+            # The source rules (.violations/config.ts: ts, cli, react, tailwind, shared). The tool is not a dependency of the repo: installed globally
             - name: Install the violations CLI
-              if: matrix.os == 'ubuntu-latest'
               run: npm install -g @wadeck-app/violations-cli @wadeck-app/violations-rules
               env:
                   NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Violations
-              if: matrix.os == 'ubuntu-latest'
               run: violations check
 
             # The log is kept to put its end in an annotation: the job logs are not readable without admin rights
@@ -94,26 +88,12 @@ jobs:
             - name: Annotate the failure of the tests
               if: failure()
               shell: bash
-              run: node node_modules/@wadeck-app/shared-cli/ci/verify/annotate-failure.mjs "tests (${{ matrix.os }})" "${{ runner.temp }}/tests.log"
-
-    # An unavailable runner (typically macos-latest: the job never starts and ends cancelled) must not block the publish: at least one leg passes and none fails.
-    # A real failure of any leg still fails the gate. Shared action of wadeck-app/ci-templates (README: matrix-gate).
-    gate:
-        needs: [build-and-test]
-        if: ${{ !cancelled() }}
-        runs-on: ubuntu-latest
-        permissions:
-            actions: read
-        steps:
-            - uses: wadeck-app/ci-templates/.github/actions/matrix-gate@main
-              with:
-                  job: build-and-test
+              run: node node_modules/@wadeck-app/shared-cli/ci/verify/annotate-failure.mjs "tests (ubuntu-latest)" "${{ runner.temp }}/tests.log"
 
     publish:
-        needs: [gate]
+        needs: [build-and-test]
         # Only main publishes, whether the run comes from a push or a manual dispatch (a dispatch on a branch or a tag must not publish)
-        # !cancelled() and the explicit gate result: without a status function the implicit success() also looks at build-and-test (a cancelled macOS leg) and skips the job
-        if: ${{ !cancelled() && needs.gate.result == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         runs-on: ubuntu-latest
         # The version that was published: verify-install installs exactly this one
         outputs:
@@ -196,16 +176,11 @@ jobs:
               env:
                   NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-    # What was just published is installed from the registry on the three systems, in an isolated temp environment (npm prefix, config folder, home).
+    # What was just published is installed from the registry on ubuntu, in an isolated temp environment (npm prefix, config folder, home). Windows and macOS: cross-os.yml.
     # Skipped when publish did not run. The scripts come from @wadeck-app/shared-cli (ci/verify), our specifics are the hooks of packages/agent-manager-cli/ci/scripts/verify-hooks.sh; run locally: see the header of that file.
     verify-install:
         needs: [publish]
-        if: ${{ !cancelled() && needs.publish.result == 'success' }}
-        strategy:
-            fail-fast: false
-            matrix:
-                os: [ubuntu-latest, windows-latest, macos-latest]
-        runs-on: ${{ matrix.os }}
+        runs-on: ubuntu-latest
         permissions:
             contents: read
             packages: read
@@ -241,7 +216,7 @@ jobs:
 
             - name: Annotate the failure of the install check
               if: failure()
-              run: node node_modules/@wadeck-app/shared-cli/ci/verify/annotate-failure.mjs "verify-install (${{ matrix.os }})" "${{ runner.temp }}/verify-install.log"
+              run: node node_modules/@wadeck-app/shared-cli/ci/verify/annotate-failure.mjs "verify-install (ubuntu-latest)" "${{ runner.temp }}/verify-install.log"
 
             - name: Update from the previous published version, roll back, update again
               run: |
@@ -252,4 +227,4 @@ jobs:
 
             - name: Annotate the failure of the update check
               if: failure()
-              run: node node_modules/@wadeck-app/shared-cli/ci/verify/annotate-failure.mjs "verify-update (${{ matrix.os }})" "${{ runner.temp }}/verify-update.log"
+              run: node node_modules/@wadeck-app/shared-cli/ci/verify/annotate-failure.mjs "verify-update (ubuntu-latest)" "${{ runner.temp }}/verify-update.log"
