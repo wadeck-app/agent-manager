@@ -35,6 +35,8 @@ export interface FoldableGroupProps {
   dndHeaderProps: Record<string, any>;
   /** DnD: spread onto root wrapper div (handlers from dnd.block(groupId)). */
   dndBlockProps: Record<string, any>;
+  /** Drawn before the chevron: the select-all box of the selection mode, so it sits in the column of the boxes of the rows. Nothing when absent. */
+  leading?: ReactNode;
   /** Header content (icons, name, count, buttons, etc.). */
   headerContent: ReactNode;
   /** Body content (rows, etc.). */
@@ -71,6 +73,7 @@ export function FoldableGroup({
   onContextMenu,
   dndHeaderProps,
   dndBlockProps,
+  leading,
   headerContent,
   bodyContent,
   dataGroupEndId,
@@ -103,6 +106,7 @@ export function FoldableGroup({
         {...dndHeaderProps}
         className={`group relative flex cursor-pointer items-center gap-1.5 ${headerClassName} focus-visible:ring-inset`}
       >
+        {leading}
         <Icon name={chevronIcon} size="sm" invisible={false} aria-hidden="true" tone="muted" />
         {headerContent}
       </div>

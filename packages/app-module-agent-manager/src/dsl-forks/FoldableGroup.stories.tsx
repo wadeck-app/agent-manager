@@ -1,3 +1,4 @@
+import { Checkbox } from '@wadeck-app/dsl-ui';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { FoldableGroup } from './FoldableGroup.js';
 
@@ -29,3 +30,5 @@ export const Collapsed: Story = { args: { expanded: false, chevronIcon: 'chevron
 export const DraggingAgent: Story = { args: { draggingAgent: true, dndEndProps: {} } };
 export const DropAtEnd: Story = { args: { draggingAgent: true, overEnd: true, dndEndProps: {} } };
 export const Ungrouped: Story = { args: { groupId: null, name: 'Ungrouped', dataUngrouped: true, headerContent: 'Ungrouped (1)' } };
+/** The selection mode: the select-all box comes before the chevron, in the column of the boxes of the rows. */
+export const WithLeadingBox: Story = { args: { leading: <Checkbox isolate aria-label="Select all of Reviews" /> } };

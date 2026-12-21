@@ -49,8 +49,6 @@ export function CustomGroupBlock({ section, open, tabbable, dnd, onToggle, onCon
   const headerContent = (
     <>
       <DropBar edge={edge} />
-      {/* Selection mode only: the first item of the header, at the x of the boxes of the rows. */}
-      <GroupSelectBox ids={sessions.map((session) => session.sessionId.toLowerCase())} name={name} />
       <GroupHeaderName variant={headerStyle} text={name} textClass={group?.color === null || group === null ? 'text-muted' : look.text} />
       <Text text={sessions.length.toString()} tone="muted" size="xs" />
       <HorizontalStack
@@ -137,6 +135,8 @@ export function CustomGroupBlock({ section, open, tabbable, dnd, onToggle, onCon
         }}
         dndHeaderProps={dnd.header(groupId)}
         dndBlockProps={dnd.block(groupId)}
+        // Selection mode only: before the chevron, at the x of the boxes of the rows.
+        leading={<GroupSelectBox ids={sessions.map((session) => session.sessionId.toLowerCase())} name={name} />}
         headerContent={headerContent}
         bodyContent={bodyContent}
         dataGroupEndId={section.id}
