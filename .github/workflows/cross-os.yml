@@ -129,6 +129,15 @@ jobs:
                     exit 1
                   fi
                   echo "version=$version" >> "$GITHUB_OUTPUT"
+                  # verify-update installs the PREVIOUS version, then updates to the latest of the registry: it can only judge the version that is still the latest.
+                  # This workflow can start long after the publish (a macOS runner may wait many minutes) and a newer commit may have been published meanwhile.
+                  latest="$(npm view @wadeck-app/agent-manager-cli version)"
+                  if [ "$latest" = "$version" ]; then
+                    echo "is_latest=true" >> "$GITHUB_OUTPUT"
+                  else
+                    echo "is_latest=false" >> "$GITHUB_OUTPUT"
+                    echo "::warning::$version is no longer the latest published version ($latest): verify-update is skipped for it (verify-install still ran against $version). The newer version has its own run."
+                  fi
 
             - name: Install the published version and check it works (install, --version, self-check, explicit failures of the unimplemented commands, register against a dead app-core)
               run: |
@@ -142,6 +151,7 @@ jobs:
               run: node node_modules/@wadeck-app/shared-cli/ci/verify/annotate-failure.mjs "verify-install (${{ matrix.os }})" "${{ runner.temp }}/verify-install.log"
 
             - name: Update from the previous published version, roll back, update again
+              if: steps.version.outputs.is_latest == 'true'
               run: |
                   set -o pipefail
                   bash node_modules/@wadeck-app/shared-cli/ci/verify/verify-update.sh "${{ steps.version.outputs.version }}" 2>&1 | tee "${{ runner.temp }}/verify-update.log"
@@ -149,5 +159,5 @@ jobs:
                   NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Annotate the failure of the update check
-              if: failure()
+              if: failure() && steps.version.outputs.is_latest == 'true'
               run: node node_modules/@wadeck-app/shared-cli/ci/verify/annotate-failure.mjs "verify-update (${{ matrix.os }})" "${{ runner.temp }}/verify-update.log"
