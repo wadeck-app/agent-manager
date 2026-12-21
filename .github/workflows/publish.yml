@@ -112,7 +112,8 @@ jobs:
     publish:
         needs: [gate]
         # Only main publishes, whether the run comes from a push or a manual dispatch (a dispatch on a branch or a tag must not publish)
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        # !cancelled() and the explicit gate result: without a status function the implicit success() also looks at build-and-test (a cancelled macOS leg) and skips the job
+        if: ${{ !cancelled() && needs.gate.result == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
         runs-on: ubuntu-latest
         # The version that was published: verify-install installs exactly this one
         outputs:
@@ -199,6 +200,7 @@ jobs:
     # Skipped when publish did not run. The scripts come from @wadeck-app/shared-cli (ci/verify), our specifics are the hooks of packages/agent-manager-cli/ci/scripts/verify-hooks.sh; run locally: see the header of that file.
     verify-install:
         needs: [publish]
+        if: ${{ !cancelled() && needs.publish.result == 'success' }}
         strategy:
             fail-fast: false
             matrix:
