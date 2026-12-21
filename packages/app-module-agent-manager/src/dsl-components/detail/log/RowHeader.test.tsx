@@ -51,8 +51,15 @@ describe('the summary of a row at the width where it is only just cut', () => {
     expect(() => renderRow(base)).not.toThrow();
   });
 
-  it('still says the whole summary in a tooltip', () => {
-    measureLikeTheBrowser();
+  it('a cut summary says the whole text in a tooltip', () => {
+    // The run is cut whether or not it sits in its Tooltip wrapper (a narrower line than the "only just cut" one above).
+    const truncated = (element: Element): boolean => element.tagName === 'SPAN' && element.childElementCount === 0 && element.textContent === base.summary;
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return truncated(this) ? 163 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return truncated(this) ? 100 : 0;
+    });
     renderRow(base);
     fireEvent.mouseEnter(screen.getAllByText(base.summary)[0]!.parentElement!);
     expect(screen.getByRole('tooltip')).toHaveTextContent(base.summary);
