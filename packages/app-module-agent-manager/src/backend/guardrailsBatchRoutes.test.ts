@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SENSITIVE_ROUTES, isSensitiveRequest } from '../commons/routeClasses.js';
 import { ID, putSession, useSandbox } from './apiFixtures.js';
 import { adminOverrideEnv } from './guardrailsAdmin.js';
+import { parseGrantBatch } from './guardrailsBatchRoutes.js';
 import { makeModule } from './testKit.js';
 
 // Batch add and batch revoke of bypasses (POST /guardrails/batch/grants and /revoke), threat-model T-24. The plugin is the FAKE script testSupport/fakeAdmin.cjs.
@@ -88,7 +89,7 @@ const mod = (): ReturnType<typeof makeModule> => makeModule({ dataDir: box.data,
 const bearer = { authorization: `Bearer ${TOKEN}` };
 let counterOfIds = 0;
 const rid = (): string => `r-${(counterOfIds += 1)}`;
-const grantBody = (ids: string[], extra: Record<string, unknown> = {}): Record<string, unknown> => ({ requestId: rid(), category: 'rm', mode: 'once', rationale: 'clean the build folders', sessions: ids, ...extra });
+const grantBody = (ids: string[], extra: Record<string, unknown> = {}): Record<string, unknown> => ({ requestId: rid(), categories: ['rm'], mode: 'once', rationale: 'clean the build folders', sessions: ids, ...extra });
 
 function postGrants(m: ReturnType<typeof makeModule>, body: unknown, headers: Record<string, string | undefined> = bearer): ReturnType<ReturnType<typeof makeModule>['call']> {
   return m.call('POST', '/guardrails/batch/grants', { body, headers });
@@ -256,6 +257,79 @@ describe('POST /guardrails/batch/grants: partial failure', () => {
   });
 });
 
+describe('POST /guardrails/batch/grants: several categories', () => {
+  it('grants every (session, category) pair in the folder of its session: one result per pair, session by session in the order asked, one audit line per pair', async () => {
+    const ids = sessions(4242, 4343);
+    const cli = fake();
+    const { status, body } = await postGrants(mod(), grantBody(ids, { categories: ['rm', 'git-push', 'git-commit-push'] }));
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ ok: true, categories: ['rm', 'git-push', 'git-commit-push'], counts: { granted: 6, refused: 0, failed: 0, 'not-attempted': 0 } });
+    expect(body.results.map((result: { sessionId: string; category: string; status: string }) => [result.sessionId, result.category, result.status])).toEqual([
+      [ids[0], 'rm', 'granted'],
+      [ids[0], 'git-push', 'granted'],
+      [ids[0], 'git-commit-push', 'granted'],
+      [ids[1], 'rm', 'granted'],
+      [ids[1], 'git-push', 'granted'],
+      [ids[1], 'git-commit-push', 'granted'],
+    ]);
+    expect(new Set(body.results.map((result: { id: string }) => result.id)).size).toBe(6);
+    const grants = grantCalls(cli);
+    expect(grants).toHaveLength(6);
+    expect(grants.every((call) => call.stdin === TOKEN)).toBe(true);
+    expect(auditLines()).toHaveLength(6);
+    expect(auditText()).not.toContain(TOKEN);
+  });
+
+  it('a partial failure is told per pair: only the refused pair is refused, with its reason', async () => {
+    const ids = sessions(4242, 4343);
+    const table = join(root, 'rules-by-cwd.json');
+    writeFileSync(table, JSON.stringify({ p4343: [{ name: 'rm', decision: 'deny', source: 'config', bypassable: false, hardcoded: false }, { name: 'git-push', decision: 'ask', source: 'default', bypassable: true, hardcoded: false }] }));
+    const cli = fake('ok', { FAKE_ADMIN_RULES_BY_CWD: table });
+    const { body } = await postGrants(mod(), grantBody(ids, { categories: ['rm', 'git-push'] }));
+    expect(body.results.map((result: { category: string; status: string; code: string }) => [result.category, result.status, result.code])).toEqual([
+      ['rm', 'granted', ''],
+      ['git-push', 'granted', ''],
+      ['rm', 'refused', 'not-bypassable'],
+      ['git-push', 'granted', ''],
+    ]);
+    expect(body.results[2].text).toMatch(/'rm' cannot be bypassed/);
+    expect(grantCalls(cli)).toHaveLength(3);
+  });
+
+  it('when the PIN token expires on the first category of a session, its next categories are not attempted and audited, with the actionable message', async () => {
+    const ids = sessions(4242);
+    const cli = fake('grant-elevation');
+    const { body } = await postGrants(mod(), grantBody(ids, { categories: ['rm', 'git-push', 'git-commit-push'] }));
+    expect(body.results.map((result: { category: string; status: string; code: string }) => [result.category, result.status, result.code])).toEqual([
+      ['rm', 'failed', 'pin-expired'],
+      ['git-push', 'not-attempted', 'pin-expired'],
+      ['git-commit-push', 'not-attempted', 'pin-expired'],
+    ]);
+    expect(body.results[2].text).toMatch(/Enter the PIN again and retry/);
+    expect(grantCalls(cli)).toHaveLength(1);
+    expect(auditLines().map((line) => String(line['outcome']).split(':')[0])).toEqual(['failed', 'not-attempted', 'not-attempted']);
+  });
+
+  it('an unknown session gets one refused result per category', async () => {
+    const cli = fake();
+    const { body } = await postGrants(mod(), grantBody([ID(9999)], { categories: ['rm', 'git-push'] }));
+    expect(body.results.map((result: { category: string; status: string; code: string }) => [result.category, result.status, result.code])).toEqual([
+      ['rm', 'refused', 'unknown-session'],
+      ['git-push', 'refused', 'unknown-session'],
+    ]);
+    expect(cli.calls()).toEqual([]);
+  });
+
+  it('the pair cap: the message says sessions x categories and what to do; exactly 60 pairs is accepted by the parser, 61 is not', () => {
+    const ids = (count: number): string[] => Array.from({ length: count }, (_, index) => ID(index + 1));
+    const body = (count: number, categories: string[]): unknown => ({ requestId: 'b-1', categories, mode: 'once', rationale: 'x', sessions: ids(count) });
+    expect(parseGrantBatch(body(20, ['a1', 'a2', 'a3'])).sessionIds).toHaveLength(20);
+    expect(parseGrantBatch(body(10, ['a1', 'a2', 'a3', 'a4', 'a5', 'a6'])).grant.categories).toHaveLength(6);
+    expect(() => parseGrantBatch(body(20, ['a1', 'a2', 'a3', 'a4']))).toThrow(/at most 60 bypasses \(sessions x categories\), got 20 x 4 = 80/);
+    expect(() => parseGrantBatch(body(11, ['a1', 'a2', 'a3', 'a4', 'a5', 'a6']))).toThrow(/66/);
+  });
+});
+
 describe('POST /guardrails/batch/grants: the PIN token expires mid-batch', () => {
   it('stops launching new grants, reports the rest as not-attempted with the actionable message, audits them', async () => {
     const ids = sessions(4242, 4343, 4444, 4545, 4646, 4747);
@@ -321,7 +395,7 @@ describe('POST /guardrails/batch/grants: idempotency and duplicates', () => {
     const body = grantBody(ids);
     await postGrants(m, body);
     const before = cli.calls().length;
-    const other = await postGrants(m, { ...body, category: 'git-push' });
+    const other = await postGrants(m, { ...body, categories: ['git-push'] });
     expect(other.status).toBe(409);
     expect(other.body).toMatchObject({ ok: false, error: { code: 'request-id-reused' } });
     expect(cli.calls()).toHaveLength(before);
@@ -363,8 +437,13 @@ describe('POST /guardrails/batch/grants: the body', () => {
     ['an unknown field (a folder)', (s: string[]) => grantBody(s, { cwd: '/x' })],
     ['no requestId', (s: string[]) => ({ ...grantBody(s), requestId: undefined })],
     ['a requestId with a slash', (s: string[]) => grantBody(s, { requestId: 'a/b' })],
-    ['no category', (s: string[]) => ({ ...grantBody(s), category: undefined })],
-    ['a category with a flag', (s: string[]) => grantBody(s, { category: 'rm --force' })],
+    ['no categories', (s: string[]) => ({ ...grantBody(s), categories: undefined })],
+    ['the old single field "category" (replaced by categories)', (s: string[]) => ({ ...grantBody(s), categories: undefined, category: 'rm' })],
+    ['an empty list of categories', (s: string[]) => grantBody(s, { categories: [] })],
+    ['a category with a flag', (s: string[]) => grantBody(s, { categories: ['rm --force'] })],
+    ['a category listed twice', (s: string[]) => grantBody(s, { categories: ['rm', 'git-push', 'rm'] })],
+    ['7 categories (the cap is 6)', (s: string[]) => grantBody(s, { categories: ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7'] })],
+    ['11 sessions x 6 categories (66 bypasses, the cap is 60)', () => grantBody(Array.from({ length: 11 }, (_, index) => ID(index + 1)), { categories: ['a1', 'a2', 'a3', 'a4', 'a5', 'a6'] })],
     ['a mode out of the list', (s: string[]) => grantBody(s, { mode: '1h' })],
     ['an empty rationale', (s: string[]) => grantBody(s, { rationale: '  ' })],
     ['a rationale with a line break', (s: string[]) => grantBody(s, { rationale: 'a\nb' })],

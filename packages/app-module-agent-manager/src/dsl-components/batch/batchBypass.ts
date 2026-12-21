@@ -1,11 +1,11 @@
-import { MAX_BATCH_GRANT_SESSIONS, MAX_BATCH_REVOKE_ITEMS, type BatchGrantResult, type BatchGrantStatus, type BatchRevokeResult, type BatchRevokeStatus, type CliGrantDto, type GrantModeDto, type RuleCategoryDto } from '../shared.js';
-import { addableCategories, modeWords } from '../logic/grantForm.js';
+import { MAX_BATCH_GRANT_PAIRS, MAX_BATCH_GRANT_SESSIONS, MAX_BATCH_REVOKE_ITEMS, MAX_CATEGORIES_PER_GRANT, type BatchGrantResult, type BatchGrantStatus, type BatchRevokeResult, type BatchRevokeStatus, type CliGrantDto, type GrantModeDto, type RuleCategoryDto } from '../shared.js';
+import { addableCategories, categoriesText, modeWords } from '../logic/grantForm.js';
 
 /*
  * The rules of the batch Add bypass and Remove bypass dialogs (threat-model T-24): which categories to offer, what the button says, how the results read. Pure.
  */
 
-export { MAX_BATCH_GRANT_SESSIONS, MAX_BATCH_REVOKE_ITEMS };
+export { MAX_BATCH_GRANT_PAIRS, MAX_BATCH_GRANT_SESSIONS, MAX_BATCH_REVOKE_ITEMS };
 
 /** The categories that a bypass can lift in EVERY list (one list per distinct folder), in the order and with the decision of the first list. */
 export function commonCategories(lists: readonly (readonly RuleCategoryDto[])[]): RuleCategoryDto[] {
@@ -20,14 +20,15 @@ export function commonCategories(lists: readonly (readonly RuleCategoryDto[])[])
 export const sessionsOf = (count: number): string => (count === 1 ? '1 session' : `${count} sessions`);
 export const bypassesOf = (count: number): string => (count === 1 ? '1 bypass' : `${count} bypasses`);
 
-/** "Allow rm once in 3 sessions", "Allow git-push for 30 min in 1 session". */
-export function grantConfirmLine(category: string, mode: GrantModeDto, count: number): string {
-  return `Allow ${category} ${mode === 'once' ? '' : 'for '}${modeWords(mode)} in ${sessionsOf(count)}`;
+/** "Allow rm, kill once in 3 sessions", "Allow git-push for 30 min in 1 session". */
+export function grantConfirmLine(categories: readonly string[], mode: GrantModeDto, count: number): string {
+  return `Allow ${categoriesText(categories)} ${mode === 'once' ? '' : 'for '}${modeWords(mode)} in ${sessionsOf(count)}`;
 }
 
 export interface GrantBlockInput {
   count: number;
-  category: string;
+  /** The categories chosen (none yet: the button asks to choose). */
+  categories: readonly string[];
   /** What `rationaleProblem` says of the reason: '' when it is fine. */
   reasonProblem: string;
   /** The rules are still being read. */
@@ -37,7 +38,7 @@ export interface GrantBlockInput {
 }
 
 /** Why the Add bypass button is off, in words; empty when the batch can be sent. */
-export function grantBlockText({ count, category, reasonProblem, loading, choices = 0 }: GrantBlockInput): string {
+export function grantBlockText({ count, categories, reasonProblem, loading, choices = 0 }: GrantBlockInput): string {
   if (count === 0) {
     return 'Select at least one session.';
   }
@@ -47,11 +48,17 @@ export function grantBlockText({ count, category, reasonProblem, loading, choice
   if (loading) {
     return 'Reading the categories from the plugin...';
   }
-  if (category === '' && choices > 0) {
-    return 'Choose the category to bypass.';
+  if (categories.length === 0 && choices > 0) {
+    return 'Choose at least one category to bypass.';
   }
-  if (category === '') {
+  if (categories.length === 0) {
     return 'No category can be bypassed in every selected folder: select fewer sessions, or sessions of folders with the same rules.';
+  }
+  if (categories.length > MAX_CATEGORIES_PER_GRANT) {
+    return `At most ${MAX_CATEGORIES_PER_GRANT} categories per request: remove ${categories.length - MAX_CATEGORIES_PER_GRANT}.`;
+  }
+  if (count * categories.length > MAX_BATCH_GRANT_PAIRS) {
+    return `A batch grants at most ${MAX_BATCH_GRANT_PAIRS} bypasses (sessions x categories), now ${count} x ${categories.length} = ${count * categories.length}: untick sessions or remove categories.`;
   }
   return reasonProblem;
 }
@@ -69,9 +76,39 @@ export function grantSummaryText(results: readonly BatchGrantResult[]): string {
 /** The codes of the PIN token: a session that failed on them was granted nothing and may be retried once the PIN is entered again. */
 const TOKEN_CODES = ['pin-expired', 'pin-not-set'];
 
-/** The sessions a second batch may retry: the not-attempted ones, and those that failed because the PIN token expired. Never a refusal. */
-export function retryableGrantIds(results: readonly BatchGrantResult[]): string[] {
-  return results.filter((result) => result.status === 'not-attempted' || (result.status === 'failed' && TOKEN_CODES.includes(result.code))).map((result) => result.sessionId);
+/** The pairs a second batch may retry: the not-attempted ones, and those that failed because the PIN token expired. Never a refusal, never a granted pair. */
+export function retryableGrants(results: readonly BatchGrantResult[]): BatchGrantResult[] {
+  return results.filter((result) => result.status === 'not-attempted' || (result.status === 'failed' && TOKEN_CODES.includes(result.code)));
+}
+
+/**
+ * The retry as requests: one per category (its sessions). A request is the product of its categories and its sessions, so one request for several categories could
+ * grant again a pair that already went through; one category per request never does.
+ */
+export function retryGroups(results: readonly BatchGrantResult[]): { category: string; sessionIds: string[] }[] {
+  const groups = new Map<string, string[]>();
+  for (const result of retryableGrants(results)) {
+    groups.set(result.category, [...(groups.get(result.category) ?? []), result.sessionId]);
+  }
+  return [...groups.entries()].map(([category, sessionIds]) => ({ category, sessionIds }));
+}
+
+const pairKey = (result: Pick<BatchGrantResult, 'sessionId' | 'category'>): string => `${result.sessionId.toLowerCase()}|${result.category}`;
+
+/** The results of a retry replace the earlier ones of the same pair; the other pairs stay as they were. */
+export function mergeGrantResults(previous: readonly BatchGrantResult[], answered: readonly BatchGrantResult[]): BatchGrantResult[] {
+  return previous.map((old) => answered.find((fresh) => pairKey(fresh) === pairKey(old)) ?? old);
+}
+
+/** The granted pairs by session, in the order of the results: "shop-a: rm, kill". */
+export function grantedBySession(results: readonly BatchGrantResult[]): { sessionId: string; name: string; categories: string[] }[] {
+  const sessions = new Map<string, { sessionId: string; name: string; categories: string[] }>();
+  for (const result of results.filter((item) => item.status === 'granted')) {
+    const known = sessions.get(result.sessionId) ?? { sessionId: result.sessionId, name: result.name, categories: [] };
+    known.categories.push(result.category);
+    sessions.set(result.sessionId, known);
+  }
+  return [...sessions.values()];
 }
 
 const PROBLEM_ORDER: BatchGrantStatus[] = ['failed', 'refused', 'not-attempted'];
@@ -97,9 +134,9 @@ export function grantProblemText(result: BatchGrantResult): string {
   return result.text.toLowerCase().startsWith(words.toLowerCase()) ? result.text : `${words}: ${result.text}`;
 }
 
-/** The results as plain text, one line per session (the Copy button). */
+/** The results as plain text, one line per session and category (the Copy button). */
 export function grantResultsText(results: readonly BatchGrantResult[]): string {
-  return results.map((result) => `${result.name} (${result.sessionId}): ${result.status}${result.text === '' ? '' : `. ${result.text}`}`).join('\n');
+  return results.map((result) => `${result.name} (${result.sessionId}) ${result.category}: ${result.status}${result.text === '' ? '' : `. ${result.text}`}`).join('\n');
 }
 
 /** A bypass of one session in the revoke list. */

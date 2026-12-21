@@ -55,7 +55,7 @@ export interface FeedActions {
   /** POST /guardrails/grants/{id}/revoke (PIN): `id` is the bypass id. */
   revokeBypass: ActionRunner<{ id: string; sessionId: string }>;
   /** POST /guardrails/sessions/{sessionId}/grants (PIN). */
-  addBypass: ActionRunner<{ sessionId: string; category: string; mode: string; rationale: string }>;
+  addBypass: ActionRunner<{ sessionId: string; categories: string[]; mode: string; rationale: string }>;
   /** POST /sessions/{sessionId}/reply (PIN): the body of the reply (`messageId` makes a retry safe) next to the session id. */
   sendReply: ActionRunner<{ sessionId: string } & ReplyRequest>;
   /** PUT /sessions/{sessionId}/reply/transport: `transportId` null follows the default again. */
@@ -63,7 +63,7 @@ export interface FeedActions {
   /** POST /sessions/batch/reply (PIN): `requestId` makes a retry of the same send safe. */
   sendBatchReply: ActionRunner<{ ids: string[]; text: string; requestId: string }>;
   /** POST /guardrails/batch/grants (PIN): `requestId` makes a retry safe. */
-  addBatchBypass: ActionRunner<{ requestId: string; category: string; mode: string; rationale: string; sessions: string[] }>;
+  addBatchBypass: ActionRunner<{ requestId: string; categories: string[]; mode: string; rationale: string; sessions: string[] }>;
   /** POST /guardrails/batch/revoke (PIN): `requestId` makes a retry safe. */
   removeBatchBypass: ActionRunner<{ requestId: string; items: { sessionId: string; grantId: string }[] }>;
   /** POST /sessions/{sessionId}/marks: the flag and/or the unread mark. */

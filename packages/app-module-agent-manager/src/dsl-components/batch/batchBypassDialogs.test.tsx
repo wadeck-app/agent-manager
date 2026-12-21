@@ -66,7 +66,7 @@ function rulesRoutes(): Record<string, FakeAnswer> {
   };
 }
 
-const granted = (target: typeof shopA, id: string): BatchGrantResult => ({ sessionId: target.sessionId, name: target.displayName, status: 'granted', code: '', text: 'Granted rm (once)', id });
+const granted = (target: typeof shopA, id: string, category = 'rm'): BatchGrantResult => ({ sessionId: target.sessionId, name: target.displayName, category, status: 'granted', code: '', text: `Granted ${category} (once)`, id });
 const post = (calls: Call[], path: string): Call | undefined => calls.find((call) => call.method === 'POST' && call.path === path);
 
 async function fillAndSubmit(dialog: HTMLElement): Promise<void> {
@@ -83,11 +83,10 @@ describe('BatchAddBypassDialog', () => {
     for (const name of ['shop-owner', 'shop-helper', 'api-owner']) {
       expect(within(dialog).getByText(name)).toBeInTheDocument();
     }
-    const combobox = await within(dialog).findByRole('combobox', { name: /Category/ });
-    // One category on offer is the choice: the field shows it, and focusing it lists it.
-    await waitFor(() => expect(combobox).toHaveValue('rm: denied (default)'));
-    fireEvent.focus(combobox);
-    expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual(['rm: denied (default)']);
+    const combobox = await within(dialog).findByRole('combobox', { name: /category/i });
+    // One category on offer is the choice: it is the chosen tag, and nothing is left to add in the list.
+    await waitFor(() => expect(within(within(dialog).getByRole('group', { name: 'Chosen categories' })).getByText('rm')).toBeInTheDocument());
+    expect(combobox).toBeDisabled();
     expect(calls.filter((call) => call.path.endsWith('/rules')).map((call) => call.path).sort()).toEqual([`/guardrails/sessions/${shopA.sessionId}/rules`, `/guardrails/sessions/${api.sessionId}/rules`].sort());
     expect(within(dialog).getByText(/can be bypassed in every selected folder/)).toBeInTheDocument();
     // The reason is optional: a category to lift is all the button needs.
@@ -110,7 +109,7 @@ describe('BatchAddBypassDialog', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Add a bypass to 3 sessions' });
     expect(await within(dialog).findByText('Reading the categories from the plugin: 1 of 2 folders...')).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeDisabled();
-    fireEvent.focus(within(dialog).getByRole('combobox', { name: /Category/ }));
+    fireEvent.focus(within(dialog).getByRole('combobox', { name: /category/i }));
     expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual(['git-push: denied (default)', 'rm: denied (default)']);
     release();
     await waitFor(() => expect(within(dialog).queryByText(/Reading the categories/)).not.toBeInTheDocument());
@@ -218,7 +217,7 @@ describe('BatchAddBypassDialog', () => {
       ...rulesRoutes(),
       [ADD]: async () => {
         await gate;
-        return { body: { ok: true, requestId: 'r', category: 'rm', mode: 'once', replayed: false, results: answer, counts: { granted: 3, refused: 0, failed: 0, 'not-attempted': 0 } } };
+        return { body: { ok: true, requestId: 'r', categories: ['rm'], mode: 'once', replayed: false, results: answer, counts: { granted: 3, refused: 0, failed: 0, 'not-attempted': 0 } } };
       },
     });
     render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
@@ -232,49 +231,49 @@ describe('BatchAddBypassDialog', () => {
   it('sends one request with the full session ids, then lists granted, refused (with the reason) and not attempted per session', async () => {
     const answer: BatchGrantResult[] = [
       granted(shopA, 'c0ffee01'),
-      { sessionId: shopB.sessionId, name: shopB.displayName, status: 'refused', code: 'not-bypassable', text: "'rm' cannot be bypassed: it is hardcoded in the plugin" },
-      { sessionId: api.sessionId, name: api.displayName, status: 'not-attempted', code: 'pin-expired', text: 'Not attempted: the PIN access token expired. Enter the PIN again and retry the remaining sessions.' },
+      { sessionId: shopB.sessionId, name: shopB.displayName, category: 'rm', status: 'refused', code: 'not-bypassable', text: "'rm' cannot be bypassed: it is hardcoded in the plugin" },
+      { sessionId: api.sessionId, name: api.displayName, category: 'rm', status: 'not-attempted', code: 'pin-expired', text: 'Not attempted: the PIN access token expired. Enter the PIN again and retry the remaining sessions.' },
     ];
-    const { calls } = stubFetch({ ...CSRF, ...rulesRoutes(), [ADD]: { body: { ok: true, requestId: 'r', category: 'rm', mode: 'once', replayed: false, results: answer, counts: { granted: 1, refused: 1, failed: 0, 'not-attempted': 1 } } } });
+    const { calls } = stubFetch({ ...CSRF, ...rulesRoutes(), [ADD]: { body: { ok: true, requestId: 'r', categories: ['rm'], mode: 'once', replayed: false, results: answer, counts: { granted: 1, refused: 1, failed: 0, 'not-attempted': 1 } } } });
     render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
     const dialog = await screen.findByRole('dialog');
     await fillAndSubmit(dialog);
     const summary = await screen.findByText('1 granted, 1 refused, 1 not attempted');
     expect(summary).toBeInTheDocument();
-    const body = post(calls, '/guardrails/batch/grants')?.body as { requestId: string; category: string; mode: string; rationale: string; sessions: string[] };
-    expect(body).toMatchObject({ category: 'rm', mode: 'once', rationale: 'clean the build folders', sessions: [shopA.sessionId, shopB.sessionId, api.sessionId] });
+    const body = post(calls, '/guardrails/batch/grants')?.body as { requestId: string; categories: string[]; mode: string; rationale: string; sessions: string[] };
+    expect(body).toMatchObject({ categories: ['rm'], mode: 'once', rationale: 'clean the build folders', sessions: [shopA.sessionId, shopB.sessionId, api.sessionId] });
     expect(body.requestId).toMatch(/^[A-Za-z0-9_-]{1,64}$/);
     // One line per session that went wrong, failures first, each with its status once and its reason; the granted one is not repeated there.
     const list = screen.getByRole('list', { name: 'Results' });
     const lines = within(list).getAllByRole('listitem');
     expect(lines.map((item) => item.getAttribute('data-result-status'))).toEqual(['refused', 'not-attempted']);
-    expect(lines.map((item) => item.textContent)).toEqual(["shop-helper: Refused: 'rm' cannot be bypassed: it is hardcoded in the plugin", 'api-owner: Not attempted: the PIN access token expired. Enter the PIN again and retry the remaining sessions.']);
+    expect(lines.map((item) => item.textContent)).toEqual(["shop-helper (rm): Refused: 'rm' cannot be bypassed: it is hardcoded in the plugin", 'api-owner (rm): Not attempted: the PIN access token expired. Enter the PIN again and retry the remaining sessions.']);
     expect(within(list).queryByText(/Granted/)).toBeNull();
     // The granted sessions are behind a collapsed list.
     expect(screen.queryByRole('list', { name: 'Granted sessions' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Granted sessions \(1\)/ }));
-    expect(within(screen.getByRole('list', { name: 'Granted sessions' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['shop-owner']);
+    expect(within(screen.getByRole('list', { name: 'Granted sessions' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['shop-owner: rm']);
   });
 
   it('when everything is granted: one summary line and no row per session until the details are opened', async () => {
     const answer: BatchGrantResult[] = [granted(shopA, 'c0ffee01'), granted(shopB, 'c0ffee02'), granted(api, 'c0ffee03')];
-    stubFetch({ ...CSRF, ...rulesRoutes(), [ADD]: { body: { ok: true, requestId: 'r', category: 'rm', mode: 'once', replayed: false, results: answer, counts: { granted: 3, refused: 0, failed: 0, 'not-attempted': 0 } } } });
+    stubFetch({ ...CSRF, ...rulesRoutes(), [ADD]: { body: { ok: true, requestId: 'r', categories: ['rm'], mode: 'once', replayed: false, results: answer, counts: { granted: 3, refused: 0, failed: 0, 'not-attempted': 0 } } } });
     render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
     const dialog = await screen.findByRole('dialog');
     await fillAndSubmit(dialog);
     expect(await screen.findByText('3 granted')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Results' })).toBeNull();
-    expect(screen.queryByText('shop-helper')).toBeNull();
+    expect(screen.queryByText(/shop-helper/)).toBeNull();
     expect(screen.queryByText('Granted rm (once)')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Granted sessions \(3\)/ }));
-    expect(within(screen.getByRole('list', { name: 'Granted sessions' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['shop-owner', 'shop-helper', 'api-owner']);
+    expect(within(screen.getByRole('list', { name: 'Granted sessions' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['shop-owner: rm', 'shop-helper: rm', 'api-owner: rm']);
   });
 
   it('several categories: none is chosen by default, the list is alphabetical and typing filters it, the button says to choose', async () => {
     stubFetch({ ...CSRF, [RULES(shopA.sessionId)]: { body: rulesOf(shopA.sessionId, '/w/shop', [rule('rm'), rule('Kill'), rule('git-push'), rule('ssh-config', { bypassable: false, hardcoded: true })]) } });
     render(<BatchAddBypassDialog rows={[shopA, shopB]} onClose={vi.fn()} />);
     const dialog = await screen.findByRole('dialog');
-    const combobox = await within(dialog).findByRole('combobox', { name: /Category/ });
+    const combobox = await within(dialog).findByRole('combobox', { name: /category/i });
     await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeDisabled());
     expect(combobox).toHaveValue('');
     expect(within(dialog).queryByText(/^Allow /)).toBeNull();
@@ -287,11 +286,102 @@ describe('BatchAddBypassDialog', () => {
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
   });
 
+  it('SEVERAL categories: one request holds them all (one PIN), the sentence lists them, the results say the category of each problem, the copy has one line per pair', async () => {
+    const answer: BatchGrantResult[] = [
+      granted(shopA, 'c0ffee01', 'rm'),
+      granted(shopA, 'c0ffee02', 'git-push'),
+      granted(shopB, 'c0ffee03', 'rm'),
+      { sessionId: shopB.sessionId, name: shopB.displayName, category: 'git-push', status: 'refused', code: 'not-bypassable', text: "'git-push' cannot be bypassed here. Change the rules." },
+    ];
+    const { calls } = stubFetch({
+      ...CSRF,
+      [RULES(shopA.sessionId)]: { body: rulesOf(shopA.sessionId, '/w/shop', [rule('rm'), rule('git-push'), rule('kill')]) },
+      [ADD]: { body: { ok: true, requestId: 'r', categories: ['rm', 'git-push'], mode: 'once', replayed: false, results: answer, counts: { granted: 3, refused: 1, failed: 0, 'not-attempted': 0 } } },
+    });
+    render(<BatchAddBypassDialog rows={[shopA, shopB]} onClose={vi.fn()} />);
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByRole('combobox', { name: /category/i });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'rm' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'kill' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove kill' }));
+    const combobox = within(dialog).getByRole('combobox', { name: /category/i });
+    fireEvent.change(combobox, { target: { value: 'git' } });
+    fireEvent.click(await screen.findByRole('option', { name: /^git-push:/ }));
+    expect(await within(dialog).findByText('Allow rm, git-push once in 2 sessions')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
+    await screen.findByText('3 granted, 1 refused');
+    expect(calls.filter((call) => call.method === 'POST' && call.path === '/guardrails/batch/grants')).toHaveLength(1);
+    expect(post(calls, '/guardrails/batch/grants')?.body).toMatchObject({ categories: ['rm', 'git-push'], sessions: [shopA.sessionId, shopB.sessionId] });
+    const lines = within(screen.getByRole('list', { name: 'Results' })).getAllByRole('listitem');
+    expect(lines.map((item) => item.textContent)).toEqual(["shop-helper (git-push): Refused: 'git-push' cannot be bypassed here. Change the rules."]);
+    fireEvent.click(screen.getByRole('button', { name: /Granted sessions \(2\)/ }));
+    expect(within(screen.getByRole('list', { name: 'Granted sessions' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['shop-owner: rm, git-push', 'shop-helper: rm']);
+  });
+
+  it('the button is off with the numbers when sessions x categories is above 60 (11 sessions x 6 categories)', async () => {
+    const eleven = Array.from({ length: 11 }, (_, index) => row({ displayName: `agent-${index}`, cwd: '/w/shop' }));
+    const names = ['rm', 'kill', 'git-push', 'zip', 'tar', 'curl'];
+    stubFetch({ ...CSRF, [RULES(eleven[0]?.sessionId ?? '')]: { body: rulesOf('x', '/w/shop', names.map((name) => rule(name))) } });
+    render(<BatchAddBypassDialog rows={eleven} onClose={vi.fn()} />);
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByRole('combobox', { name: /category/i });
+    for (const name of ['zip', 'tar', 'curl']) {
+      fireEvent.change(within(dialog).getByRole('combobox', { name: /category/i }), { target: { value: name } });
+      fireEvent.click(await screen.findByRole('option', { name: new RegExp(`^${name}:`) }));
+    }
+    for (const name of ['rm', 'kill']) {
+      fireEvent.click(within(dialog).getByRole('button', { name }));
+    }
+    // 5 categories x 11 sessions = 55: allowed.
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled());
+    fireEvent.change(within(dialog).getByRole('combobox', { name: /category/i }), { target: { value: 'git-push' } });
+    fireEvent.click(await screen.findByRole('option', { name: /^git-push:/ }));
+    expect((await within(dialog).findAllByText('A batch grants at most 60 bypasses (sessions x categories), now 11 x 6 = 66: untick sessions or remove categories.')).length).toBeGreaterThan(0);
+    expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeDisabled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove curl' }));
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled());
+  });
+
+  it('Retry sends ONE request per category with only its sessions (a granted pair is never asked again), each with a new requestId', async () => {
+    const notAttempted = (target: typeof shopA, category: string): BatchGrantResult => ({ sessionId: target.sessionId, name: target.displayName, category, status: 'not-attempted', code: 'pin-expired', text: 'Not attempted: expired. Enter the PIN again and retry the remaining bypasses.' });
+    const first: BatchGrantResult[] = [granted(shopA, 'c0ffee01', 'rm'), notAttempted(shopA, 'git-push'), notAttempted(shopB, 'rm'), notAttempted(shopB, 'git-push')];
+    let count = 0;
+    const { calls } = stubFetch({
+      ...CSRF,
+      [RULES(shopA.sessionId)]: { body: rulesOf(shopA.sessionId, '/w/shop', [rule('rm'), rule('git-push')]) },
+      [ADD]: (call) => {
+        count += 1;
+        const sent = call.body as { sessions: string[]; categories: string[] };
+        const results = count === 1 ? first : sent.sessions.flatMap((id) => sent.categories.map((category) => granted(id === shopA.sessionId ? shopA : shopB, `c0ffee${count}${id.slice(-1)}`, category)));
+        return { body: { ok: true, requestId: 'r', categories: sent.categories, mode: 'once', replayed: false, results, counts: { granted: results.length, refused: 0, failed: 0, 'not-attempted': 0 } } };
+      },
+    });
+    render(<BatchAddBypassDialog rows={[shopA, shopB]} onClose={vi.fn()} />);
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByRole('combobox', { name: /category/i });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'rm' }));
+    fireEvent.change(within(dialog).getByRole('combobox', { name: /category/i }), { target: { value: 'git' } });
+    fireEvent.click(await screen.findByRole('option', { name: /^git-push:/ }));
+    await within(dialog).findByText('Allow rm, git-push once in 2 sessions');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
+    await screen.findByText('1 granted, 3 not attempted');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry the 3 not attempted' }));
+    await screen.findByText('4 granted');
+    const posts = calls.filter((call) => call.method === 'POST' && call.path === '/guardrails/batch/grants').map((call) => call.body as { requestId: string; sessions: string[]; categories: string[] });
+    expect(posts.map((post) => [post.categories, post.sessions])).toEqual([
+      [['rm', 'git-push'], [shopA.sessionId, shopB.sessionId]],
+      [['git-push'], [shopA.sessionId, shopB.sessionId]],
+      [['rm'], [shopB.sessionId]],
+    ]);
+    expect(new Set(posts.map((post) => post.requestId)).size).toBe(3);
+    expect(screen.queryByRole('button', { name: /Retry the/ })).toBeNull();
+  });
+
   it('Retry the rest sends only the not-attempted sessions with a NEW requestId, once per click, and merges the answer; nothing retries by itself', async () => {
     const first: BatchGrantResult[] = [
       granted(shopA, 'c0ffee01'),
-      { sessionId: shopB.sessionId, name: shopB.displayName, status: 'not-attempted', code: 'pin-expired', text: 'Not attempted: expired. Enter the PIN again and retry the remaining sessions.' },
-      { sessionId: api.sessionId, name: api.displayName, status: 'not-attempted', code: 'pin-expired', text: 'Not attempted: expired. Enter the PIN again and retry the remaining sessions.' },
+      { sessionId: shopB.sessionId, name: shopB.displayName, category: 'rm', status: 'not-attempted', code: 'pin-expired', text: 'Not attempted: expired. Enter the PIN again and retry the remaining sessions.' },
+      { sessionId: api.sessionId, name: api.displayName, category: 'rm', status: 'not-attempted', code: 'pin-expired', text: 'Not attempted: expired. Enter the PIN again and retry the remaining sessions.' },
     ];
     let count = 0;
     const { calls } = stubFetch({
@@ -301,7 +391,7 @@ describe('BatchAddBypassDialog', () => {
         count += 1;
         const sent = (call.body as { sessions: string[] }).sessions;
         const results = count === 1 ? first : sent.map((id) => granted(id === shopB.sessionId ? shopB : api, `c0ffee0${count}`));
-        return { body: { ok: true, requestId: 'r', category: 'rm', mode: 'once', replayed: false, results, counts: { granted: results.length, refused: 0, failed: 0, 'not-attempted': 0 } } };
+        return { body: { ok: true, requestId: 'r', categories: ['rm'], mode: 'once', replayed: false, results, counts: { granted: results.length, refused: 0, failed: 0, 'not-attempted': 0 } } };
       },
     });
     render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
@@ -328,7 +418,7 @@ describe('BatchAddBypassDialog', () => {
       ...rulesRoutes(),
       [ADD]: () => {
         count += 1;
-        return count === 1 ? { status: 409, body: { ok: false, error: { code: 'request-id-reused', message: 'The requestId was already used', hint: 'Send a new one.' } } } : { body: { ok: true, requestId: 'r', category: 'rm', mode: 'once', replayed: true, results: [granted(shopA, 'c0ffee01')], counts: { granted: 1, refused: 0, failed: 0, 'not-attempted': 0 } } };
+        return count === 1 ? { status: 409, body: { ok: false, error: { code: 'request-id-reused', message: 'The requestId was already used', hint: 'Send a new one.' } } } : { body: { ok: true, requestId: 'r', categories: ['rm'], mode: 'once', replayed: true, results: [granted(shopA, 'c0ffee01')], counts: { granted: 1, refused: 0, failed: 0, 'not-attempted': 0 } } };
       },
     });
     render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);

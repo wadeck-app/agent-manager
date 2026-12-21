@@ -142,7 +142,7 @@ $actions:
     notifyFailure: false
     strictParams: true
     omitUrlParamsFromBody: true
-  # Add bypass: payload `{ sessionId, category, mode, rationale }`, `sessionId` fills {sessionId}, the rest is the body.
+  # Add bypass: payload `{ sessionId, categories, mode, rationale }` (1 to 6 categories, one PIN, one outcome each in the answer), `sessionId` fills {sessionId}, the rest is the body.
   addBypass:
     $type: http
     url: POST /api/modules/agent-manager/guardrails/sessions/{sessionId}/grants

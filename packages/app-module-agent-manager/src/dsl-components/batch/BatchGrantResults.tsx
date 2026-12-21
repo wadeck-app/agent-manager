@@ -1,15 +1,16 @@
 import { Banner, Collapsible, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { BatchGrantResult, BatchGrantStatus } from '../shared.js';
-import { grantProblemText, grantSummaryText, splitGrantResults } from './batchBypass.js';
+import { grantedBySession, grantProblemText, grantSummaryText, splitGrantResults } from './batchBypass.js';
 
 const PROBLEM_TONE: Record<BatchGrantStatus, 'success' | 'danger' | 'warning'> = { granted: 'success', refused: 'danger', failed: 'danger', 'not-attempted': 'warning' };
 
 /**
- * The answer of a batch grant, in few lines: one summary, then ONE line per session that went wrong (its name and its status with the reason, failures first),
- * and the sessions that were granted behind a collapsed list (their status is the summary's: nothing to repeat per session).
+ * The answer of a batch grant, in few lines: one summary, then ONE line per (session, category) pair that went wrong (the session, the category and the status with the
+ * reason, failures first), and the granted pairs behind a collapsed list, one line per session with its categories (their status is the summary's: nothing to repeat).
  */
 export function BatchGrantResults({ results, error, busy }: { results: readonly BatchGrantResult[]; error: string; busy: boolean }) {
-  const { problems, granted } = splitGrantResults(results);
+  const { problems } = splitGrantResults(results);
+  const granted = grantedBySession(results);
   return (
     <VerticalStack gap="gap-3" data-batch-results="">
       <Text text={grantSummaryText(results)} weight="medium" live data={{ batchSummary: '' }} />
@@ -17,9 +18,10 @@ export function BatchGrantResults({ results, error, busy }: { results: readonly 
       {problems.length === 0 ? null : (
         <VerticalStack as="ul" ariaLabel="Results" gap="gap-1.5">
           {problems.map((result) => (
-            <VerticalStack key={result.sessionId} as="li" gap="gap-0" data-result-status={result.status}>
+            <VerticalStack key={`${result.sessionId}|${result.category}`} as="li" gap="gap-0" data-result-status={result.status}>
               <Text text="" wrap="words">
                 <Text text={result.name} weight="medium" />
+                <Text text={` (${result.category})`} mono />
                 <Text text={`: ${grantProblemText(result)}`} tone={PROBLEM_TONE[result.status]} />
               </Text>
             </VerticalStack>
@@ -30,8 +32,8 @@ export function BatchGrantResults({ results, error, busy }: { results: readonly 
         <Collapsible title={`Granted sessions (${granted.length})`}>
           <VerticalStack as="ul" ariaLabel="Granted sessions" gap="gap-0.5">
             {granted.map((result) => (
-              <VerticalStack key={result.sessionId} as="li" gap="gap-0" data-result-status={result.status}>
-                <Text text={result.name} size="sm" truncate />
+              <VerticalStack key={result.sessionId} as="li" gap="gap-0" data-result-status="granted">
+                <Text text={`${result.name}: ${result.categories.join(', ')}`} size="sm" truncate />
               </VerticalStack>
             ))}
           </VerticalStack>

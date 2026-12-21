@@ -48,7 +48,9 @@ function render(ui: ReactElement, source: RulesSourceValue | undefined = rules()
 }
 
 const CSRF = { 'GET /csrf': { body: { header: 'x-agent-manager-csrf', token: 't' } } };
-const added = { ok: true, id: 'c0ffee01', category: 'rm', mode: '10m', sessionId: SID, cwd: '/w/shop', expiresAt: Date.now() + 600_000, origin: 'ui', auditError: '' };
+const outcome = (category: string, over: Record<string, unknown> = {}): Record<string, unknown> => ({ sessionId: SID, name: 'shop-owner', category, status: 'granted', code: '', text: `Granted ${category} (10m)`, id: 'c0ffee01', cwd: '/w/shop', ...over });
+const answer = (results: Record<string, unknown>[], mode = '10m'): Record<string, unknown> => ({ ok: true, sessionId: SID, mode, results, counts: { granted: results.filter((item) => item['status'] === 'granted').length, refused: 0, failed: 0, 'not-attempted': 0 } });
+const added = answer([outcome('rm')]);
 
 const okCli = (grants: CliGrantDto[] = []): CliGrantsState => ({ kind: 'ok', data: data(grants) });
 
@@ -57,12 +59,12 @@ async function openDialog(): Promise<HTMLElement> {
   return screen.findByRole('dialog', { name: 'Add a bypass' });
 }
 
-/** Chooses a category in the autocompleted field: its name is typed (that narrows the list, whatever was chosen before), then the option is clicked. */
+/** Adds a category to the selection from the autocompleted field: its name is typed (that narrows the list), then the option is clicked; it shows as a removable tag. */
 async function pickCategory(dialog: HTMLElement, name: string): Promise<void> {
-  const combobox = within(dialog).getByRole('combobox', { name: /Category/ });
+  const combobox = within(dialog).getByRole('combobox', { name: /category/i });
   fireEvent.change(combobox, { target: { value: name } });
   fireEvent.click(await screen.findByRole('option', { name: new RegExp(`^${name}:`) }));
-  await waitFor(() => expect((combobox as HTMLInputElement).value).toMatch(new RegExp(`^${name}:`)));
+  await waitFor(() => expect(within(within(dialog).getByRole('group', { name: 'Chosen categories' })).getByText(name)).toBeInTheDocument());
 }
 
 describe('Add bypass: the control', () => {
@@ -88,7 +90,7 @@ describe('Add bypass: the dialog', () => {
     render(<PermissionsPanel session={session} feed={feed(okCli())} />);
     const dialog = await openDialog();
     // Two categories: none is chosen, the button asks to choose, and the list is alphabetical without the one that cannot be bypassed.
-    const combobox = await within(dialog).findByRole('combobox', { name: /Category/ });
+    const combobox = await within(dialog).findByRole('combobox', { name: /category/i });
     expect(combobox).toHaveValue('');
     await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeDisabled());
     fireEvent.focus(combobox);
@@ -106,7 +108,7 @@ describe('Add bypass: the dialog', () => {
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
   });
 
-  it('the confirm line names the category, the duration, the session and the folder, and follows the choices', async () => {
+  it('the confirm line names EVERY category, the duration, the session and the folder, and follows the choices', async () => {
     stubFetch({ ...CSRF });
     render(<PermissionsPanel session={session} feed={feed(okCli())} />);
     const dialog = await openDialog();
@@ -115,7 +117,23 @@ describe('Add bypass: the dialog', () => {
     fireEvent.click(within(dialog).getByRole('radio', { name: '30 min' }));
     expect(within(dialog).getByText('Allow rm for 30 min in shop-owner (/w/shop)')).toBeInTheDocument();
     await pickCategory(dialog, 'git-push');
+    expect(within(dialog).getByText('Allow rm, git-push for 30 min in shop-owner (/w/shop)')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove rm' }));
     expect(within(dialog).getByText('Allow git-push for 30 min in shop-owner (/w/shop)')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove git-push' }));
+    expect(within(dialog).queryByText(/^Allow /)).toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeDisabled();
+  });
+
+  it('with nothing chosen the button is off with a visible reason', async () => {
+    stubFetch({ ...CSRF });
+    render(<PermissionsPanel session={session} feed={feed(okCli())} />);
+    const dialog = await openDialog();
+    await within(dialog).findByRole('combobox', { name: /category/i });
+    expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeDisabled();
+    fireEvent.mouseEnter(within(dialog).getByRole('button', { name: 'Add bypass' }).parentElement as HTMLElement);
+    fireEvent.focus(within(dialog).getByRole('button', { name: 'Add bypass' }));
+    expect((await screen.findAllByText('Choose at least one category to bypass.')).length).toBeGreaterThan(0);
   });
 
   it('a reason that is too long or has a line break keeps the button off and says why', async () => {
@@ -140,7 +158,7 @@ describe('Add bypass: the dialog', () => {
     expect(within(dialog).getByLabelText(/Reason/)).not.toBeRequired();
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
-    await waitFor(() => expect(addBypass).toHaveBeenCalledWith({ sessionId: SID, category: 'rm', mode: 'once', rationale: DEFAULT_RATIONALE }));
+    await waitFor(() => expect(addBypass).toHaveBeenCalledWith({ sessionId: SID, categories: ['rm'], mode: 'once', rationale: DEFAULT_RATIONALE }));
   });
 
   it('runs the page action with session, category, mode and reason, then closes, says what was added and reloads the list', async () => {
@@ -153,11 +171,58 @@ describe('Add bypass: the dialog', () => {
     fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: 'clean the build folder' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add a bypass' })).toBeNull());
-    expect(addBypass).toHaveBeenCalledWith({ sessionId: SID, category: 'rm', mode: '10m', rationale: 'clean the build folder' });
+    expect(addBypass).toHaveBeenCalledWith({ sessionId: SID, categories: ['rm'], mode: '10m', rationale: 'clean the build folder' });
     expect(screen.getByRole('status')).toHaveTextContent('Added a rm bypass for 10 min (c0ffee01). It is listed below.');
     expect(reload).toHaveBeenCalled();
   });
 
+
+  it('sends SEVERAL categories in ONE call (one PIN) and says what was added for each', async () => {
+    const addBypass = vi.fn().mockResolvedValue(answer([outcome('rm', { id: 'c0ffee01' }), outcome('git-push', { id: 'c0ffee02' })]));
+    render(<PermissionsPanel session={session} feed={feed(okCli())} />, rules(), vi.fn(async () => undefined), { addBypass });
+    const dialog = await openDialog();
+    await pickCategory(dialog, 'rm');
+    await pickCategory(dialog, 'git-push');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add a bypass' })).toBeNull());
+    expect(addBypass).toHaveBeenCalledTimes(1);
+    expect(addBypass).toHaveBeenCalledWith({ sessionId: SID, categories: ['rm', 'git-push'], mode: 'once', rationale: DEFAULT_RATIONALE });
+    expect(screen.getByRole('status')).toHaveTextContent('Added 2 bypasses (rm, git-push) for 10 min (c0ffee01, c0ffee02). They are listed below.');
+  });
+
+  it('a partial failure closes the dialog on what was granted and names, for each category that was not, what happened and the fix', async () => {
+    const refused = outcome('git-push', { status: 'refused', code: 'spam-lock', text: 'The plugin refuses new bypasses for this session for a moment: too many requests. Wait a minute and retry.', id: undefined });
+    const addBypass = vi.fn().mockResolvedValue({ ...answer([outcome('rm'), refused]), counts: { granted: 1, refused: 1, failed: 0, 'not-attempted': 0 } });
+    render(<PermissionsPanel session={session} feed={feed(okCli())} />, rules(), vi.fn(async () => undefined), { addBypass });
+    const dialog = await openDialog();
+    await pickCategory(dialog, 'rm');
+    await pickCategory(dialog, 'git-push');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add a bypass' })).toBeNull());
+    expect(screen.getByRole('status')).toHaveTextContent('Added a rm bypass for 10 min');
+    expect(screen.getByRole('alert')).toHaveTextContent('Not granted: git-push: The plugin refuses new bypasses for this session for a moment: too many requests. Wait a minute and retry.');
+  });
+
+  it('when NOTHING was granted the dialog stays open with one line per category, and the choices and the reason are kept for a retry', async () => {
+    const results = [
+      outcome('rm', { status: 'failed', code: 'pin-expired', text: 'The PIN was entered more than 10 minutes ago: enter it again and retry.', id: undefined }),
+      outcome('git-push', { status: 'not-attempted', code: 'pin-expired', text: 'Not attempted: the PIN access token expired while the request ran. Enter the PIN again and retry the remaining bypasses.', id: undefined }),
+    ];
+    const addBypass = vi.fn().mockResolvedValue({ ...answer(results), counts: { granted: 0, refused: 0, failed: 1, 'not-attempted': 1 } });
+    render(<PermissionsPanel session={session} feed={feed(okCli())} />, rules(), vi.fn(async () => undefined), { addBypass });
+    const dialog = await openDialog();
+    await pickCategory(dialog, 'rm');
+    await pickCategory(dialog, 'git-push');
+    fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: 'because' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
+    const lines = await within(dialog).findByRole('list', { name: 'Not granted' });
+    expect(within(lines).getAllByRole('listitem').map((item) => item.textContent)).toEqual([`rm: ${results[0]?.['text'] as string}`, `git-push: ${results[1]?.['text'] as string}`]);
+    expect(screen.getByRole('dialog', { name: 'Add a bypass' })).toBeInTheDocument();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(within(dialog).getByLabelText(/Reason/)).toHaveValue('because');
+    expect(within(within(dialog).getByRole('group', { name: 'Chosen categories' })).getByText('git-push')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
+  });
 
   // User feedback 2026-12-06: every button gives feedback. Add bypass is busy (aria-busy) while the PIN and the plugin answer.
   it('Add bypass is busy while the request runs', async () => {
@@ -221,7 +286,7 @@ describe('Add bypass: the dialog', () => {
   });
 
   it('an audit warning of the server is shown next to the success', async () => {
-    const addBypass = vi.fn().mockResolvedValue({ ...added, auditError: 'The audit line could not be written to /c/audit: EACCES. The bypass state is as the plugin left it.' });
+    const addBypass = vi.fn().mockResolvedValue(answer([outcome('rm', { text: 'Granted rm (10m). The audit line could not be written to /c/audit: EACCES. The bypass state is as the plugin left it.' })]));
     render(<PermissionsPanel session={session} feed={feed(okCli())} />, rules(), vi.fn(async () => undefined), { addBypass });
     const dialog = await openDialog();
     await pickCategory(dialog, 'rm');

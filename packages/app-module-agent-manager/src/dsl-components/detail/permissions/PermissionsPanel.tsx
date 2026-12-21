@@ -1,7 +1,7 @@
 import { Banner, ButtonAction, HorizontalStack, IconButton, Section, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import { useFeedActions, useGuardrailsFeed } from './GuardrailsFeedContext.js';
-import { failureText, MODE_CHOICES, PAGE_BASE, PageLink, runAction, useNow, type AgentRow, type CliGrantDto, type GrantAddedDto, type GrantRevokedDto } from '../deps.js';
+import { failureText, grantProblemLines, grantWarnings, MODE_CHOICES, PAGE_BASE, PageLink, runAction, useNow, type AgentRow, type CliGrantDto, type GrantRevokedDto, type GrantsAddedDto } from '../deps.js';
 import { BlockedSection } from './BlockedSection.js';
 import { CliGrantList } from './CliGrantList.js';
 import { AddBypassDialog } from './AddBypassDialog.js';
@@ -31,10 +31,17 @@ export function PermissionsPanel({ session, feed }: { session: AgentRow; feed: S
     reload();
     refreshSource('rules');
   };
-  const added = (result: GrantAddedDto): void => {
+  const added = (result: GrantsAddedDto): void => {
     setAdding(false);
     const length = result.mode === 'once' ? 'for one use' : `for ${MODE_CHOICES.find((choice) => choice.value === result.mode)?.label ?? result.mode}`;
-    setOutcome({ done: `Added a ${result.category} bypass ${length} (${result.id}). It is listed below.`, warning: result.auditError, failed: '' });
+    const granted = result.results.filter((item) => item.status === 'granted');
+    const names = granted.map((item) => item.category).join(', ');
+    const problems = grantProblemLines(result.results);
+    setOutcome({
+      done: granted.length === 1 ? `Added a ${names} bypass ${length} (${granted[0]?.id ?? ''}). It is listed below.` : `Added ${granted.length} bypasses (${names}) ${length} (${granted.map((item) => item.id).join(', ')}). They are listed below.`,
+      warning: grantWarnings(result.results).join(' '),
+      failed: problems.length === 0 ? '' : `Not granted: ${problems.join(' ')}`,
+    });
     refresh();
   };
   // True when the PIN-gated request went through (a group of bypasses stops at the first one that did not).

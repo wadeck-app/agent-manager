@@ -1,5 +1,5 @@
 import { defaultConfigDir, getErrorMessage, type Session } from '@wadeck-app/agent-manager-core';
-import { GRANT_MODES, MAX_RATIONALE_CHARS, type GrantAddedDto, type GrantModeDto, type RuleCategoryDto, type SessionRulesDto } from '../commons/guardrails.js';
+import { GRANT_MODES, MAX_CATEGORIES_PER_GRANT, MAX_RATIONALE_CHARS, type BatchGrantResult, type BatchGrantStatus, type GrantModeDto, type GrantsAddedDto, type RuleCategoryDto, type SessionRulesDto } from '../commons/guardrails.js';
 import { CodedRequestError, fail, shaped } from './apiError.js';
 import type { OwnedSource } from './daemon/ownedSource.js';
 import { GuardrailsAdminError, grantBypass, listRules, type AdminRulesResult } from './guardrailsAdmin.js';
@@ -12,7 +12,8 @@ import { findSession } from './sessionLookup.js';
 
 /*
  * Add a bypass for ONE session, and the rules of the plugin for its folder. Threat-model T-23.
- *   POST /guardrails/sessions/:sessionId/grants   {category, mode, rationale}: PIN-sensitive and CSRF, listed in commons/routeClasses.ts
+ *   POST /guardrails/sessions/:sessionId/grants   {categories, mode, rationale}: PIN-sensitive and CSRF, listed in commons/routeClasses.ts. One PIN, up to MAX_CATEGORIES_PER_GRANT
+ *     categories, granted one after the other (the plugin's CLI takes one category per call); the answer holds one outcome per category.
  *   GET  /guardrails/sessions/:sessionId/rules    read-only, no PIN
  * The PIN gate of app-core ran before the handler; the handler still needs the user's access token (the Authorization header the shell fetcher sent) because the
  * plugin's CLI verifies it itself against app-core. The token goes to the CLI's stdin and nowhere else (guardrailsAdmin.ts); this file never logs, audits or answers it.
@@ -46,20 +47,51 @@ function isControl(char: string): boolean {
   return code < 0x20 || (code >= 0x7f && code <= 0x9f) || code === 0x2028 || code === 0x2029;
 }
 
+/** ONE category, mode and rationale: what the core grants (one plugin call). */
 export interface AddBody {
   category: string;
   mode: GrantModeDto;
   rationale: string;
 }
 
-/** The category, mode and rationale of a body (the one of the single route and of the batch): the same checks, the same words. */
-export function parseGrantFields(body: object): AddBody {
-  const category: unknown = Reflect.get(body, 'category');
+/** What a request asks: several categories (1 to MAX_CATEGORIES_PER_GRANT, each once), one mode, one rationale. */
+export interface GrantFields {
+  categories: string[];
+  mode: GrantModeDto;
+  rationale: string;
+}
+
+/** The pair a plugin call grants. */
+export const oneGrant = (fields: GrantFields, category: string): AddBody => ({ category, mode: fields.mode, rationale: fields.rationale });
+
+/** The categories of a body: a non-empty list of distinct names, at most MAX_CATEGORIES_PER_GRANT. Nothing is deduplicated silently: a repeated name is refused. */
+function parseCategories(value: unknown): string[] {
+  const hint = 'Use names of GET /guardrails/sessions/:sessionId/rules, e.g. {"categories": ["rm", "kill"]}.';
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new CodedRequestError(400, 'bad-request', `'categories' must be a list of at least one category name, got ${JSON.stringify(value)?.slice(0, 60)}`, hint);
+  }
+  const list = value as unknown[];
+  if (list.length > MAX_CATEGORIES_PER_GRANT) {
+    throw new CodedRequestError(400, 'bad-request', `'categories' has ${list.length} names, the limit is ${MAX_CATEGORIES_PER_GRANT} for one PIN`, `Ask for ${MAX_CATEGORIES_PER_GRANT} categories or fewer, then make a second request for the others.`);
+  }
+  const names = list.map((category) => {
+    if (typeof category !== 'string' || !CATEGORY.test(category)) {
+      throw new CodedRequestError(400, 'bad-request', `'categories' must hold category names (lower-case letters, digits and hyphens), got ${JSON.stringify(category)?.slice(0, 60)}`, hint);
+    }
+    return category;
+  });
+  const repeated = names.find((name, index) => names.indexOf(name) !== index);
+  if (repeated !== undefined) {
+    throw new CodedRequestError(400, 'bad-request', `The category '${repeated}' is listed twice`, 'List each category once: a bypass is never made twice by one request.');
+  }
+  return names;
+}
+
+/** The categories, mode and rationale of a body (the one of the single route and of the batch): the same checks, the same words. */
+export function parseGrantFields(body: object): GrantFields {
+  const categories = parseCategories(Reflect.get(body, 'categories'));
   const mode: unknown = Reflect.get(body, 'mode');
   const rationale: unknown = Reflect.get(body, 'rationale');
-  if (typeof category !== 'string' || !CATEGORY.test(category)) {
-    throw new CodedRequestError(400, 'bad-request', `'category' must be a category name (lower-case letters, digits and hyphens), got ${JSON.stringify(category)?.slice(0, 60)}`, 'Use a name of GET /guardrails/sessions/:sessionId/rules.');
-  }
   if (typeof mode !== 'string' || !(GRANT_MODES as readonly string[]).includes(mode)) {
     throw new CodedRequestError(400, 'bad-request', `'mode' must be one of ${GRANT_MODES.join(', ')}, got ${JSON.stringify(mode)?.slice(0, 40)}`, 'once is one use, the others are time-boxed.');
   }
@@ -72,17 +104,17 @@ export function parseGrantFields(body: object): AddBody {
   if ([...rationale].some(isControl)) {
     throw new CodedRequestError(400, 'bad-request', "'rationale' must be plain text on one line: it has a line break or a control character", 'Remove the line breaks and control characters.');
   }
-  return { category, mode: mode as GrantModeDto, rationale: rationale.trim() };
+  return { categories, mode: mode as GrantModeDto, rationale: rationale.trim() };
 }
 
-function parseAddBody(body: unknown): AddBody {
-  const example = '{"category": "rm", "mode": "once", "rationale": "why"}';
+function parseAddBody(body: unknown): GrantFields {
+  const example = '{"categories": ["rm", "kill"], "mode": "once", "rationale": "why"}';
   if (body === null || typeof body !== 'object' || Array.isArray(body)) {
     throw new CodedRequestError(400, 'bad-request', 'The body must be a JSON object', `Send ${example} with Content-Type: application/json.`);
   }
-  const extra = Object.keys(body).filter((key) => !['category', 'mode', 'rationale'].includes(key));
+  const extra = Object.keys(body).filter((key) => !['categories', 'mode', 'rationale'].includes(key));
   if (extra.length > 0) {
-    throw new CodedRequestError(400, 'bad-request', `Unknown field(s) in the body: ${extra.map((key) => `'${key.slice(0, 40)}'`).join(', ')}`, `The fields are category, mode and rationale, e.g. ${example}. The folder and the session come from the URL, never from the body.`);
+    throw new CodedRequestError(400, 'bad-request', `Unknown field(s) in the body: ${extra.map((key) => `'${key.slice(0, 40)}'`).join(', ')}`, `The fields are categories, mode and rationale, e.g. ${example}. The folder and the session come from the URL, never from the body.`);
   }
   return parseGrantFields(body);
 }
@@ -132,6 +164,21 @@ export interface GrantRefusal {
   code: string;
   message: string;
   hint: string;
+}
+
+/** One grant the plugin made. */
+export interface GrantAddedDto {
+  ok: true;
+  id: string;
+  category: string;
+  mode: GrantModeDto;
+  sessionId: string;
+  cwd: string;
+  /** Epoch ms. */
+  expiresAt: number;
+  origin: string | null;
+  /** '' when the audit line was written; else why it was not (the grant IS made). */
+  auditError: string;
 }
 
 export type GrantOutcome = { ok: true; added: GrantAddedDto } | GrantRefusal;
@@ -212,6 +259,71 @@ export function createGrantCore(options: GrantsOptions): GrantCore {
   return { grantOne, auditSkipped };
 }
 
+/** The codes after which the next grants with the same token would fail the same way: nothing more is launched. */
+export const TOKEN_CODES = ['pin-expired', 'pin-not-set'];
+
+/** The failure words of a refusal: the message, then the fix. */
+export const refusalText = (failure: Pick<GrantRefusal, 'message' | 'hint'>): string => `${failure.message.replace(/\.$/, '')}. ${failure.hint}`;
+
+/** What a session answers when a token code stopped the work: nothing was asked of the plugin for these pairs. */
+export const notAttemptedText = (code: string): string =>
+  code === 'pin-not-set'
+    ? 'Not attempted: no PIN is set in app-core. Run app-core-cli pin set once in a terminal, then retry the remaining bypasses.'
+    : 'Not attempted: the PIN access token expired while the request ran (it lives 10 minutes). Enter the PIN again and retry the remaining bypasses.';
+
+/**
+ * The categories of ONE session, one after the other (the plugin's CLI takes one category and its spam lock is per session, so no two calls overlap for a session).
+ * Never throws for a refusal or a failure: each category is an outcome of its own. When a call fails on the PIN token (`stop` is told), the categories after it, and every
+ * pair another session starts afterwards (`stopped()`), are `not-attempted` with their own audit line.
+ */
+export async function grantCategories(
+  core: GrantCore,
+  session: Session,
+  name: string,
+  fields: GrantFields,
+  token: string,
+  auditExtra: Record<string, unknown>,
+  stopped: () => string | undefined,
+  stop: (code: string) => void,
+): Promise<BatchGrantResult[]> {
+  const results: BatchGrantResult[] = [];
+  for (const category of fields.categories) {
+    const body = oneGrant(fields, category);
+    const base = { sessionId: session.sessionId, name, category };
+    const earlier = stopped();
+    if (earlier !== undefined) {
+      const text = notAttemptedText(earlier);
+      const problem = await core.auditSkipped(session, body, `not-attempted: ${earlier}`, auditExtra);
+      results.push({ ...base, status: 'not-attempted', code: earlier, text: problem === '' ? text : `${text} ${problem}` });
+      continue;
+    }
+    try {
+      const outcome = await core.grantOne(session, body, token, auditExtra);
+      if (outcome.ok) {
+        const { added } = outcome;
+        results.push({ ...base, status: 'granted', code: '', text: `Granted ${added.category} (${added.mode})${added.auditError === '' ? '' : `. ${added.auditError}`}`, id: added.id, cwd: added.cwd });
+        continue;
+      }
+      if (TOKEN_CODES.includes(outcome.code)) {
+        stop(outcome.code);
+      }
+      const status: BatchGrantStatus = outcome.status < 500 && !TOKEN_CODES.includes(outcome.code) ? 'refused' : 'failed';
+      results.push({ ...base, status, code: outcome.code, text: refusalText(outcome) });
+    } catch (error) {
+      results.push({ ...base, status: 'failed', code: 'unexpected', text: `Unexpected failure: ${getErrorMessage(error)}. Look at the app-core output and report it.` });
+    }
+  }
+  return results;
+}
+
+export const countOf = (results: readonly BatchGrantResult[]): Record<BatchGrantStatus, number> => {
+  const counts: Record<BatchGrantStatus, number> = { granted: 0, refused: 0, failed: 0, 'not-attempted': 0 };
+  for (const result of results) {
+    counts[result.status] += 1;
+  }
+  return counts;
+};
+
 export function registerAddRoutes(kit: RouteKit, options: GrantsOptions, owned: OwnedSource, core: GrantCore = createGrantCore(options)): void {
 
   kit.route('GET', '/guardrails/sessions/:sessionId/rules', async (req) => {
@@ -260,8 +372,20 @@ export function registerAddRoutes(kit: RouteKit, options: GrantsOptions, owned: 
         return fail(409, 'registry-unreadable', `The session registry cannot be read: ${found.registryError.message}`, found.registryError.hint);
       }
       const { session } = found;
-      const outcome = await core.grantOne(session, body, token);
-      return outcome.ok ? ok(outcome.added) : fail(outcome.status, outcome.code, outcome.message, outcome.hint);
+      let tokenFailure: string | undefined;
+      const results = await grantCategories(
+        core,
+        session,
+        session.name ?? session.folder,
+        body,
+        token,
+        {},
+        () => tokenFailure,
+        (code) => {
+          tokenFailure ??= code;
+        },
+      );
+      return ok({ ok: true, sessionId: session.sessionId, mode: body.mode, results, counts: countOf(results) } satisfies GrantsAddedDto);
     }),
     { sensitive: true },
   );

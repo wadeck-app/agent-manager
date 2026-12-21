@@ -9,8 +9,8 @@ export type { BackgroundTaskDto, BackgroundTasksOk, ModelsOk, OwnedListOk } from
 export type { CliGrantDto, GrantDto, GrantRevokedDto, GuardrailsOverviewDto, SessionGrantsDto } from '../shared.js';
 export { blockedCountsText, bypassCommand, RECENT_WINDOW_TEXT, recentChipLabel, recentChipRows, recentChipTooltip, remainingText, clockText } from '../logic/guardrails.js';
 export { GUARDRAILS_REVOKE_ENABLED, permissionsOf } from '../logic/permissions.js';
-export { addableCategories, categoryOptions, confirmLine, DEFAULT_RATIONALE, decisionWords, MODE_CHOICES, rationaleOf, rationaleProblem, sourceWords } from '../logic/grantForm.js';
-export type { GrantAddedDto, GrantModeDto, RuleCategoryDto, SessionRulesDto } from '../shared.js';
+export { addableCategories, categoryOptions, confirmLine, DEFAULT_RATIONALE, grantProblemLines, grantWarnings, stillOffered, decisionWords, MODE_CHOICES, rationaleOf, rationaleProblem, sourceWords } from '../logic/grantForm.js';
+export type { GrantsAddedDto, GrantModeDto, RuleCategoryDto, SessionRulesDto } from '../shared.js';
 export type { PermissionsView } from '../logic/permissions.js';
 export type { AgentRow } from '../data/types.js';
 export { row } from '@/commons/situations/sessions.js';

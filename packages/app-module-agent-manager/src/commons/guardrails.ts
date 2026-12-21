@@ -259,19 +259,21 @@ export interface SessionRulesDto {
   errorText: string;
 }
 
-/** POST /guardrails/sessions/:sessionId/grants, success. A failure is the usual `{ ok: false, error: { code, message, hint } }`. */
-export interface GrantAddedDto {
+/**
+ * The most categories one grant request may ask for (the single route and the batch). The blast radius of ONE PIN is categories x sessions, so the number is small:
+ * the three most used categories plus a few more, not "everything" (threat-model T-37).
+ */
+export const MAX_CATEGORIES_PER_GRANT = 6;
+/** The most bypasses (sessions x categories) of one batch grant: the cap of a batch revoke, so what one batch grants it can remove in one batch. */
+export const MAX_BATCH_GRANT_PAIRS = 60;
+
+/** POST /guardrails/sessions/:sessionId/grants, success (even when some categories were refused: read `results`, one per category in the order asked). A failure of the request itself is the usual `{ ok: false, error: { code, message, hint } }`. */
+export interface GrantsAddedDto {
   ok: true;
-  id: string;
-  category: string;
-  mode: GrantModeDto;
   sessionId: string;
-  cwd: string;
-  /** Epoch ms. */
-  expiresAt: number;
-  origin: string | null;
-  /** '' when the audit line was written; else why it was not (the grant IS made). */
-  auditError: string;
+  mode: GrantModeDto;
+  results: BatchGrantResult[];
+  counts: Record<BatchGrantStatus, number>;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -286,8 +288,11 @@ export const MAX_BATCH_REVOKE_ITEMS = 60;
 /** granted: the plugin made it. refused: nothing was asked of the plugin (or it refused). failed: the plugin or the call failed. not-attempted: skipped after the PIN token expired. */
 export type BatchGrantStatus = 'granted' | 'refused' | 'failed' | 'not-attempted';
 
+/** The outcome of ONE (session, category) pair. */
 export interface BatchGrantResult {
   sessionId: string;
+  /** The category this outcome is about. */
+  category: string;
   /** The registry name of the session, its folder name when it has none, the id when it is unknown. */
   name: string;
   status: BatchGrantStatus;
@@ -301,11 +306,11 @@ export interface BatchGrantResult {
   cwd?: string;
 }
 
-/** POST /guardrails/batch/grants, success (even when some sessions were refused: read `results`). `replayed` is true when the answer is the one of an earlier request with the same requestId. */
+/** POST /guardrails/batch/grants, success (even when some pairs were refused: read `results`, one per session and category, session by session). `replayed` is true when the answer is the one of an earlier request with the same requestId. */
 export interface BatchGrantsOk {
   ok: true;
   requestId: string;
-  category: string;
+  categories: string[];
   mode: GrantModeDto;
   replayed: boolean;
   results: BatchGrantResult[];

@@ -109,9 +109,9 @@ describe('the "batch-writes" scenario answers the batch send, add and remove of 
     const table = fresh();
     const ids = await idsOf(table);
     const sessions = [ids.alpha, ids.beta, ids.gamma, ids.delta];
-    const body = { requestId: 'g-1', category: 'kill', mode: '10m', rationale: 'stop the stuck servers', sessions };
+    const body = { requestId: 'g-1', categories: ['kill'], mode: '10m', rationale: 'stop the stuck servers', sessions };
     const answer = (await table[GRANTS]!(request('s', body))).body as BatchGrantsOk;
-    expect(answer).toMatchObject({ ok: true, requestId: 'g-1', category: 'kill', mode: '10m', replayed: false });
+    expect(answer).toMatchObject({ ok: true, requestId: 'g-1', categories: ['kill'], mode: '10m', replayed: false });
     expect(answer.results.map((result) => [result.name, result.status])).toEqual([
       [NAMES.alpha, 'granted'],
       [NAMES.beta, 'granted'],
@@ -127,16 +127,39 @@ describe('the "batch-writes" scenario answers the batch send, add and remove of 
     expect(await grantsOf(table, ids.alpha)).toHaveLength(2);
   });
 
+  it('add: several categories give one result per session and category, session by session, and each granted pair is in the grants of its session', async () => {
+    const table = fresh();
+    const ids = await idsOf(table);
+    const answer = (await table[GRANTS]!(request('s', { requestId: 'g-5', categories: ['kill', 'git-commit-push'], mode: '10m', rationale: 'x', sessions: [ids.alpha, ids.gamma] }))).body as BatchGrantsOk;
+    expect(answer.results.map((result) => [result.name, result.category, result.status])).toEqual([
+      [NAMES.alpha, 'kill', 'granted'],
+      [NAMES.alpha, 'git-commit-push', 'granted'],
+      [NAMES.gamma, 'kill', 'refused'],
+      [NAMES.gamma, 'git-commit-push', 'refused'],
+    ]);
+    expect(answer.counts).toEqual({ granted: 2, refused: 2, failed: 0, 'not-attempted': 0 });
+    expect((await grantsOf(table, ids.alpha)).map((grant) => grant.category)).toEqual(['rm', 'kill', 'git-commit-push']);
+  });
+
+  it('add: more bypasses than 60 (21 sessions x 3 categories = 63) are refused and write nothing', async () => {
+    const table = fresh();
+    const ids = await idsOf(table);
+    const sessions = Array.from({ length: 21 }, (_, index) => '00000000-0000-4000-8000-0000000009' + String(index).padStart(2, '0'));
+    const answer = await table[GRANTS]!(request('s', { requestId: 'g-6', categories: ['kill', 'rm', 'git-commit-push'], mode: '10m', rationale: 'x', sessions }));
+    expect(answer.status).toBe(400);
+    expect(await grantsOf(table, ids.alpha)).toHaveLength(1);
+  });
+
   it('add: an unknown field, a category no bypass can lift and the "PIN expired" session are refused with the top-level message, and nothing is granted', async () => {
     const table = fresh();
     const ids = await idsOf(table);
-    const good = { requestId: 'g-2', category: 'rm', mode: 'once', rationale: 'clean the build folder', sessions: [ids.alpha] };
+    const good = { requestId: 'g-2', categories: ['rm'], mode: 'once', rationale: 'clean the build folder', sessions: [ids.alpha] };
     const extra = await table[GRANTS]!(request('s', { ...good, folder: '/work/shop' }));
     expect(extra.status).toBe(400);
     expect(messageOf(extra)).toContain("'folder'");
-    const hardcoded = await table[GRANTS]!(request('s', { ...good, requestId: 'g-3', category: 'secrets' }));
+    const hardcoded = await table[GRANTS]!(request('s', { ...good, requestId: 'g-3', categories: ['secrets'] }));
     expect(hardcoded.status).toBe(400);
-    expect(messageOf(hardcoded)).toContain('secrets');
+    expect(messageOf(hardcoded)).toContain('distinct categories');
     const expired = await table[GRANTS]!(request('s', { ...good, requestId: 'g-4', sessions: [ids.alpha, ids.epsilon] }));
     expect(expired.body).toMatchObject({ ok: false, error: { code: 'pin-expired' } });
     expect(await grantsOf(table, ids.alpha)).toHaveLength(1);

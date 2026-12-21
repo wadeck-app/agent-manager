@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { BatchGrantResult, CliGrantDto, RuleCategoryDto } from '../shared.js';
-import { commonCategories, grantProblemText, splitGrantResults, grantBlockText, grantConfirmLine, grantSummaryText, groupGrants, retryableGrantIds, revokeConfirmLine, revokeSummaryText, type GrantEntry } from './batchBypass.js';
+import { commonCategories, grantBlockText, grantConfirmLine, grantedBySession, grantProblemText, grantResultsText, grantSummaryText, groupGrants, mergeGrantResults, retryGroups, retryableGrants, revokeConfirmLine, revokeSummaryText, splitGrantResults, type GrantEntry } from './batchBypass.js';
 
 const rule = (name: string, over: Partial<RuleCategoryDto> = {}): RuleCategoryDto => ({ name, decision: 'deny', source: 'default', bypassable: true, hardcoded: false, ...over });
-const result = (sessionId: string, status: BatchGrantResult['status'], code = ''): BatchGrantResult => ({ sessionId, name: sessionId, status, code, text: '' });
+const result = (sessionId: string, status: BatchGrantResult['status'], code = '', category = 'rm'): BatchGrantResult => ({ sessionId, name: sessionId, category, status, code, text: '' });
 const grant = (id: string, category: string): CliGrantDto => ({ id, category, mode: 'once', sessionId: 's', expiresAt: 0, remainingMs: 0, remainingText: '1 min', usesLeft: 1, reason: '', origin: 'ui' });
 const entry = (sessionId: string, name: string, id: string, category: string): GrantEntry => ({ sessionId, name, grant: grant(id, category) });
 
@@ -22,24 +22,57 @@ describe('commonCategories', () => {
 
 describe('the grant sentences', () => {
   it('the confirm line names the category, the duration and the number of sessions', () => {
-    expect(grantConfirmLine('rm', 'once', 3)).toBe('Allow rm once in 3 sessions');
-    expect(grantConfirmLine('git-push', '30m', 1)).toBe('Allow git-push for 30 min in 1 session');
+    expect(grantConfirmLine(['rm'], 'once', 3)).toBe('Allow rm once in 3 sessions');
+    expect(grantConfirmLine(['rm', 'kill'], 'once', 3)).toBe('Allow rm, kill once in 3 sessions');
+    expect(grantConfirmLine(['git-push'], '30m', 1)).toBe('Allow git-push for 30 min in 1 session');
   });
   it('says why the button is off, in order of importance', () => {
-    expect(grantBlockText({ count: 0, category: 'rm', reasonProblem: '', loading: false })).toMatch(/Select/);
-    expect(grantBlockText({ count: 21, category: 'rm', reasonProblem: '', loading: false })).toMatch(/at most 20.*untick 1/);
-    expect(grantBlockText({ count: 2, category: 'rm', reasonProblem: '', loading: true })).toMatch(/Reading the categories/);
-    expect(grantBlockText({ count: 2, category: '', reasonProblem: '', loading: false })).toMatch(/category/);
-    expect(grantBlockText({ count: 2, category: '', reasonProblem: '', loading: false, choices: 3 })).toBe('Choose the category to bypass.');
-    expect(grantBlockText({ count: 2, category: 'rm', reasonProblem: 'Say why', loading: false })).toBe('Say why');
-    expect(grantBlockText({ count: 2, category: 'rm', reasonProblem: '', loading: false })).toBe('');
+    const rm = ['rm'];
+    expect(grantBlockText({ count: 0, categories: rm, reasonProblem: '', loading: false })).toMatch(/Select/);
+    expect(grantBlockText({ count: 21, categories: rm, reasonProblem: '', loading: false })).toMatch(/at most 20.*untick 1/);
+    expect(grantBlockText({ count: 2, categories: rm, reasonProblem: '', loading: true })).toMatch(/Reading the categories/);
+    expect(grantBlockText({ count: 2, categories: [], reasonProblem: '', loading: false })).toMatch(/category/);
+    expect(grantBlockText({ count: 2, categories: [], reasonProblem: '', loading: false, choices: 3 })).toBe('Choose at least one category to bypass.');
+    expect(grantBlockText({ count: 2, categories: rm, reasonProblem: 'Say why', loading: false })).toBe('Say why');
+    expect(grantBlockText({ count: 2, categories: rm, reasonProblem: '', loading: false })).toBe('');
+  });
+  it('the button is off above 6 categories, and above 60 bypasses (sessions x categories), with the numbers and what to do', () => {
+    const six = ['a', 'b', 'c', 'd', 'e', 'f'];
+    expect(grantBlockText({ count: 10, categories: six, reasonProblem: '', loading: false })).toBe('');
+    expect(grantBlockText({ count: 2, categories: [...six, 'g'], reasonProblem: '', loading: false })).toBe('At most 6 categories per request: remove 1.');
+    expect(grantBlockText({ count: 11, categories: six, reasonProblem: '', loading: false })).toBe('A batch grants at most 60 bypasses (sessions x categories), now 11 x 6 = 66: untick sessions or remove categories.');
+    expect(grantBlockText({ count: 20, categories: ['a', 'b', 'c'], reasonProblem: '', loading: false })).toBe('');
+    expect(grantBlockText({ count: 20, categories: ['a', 'b', 'c', 'd'], reasonProblem: '', loading: false })).toMatch(/20 x 4 = 80/);
   });
   it('summarizes the results by status', () => {
     expect(grantSummaryText([result('a', 'granted'), result('b', 'granted'), result('c', 'refused'), result('d', 'not-attempted')])).toBe('2 granted, 1 refused, 1 not attempted');
   });
-  it('retries the not-attempted sessions and the ones that failed on the PIN, never a refusal or another failure', () => {
+  it('retries the not-attempted pairs and the ones that failed on the PIN, never a granted pair, a refusal or another failure', () => {
     const results = [result('a', 'granted'), result('b', 'not-attempted', 'pin-expired'), result('c', 'failed', 'pin-expired'), result('d', 'failed', 'plugin-error'), result('e', 'refused', 'not-bypassable')];
-    expect(retryableGrantIds(results)).toEqual(['b', 'c']);
+    expect(retryableGrants(results).map((item) => item.sessionId)).toEqual(['b', 'c']);
+  });
+  it('a retry is one request per category: a request is sessions x categories, so one request for two categories could grant a granted pair again', () => {
+    const results = [
+      result('a', 'granted', '', 'rm'),
+      result('a', 'not-attempted', 'pin-expired', 'kill'),
+      result('b', 'not-attempted', 'pin-expired', 'rm'),
+      result('b', 'not-attempted', 'pin-expired', 'kill'),
+    ];
+    expect(retryGroups(results)).toEqual([
+      { category: 'kill', sessionIds: ['a', 'b'] },
+      { category: 'rm', sessionIds: ['b'] },
+    ]);
+    expect(retryGroups([result('a', 'granted')])).toEqual([]);
+  });
+  it('the results of a retry replace the same pair only (the session id is compared in lower case), the others stay', () => {
+    const before = [result('A', 'granted', '', 'rm'), result('A', 'not-attempted', 'pin-expired', 'kill'), result('b', 'granted', '', 'kill')];
+    const after = mergeGrantResults(before, [result('a', 'granted', '', 'kill')]);
+    expect(after.map((item) => [item.sessionId, item.category, item.status])).toEqual([['A', 'rm', 'granted'], ['a', 'kill', 'granted'], ['b', 'kill', 'granted']]);
+  });
+  it('lists the granted categories by session and puts the category in the copied text', () => {
+    const results = [result('a', 'granted', '', 'rm'), result('b', 'refused', 'not-bypassable', 'rm'), result('a', 'granted', '', 'kill')];
+    expect(grantedBySession(results)).toEqual([{ sessionId: 'a', name: 'a', categories: ['rm', 'kill'] }]);
+    expect(grantResultsText(results).split('\n')[1]).toBe('b (b) rm: refused');
   });
 });
 
@@ -61,7 +94,7 @@ describe('the revoke list', () => {
 });
 
 describe('the grant results view model', () => {
-  const full = (sessionId: string, status: BatchGrantResult['status'], text: string): BatchGrantResult => ({ sessionId, name: sessionId, status, code: '', text });
+  const full = (sessionId: string, status: BatchGrantResult['status'], text: string): BatchGrantResult => ({ sessionId, name: sessionId, category: 'rm', status, code: '', text });
 
   it('puts what went wrong first (failed, refused, not attempted), keeps the granted ones apart in their order', () => {
     const split = splitGrantResults([result('a', 'granted'), result('b', 'not-attempted'), result('c', 'refused'), result('d', 'granted'), result('e', 'failed')]);

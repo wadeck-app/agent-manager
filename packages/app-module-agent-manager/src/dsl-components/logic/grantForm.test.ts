@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RuleCategoryDto } from '../shared.js';
-import { addableCategories, categoryOptions, sortCategories, confirmLine, decisionWords, MODE_CHOICES, modeWords, rationaleOf, rationaleProblem, sourceWords, DEFAULT_RATIONALE } from './grantForm.js';
+import { addableCategories, categoriesCover, grantProblemLines, grantWarnings, categoryOptions, sortCategories, confirmLine, decisionWords, MAX_CATEGORIES, stillOffered, toggleCategory, MODE_CHOICES, modeWords, rationaleOf, rationaleProblem, sourceWords, DEFAULT_RATIONALE } from './grantForm.js';
 
 const rule = (name: string, over: Partial<RuleCategoryDto> = {}): RuleCategoryDto => ({ name, decision: 'deny', source: 'default', bypassable: true, hardcoded: false, ...over });
 
@@ -49,9 +49,44 @@ describe('the Add bypass form', () => {
     expect(rationaleProblem('a\u0007b')).toMatch(/control character/);
   });
 
-  it('the confirm line names the category, the duration, the session and the folder', () => {
-    expect(confirmLine('rm', '10m', 'shop-owner', '/w/shop')).toBe('Allow rm for 10 min in shop-owner (/w/shop)');
-    expect(confirmLine('rm', 'once', 'shop-owner', '/w/shop')).toBe('Allow rm once in shop-owner (/w/shop)');
-    expect(confirmLine('rm', '4h', '', '/w/shop')).toBe('Allow rm for 4 h in this session (/w/shop)');
+  it('the confirm line names EVERY category, the duration, the session and the folder', () => {
+    expect(confirmLine(['rm'], '10m', 'shop-owner', '/w/shop')).toBe('Allow rm for 10 min in shop-owner (/w/shop)');
+    expect(confirmLine(['rm'], 'once', 'shop-owner', '/w/shop')).toBe('Allow rm once in shop-owner (/w/shop)');
+    expect(confirmLine(['rm', 'kill'], 'once', 'shop-owner', '/w/shop')).toBe('Allow rm, kill once in shop-owner (/w/shop)');
+    expect(confirmLine(['rm', 'kill', 'git-commit-push'], '4h', '', '/w/shop')).toBe('Allow rm, kill, git-commit-push for 4 h in this session (/w/shop)');
+  });
+
+  it('toggles a category in the selection: added at the end, removed when present, nothing added beyond the cap (the input is not touched)', () => {
+    const start = ['rm'];
+    expect(toggleCategory(start, 'kill')).toEqual(['rm', 'kill']);
+    expect(start).toEqual(['rm']);
+    expect(toggleCategory(['rm', 'kill'], 'rm')).toEqual(['kill']);
+    const full = Array.from({ length: MAX_CATEGORIES }, (_, index) => `c${index}`);
+    expect(toggleCategory(full, 'extra')).toEqual(full);
+    // A chosen one can still be removed when the selection is full.
+    expect(toggleCategory(full, 'c0')).toHaveLength(MAX_CATEGORIES - 1);
+    expect(MAX_CATEGORIES).toBe(6);
+  });
+
+  it('keeps of a selection only what the plugin still offers, in the order chosen', () => {
+    expect(stillOffered(['kill', 'rm', 'gone'], [{ name: 'rm' }, { name: 'kill' }])).toEqual(['kill', 'rm']);
+    expect(stillOffered(['rm'], [])).toEqual([]);
+  });
+
+  it('tells what went wrong per category (one line each, the granted ones left out) and keeps the audit warning of a granted one', () => {
+    const base = { sessionId: 's', name: 'n', code: '' };
+    const results = [
+      { ...base, category: 'rm', status: 'granted' as const, text: 'Granted rm (once)' },
+      { ...base, category: 'kill', status: 'refused' as const, code: 'not-bypassable', text: "'kill' cannot be bypassed: it is hardcoded in the plugin. No bypass can lift it." },
+      { ...base, category: 'git-push', status: 'granted' as const, text: 'Granted git-push (once). The audit line could not be written to /a: EACCES.' },
+    ];
+    expect(grantProblemLines(results)).toEqual(["kill: 'kill' cannot be bypassed: it is hardcoded in the plugin. No bypass can lift it."]);
+    expect(grantWarnings(results)).toEqual(['The audit line could not be written to /a: EACCES.']);
+    expect(grantProblemLines([results[0] as (typeof results)[0]])).toEqual([]);
+  });
+
+  it('says what the chosen categories cover, once per category that needs it', () => {
+    expect(categoriesCover(['rm', 'git-commit-push'])).toBe('git-commit-push covers git commit and git push.');
+    expect(categoriesCover(['rm'])).toBe('');
   });
 });

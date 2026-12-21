@@ -1,6 +1,6 @@
 import { Banner, ButtonAction, FieldText, FormScope, SegmentedControl, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useId, useMemo, useState } from 'react';
-import { addableCategories, AppDialog, CategoryField, confirmLine, failureText, MODE_CHOICES, rationaleOf, rationaleProblem, runAction, type AgentRow, type GrantAddedDto, type GrantModeDto } from '../deps.js';
+import { addableCategories, AppDialog, CategoryField, confirmLine, failureText, grantProblemLines, MODE_CHOICES, rationaleOf, rationaleProblem, runAction, stillOffered, type AgentRow, type GrantModeDto, type GrantsAddedDto } from '../deps.js';
 import { useFeedActions } from './GuardrailsFeedContext.js';
 import type { RulesState } from './useSessionRules.js';
 
@@ -10,14 +10,15 @@ export interface AddBypassDialogProps {
   folder: string;
   rules: RulesState;
   onClose: () => void;
-  /** The bypass was made: its answer (the panel shows it and reloads the list). */
-  onAdded: (added: GrantAddedDto) => void;
+  /** At least one bypass was made: the answer, one outcome per category (the panel shows them and reloads the list). */
+  onAdded: (added: GrantsAddedDto) => void;
 }
 
 /**
- * Add a bypass for this session (threat-model T-23): the category (only the ones a bypass can lift, each with what the guardrail does now, alphabetical in an
- * autocompleted list), the duration, a reason for the plugin journal, and the sentence that is confirmed. The route is PIN-gated: the shell asks for the PIN when
- * the button is pressed. A refusal keeps the dialog open with the server's words and the choices as they were, so a retry is one click.
+ * Add bypasses for this session (threat-model T-23, T-37): one or SEVERAL categories (only the ones a bypass can lift, each with what the guardrail does now), the
+ * duration, a reason for the plugin journal, and the sentence that is confirmed (it lists every category). The route is PIN-gated: the shell asks for the PIN once when the
+ * button is pressed. When nothing was granted the dialog stays open with the server's words per category and the choices as they were, so a retry is one click; when some
+ * were, the panel shows what was added and what was not.
  */
 export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: AddBypassDialogProps) {
   const formId = useId();
@@ -25,16 +26,18 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
   const categories = useMemo(() => (rules.kind === 'ok' ? addableCategories(rules.data.categories) : []), [rules]);
   // The category that blocked this session the most is the likely one; with a single category on offer it is the choice; else the user picks (nothing is lifted by default).
   const blocked = session.guardrailBlocks?.categories.find((item) => categories.some((rule) => rule.name === item.category))?.category;
-  const [chosen, setChosen] = useState<string | undefined>(undefined);
+  const [chosen, setChosen] = useState<string[] | undefined>(undefined);
   const [mode, setMode] = useState<GrantModeDto>('once');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const category = chosen ?? blocked ?? (categories.length === 1 ? (categories[0]?.name ?? '') : '');
+  const [problems, setProblems] = useState<string[]>([]);
+  const initial = blocked !== undefined ? [blocked] : categories.length === 1 ? categories.map((rule) => rule.name) : [];
+  const selected = stillOffered(chosen ?? initial, categories);
   const problem = reason === '' ? '' : rationaleProblem(reason);
-  const ready = rules.kind === 'ok' && category !== '' && problem === '';
+  const ready = rules.kind === 'ok' && selected.length > 0 && problem === '';
   // A problem with the reason is already said under its field.
-  const notReady = category === '' && categories.length > 0 ? 'Choose the category to bypass.' : undefined;
+  const notReady = selected.length === 0 && categories.length > 0 ? 'Choose at least one category to bypass.' : undefined;
   const sessionName = session.displayName;
 
   const submit = async (): Promise<void> => {
@@ -43,7 +46,8 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
     }
     setBusy(true);
     setError('');
-    const result = await runAction<GrantAddedDto | { ok: false; error: { message: string; hint: string } }>(() => actions.addBypass({ sessionId: session.sessionId, category, mode, rationale: rationaleOf(reason) }));
+    setProblems([]);
+    const result = await runAction<GrantsAddedDto | { ok: false; error: { message: string; hint: string } }>(() => actions.addBypass({ sessionId: session.sessionId, categories: selected, mode, rationale: rationaleOf(reason) }));
     setBusy(false);
     if (!result.ok) {
       setError(result.text);
@@ -53,7 +57,12 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
       setError(failureText(result.value, 200));
       return;
     }
-    onAdded(result.value);
+    if (result.value.results.some((item) => item.status === 'granted')) {
+      onAdded(result.value);
+      return;
+    }
+    // Nothing was granted: each category says why, and the choices stay for a retry.
+    setProblems(grantProblemLines(result.value.results));
   };
 
   return (
@@ -77,15 +86,26 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
         }}
       >
         <VerticalStack gap="gap-3">
-          <Text text="Lift one guardrail for this session only. You are asked for your PIN when you confirm." />
+          <Text text="Lift one or several guardrails for this session only. You are asked for your PIN once, when you confirm." />
           {rules.kind === 'loading' ? <Spinner size="sm" label="Reading the categories from the plugin..." /> : null}
           {rules.kind === 'error' ? <Banner variant="danger">{`The categories could not be read from the plugin: ${rules.text}`}</Banner> : null}
           {rules.kind === 'ok' && categories.length === 0 ? <Banner variant="warning">The plugin lists no category that a bypass can lift for this folder.</Banner> : null}
-          <CategoryField categories={categories} value={category} onChange={setChosen} disabled={busy || categories.length === 0} />
+          <CategoryField categories={categories} value={selected} onChange={setChosen} disabled={busy || categories.length === 0} />
           <SegmentedControl ariaLabel="Duration" size="sm" options={MODE_CHOICES.map((choice) => ({ value: choice.value, label: choice.label, tooltip: choice.meaning }))} value={mode} onChange={(value) => setMode(value as GrantModeDto)} disabled={busy} />
           <FieldText label="Reason" value={reason} onChange={setReason} disabled={busy} autoComplete="off" error={problem} description="Optional. It is stored as plain text and shown in the plugin journal." />
-          {category === '' ? null : <Text text={confirmLine(category, mode, sessionName, folder)} weight="medium" />}
+          {selected.length === 0 ? null : <Text text={confirmLine(selected, mode, sessionName, folder)} weight="medium" />}
           {error === '' ? null : <Banner variant="danger">{error}</Banner>}
+          {problems.length === 0 ? null : (
+            <Banner variant="danger">
+              <VerticalStack gap="gap-1" as="ul" ariaLabel="Not granted">
+                {problems.map((line) => (
+                  <VerticalStack key={line} as="li" gap="gap-0">
+                    <Text text={line} />
+                  </VerticalStack>
+                ))}
+              </VerticalStack>
+            </Banner>
+          )}
           {busy ? <Spinner size="sm" label="Waiting for the PIN and the plugin..." /> : null}
         </VerticalStack>
       </FormScope>

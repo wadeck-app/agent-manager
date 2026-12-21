@@ -8,7 +8,7 @@ import { ID, putSession, transcriptFile, useSandbox, userLine } from './apiFixtu
 import { adminOverrideEnv } from './guardrailsAdmin.js';
 import { makeModule } from './testKit.js';
 
-// Add a bypass (POST /guardrails/sessions/:id/grants) and the rules route, threat-model T-23. The plugin is the FAKE script testSupport/fakeAdmin.cjs.
+// Add bypasses (POST /guardrails/sessions/:id/grants: one or several categories, one outcome each) and the rules route, threat-model T-23 and T-37. The plugin is the FAKE script testSupport/fakeAdmin.cjs.
 const FAKE = fileURLToPath(new URL('./testSupport/fakeAdmin.cjs', import.meta.url));
 const box = useSandbox();
 const SESSION = ID(4242);
@@ -72,7 +72,9 @@ function fake(scenario: string, grants: Record<string, unknown>[] = []): { calls
 
 const mod = (): ReturnType<typeof makeModule> => makeModule({ dataDir: box.data, options: { guardrails: { adminScript: FAKE, homeDir: join(root, 'home') } } });
 const bearer = { authorization: `Bearer ${TOKEN}` };
-const good = { category: 'rm', mode: '10m', rationale: 'clean the build folder' };
+const good = { categories: ['rm'], mode: '10m', rationale: 'clean the build folder' };
+/** The outcome of the first category of an answer: the request itself went through (HTTP 200), what the plugin did is in `results`. */
+const first = (answer: { body: { results?: Record<string, unknown>[] } }): Record<string, unknown> => answer.body.results?.[0] ?? {};
 
 function post(m: ReturnType<typeof makeModule>, body: unknown = good, headers: Record<string, string | undefined> = bearer, session: string = SESSION): ReturnType<ReturnType<typeof makeModule>['call']> {
   return m.call('POST', `/guardrails/sessions/${session}/grants`, { body, headers });
@@ -119,8 +121,8 @@ describe('POST /guardrails/sessions/:sessionId/grants: the happy path and the to
     const cli = fake('ok');
     const { status, body } = await post(mod());
     expect(status).toBe(200);
-    expect(body).toMatchObject({ ok: true, id: 'c0ffee01', category: 'rm', mode: '10m', sessionId: SESSION, cwd: project, origin: 'ui', auditError: '' });
-    expect(body.expiresAt).toBeGreaterThan(Date.now());
+    expect(body).toMatchObject({ ok: true, sessionId: SESSION, mode: '10m', counts: { granted: 1, refused: 0, failed: 0, 'not-attempted': 0 } });
+    expect(body.results).toEqual([{ sessionId: SESSION, name: expect.any(String), category: 'rm', status: 'granted', code: '', text: 'Granted rm (10m)', id: 'c0ffee01', cwd: project }]);
     const calls = cli.calls();
     expect(calls.map((call) => call.argv.slice(0, 2))).toEqual([['rules', '--cwd'], ['bypass', 'grant']]);
     expect(calls[0]?.argv).toEqual(['rules', '--cwd', project, '--json']);
@@ -137,7 +139,8 @@ describe('POST /guardrails/sessions/:sessionId/grants: the happy path and the to
     const cli = fake('ok');
     const { status, body } = await post(mod(), good);
     expect(status).toBe(200);
-    expect(body).toMatchObject({ ok: true, category: 'rm', sessionId: SESSION });
+    expect(body).toMatchObject({ ok: true, sessionId: SESSION });
+    expect(first({ body })).toMatchObject({ category: 'rm', status: 'granted' });
     expect(cli.calls().at(-1)?.argv).toContain(SESSION);
     const callsBefore = cli.calls().length;
     const echoed = await post(mod(), { ...(good as object), sessionId: SESSION });
@@ -162,8 +165,9 @@ describe('POST /guardrails/sessions/:sessionId/grants: the happy path and the to
   it('the token is not in any failure either: a plugin that echoes it, in the response and in the audit', async () => {
     putSession(box, 4242, { cwd: project });
     fake('grant-echo-token');
-    const { status, body } = await post(mod());
-    expect(status).toBeGreaterThanOrEqual(400);
+    const answer = await post(mod());
+    const { body } = answer;
+    expect(first(answer)).toMatchObject({ status: 'failed' });
     expect(JSON.stringify(body)).not.toContain(TOKEN);
     expect(auditText()).not.toContain(TOKEN);
     expect(auditText()).toMatch(/failed/);
@@ -172,8 +176,8 @@ describe('POST /guardrails/sessions/:sessionId/grants: the happy path and the to
   it('git-commit-push: the base id of the answer is returned', async () => {
     putSession(box, 4242, { cwd: project });
     fake('ok');
-    const { body } = await post(mod(), { ...good, category: 'git-commit-push' });
-    expect(body).toMatchObject({ ok: true, category: 'git-commit-push', id: 'c0ffee01' });
+    const answer = await post(mod(), { ...good, categories: ['git-commit-push'] });
+    expect(first(answer)).toMatchObject({ category: 'git-commit-push', status: 'granted', id: 'c0ffee01' });
   });
 });
 
@@ -194,12 +198,19 @@ describe('POST /guardrails/sessions/:sessionId/grants: the body', () => {
   it.each([
     ['not an object', null],
     ['an array', [good]],
-    ['no category', { mode: 'once', rationale: 'x' }],
-    ['a category with a space and a flag', { ...good, category: 'rm --force' }],
-    ['an upper-case category', { ...good, category: 'RM' }],
+    ['no categories', { mode: 'once', rationale: 'x' }],
+    ['the old single field "category" (replaced by categories)', { category: 'rm', mode: 'once', rationale: 'x' }],
+    ['categories that is not a list', { ...good, categories: 'rm' }],
+    ['an empty list of categories', { ...good, categories: [] }],
+    ['a category that is not a string', { ...good, categories: [3] }],
+    ['a category with a space and a flag', { ...good, categories: ['rm --force'] }],
+    ['an upper-case category', { ...good, categories: ['RM'] }],
+    ['one bad category among good ones: nothing is granted for the good ones', { ...good, categories: ['rm', 'git-push', 'RM'] }],
+    ['a category listed twice (never deduplicated silently)', { ...good, categories: ['rm', 'git-push', 'rm'] }],
+    ['more categories than the cap', { ...good, categories: ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7'] }],
     ['a mode outside the four', { ...good, mode: '1h' }],
     ['a mode that is a number', { ...good, mode: 10 }],
-    ['no rationale', { category: 'rm', mode: 'once' }],
+    ['no rationale', { categories: ['rm'], mode: 'once' }],
     ['an empty rationale', { ...good, rationale: '' }],
     ['a blank rationale', { ...good, rationale: '   ' }],
     ['a rationale over 300 characters', { ...good, rationale: 'x'.repeat(301) }],
@@ -217,6 +228,24 @@ describe('POST /guardrails/sessions/:sessionId/grants: the body', () => {
     expect(answer.body.error.hint).not.toBe('');
     expect(cli.calls()).toEqual([]);
     expect(auditLines()).toEqual([]);
+  });
+
+  it('names the cap and the repeated category in the message, with the fix', async () => {
+    putSession(box, 4242, { cwd: project });
+    fake('ok');
+    const many = await post(mod(), { ...good, categories: ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7'] });
+    expect(many.body.error['message']).toMatch(/7 names, the limit is 6/);
+    expect(many.body.error.hint).toMatch(/second request/);
+    const twice = await post(mod(), { ...good, categories: ['rm', 'rm'] });
+    expect(twice.body.error['message']).toMatch(/'rm' is listed twice/);
+  });
+
+  it('exactly the cap (6) is accepted', async () => {
+    putSession(box, 4242, { cwd: project });
+    fake('ok');
+    const answer = await post(mod(), { ...good, categories: ['git-push', 'rm', 'ssh-config', 'git-commit-push', 'curl-pipe', 'npm-publish'] });
+    expect(answer.status).toBe(200);
+    expect(answer.body.results).toHaveLength(6);
   });
 
   it('a rationale of exactly 300 characters is accepted and passed as it is', async () => {
@@ -254,7 +283,8 @@ describe('POST /guardrails/sessions/:sessionId/grants: the session and its folde
     writeFileSync(transcriptFile(box, SESSION), `${JSON.stringify(userLine(1, 'a'))}\n${JSON.stringify({ ...userLine(2, 'b'), cwd: moved })}\n`);
     const cli = fake('ok');
     const { body } = await post(mod());
-    expect(body).toMatchObject({ ok: true, cwd: moved });
+    expect(body).toMatchObject({ ok: true });
+    expect(first({ body })).toMatchObject({ cwd: moved });
     expect(cli.calls().every((call) => call.argv.includes(moved))).toBe(true);
     expect(auditLines()[0]).toMatchObject({ cwd: moved });
   });
@@ -271,25 +301,24 @@ describe('POST /guardrails/sessions/:sessionId/grants: the session and its folde
 });
 
 describe('POST /guardrails/sessions/:sessionId/grants: the category is checked against the rules first', () => {
-  it('a category that is not bypassable is a 409 that says why; the grant is never called; the refusal is audited', async () => {
+  it('a category that is not bypassable is refused with the reason; the grant is never called; the refusal is audited', async () => {
     putSession(box, 4242, { cwd: project });
     const cli = fake('ok');
-    const { status, body } = await post(mod(), { ...good, category: 'ssh-config' });
-    expect(status).toBe(409);
-    expect(body).toMatchObject({ ok: false, error: { code: 'not-bypassable' } });
-    expect(body.error['message']).toMatch(/'ssh-config' cannot be bypassed/);
-    expect(body.error['message']).toMatch(/hardcoded/);
+    const answer = await post(mod(), { ...good, categories: ['ssh-config'] });
+    expect(answer.status).toBe(200);
+    expect(first(answer)).toMatchObject({ category: 'ssh-config', status: 'refused', code: 'not-bypassable' });
+    expect(first(answer)['text']).toMatch(/'ssh-config' cannot be bypassed/);
+    expect(first(answer)['text']).toMatch(/hardcoded/);
     expect(cli.calls().map((call) => call.argv[0])).toEqual(['rules']);
     expect(auditLines()[0]).toMatchObject({ kind: 'bypass-grant', category: 'ssh-config', outcome: expect.stringMatching(/^refused: not-bypassable/) });
   });
 
-  it('an unknown category is a 400 that lists some bypassable categories', async () => {
+  it('an unknown category is refused with a list of some bypassable categories', async () => {
     putSession(box, 4242, { cwd: project });
     const cli = fake('ok');
-    const { status, body } = await post(mod(), { ...good, category: 'no-such-category' });
-    expect(status).toBe(400);
-    expect(body).toMatchObject({ ok: false, error: { code: 'unknown-category' } });
-    expect(body.error.hint).toMatch(/rm/);
+    const answer = await post(mod(), { ...good, categories: ['no-such-category'] });
+    expect(first(answer)).toMatchObject({ status: 'refused', code: 'unknown-category' });
+    expect(first(answer)['text']).toMatch(/Bypassable categories:.*rm/);
     expect(cli.calls().map((call) => call.argv[0])).toEqual(['rules']);
   });
 
@@ -297,7 +326,50 @@ describe('POST /guardrails/sessions/:sessionId/grants: the category is checked a
     putSession(box, 4242, { cwd: project });
     fake('ok');
     setEnv({ FAKE_ADMIN_RULES_CONFIG_ERROR: 'guardrails.json: unexpected token' });
-    expect((await post(mod())).status).toBe(200);
+    expect(first(await post(mod()))).toMatchObject({ status: 'granted' });
+  });
+});
+
+describe('POST /guardrails/sessions/:sessionId/grants: several categories, one outcome each', () => {
+  it('grants them one after the other in the order asked, ONE rules read and ONE grant call per category, one audit line each, the token on every stdin', async () => {
+    putSession(box, 4242, { cwd: project });
+    const cli = fake('ok');
+    const answer = await post(mod(), { ...good, categories: ['rm', 'git-push', 'git-commit-push'] });
+    expect(answer.body).toMatchObject({ ok: true, counts: { granted: 3, refused: 0, failed: 0, 'not-attempted': 0 } });
+    expect(answer.body.results.map((result: { category: string; status: string }) => [result.category, result.status])).toEqual([['rm', 'granted'], ['git-push', 'granted'], ['git-commit-push', 'granted']]);
+    const grants = cli.calls().filter((call) => call.argv[1] === 'grant');
+    expect(grants.map((call) => call.argv[call.argv.indexOf('--category') + 1])).toEqual(['rm', 'git-push', 'git-commit-push']);
+    expect(grants.every((call) => call.stdin === TOKEN)).toBe(true);
+    expect(auditLines().map((line) => [line['category'], line['outcome']])).toEqual([['rm', 'granted'], ['git-push', 'granted'], ['git-commit-push', 'granted']]);
+    expect(JSON.stringify(answer.body)).not.toContain(TOKEN);
+  });
+
+  it('a partial failure is visible per category: the refused one says why, the others are granted', async () => {
+    putSession(box, 4242, { cwd: project });
+    fake('ok');
+    const answer = await post(mod(), { ...good, categories: ['rm', 'ssh-config', 'no-such-category', 'git-push'] });
+    expect(answer.status).toBe(200);
+    expect(answer.body.counts).toEqual({ granted: 2, refused: 2, failed: 0, 'not-attempted': 0 });
+    const byCategory = Object.fromEntries(answer.body.results.map((result: { category: string }) => [result.category, result]));
+    expect(byCategory['rm']).toMatchObject({ status: 'granted' });
+    expect(byCategory['git-push']).toMatchObject({ status: 'granted' });
+    expect(byCategory['ssh-config']).toMatchObject({ status: 'refused', code: 'not-bypassable' });
+    expect(byCategory['no-such-category']).toMatchObject({ status: 'refused', code: 'unknown-category' });
+    expect(byCategory['ssh-config'].text).not.toBe('');
+  });
+
+  it('when the PIN token expires on one category, the next categories are not attempted (nothing is called for them), each with its audit line', async () => {
+    putSession(box, 4242, { cwd: project });
+    const cli = fake('grant-elevation');
+    const answer = await post(mod(), { ...good, categories: ['rm', 'git-push', 'git-commit-push'] });
+    expect(answer.body.results.map((result: { category: string; status: string; code: string }) => [result.category, result.status, result.code])).toEqual([
+      ['rm', 'failed', 'pin-expired'],
+      ['git-push', 'not-attempted', 'pin-expired'],
+      ['git-commit-push', 'not-attempted', 'pin-expired'],
+    ]);
+    expect(answer.body.results[1].text).toMatch(/Enter the PIN again/);
+    expect(cli.calls().filter((call) => call.argv[1] === 'grant')).toHaveLength(1);
+    expect(auditLines().map((line) => String(line['outcome']).split(':')[0])).toEqual(['failed', 'not-attempted', 'not-attempted']);
   });
 });
 
@@ -308,14 +380,15 @@ describe('POST /guardrails/sessions/:sessionId/grants: what the plugin refuses b
     ['grant-unreachable', 502, 'app-core-unreachable', /could not reach app-core/, /ECONNREFUSED/],
     ['grant-spam', 409, 'spam-lock', /too many/i, /Spam lock active/],
     ['grant-not-bypassable', 409, 'not-bypassable', /cannot be bypassed/, /is not bypassable/],
-  ])('%s: HTTP %i, code %s, the original text is kept in the hint', async (scenario, status, code, message, original) => {
+  ])('%s: plugin status %i, code %s, the original text is kept', async (scenario, status, code, message, original) => {
     putSession(box, 4242, { cwd: project });
     fake(scenario);
     const answer = await post(mod());
-    expect(answer.status).toBe(status);
-    expect(answer.body).toMatchObject({ ok: false, error: { code } });
-    expect(answer.body.error['message']).toMatch(message);
-    expect(`${answer.body.error['message']} ${answer.body.error.hint}`).toMatch(original);
+    expect(answer.status).toBe(200);
+    // A 4xx refusal is "refused" (the fix is the user's), the PIN codes and the 5xx are "failed".
+    expect(first(answer)).toMatchObject({ status: status < 500 && !['pin-expired', 'pin-not-set'].includes(code) ? 'refused' : 'failed', code });
+    expect(first(answer)['text']).toMatch(message);
+    expect(String(first(answer)['text'])).toMatch(original);
     expect(auditLines().at(-1)?.['outcome']).toMatch(new RegExp(`^failed: ${code === 'not-bypassable' ? 'not-bypassable' : '.*'}`));
   });
 
@@ -328,33 +401,32 @@ describe('POST /guardrails/sessions/:sessionId/grants: what the plugin refuses b
     }
   });
 
-  it('a grant answered for another category is a 502 bad-output that says a grant may exist; audited', async () => {
+  it('a grant answered for another category is failed (bad-output) and says a grant may exist; audited', async () => {
     putSession(box, 4242, { cwd: project });
     fake('grant-wrong-category');
-    const { status, body } = await post(mod());
-    expect(status).toBe(502);
-    expect(body).toMatchObject({ ok: false, error: { code: 'bad-output' } });
-    expect(body.error['message']).toMatch(/may have been created/);
+    const answer = await post(mod());
+    expect(first(answer)).toMatchObject({ status: 'failed', code: 'bad-output' });
+    expect(first(answer)['text']).toMatch(/may have been created/);
     expect(auditLines()[0]?.['outcome']).toMatch(/^failed: bad-output/);
   });
 
-  it('the plugin missing is a 503 not-installed with the fix and nothing is audited as granted', async () => {
+  it('the plugin missing is failed (not-installed) for every category, with the fix, and nothing is audited as granted', async () => {
     putSession(box, 4242, { cwd: project });
-    const answer = await makeModule({ dataDir: box.data, options: { guardrails: { homeDir: join(root, 'home') } } }).call('POST', `/guardrails/sessions/${SESSION}/grants`, { body: good, headers: bearer });
-    expect(answer.status).toBe(503);
-    expect(answer.body).toMatchObject({ ok: false, error: { code: 'not-installed' } });
+    const answer = await makeModule({ dataDir: box.data, options: { guardrails: { homeDir: join(root, 'home') } } }).call('POST', `/guardrails/sessions/${SESSION}/grants`, { body: { ...good, categories: ['rm', 'git-push'] }, headers: bearer });
+    expect(answer.body.results.map((result: { status: string; code: string }) => [result.status, result.code])).toEqual([['failed', 'not-installed'], ['failed', 'not-installed']]);
+    expect(answer.body.results[0].text).not.toBe('');
+    expect(auditLines().filter((line) => line['outcome'] === 'granted')).toEqual([]);
   });
 });
 
 describe('POST /guardrails/sessions/:sessionId/grants: double submit and audit', () => {
-  it('a second identical request while the first runs is a 409 duplicate-request: the plugin is called once', async () => {
+  it('a second identical request while the first runs is refused per category (duplicate-request): the plugin is called once', async () => {
     putSession(box, 4242, { cwd: project });
     const cli = fake('grant-slow');
     const m = mod();
-    const [first, second] = await Promise.all([post(m), post(m)]);
-    expect([first.status, second.status].sort()).toEqual([200, 409]);
-    const refused = first.status === 409 ? first : second;
-    expect(refused.body).toMatchObject({ ok: false, error: { code: 'duplicate-request' } });
+    const answers = await Promise.all([post(m), post(m)]);
+    expect(answers.map((answer) => first(answer)['status']).sort()).toEqual(['granted', 'refused']);
+    expect(answers.map((answer) => first(answer)['code']).sort()).toEqual(['', 'duplicate-request']);
     expect(cli.calls().filter((call) => call.argv[1] === 'grant')).toHaveLength(1);
   });
 
@@ -363,36 +435,35 @@ describe('POST /guardrails/sessions/:sessionId/grants: double submit and audit',
     putSession(box, 4343, { cwd: project });
     fake('grant-slow');
     const m = mod();
-    const [first, second] = await Promise.all([post(m), post(m, good, bearer, OTHER)]);
-    expect([first.status, second.status]).toEqual([200, 200]);
+    const answers = await Promise.all([post(m), post(m, good, bearer, OTHER)]);
+    expect(answers.map((answer) => first(answer)['status'])).toEqual(['granted', 'granted']);
   });
 
   it('after a failure the same request can be retried at once', async () => {
     putSession(box, 4242, { cwd: project });
     const m = mod();
     fake('grant-elevation');
-    expect((await post(m)).status).toBe(409);
+    expect(first(await post(m))).toMatchObject({ status: 'failed', code: 'pin-expired' });
     fake('ok');
-    expect((await post(m)).status).toBe(200);
+    expect(first(await post(m))).toMatchObject({ status: 'granted' });
   });
 
   it('an audit that cannot be written does not hide the grant: it IS made and auditError says why', async () => {
     putSession(box, 4242, { cwd: project });
     fake('ok');
     writeFileSync(join(box.config, 'audit'), 'not a folder');
-    const { status, body } = await post(mod());
-    expect(status).toBe(200);
-    expect(body.ok).toBe(true);
-    expect(body.auditError).toMatch(/audit line could not be written/);
+    const answer = await post(mod());
+    expect(first(answer)).toMatchObject({ status: 'granted' });
+    expect(first(answer)['text']).toMatch(/audit line could not be written/);
   });
 
   it('an audit problem on a refusal path is in the answer too (the hint), never dropped', async () => {
     putSession(box, 4242, { cwd: project });
     fake('ok');
     writeFileSync(join(box.config, 'audit'), 'not a folder');
-    const { status, body } = await post(mod(), { ...good, category: 'ssh-config' });
-    expect(status).toBe(409);
-    expect(body.error.hint).toMatch(/audit line could not be written/);
+    const answer = await post(mod(), { ...good, categories: ['ssh-config'] });
+    expect(first(answer)).toMatchObject({ status: 'refused' });
+    expect(first(answer)['text']).toMatch(/audit line could not be written/);
   });
 });
 

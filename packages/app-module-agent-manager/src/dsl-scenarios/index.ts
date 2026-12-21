@@ -41,7 +41,7 @@ import { forkNameOf } from '../commons/forkName.js';
 import { emptyEntries, MANY_COUNT, manyEntries, MY_MESSAGES_IDS, olderPage, olderTail } from './myMessagesData.js';
 import { IMAGES_ID, imagesEntries, imagesHandler } from './imagesData.js';
 import { checkGroupName, GROUP_COLORS, GROUP_SORTS, isGroupColor, isGroupSort, MAX_GROUPS, placeMember } from '../commons/groups.js';
-import type { BatchGrantResult, BatchGrantsOk, BatchRevokeOk, BatchRevokeResult, CliGrantDto, GrantAddedDto, GrantDto, GrantModeDto, GrantRevokedDto, GuardrailBlocksDto, GuardrailsOverviewDto, RuleCategoryDto, SessionGrantsDto, SessionRulesDto } from '../commons/guardrails.js';
+import { MAX_BATCH_GRANT_PAIRS, MAX_CATEGORIES_PER_GRANT, type BatchGrantResult, type BatchGrantsOk, type BatchRevokeOk, type BatchRevokeResult, type CliGrantDto, type GrantsAddedDto, type GrantDto, type GrantModeDto, type GrantRevokedDto, type GuardrailBlocksDto, type GuardrailsOverviewDto, type RuleCategoryDto, type SessionGrantsDto, type SessionRulesDto } from '../commons/guardrails.js';
 
 /*
  * Mock backends of the Agents page for states that fixtures cannot reach: the folded texts behind "Show full", "Show N more", "Show all (N lines, M characters)" and
@@ -985,8 +985,19 @@ const BYPASS_IDS = {
   refused: '00000000-0000-4000-8000-000000000097',
 };
 
+/** The counts of the outcomes of a grant answer. */
+function countsOf(results: readonly BatchGrantResult[]): GrantsAddedDto['counts'] {
+  const counts: GrantsAddedDto['counts'] = { granted: 0, refused: 0, failed: 0, 'not-attempted': 0 };
+  for (const result of results) {
+    counts[result.status] += 1;
+  }
+  return counts;
+}
+
 const BYPASS_RULES: RuleCategoryDto[] = [
   { name: 'kill', decision: 'ask', source: 'default', bypassable: true, hardcoded: false },
+  // The plugin refuses it for the moment (spam lock) in the single-session mock: the state "some categories granted, one not" (or none) is reachable with it.
+  { name: 'git-commit-push', decision: 'deny', source: 'default', bypassable: true, hardcoded: false },
   { name: 'rm', decision: 'deny', source: 'default', bypassable: true, hardcoded: false },
   { name: 'secrets', decision: 'deny', source: 'hardcoded', bypassable: false, hardcoded: true },
 ];
@@ -1080,7 +1091,7 @@ function bypassWritesScenario(): { routes: Record<string, ScenarioHandler> } {
       },
       [`POST ${BASE}/guardrails/sessions/:id/grants`]: ({ params, body }: ScenarioRequest) => {
         const sessionId = params['id'] ?? '';
-        const known = ['category', 'mode', 'rationale'];
+        const known = ['categories', 'mode', 'rationale'];
         const extra = unknownFields(body, known);
         if (extra.length > 0) {
           return withDelay(unknownBody(extra, known));
@@ -1088,16 +1099,27 @@ function bypassWritesScenario(): { routes: Record<string, ScenarioHandler> } {
         if (sessionId === BYPASS_IDS.refused) {
           return withDelay(pinExpired());
         }
-        const { category, mode, rationale } = (body ?? {}) as { category?: unknown; mode?: unknown; rationale?: unknown };
-        if (typeof category !== 'string' || !BYPASS_RULES.some((rule) => rule.name === category && rule.bypassable)) {
-          return withDelay(refusal(400, 'bad-category', `'${String(category)}' is not a category a bypass can lift`, `Use one of: ${BYPASS_RULES.filter((rule) => rule.bypassable).map((rule) => rule.name).join(', ')}.`));
+        const { categories, mode, rationale } = (body ?? {}) as { categories?: unknown; mode?: unknown; rationale?: unknown };
+        const names = Array.isArray(categories) && categories.length > 0 && categories.length <= MAX_CATEGORIES_PER_GRANT && categories.every((item) => typeof item === 'string') ? (categories as string[]) : undefined;
+        if (names === undefined || new Set(names).size !== names.length) {
+          return withDelay(refusal(400, 'bad-request', `'categories' must be 1 to ${MAX_CATEGORIES_PER_GRANT} distinct category names`, 'Use names of the rules, e.g. {"categories": ["rm", "kill"]}.'));
         }
         if (typeof mode !== 'string' || !(mode in GRANT_MS)) {
           return withDelay(refusal(400, 'bad-mode', `'${String(mode)}' is not a duration`, `Use one of: ${Object.keys(GRANT_MS).join(', ')}.`));
         }
-        const grant: StoredGrant = { ...grantOf(category, mode as GrantModeDto, typeof rationale === 'string' ? rationale : ''), expiresAt: Date.now() + GRANT_MS[mode as GrantModeDto] };
-        store.set(sessionId, [...(store.get(sessionId) ?? []), grant]);
-        const added: GrantAddedDto = { ok: true, id: grant.id, category, mode: mode as GrantModeDto, sessionId, cwd: '/work/shop', expiresAt: grant.expiresAt, origin: 'ui', auditError: '' };
+        const results = names.map((category): BatchGrantResult => {
+          const base = { sessionId, name: sessionId, category };
+          if (!BYPASS_RULES.some((rule) => rule.name === category && rule.bypassable)) {
+            return { ...base, status: 'refused', code: 'not-bypassable', text: `'${category}' cannot be bypassed: the plugin marks it as not bypassable. No bypass can lift it; only a person can change it in the plugin configuration.` };
+          }
+          if (category === 'git-commit-push') {
+            return { ...base, status: 'refused', code: 'spam-lock', text: 'The plugin refuses new bypasses for this session for a moment: too many requests. Wait a minute and retry.' };
+          }
+          const grant: StoredGrant = { ...grantOf(category, mode as GrantModeDto, typeof rationale === 'string' ? rationale : ''), expiresAt: Date.now() + GRANT_MS[mode as GrantModeDto] };
+          store.set(sessionId, [...(store.get(sessionId) ?? []), grant]);
+          return { ...base, status: 'granted', code: '', text: `Granted ${category} (${mode})`, id: grant.id, cwd: '/work/shop' };
+        });
+        const added: GrantsAddedDto = { ok: true, sessionId, mode: mode as GrantModeDto, results, counts: countsOf(results) };
         return withDelay({ body: added });
       },
     },
@@ -1243,18 +1265,22 @@ function batchWritesScenario(): { routes: Record<string, ScenarioHandler> } {
         return withDelay({ body: answer });
       },
       [`POST ${BASE}/guardrails/batch/grants`]: ({ body }: ScenarioRequest) => {
-        const known = ['requestId', 'category', 'mode', 'rationale', 'sessions'];
+        const known = ['requestId', 'categories', 'mode', 'rationale', 'sessions'];
         const extra = unknownFields(body, known);
         if (extra.length > 0) {
           return withDelay(unknownBody(extra, known));
         }
-        const { requestId, category, mode, rationale, sessions } = (body ?? {}) as { requestId?: unknown; category?: unknown; mode?: unknown; rationale?: unknown; sessions?: unknown };
+        const { requestId, categories, mode, rationale, sessions } = (body ?? {}) as { requestId?: unknown; categories?: unknown; mode?: unknown; rationale?: unknown; sessions?: unknown };
         const targets = stringList(sessions);
         if (typeof requestId !== 'string' || requestId === '' || targets === undefined) {
-          return badRequest("'requestId' and 'sessions' are required", 'Send {"requestId": "...", "category": "rm", "mode": "10m", "rationale": "...", "sessions": ["<session id>"]}.');
+          return badRequest("'requestId' and 'sessions' are required", 'Send {"requestId": "...", "categories": ["rm"], "mode": "10m", "rationale": "...", "sessions": ["<session id>"]}.');
         }
-        if (typeof category !== 'string' || !BYPASS_RULES.some((rule) => rule.name === category && rule.bypassable)) {
-          return withDelay(refusal(400, 'bad-category', `'${String(category)}' is not a category a bypass can lift`, `Use one of: ${BYPASS_RULES.filter((rule) => rule.bypassable).map((rule) => rule.name).join(', ')}.`));
+        const names = Array.isArray(categories) && categories.length > 0 && categories.length <= MAX_CATEGORIES_PER_GRANT && categories.every((item) => typeof item === 'string' && BYPASS_RULES.some((rule) => rule.name === item && rule.bypassable)) ? (categories as string[]) : undefined;
+        if (names === undefined || new Set(names).size !== names.length) {
+          return withDelay(refusal(400, 'bad-category', `'categories' must be 1 to ${MAX_CATEGORIES_PER_GRANT} distinct categories a bypass can lift`, `Use some of: ${BYPASS_RULES.filter((rule) => rule.bypassable).map((rule) => rule.name).join(', ')}.`));
+        }
+        if (targets.length * names.length > MAX_BATCH_GRANT_PAIRS) {
+          return withDelay(refusal(400, 'bad-request', `A batch grants at most ${MAX_BATCH_GRANT_PAIRS} bypasses (sessions x categories), got ${targets.length} x ${names.length}`, 'Select fewer sessions or fewer categories.'));
         }
         if (typeof mode !== 'string' || !(mode in GRANT_MS)) {
           return withDelay(refusal(400, 'bad-mode', `'${String(mode)}' is not a duration`, `Use one of: ${Object.keys(GRANT_MS).join(', ')}.`));
@@ -1266,27 +1292,25 @@ function batchWritesScenario(): { routes: Record<string, ScenarioHandler> } {
         if (earlier !== undefined) {
           return withDelay({ body: { ...earlier, replayed: true } });
         }
-        const results = targets.map((target): BatchGrantResult => {
-          const session = byId.get(target.toLowerCase());
-          if (session === undefined) {
-            return { sessionId: target, name: target, status: 'refused', code: 'unknown-session', text: `No session ${target} in the registry. Wait for the next refresh (5 s).` };
-          }
-          const base = { sessionId: session.id, name: session.name };
-          if (session.behaviour === 'refuses') {
-            return { ...base, status: 'refused', code: 'not-bypassable', text: `The rules of /work/shop do not let a bypass lift ${category} for this session. Change the rules, or pick another category.` };
-          }
-          if (session.behaviour === 'fails') {
-            return { ...base, status: 'failed', code: 'plugin-failed', text: 'The guardrails plugin did not answer. Check that w-guardrails is installed, then retry.' };
-          }
-          const grant: StoredGrant = { id: nextId(), category, mode: mode as GrantModeDto, reason: typeof rationale === 'string' ? rationale : '', expiresAt: Date.now() + GRANT_MS[mode as GrantModeDto] };
-          grants.set(session.id, [...(grants.get(session.id) ?? []), grant]);
-          return { ...base, status: 'granted', code: '', text: `Granted ${category} (${mode})`, id: grant.id, cwd: '/work/shop' };
-        });
-        const counts: BatchGrantsOk['counts'] = { granted: 0, refused: 0, failed: 0, 'not-attempted': 0 };
-        for (const result of results) {
-          counts[result.status] += 1;
-        }
-        const answer: BatchGrantsOk = { ok: true, requestId, category, mode: mode as GrantModeDto, replayed: false, results, counts };
+        const results = targets.flatMap((target): BatchGrantResult[] =>
+          names.map((category): BatchGrantResult => {
+            const session = byId.get(target.toLowerCase());
+            if (session === undefined) {
+              return { sessionId: target, name: target, category, status: 'refused', code: 'unknown-session', text: `No session ${target} in the registry. Wait for the next refresh (5 s).` };
+            }
+            const base = { sessionId: session.id, name: session.name, category };
+            if (session.behaviour === 'refuses') {
+              return { ...base, status: 'refused', code: 'not-bypassable', text: `The rules of /work/shop do not let a bypass lift ${category} for this session. Change the rules, or pick another category.` };
+            }
+            if (session.behaviour === 'fails') {
+              return { ...base, status: 'failed', code: 'plugin-failed', text: 'The guardrails plugin did not answer. Check that w-guardrails is installed, then retry.' };
+            }
+            const grant: StoredGrant = { id: nextId(), category, mode: mode as GrantModeDto, reason: typeof rationale === 'string' ? rationale : '', expiresAt: Date.now() + GRANT_MS[mode as GrantModeDto] };
+            grants.set(session.id, [...(grants.get(session.id) ?? []), grant]);
+            return { ...base, status: 'granted', code: '', text: `Granted ${category} (${mode})`, id: grant.id, cwd: '/work/shop' };
+          }),
+        );
+        const answer: BatchGrantsOk = { ok: true, requestId, categories: names, mode: mode as GrantModeDto, replayed: false, results, counts: countsOf(results) };
         answers.set(`grants|${requestId}`, answer);
         return withDelay({ body: answer });
       },

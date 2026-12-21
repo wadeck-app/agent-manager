@@ -1,5 +1,5 @@
-import { GRANT_MODES, MAX_RATIONALE_CHARS } from '../shared.js';
-import type { GrantModeDto, RuleCategoryDto } from '../shared.js';
+import { GRANT_MODES, MAX_CATEGORIES_PER_GRANT, MAX_RATIONALE_CHARS } from '../shared.js';
+import type { BatchGrantResult, GrantModeDto, RuleCategoryDto } from '../shared.js';
 
 /*
  * The pure parts of the Add bypass dialog (threat-model T-23): the choices, the sentences, the checks the server repeats.
@@ -79,10 +79,29 @@ export function rationaleProblem(text: string): string {
   return '';
 }
 
-/** The sentence the user confirms: what is lifted, for how long, for which session and folder. */
-export function confirmLine(category: string, mode: GrantModeDto, sessionName: string, folder: string): string {
+/** The categories as one list in a sentence: "rm, kill". */
+export const categoriesText = (categories: readonly string[]): string => categories.join(', ');
+
+/** The sentence the user confirms: what is lifted (EVERY chosen category), for how long, for which session and folder. */
+export function confirmLine(categories: readonly string[], mode: GrantModeDto, sessionName: string, folder: string): string {
   const who = sessionName.trim() === '' ? 'this session' : sessionName.trim();
-  return `Allow ${category} ${mode === 'once' ? '' : 'for '}${modeWords(mode)} in ${who} (${folder})`;
+  return `Allow ${categoriesText(categories)} ${mode === 'once' ? '' : 'for '}${modeWords(mode)} in ${who} (${folder})`;
+}
+
+/** The most categories one request may grant (the server's cap): shared with the field, which stops offering more. */
+export const MAX_CATEGORIES = MAX_CATEGORIES_PER_GRANT;
+
+/** The selection with `name` added (at the end) or, when it is already there, removed. Adding beyond `max` changes nothing: the field says why. */
+export function toggleCategory(selected: readonly string[], name: string, max: number = MAX_CATEGORIES): string[] {
+  if (selected.includes(name)) {
+    return selected.filter((item) => item !== name);
+  }
+  return selected.length >= max ? [...selected] : [...selected, name];
+}
+
+/** The chosen categories that the plugin still offers (the offer changes when the folder or the selection of sessions does), in the order chosen. */
+export function stillOffered(selected: readonly string[], offered: readonly { name: string }[]): string[] {
+  return selected.filter((name) => offered.some((rule) => rule.name === name));
 }
 
 /** The most used categories, one click away in both Add bypass dialogs: a fixed list in a fixed order (no ranking, nothing jumps around). */
@@ -101,4 +120,22 @@ export function quickCategories(offered: readonly { name: string }[]): string[] 
 /** The sentence about what a chosen category covers, '' when the name is enough. */
 export function categoryCovers(name: string): string {
   return QUICK_COVERS[name] ?? '';
+}
+
+/** What went wrong for each category of ONE session's request, one line per category ("rm: <what happened and the fix>"); empty when every category was granted. */
+export function grantProblemLines(results: readonly BatchGrantResult[]): string[] {
+  return results.filter((result) => result.status !== 'granted').map((result) => `${result.category}: ${result.text}`);
+}
+
+/** The audit problems the server appended to a granted category ("Granted rm (once). The audit line could not be written..."): the part after the sentence of the grant. */
+export function grantWarnings(results: readonly BatchGrantResult[]): string[] {
+  return results
+    .filter((result) => result.status === 'granted')
+    .map((result) => result.text.replace(/^Granted [^(]*\([^)]*\)\.?\s*/, ''))
+    .filter((text) => text !== '');
+}
+
+/** What the chosen categories cover, one sentence per category that needs it, '' when the names are enough. */
+export function categoriesCover(names: readonly string[]): string {
+  return names.map(categoryCovers).filter((text) => text !== '').join(' ');
 }
