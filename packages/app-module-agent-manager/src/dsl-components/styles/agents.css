@@ -75,3 +75,10 @@ html .top-shell-bar:has([data-toolbar]) {
 [data-radix-popper-content-wrapper] [data-testid='context-menu-content']:has([data-am-menu]) [role='separator'] {
   border-color: color-mix(in srgb, var(--color-border) 60%, var(--color-muted));
 }
+
+/* The icon of a menu item sits in a library span that is a flex item holding an inline icon: its line box (20 px of line height) is taller than the 16 px icon and
+   the icon rides at the top of it, 2.5 px above the centre of the label (measured 2026-12-21). Made a flex container, the span is exactly the icon's size and the
+   item's items-center centres it. The library should do this itself (report to dsl-owner); remove this rule when it does. */
+[data-testid='context-menu-content'] [role='menuitem'] > span[aria-hidden='true']:has(> [data-am-menu]) {
+  display: flex;
+}

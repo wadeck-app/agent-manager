@@ -1,10 +1,9 @@
-import { ButtonAction, FieldText, FormScope, HorizontalStack, ListRow, ListRowGroup, Text, VerticalStack } from '@wadeck-app/dsl-ui';
+import { ButtonAction, Divider, FieldText, FormScope, HorizontalStack, Icon, ListRow, ListRowGroup, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState, useId } from 'react';
 import type { AgentRow } from '../data/types.js';
 import { checkGroupName } from '../shared.js';
 import { AppDialog } from '../ui/AppDialog.js';
 import type { GroupsApi } from './common.js';
-import { GroupDot } from './GroupDot.js';
 
 /**
  * The keyboard (and pointer) alternative to dragging an agent: a list of the groups, a way out of the current one, and a field to make a new group and
@@ -40,39 +39,30 @@ export function MoveToGroupDialog({ session, groups, onClose }: { session: Agent
     choose(created.id);
   };
 
-  let autofocusGiven = false;
-  const autofocus = (disabled: boolean): { 'data-autofocus'?: string } => {
-    if (disabled || autofocusGiven) {
-      return {};
-    }
-    autofocusGiven = true;
-    return { 'data-autofocus': '' };
-  };
+  // One list of options: the groups, then "Ungrouped" as the last one, all the same row. The chosen one (where the agent is now) is the selected row with a check in the
+  // first column; the other rows keep the room of that column, so the names line up. Picking the row the agent is already in closes the dialog and moves nothing.
+  const options: { key: string; groupId: string | null; name: string }[] = [
+    ...groups.groups.map((group) => ({ key: group.id, groupId: group.id, name: group.name })),
+    { key: 'ungrouped', groupId: null, name: 'Ungrouped' },
+  ];
 
   return (
     <AppDialog title={`Move ${session.displayName} to a group`} size="narrow" onClose={onClose}>
-      <VerticalStack gap="gap-2">
+      <VerticalStack gap="gap-4">
         <ListRowGroup ariaLabel="Groups">
-          {groups.groups.map((group) => {
-            const here = group.id === current;
+          {options.map((option) => {
+            const here = option.groupId === current;
             return (
-              <ListRow key={group.id} current={here} disabled={here} onClick={() => choose(group.id)} {...autofocus(here)}>
-                <GroupDot color={group.color} />
-                <Text text={group.name} truncate />
-                {here ? (
-                  <>
-                    <Text text="Current group" tone="muted" size="xs" />
-                  </>
-                ) : null}
+              <ListRow key={option.key} selected={here} current={here} autoFocus={here} onClick={() => (here ? onClose() : choose(option.groupId))}>
+                <Icon name="check" size="md" invisible={!here} />
+                <Text text={option.name} truncate />
               </ListRow>
             );
           })}
-          <ListRow disabled={current === null} onClick={() => choose(null)} {...autofocus(current === null)}>
-            <Text text={current === null ? 'Ungrouped (current)' : 'Ungrouped: take it out of its group'} truncate />
-          </ListRow>
         </ListRowGroup>
+        <Divider />
         <FormScope id={formId} onSubmit={() => void createAndMove()}>
-          <VerticalStack gap="gap-1.5" paddingY="sm">
+          <VerticalStack gap="gap-1.5">
             {/* The base field and the base button share one height (38 px); items-end puts the button on the bottom of the input, whose label is above it, and the row wraps whole on a narrow screen. */}
             <HorizontalStack gap="gap-2" align="items-end" wrap>
               <FieldText label="New group" value={name} onChange={setName} width="md" maxLength={80} placeholder="Name of the group" />

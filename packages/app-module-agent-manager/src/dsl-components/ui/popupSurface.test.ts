@@ -38,4 +38,11 @@ describe('the popup surface', () => {
       expect(rule).toContain(value);
     }
   });
+
+  it('styles/agents.css centres the icon of a row-menu item: the library icon span is made a flex box (jsdom has no layout, so the rule is checked by its text)', () => {
+    const css = fs.readFileSync(path.join(import.meta.dirname, '..', 'styles', 'agents.css'), 'utf8');
+    const rule = css.slice(css.indexOf("[role='menuitem'] > span[aria-hidden='true']:has(> [data-am-menu])"));
+    expect(rule.length).toBeGreaterThan(0);
+    expect(rule.slice(0, rule.indexOf('}'))).toContain('display: flex');
+  });
 });

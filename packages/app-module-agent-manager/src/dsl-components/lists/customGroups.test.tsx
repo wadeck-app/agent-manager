@@ -322,8 +322,11 @@ describe('TreeList with custom groups', () => {
       fireEvent.keyDown(target, { key: 'm' });
       const dialog = screen.getByRole('dialog', { name: /Move free-one to a group/ });
       expect(within(dialog).getByRole('button', { name: /Group a/ })).toBeInTheDocument();
-      // already ungrouped: the way out is disabled and says so
-      expect(within(dialog).getByRole('button', { name: /Ungrouped \(current\)/ })).toBeDisabled();
+      // already ungrouped: "Ungrouped" is the last option of the same list, and the chosen one
+      const options = within(within(dialog).getByRole('group', { name: 'Groups' })).getAllByRole('button');
+      expect(options.at(-1)).toHaveTextContent('Ungrouped');
+      expect(options.at(-1)).toHaveAttribute('aria-pressed', 'true');
+      expect(within(dialog).getByRole('button', { name: /Group b/ })).toHaveAttribute('aria-pressed', 'false');
       fireEvent.click(within(dialog).getByRole('button', { name: /Group b/ }));
       expect(api.move).toHaveBeenCalledExactlyOnceWith(free1.sessionId.toLowerCase(), 'b', null);
       expect(screen.queryByRole('dialog')).toBeNull();
@@ -335,9 +338,15 @@ describe('TreeList with custom groups', () => {
       fireEvent.click(within(rowOf(container, inA1)).getByRole('button', { name: 'Actions of a-one' }));
       fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: /Move to a group/ }));
       const dialog = screen.getByRole('dialog', { name: /Move a-one to a group/ });
-      expect(within(dialog).getByRole('button', { name: /Group a/ })).toBeDisabled();
       expect(within(dialog).getByRole('button', { name: /Group a/ })).toHaveAttribute('aria-current', 'true');
-      fireEvent.click(within(dialog).getByRole('button', { name: /Ungrouped: take it out/ }));
+      expect(within(dialog).getByRole('button', { name: /Group a/ })).toHaveAttribute('aria-pressed', 'true');
+      // the current option is one more option of the list (not greyed out); picking it closes without moving
+      fireEvent.click(within(dialog).getByRole('button', { name: /Group a/ }));
+      expect(api.move).not.toHaveBeenCalled();
+      expect(screen.queryByRole('dialog')).toBeNull();
+      fireEvent.click(within(rowOf(container, inA1)).getByRole('button', { name: 'Actions of a-one' }));
+      fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: /Move to a group/ }));
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Ungrouped' }));
       expect(api.move).toHaveBeenCalledWith(inA1.sessionId.toLowerCase(), null, null);
       // the click on the button did not select the row
       expect(rowOf(container, inA1)).toHaveAttribute('aria-selected', 'false');
