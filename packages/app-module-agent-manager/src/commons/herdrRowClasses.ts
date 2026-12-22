@@ -16,3 +16,12 @@ export const HERDR_ROW_BOX_MULTILINE = 'mx-2 rounded-lg px-2';
  * the tint is drawn over the plain surface, as in the other lists, and the row stands out of the body like a card. Classes written in full (QA3 R11).
  */
 export const STATE_TINT_UNDERLAY = "before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-lg before:bg-surface before:content-['']";
+
+/** The gap between the columns on the right of a Herdr row (age, "..." button, state light) and of a group header (settings, state): ONE value, so the columns of the rows and of the headers line up. */
+export const ROW_END_GAP = 'gap-2' as const;
+
+/**
+ * The fixed age column of a Herdr row, right aligned: 28 px holds the widest compact age ("<1m", "44m", "18h", "99d" are 3 characters of 12 px tabular figures, about 24 px), so
+ * the age never moves the marks on its left when its text changes between two ticks.
+ */
+export const ROW_TIME_COLUMN = 'flex w-7 shrink-0 items-center justify-end';

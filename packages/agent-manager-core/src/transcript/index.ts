@@ -68,6 +68,7 @@ export type {
   UnparsableEntry,
   UsageEntry,
   UserPromptEntry,
+  CompactSummaryEntry,
   WindowResult,
 } from './types.js';
 export { readResumeFacts, RESUME_HEAD_BYTES, RESUME_TAIL_BYTES } from './resumeFacts.js';

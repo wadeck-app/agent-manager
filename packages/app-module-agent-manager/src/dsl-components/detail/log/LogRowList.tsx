@@ -32,7 +32,7 @@ function signatureOf(row: Row, open: ReadonlySet<string>, delivery: ReadonlyMap<
   if (row.type === 'group') {
     return [...row.calls, ...row.calls.map((call) => open.has(call.key))];
   }
-  if (row.type === 'system') {
+  if (row.type === 'system' || row.type === 'compaction') {
     return [...row.entries, ...row.entries.map((entry) => open.has(entry.key))];
   }
   return row.entry.kind === 'user-prompt' && row.entry.webReply !== undefined ? [row.entry, delivery.get(row.entry.webReply.messageId)] : row.entry;

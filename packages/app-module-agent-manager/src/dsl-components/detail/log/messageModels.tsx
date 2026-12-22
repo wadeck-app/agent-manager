@@ -98,3 +98,23 @@ export function noticeModel(entry: Extract<LogEntry, { kind: 'system-notice' }>)
     ...(entry.timestamp === undefined ? {} : { timestamp: entry.timestamp }),
   };
 }
+
+/**
+ * The summary Claude Code writes after a compaction (a user-role line the person did not write): a quiet system-style row, collapsed, the first line as preview,
+ * the whole text one click away. Never the "You" bubble, no thread, not one of "my messages".
+ */
+export function compactSummaryModel(entry: Extract<LogEntry, { kind: 'compact-summary' }>): RowModel {
+  const summary = firstLine(entry.text);
+  const more = exceeds(entry.text, summary) || entry.textTruncated;
+  return {
+    key: entry.key,
+    role: 'meta',
+    icon: 'server-cog',
+    label: 'Compaction summary',
+    summary,
+    tone: 'muted',
+    expandable: more,
+    body: more ? () => <ShortenedText entry={entry} render={(text) => <Text text={text} size="sm" wrap="anywhere" />} /> : null,
+    ...(entry.timestamp === undefined ? {} : { timestamp: entry.timestamp }),
+  };
+}

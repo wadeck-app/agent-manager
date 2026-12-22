@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LogEntry } from '../shared.js';
-import { collectMyMessages, fillText, filterMessages, isHumanPrompt, MY_MESSAGES_CAP, oneLine } from './myMessages.js';
+import { collectMyMessages, isHumanPrompt, MY_MESSAGES_CAP, oneLine } from './myMessages.js';
 
 function prompt(index: number, text: string, extra: Record<string, unknown> = {}): LogEntry {
   return { kind: 'user-prompt', key: `p${index}`, offset: index * 10, timestamp: 1_000 + index, uuid: `u${index}`, source: 'human', queued: false, isMeta: false, text, textTruncated: false, textBytes: text.length, images: [], ...extra } as unknown as LogEntry;
@@ -61,43 +61,11 @@ describe('collectMyMessages', () => {
     expect(collectMyMessages([prompt(1, 'a')], true).olderUnloaded).toBe(true);
   });
 
-  it('numbers the messages from the oldest shown (1) to the newest', () => {
-    const found = collectMyMessages([prompt(1, 'a'), prompt(2, 'b'), prompt(3, 'c')], false);
-    expect(found.items.map((item) => item.number)).toEqual([3, 2, 1]);
-  });
-
-  it('gives the row key of the log and keeps the full text next to the one-line preview', () => {
+  it('gives the row key of the log and keeps the full text', () => {
     const long = `${'word '.repeat(200)}\nsecond line`;
     const [item] = collectMyMessages([prompt(1, long)], false).items;
     expect(item!.key).toBe('p1');
     expect(item!.text).toBe(long);
-    expect(item!.line).not.toContain('\n');
-    expect(item!.line.length).toBeLessThan(long.length);
   });
 });
 
-describe('fillText: a draft is never overwritten silently', () => {
-  it('replaces or appends on the choice of the user', () => {
-    expect(fillText('draft', 'old', 'replace')).toBe('old');
-    expect(fillText('draft', 'old', 'append')).toBe('draft\n\nold');
-  });
-  it('appending to a blank draft is just the message', () => {
-    expect(fillText('  ', 'old', 'append')).toBe('old');
-  });
-});
-
-describe('filterMessages', () => {
-  const items = collectMyMessages([prompt(1, 'Fix the Login bug'), prompt(2, 'run the tests'), prompt(3, 'login tests again')], false).items;
-
-  it('keeps every message for an empty query', () => {
-    expect(filterMessages(items, '  ')).toHaveLength(3);
-  });
-
-  it('needs every word, in any case and any order', () => {
-    expect(filterMessages(items, 'TESTS login').map((item) => item.text)).toEqual(['login tests again']);
-  });
-
-  it('returns nothing when no message matches', () => {
-    expect(filterMessages(items, 'deploy')).toEqual([]);
-  });
-});

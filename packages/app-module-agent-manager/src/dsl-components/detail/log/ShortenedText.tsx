@@ -7,7 +7,7 @@ import { ShortenedNote } from './ShortenedNote.js';
 import { useFullEntry } from './useFullEntry.js';
 
 /** The entries whose text the log route cuts at `limits.textChars`. */
-export type TextEntry = Extract<LogEntry, { kind: 'user-prompt' | 'assistant-text' | 'thinking' }>;
+export type TextEntry = Extract<LogEntry, { kind: 'user-prompt' | 'compact-summary' | 'assistant-text' | 'thinking' }>;
 
 /**
  * The text of a message, thinking block or prompt. When the log shortened it, the note "Shortened: show the full text" sits right under it, and one click swaps

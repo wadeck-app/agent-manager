@@ -99,6 +99,18 @@ export type UserPromptEntry = EntryBase & {
   images: ImageRef[];
 };
 
+/**
+ * The summary Claude Code writes into the transcript after a compaction: a `user` line (role user) with `isCompactSummary: true` (and
+ * `isVisibleInTranscriptOnly: true`), starting "This session is being continued from a previous conversation...". Not a message of the person: it is not a
+ * user-prompt, starts no turn. The `compact-boundary` notice is a separate line. The text can be long (about 10 KB observed).
+ */
+export type CompactSummaryEntry = EntryBase & {
+  kind: 'compact-summary';
+  text: string;
+  textTruncated: boolean;
+  textBytes: number;
+};
+
 export type AssistantTextEntry = EntryBase & {
   kind: 'assistant-text';
   messageId?: string;
@@ -242,6 +254,9 @@ export type SystemNoticeEntry = EntryBase & {
   /** compact_boundary only (UNVERIFIED field names: compactMetadata.trigger / preTokens). */
   compactTrigger?: string;
   compactPreTokens?: number;
+  /** Verified on real transcripts (2.1.x): `compactMetadata.postTokens` and `compactMetadata.durationMs`. */
+  compactPostTokens?: number;
+  compactDurationMs?: number;
 };
 
 export type HookOutcome = 'success' | 'error' | 'cancelled' | 'message' | 'async' | 'other';
@@ -384,6 +399,7 @@ export type OversizeEntry = EntryBase & { kind: 'oversize'; bytes: number; limit
 
 export type Entry =
   | UserPromptEntry
+  | CompactSummaryEntry
   | AssistantTextEntry
   | ThinkingEntry
   | ToolCallEntry

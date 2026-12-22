@@ -1,45 +1,52 @@
 /**
  * @fork
  * @upstream MarkSlot
- * @lacks an absolutely placed mark inside a track, by a CSS length for its top and optionally its height (a gutter icon on a row, a stripe tick, the band of the visible part); no dsl-ui layout takes an offset
- * @considered VerticalStack
+ * @lacks an absolutely placed mark inside a track, by a CSS length for its top (a tick of the scrollbar stripe that takes the pointer and carries its own tooltip, the band of the visible part); no dsl-ui layout takes an offset, and a Tooltip around an absolute child would anchor at the top of the track
+ * @considered VerticalStack, Tooltip
  */
-import type { ReactNode } from 'react';
+import { Tooltip, type TooltipRow } from '@wadeck-app/dsl-ui';
 
-export interface MarkSlotProps {
+interface BaseProps {
   /** Distance from the top of the track, as a CSS length ("12px", "30%"). */
   top: string;
-  /** Height as a CSS length; absent: the height of the content. */
-  height?: string;
-  /** `tick`: a thin bar across the track. `band`: a soft area (the part of the log on screen). `icon`: the content, centred. */
-  look: 'tick' | 'band' | 'icon';
-  /** The key of the message the mark stands for. */
-  markKey?: string;
-  /**
-   * Makes the mark a click target of its own (a tick over a scrollbar, where the track must stay out of the pointer's way): it takes the pointer (inline
-   * `pointer-events: auto`), is a little taller than it is drawn to be easy to hit, and is centred on `top`. Only for `tick`.
-   */
-  onPick?: () => void;
-  children?: ReactNode;
 }
 
-const LOOK_CLASS = {
-  tick: 'inset-x-0 h-0.5 bg-primary',
-  band: 'inset-x-0 bg-muted-bg opacity-70',
-  icon: 'inset-x-0 flex justify-center',
-};
+export interface TickProps extends BaseProps {
+  look: 'tick';
+  /** The key of the message the mark stands for. */
+  markKey: string;
+  /** Click on the mark. */
+  onPick: () => void;
+  /** What the tooltip card says about the mark (labelled rows). */
+  tip: TooltipRow[];
+}
 
-export function MarkSlot({ top, height, look, markKey, onPick, children }: MarkSlotProps) {
-  if (onPick !== undefined && look === 'tick') {
-    return (
-      <div data-mark-key={markKey} data-mark-look={look} onClick={onPick} style={{ top, pointerEvents: 'auto' }} className="absolute inset-x-0 flex h-1.5 -translate-y-1/2 cursor-pointer items-center">
-        <div className="h-0.5 w-full bg-primary" />
-      </div>
-    );
+export interface BandProps extends BaseProps {
+  look: 'band';
+  /** Height as a CSS length. */
+  height: string;
+}
+
+export type MarkSlotProps = TickProps | BandProps;
+
+// The target is bigger than the drawn mark (taller, and wider to its left), and centred on `top`. It takes the pointer: the strip around it does not.
+const TICK_TARGET = 'absolute right-0 flex h-3 w-6 -translate-y-1/2 cursor-pointer';
+// The anchor of the tooltip is the whole target: the card opens next to the mark.
+const TICK_ANCHOR = 'size-full items-center justify-end';
+// The drawn mark reaches left of the 0.5rem track of the scrollbar.
+const TICK_DRAWN = 'h-0.5 w-4 bg-primary';
+const BAND = 'absolute inset-x-0 bg-muted-bg opacity-70';
+
+export function MarkSlot(props: MarkSlotProps) {
+  if (props.look === 'band') {
+    return <div data-mark-look="band" style={{ top: props.top, height: props.height }} className={BAND} />;
   }
+  // The tooltip is not a description: the marks are not reachable by keyboard (F2 steps instead), and the message text would be repeated in the page once per mark.
   return (
-    <div data-mark-key={markKey} data-mark-look={look} style={{ top, ...(height === undefined ? {} : { height }) }} className={`absolute ${LOOK_CLASS[look]}`}>
-      {children}
+    <div data-mark-key={props.markKey} data-mark-look="tick" onClick={props.onPick} style={{ top: props.top, pointerEvents: 'auto' }} className={TICK_TARGET}>
+      <Tooltip rows={props.tip} side="left" maxWidth="sm" describe={false} className={TICK_ANCHOR}>
+        <div className={TICK_DRAWN} />
+      </Tooltip>
     </div>
   );
 }

@@ -63,7 +63,7 @@ export function systemParts(entries: readonly SystemEntry[]): SystemPart[] {
  * One line of an opened run: its own header (the full row, folded) and, when open, its body. A line with nothing to open (a stop-hook without output, a turn
  * duration that only repeats its own header) is a static line with a faint chevron in the same slot, not a button.
  */
-function SystemLine({ entry, context, describe }: { entry: SystemEntry; context: OpenContext; describe: (entry: LogEntry) => RowModel }) {
+export function SystemLine({ entry, context, describe }: { entry: LogEntry; context: OpenContext; describe: (entry: LogEntry) => RowModel }) {
   const model = describe(entry);
   const open = model.expandable && context.isOpen(entry.key);
   const content = (

@@ -1,5 +1,6 @@
 import { HorizontalStack, Icon, IconButton, Text } from '@wadeck-app/dsl-ui';
 import type { AgentRow } from '../data/types.js';
+import { ROW_END_GAP } from '@/commons/herdrRowClasses.js';
 import { detailLine } from './common.js';
 import { Highlight } from './Highlight.js';
 import { RowTip } from './RowTip.js';
@@ -45,7 +46,7 @@ export function HerdrRowBody({ session, hideFolder = false, selected = false, no
   // that fits when it is not open (QA3 R17): the box of the name takes the 6 px back from the gap on its right (the gap is 9 px), so the weight changes no word on the row.
   // It is the wrapper that grows: the line inside clips at its parent, a margin on the name itself could not widen it.
   return (
-    <HorizontalStack gap="gap-2" align="items-center">
+    <HorizontalStack gap={ROW_END_GAP} align="items-center">
       {/* The slot is on every row of a list that shows sub-agents, with or without any: the state icon and the name start at the same x on every row. A list that does not show them has no slot on any row. It is 20 px wide (the 28 px button overflows it evenly) so that the name keeps the room. */}
       {showSlot && subagents !== undefined ? (
         <RowIconButton

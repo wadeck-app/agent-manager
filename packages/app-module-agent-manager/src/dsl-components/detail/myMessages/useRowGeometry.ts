@@ -1,14 +1,10 @@
 import { useEffect, useState, type RefObject } from 'react';
 
-/** Where the row of one message is, for the gutter and the stripe. */
+/** Where the row of one message is, for the marks of the scrollbar. */
 export interface RowMark {
   key: string;
-  /** Pixels from the top of the track to the top of the row (the gutter). */
-  topPx: number;
-  /** 0 to 1: where the row sits in the whole loaded log (the stripe). */
+  /** 0 to 1: where the row sits in the whole loaded log. */
   fraction: number;
-  /** The row is (at least partly) inside the visible part of the log. */
-  visible: boolean;
 }
 
 export interface Geometry {
@@ -26,8 +22,6 @@ function measure(track: HTMLElement, keys: readonly string[]): Geometry {
   if (scroller === null || scroller === undefined) {
     return { ...EMPTY, missing: keys.length };
   }
-  const trackTop = track.getBoundingClientRect().top;
-  const scrollerRect = scroller.getBoundingClientRect();
   const rowElements = Array.from(scroller.querySelectorAll<HTMLElement>('[data-row-key]'));
   const byKey = new Map(rowElements.map((element, index) => [element.dataset['rowKey'] ?? '', { element, index }]));
   const laidOut = scroller.scrollHeight > 0;
@@ -37,10 +31,9 @@ function measure(track: HTMLElement, keys: readonly string[]): Geometry {
     if (found === undefined) {
       continue;
     }
-    const rect = found.element.getBoundingClientRect();
     // Without a layout (a test, a hidden pane) the place is the order of the rows: never a division by zero.
     const fraction = laidOut ? found.element.offsetTop / scroller.scrollHeight : found.index / Math.max(1, rowElements.length - 1);
-    marks.push({ key, topPx: rect.top - trackTop, fraction: Math.min(1, Math.max(0, fraction)), visible: rect.bottom >= scrollerRect.top && rect.top <= scrollerRect.bottom });
+    marks.push({ key, fraction: Math.min(1, Math.max(0, fraction)) });
   }
   const viewport = laidOut ? { top: Math.min(1, scroller.scrollTop / scroller.scrollHeight), height: Math.min(1, scroller.clientHeight / scroller.scrollHeight) } : undefined;
   return { marks, viewport, missing: keys.length - marks.length };

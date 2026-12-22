@@ -1,18 +1,11 @@
 import { useSyncExternalStore } from 'react';
 import type { MyMessages } from '@/dsl-components/logic/myMessages.js';
 
-/** What the variants of the A/B test `my-messages` can show: the log is still loading, it failed, or here are the messages. */
+/** What the marks on the scrollbar can show: the log is still loading, it failed, or here are the messages. */
 export type MyMessagesView =
   | { phase: 'loading' }
   | { phase: 'error'; message: string; hint: string }
-  | {
-      phase: 'ready';
-      messages: MyMessages;
-      /** Older entries are being loaded (the button of the list is busy). */
-      loadingOlder: boolean;
-      /** Loads one more page of older entries of the log (the same as scrolling to the top of it). */
-      loadOlder: () => void;
-    };
+  | { phase: 'ready'; messages: MyMessages };
 
 const LOADING: MyMessagesView = { phase: 'loading' };
 const published = new Map<string, MyMessagesView>();
@@ -20,7 +13,7 @@ const listeners = new Set<() => void>();
 
 const keyOf = (sessionId: string): string => sessionId.toLowerCase();
 
-/** Called by the log viewer with what it holds (undefined when it unmounts or the variant is off). One source: the entries the log already read. */
+/** Called by the log viewer with what it holds (undefined when it unmounts). One source: the entries the log already read. */
 export function publishMyMessages(sessionId: string, view: MyMessagesView | undefined): void {
   if (view === undefined) {
     published.delete(keyOf(sessionId));

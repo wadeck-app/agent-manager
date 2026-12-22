@@ -2,14 +2,11 @@ import type { LogEntry } from '../shared.js';
 
 /*
  * "My messages": the messages the person sent to ONE agent, read from the transcript entries the log already holds (what was really sent, from this page or from
- * the terminal). Pure: the viewer publishes what this computes (detail/myMessages/myMessagesStore.ts), the variants of the A/B test `my-messages` draw it.
+ * the terminal). Pure: the viewer publishes what this computes (detail/myMessages/myMessagesStore.ts), the marks on the scrollbar of the log draw it.
  */
 
 /** Most messages listed: the newest ones. The rest of the loaded log is counted, never listed. */
 export const MY_MESSAGES_CAP = 30;
-
-/** Characters of the one-line preview kept for a search and a list row. */
-export const ONE_LINE_CHARS = 140;
 
 /**
  * The words the person wrote, when this entry is a prompt of theirs; undefined for everything else. Counted: a prompt typed (source human), an older line
@@ -39,12 +36,8 @@ export interface MyMessage {
   key: string;
   /** The text as written (may hold line breaks). */
   text: string;
-  /** The one-line preview. */
-  line: string;
   /** When it was sent (epoch ms), absent when the transcript line had no timestamp. */
   at?: number;
-  /** 1 for the oldest message of the list, N for the newest: the number the rail shows. */
-  number: number;
 }
 
 export interface MyMessages {
@@ -75,18 +68,7 @@ export function collectMyMessages(entries: readonly LogEntry[], olderUnloaded: b
       hiddenLoaded += 1;
     }
   }
-  const count = newestFirst.length;
-  const items = newestFirst.map(({ entry, text }, index): MyMessage => ({ key: entry.key, text, line: oneLine(text, ONE_LINE_CHARS), ...(entry.timestamp === undefined ? {} : { at: entry.timestamp }), number: count - index }));
+  const items = newestFirst.map(({ entry, text }): MyMessage => ({ key: entry.key, text, ...(entry.timestamp === undefined ? {} : { at: entry.timestamp }) }));
   return { items, hiddenLoaded, olderUnloaded };
 }
 
-/** The field after the user chose what to do with their draft. A blank draft is simply replaced. */
-export function fillText(draft: string, message: string, mode: 'replace' | 'append'): string {
-  return mode === 'append' && draft.trim() !== '' ? `${draft}\n\n${message}` : message;
-}
-
-/** The messages whose text holds every word of the query (any case); an empty query keeps them all, in the same order. */
-export function filterMessages(items: readonly MyMessage[], query: string): MyMessage[] {
-  const words = query.toLowerCase().split(/\s+/).filter((word) => word !== '');
-  return words.length === 0 ? [...items] : items.filter((item) => words.every((word) => item.text.toLowerCase().includes(word)));
-}

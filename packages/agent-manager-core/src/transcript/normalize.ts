@@ -437,6 +437,11 @@ function handleUser(sink: Sink, ctx: LineContext, line: Record<string, unknown>)
   if (!sawPromptContent) {
     return;
   }
+  // The summary Claude Code writes after a compaction is a user-role line, but the person did not write it (flag verified on a real transcript, 2026-12-22).
+  if (line.isCompactSummary === true) {
+    push(sink, ctx, { kind: 'compact-summary', ...boundedText(stripAnsi(texts.join('\n'))) });
+    return;
+  }
   const origin = isRecord(line.origin) ? line.origin : undefined;
   const originKind = asString(origin?.kind);
   const promptSource = asString(line.promptSource);
@@ -609,6 +614,8 @@ function handleSystem(sink: Sink, ctx: LineContext, line: Record<string, unknown
     ...(asString(line.stopReason) !== undefined && asString(line.stopReason) !== '' ? { stopReason: asString(line.stopReason) } : {}),
     ...(asString(compact?.trigger) !== undefined ? { compactTrigger: asString(compact?.trigger) } : {}),
     ...(asNumber(compact?.preTokens) !== undefined ? { compactPreTokens: asNumber(compact?.preTokens) } : {}),
+    ...(asNumber(compact?.postTokens) !== undefined ? { compactPostTokens: asNumber(compact?.postTokens) } : {}),
+    ...(asNumber(compact?.durationMs) !== undefined ? { compactDurationMs: asNumber(compact?.durationMs) } : {}),
   });
 }
 

@@ -1,13 +1,12 @@
-import { HorizontalStack, IconButton, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
+import { IconButton, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { ReactNode } from 'react';
 import type { AgentRow } from '../data/types.js';
 import { UNGROUPED_ID, type CustomSection } from '../logic/customMode.js';
 import { BODY_LOOK, GROUP_LOOK } from '../ui/groupLook.js';
 import { GroupHeaderName, groupHeaderBox } from '../ui/groupHeaderLook.js';
-import { StatusColumn } from '../ui/StatusColumn.js';
 import { useUiVariant } from '../ui/UiVariants.js';
 import { DropBar } from '@/dsl-forks/DropBar.js';
-import { RollupLight } from './RollupLight.js';
+import { GroupHeaderEnd } from './GroupHeaderEnd.js';
 import { GroupSelectBox } from './GroupSelectBox.js';
 import type { CustomDnd } from './useCustomDnd.js';
 import { toggleKey } from './useGroupKeys.js';
@@ -51,18 +50,11 @@ export function CustomGroupBlock({ section, open, tabbable, dnd, onToggle, onCon
       <DropBar edge={edge} />
       <GroupHeaderName variant={headerStyle} text={name} textClass={group?.color === null || group === null ? 'text-muted' : look.text} />
       <Text text={sessions.length.toString()} tone="muted" size="xs" />
-      <HorizontalStack
-        as="span"
-        justify="justify-end"
-        gap="gap-1"
-        align="items-center"
-      >
-        {/* Folded: the most urgent state inside, so a closed group still says when something needs you. It has a column of its own, left of the settings column. */}
-        {!open && rollup !== undefined ? (
-          <RollupLight state={rollup} subject="group" />
-        ) : null}
-        {onConfig !== undefined ? (
-          <StatusColumn>
+      {/* The settings column, then the state column (the most urgent state inside, only when folded): both always there, so the cog has one x on every group and the state sits at the right of it. */}
+      <GroupHeaderEnd
+        rollup={open ? undefined : rollup}
+        settings={
+          onConfig === undefined ? null : (
             <Tooltip content="Group settings: name, order, colors (E)" side="left">
               <IconButton
                 aria-label={`Settings of the group ${name}`}
@@ -80,11 +72,9 @@ export function CustomGroupBlock({ section, open, tabbable, dnd, onToggle, onCon
                 }}
               />
             </Tooltip>
-          </StatusColumn>
-        ) : (
-          <StatusColumn>{null}</StatusColumn>
-        )}
-      </HorizontalStack>
+          )
+        }
+      />
     </>
   );
 

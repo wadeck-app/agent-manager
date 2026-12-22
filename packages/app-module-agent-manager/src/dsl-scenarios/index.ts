@@ -39,6 +39,7 @@ import { markMessage } from '../commons/errorMarks.js';
 import { ownedDto as baseOwnedDto, row as baseRow } from '../commons/situations/sessions.js';
 import { forkNameOf } from '../commons/forkName.js';
 import { emptyEntries, MANY_COUNT, manyEntries, MY_MESSAGES_IDS, olderPage, olderTail } from './myMessagesData.js';
+import { COMPACTION_ID, compactionEntries } from './compactionData.js';
 import { IMAGES_ID, imagesEntries, imagesHandler } from './imagesData.js';
 import { checkGroupName, GROUP_COLORS, GROUP_SORTS, isGroupColor, isGroupSort, MAX_GROUPS, placeMember } from '../commons/groups.js';
 import { MAX_BATCH_GRANT_PAIRS, MAX_CATEGORIES_PER_GRANT, type BatchGrantResult, type BatchGrantsOk, type BatchRevokeOk, type BatchRevokeResult, type CliGrantDto, type GrantsAddedDto, type GrantDto, type GrantModeDto, type GrantRevokedDto, type GuardrailBlocksDto, type GuardrailsOverviewDto, type RuleCategoryDto, type SessionGrantsDto, type SessionRulesDto } from '../commons/guardrails.js';
@@ -2122,7 +2123,7 @@ function switchWritesScenario(): { routes: Record<string, ScenarioHandler> } {
 /** The log answer that never comes in a useful time: the state "still loading" held on the screen. */
 const HELD_LOG_MS = 3_600_000;
 
-// The A/B test my-messages (how the person gets back the messages they sent): one session per state of the lists, all from the real log route. The test is chosen in the A/B dock (or ?ab.my-messages=<id>).
+// The marks of the messages you sent on the scrollbar of the log: one session per state, all from the real log route.
 function myMessagesScenario(): { routes: Record<string, ScenarioHandler> } {
   const now = Date.now();
   const rows = [
@@ -2166,7 +2167,19 @@ function logImagesScenario(): { routes: Record<string, ScenarioHandler> } {
   return { routes: { ...routes, [`GET ${BASE}/sessions/:id/log/image`]: imagesHandler } };
 }
 
+// One compaction by hand (/compact) and one automatic: each is ONE row, the lines it replaces open on a click.
+function compactionScenario(): { routes: Record<string, ScenarioHandler> } {
+  return { routes: routesOf({ rows: [row({ id: COMPACTION_ID, name: 'Compactions', state: 'idle', status: 'idle', minutesAgo: 1 })], entries: { [COMPACTION_ID]: compactionEntries(Date.now()) } }) };
+}
+
 export default defineScenarios([
+  {
+    id: 'compaction',
+    label: 'Compaction: one row for the whole /compact, and for an automatic one',
+    hint: 'Select "Compactions". Between your messages and the agent replies, each compaction is ONE quiet row "Compaction" with "manual, 135k to 18k tokens, 48 s" (then "auto, 469k to 25k tokens, 1 m 4 s"): no separate "Command caveat", "Command /compact", "Command output" nor "Compaction summary" row, and the summary is never a "You" message. Click the row: the lines it replaces appear folded (the summary has a first-line preview and opens to the whole text; the command output opens to the PreCompact hook line). The SessionStart:compact hook line shows too once the Hooks filter is on.',
+    pages: PAGES,
+    create: compactionScenario,
+  },
   {
     id: 'log-images',
     label: 'Images in the log: thumbnails, the enlarged view, an image that cannot be shown',
@@ -2176,8 +2189,8 @@ export default defineScenarios([
   },
   {
     id: 'my-messages',
-    label: 'My messages: the messages you sent to an agent, every variant of the A/B test, every state of the list',
-    hint: 'Pick a variant in the A/B dock, row "My messages" (or open the page with ?ab.my-messages=search, sticky, gutter, stripe, scrollbar, recent or bookmarks). Select "My messages: 45 sent": 45 of your messages sit among a /compact command, a peer message, a task notification, a sub-agent prompt and a message sent from the page, none of which is listed; the lists show the last 30 and say "15 older messages of the loaded log not shown". History search: the history button next to the paperclip or Ctrl+R, type to filter, Enter puts the message in the field (never sent). Last sent bar: Show scrolls the log, Reuse fills the field, the chevron lists the last 5. Gutter icons (IntelliJ gutter): a person icon left of the log on each row of your messages, hover reads it, click opens a list with Show and Reuse. Error stripe (IntelliJ): a thin ruler on the right with a tick per message and a band for the part on screen; hover reads, click scrolls the log, the arrows step message by message. Scrollbar marks (IntelliJ error stripe over the scrollbar itself): thin ticks drawn over the scrollbar of the log, one per message, a band for the part on screen; hover a tick reads it, click scrolls the log, the scrollbar still drags between ticks, F2 and Shift+F2 in the log step message by message; the states (loading, none sent, unreadable) show as a small icon in the top right corner of the log. Recent locations (IntelliJ Ctrl+E, in the field or the log): filter, list with ages, the selected message in full below; Enter fills the field, Shift+Enter shows it in the log. Bookmarks (IntelliJ): a flag left of each of your messages, a click numbers it 1 to 9 (kept in this browser per session), the list button on top shows them with Show, Reuse and Remove. With a draft in the field every variant asks Replace, Add after or Cancel; none sends anything. The message numbered 12 is a long multi-line one (one-line preview, full text in the tooltip or the lower pane). "older not loaded": 3 messages loaded, the lists say older entries are not loaded and Load older entries brings 6 more. "none sent": every variant says there is no message yet. "log loading": every variant says it is loading and keeps saying it (the log never answers). "log unreadable": every variant shows the error with what to do.',
+    label: 'My messages: marks on the log scrollbar, every state',
+    hint: 'Select "My messages: 45 sent": 45 of your messages sit among a /compact command, a peer message, a task notification, a sub-agent prompt and a message sent from the page, none of which is marked; the last 30 get a mark and the strip says the older ones are not marked. Thin ticks over the scrollbar of the log, one per message, a band for the part on screen; hover a tick: a card next to it says "Sent" with the time and "Your message" with its first lines (cut with an ellipsis); click scrolls the log, the scrollbar still drags between ticks, F2 and Shift+F2 in the log step message by message. The message numbered 12 is a long multi-line one (cut in the card). "older not loaded": 3 messages loaded, the strip says older entries are not loaded. "none sent": a small icon in the top right corner of the log says there is no message yet. "log loading": the same corner says it is loading and keeps saying it (the log never answers). "log unreadable": the corner shows the error with what to do.',
     pages: PAGES,
     create: myMessagesScenario,
   },
@@ -2684,6 +2697,35 @@ export default defineScenarios([
         [`GET ${BASE}/sessions`]: () => ({ delayMs: HELD_ACTION_MS, body: sessionsBody([]) }),
       },
     }),
+  },
+  {
+    id: 'row-end-columns',
+    label: 'Row end columns: ages from <1m to 99d, groups folded with every state or none',
+    hint: 'Select "Row end columns" (Tree mode; open "Open group" to see its rows). Rows: the ages (<1m, 44m, 16h, 18h, 99d) are right aligned in one fixed column, so the marks on their left, the "..." button and the state light never move when the age changes. Folded groups: Focus (unseen dot), Regular (needs you), Secondary (running), Meta (empty, so no state): the settings icon is at the SAME x on all four and the state sits at its right, in a slot that stays empty for Meta; both columns are where the "..." and state columns of the rows are.',
+    pages: PAGES,
+    create: () => {
+      const idOf = (prefix: string, n: number): string => `00000000-0000-4000-8000-${prefix}${String(n).padStart(11, '0')}`;
+      const groupNames = ['Focus', 'Regular', 'Secondary', 'Meta', 'Open group'];
+      const customGroups: CustomGroupDto[] = groupNames.map((name, order) => ({ id: idOf('f', order + 1), name, color: null, collapsed: order < 4, order, sort: 'manual', bodyColor: null }));
+      // One row per age; the first three fill the folded groups (one state each; Meta is empty, so no state), the others are in the open group.
+      const specs: { name: string; state: SessionRowDto['state']; status: SessionRowDto['status']; minutesAgo: number; group: number }[] = [
+        { name: 'Unseen dot', state: 'done', status: 'idle', minutesAgo: 2, group: 0 },
+        { name: 'Needs you', state: 'needs-you', status: 'waiting', minutesAgo: 1000, group: 1 },
+        { name: 'Running', state: 'working', status: 'busy', minutesAgo: 4, group: 2 },
+        { name: 'Under a minute', state: 'working', status: 'busy', minutesAgo: 0, group: 4 },
+        { name: 'Minutes', state: 'idle', status: 'idle', minutesAgo: 44, group: 4 },
+        { name: 'Sixteen hours', state: 'idle', status: 'idle', minutesAgo: 16 * 60, group: 4 },
+        { name: 'Eighteen hours', state: 'needs-you', status: 'waiting', minutesAgo: 18 * 60, group: 4 },
+        { name: 'Ninety-nine days', state: 'idle', status: 'idle', minutesAgo: 99 * 24 * 60, group: 4 },
+      ];
+      const rows = specs.map((spec, index) => ({
+        ...row({ id: idOf('e', index + 1), name: spec.name, state: spec.state, status: spec.status, minutesAgo: spec.minutesAgo }),
+        customGroupId: customGroups[spec.group]?.id ?? null,
+        customGroupOrder: index,
+      }));
+      const routes = routesOf({ rows, entries: {} });
+      return { routes: { ...routes, [`GET ${BASE}/sessions`]: () => ({ body: { ...sessionsBody(rows), customGroups } }) } };
+    },
   },
   {
     id: 'liveness-unproved',

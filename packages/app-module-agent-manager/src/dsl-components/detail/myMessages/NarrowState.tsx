@@ -2,8 +2,8 @@ import { ButtonAction, Spinner, Text, Tooltip, VerticalStack } from '@wadeck-app
 import type { MyMessagesView } from './myMessagesStore.js';
 
 /**
- * What a narrow column (the gutter, the stripe) says while it has no marks to draw: the log is loading, it failed, or there is no message of yours.
- * Undefined when the list is ready and not empty (the caller draws its marks). Said in a tooltip and a status line: the column is too thin for a sentence.
+ * What the narrow strip over the scrollbar says while it has no marks to draw: the log is loading, it failed, or there is no message of yours.
+ * Undefined when the list is ready and not empty (the caller draws its marks). Said in a tooltip and a status line: the strip is too thin for a sentence.
  */
 export function narrowStateOf(view: MyMessagesView): { icon: 'loading' | 'error' | 'empty'; sentence: string } | undefined {
   if (view.phase === 'loading') {
@@ -15,7 +15,7 @@ export function narrowStateOf(view: MyMessagesView): { icon: 'loading' | 'error'
   return view.messages.items.length === 0 ? { icon: 'empty', sentence: 'You have not sent a message in the loaded part of this log.' } : undefined;
 }
 
-/** The column of a narrow variant when `narrowStateOf` has something to say. */
+/** The corner state when `narrowStateOf` has something to say. */
 export function NarrowState({ state, label }: { state: NonNullable<ReturnType<typeof narrowStateOf>>; label: string }) {
   return (
     <VerticalStack gap="gap-1" align="items-center" padding="sm" role="group" ariaLabel={label}>

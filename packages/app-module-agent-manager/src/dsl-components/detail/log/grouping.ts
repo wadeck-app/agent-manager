@@ -10,7 +10,9 @@ export type Row =
   | { type: 'entry'; key: string; entry: LogEntry }
   | { type: 'group'; key: string; calls: ToolCall[] }
   /** Consecutive hook and turn rows condensed into one line (built by mergeSystemRows, never by buildRows). */
-  | { type: 'system'; key: string; entries: SystemEntry[] };
+  | { type: 'system'; key: string; entries: SystemEntry[] }
+  /** The lines Claude Code writes for ONE compaction, condensed into one row (built by mergeCompactionRows, called by mergeSystemRows). */
+  | { type: 'compaction'; key: string; entries: LogEntry[] };
 
 /**
  * Consecutive tool calls (two or more) become one collapsed group "N tool calls". The group key is the key of its first call: stable while calls are added.
@@ -90,6 +92,69 @@ export function isSystemEntry(entry: LogEntry): entry is SystemEntry {
  * crosses a message). The key is the key of the first entry: stable while entries are added after it.
  */
 export function mergeSystemRows(rows: readonly Row[]): Row[] {
+  return mergeSystemRuns(mergeCompactionRows(rows));
+}
+
+const isBoundary = (entry: LogEntry): boolean => entry.kind === 'system-notice' && entry.noticeKind === 'compact-boundary';
+
+/**
+ * Whether `entry` belongs to the compaction that `taken` already holds. The markers are the ones of real transcripts: after the `compact_boundary` line come the
+ * summary (`isCompactSummary`), for a manual /compact the caveat, the command and its output (in that order, the caveat and the command once, the output after the
+ * command), a `model` line, and the hook SessionStart:compact. Anything else (a message, another hook, the caveat of the next command) is not part of it.
+ */
+function belongsToCompaction(entry: LogEntry, taken: readonly LogEntry[]): boolean {
+  if (entry.kind === 'compact-summary' || entry.kind === 'model-info') {
+    return true;
+  }
+  if (entry.kind === 'hook') {
+    return entry.hookName === 'SessionStart:compact';
+  }
+  if (entry.kind !== 'user-prompt' || entry.harness === undefined) {
+    return false;
+  }
+  const labels = taken.map((member) => (member.kind === 'user-prompt' ? member.harness?.label : undefined));
+  const { label } = entry.harness;
+  if (label === 'Command caveat') {
+    return !labels.includes('Command caveat') && !labels.includes('Command /compact');
+  }
+  if (label === 'Command /compact') {
+    return !labels.includes('Command /compact');
+  }
+  return label === 'Command output' && labels.includes('Command /compact') && !labels.includes('Command output') && entry.harness.summary.startsWith('Compacted');
+}
+
+/**
+ * Condenses the lines of one compaction (the boundary, the summary, the /compact command with its caveat and output, the model line, the SessionStart:compact hook)
+ * into ONE row that starts at the boundary (or at the summary when the boundary is not loaded). The row ends at the first line that is not part of it.
+ */
+export function mergeCompactionRows(rows: readonly Row[]): Row[] {
+  const out: Row[] = [];
+  let run: LogEntry[] = [];
+  const flush = (): void => {
+    if (run.length > 0) {
+      out.push({ type: 'compaction', key: `compaction:${run[0]!.key}`, entries: run });
+      run = [];
+    }
+  };
+  for (const row of rows) {
+    if (row.type !== 'entry') {
+      flush();
+      out.push(row);
+    } else if (isBoundary(row.entry) || (run.length === 0 && row.entry.kind === 'compact-summary')) {
+      flush();
+      run.push(row.entry);
+    } else if (run.length > 0 && belongsToCompaction(row.entry, run)) {
+      run.push(row.entry);
+    } else {
+      flush();
+      out.push(row);
+    }
+  }
+  flush();
+  return out;
+}
+
+function mergeSystemRuns(rows: readonly Row[]): Row[] {
   const out: Row[] = [];
   let run: SystemEntry[] = [];
   const flush = (): void => {

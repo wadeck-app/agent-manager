@@ -4,10 +4,9 @@ import type { AgentRow } from '../data/types.js';
 import type { GroupSection } from '../logic/customGroups.js';
 import { GROUP_LOOK } from '../ui/groupLook.js';
 import { GroupHeaderName, groupHeaderBox } from '../ui/groupHeaderLook.js';
-import { StatusColumn } from '../ui/StatusColumn.js';
 import { useUiVariant } from '../ui/UiVariants.js';
 import { DropBar } from '@/dsl-forks/DropBar.js';
-import { RollupLight } from './RollupLight.js';
+import { GroupHeaderEnd } from './GroupHeaderEnd.js';
 import { GroupDot } from './GroupDot.js';
 import { GroupSelectBox } from './GroupSelectBox.js';
 import type { GroupDnd } from './useGroupDnd.js';
@@ -61,16 +60,14 @@ export function CustomGroupSection({ section, open, tabbable, dnd, onToggle, onE
       <GroupDot color={group.color} />
       <GroupHeaderName variant={headerStyle} text={group.name} textClass={look.text} />
       <Text text={sessions.length.toString()} />
-      <HorizontalStack gap="gap-1" align="items-center" justify="justify-end" as="span">
-        <StatusColumn>
+      <GroupHeaderEnd
+        rollup={rollup}
+        settings={
           <Tooltip content="Edit the group: name, color, order, delete (E)" side="left">
             <RowIconButton label={`Edit the group ${group.name}`} onClick={() => onEdit()} icon={<Icon name="pencil" />} />
           </Tooltip>
-        </StatusColumn>
-        {rollup !== undefined ? (
-          <RollupLight state={rollup} subject="group" />
-        ) : null}
-      </HorizontalStack>
+        }
+      />
     </HorizontalStack>
   );
 

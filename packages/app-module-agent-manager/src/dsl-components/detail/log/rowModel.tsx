@@ -5,9 +5,10 @@ import { peerText } from './reconcile.js';
 import { firstLine, formatBytes, formatDuration } from './format.js';
 import type { Row } from './grouping.js';
 import { hookModel } from './hookModel.js';
-import { noticeModel, promptModel } from './messageModels.js';
+import { compactSummaryModel, noticeModel, promptModel } from './messageModels.js';
 import { exceeds, type DeliveryLookup, type RowModel } from './rowModelTypes.js';
 import { ShortenedText } from './ShortenedText.js';
+import { describeCompaction } from './compactionModel.js';
 import { describeSystem } from './systemModel.js';
 import { callModel, describeGroup } from './toolModels.js';
 
@@ -26,6 +27,8 @@ function describeEntryBase(entry: LogEntry, deliveryOf?: DeliveryLookup): RowMod
   switch (entry.kind) {
     case 'user-prompt':
       return promptModel(entry, entry.webReply === undefined ? undefined : deliveryOf?.(entry.webReply.messageId));
+    case 'compact-summary':
+      return compactSummaryModel(entry);
     case 'assistant-text':
       return {
         key: entry.key,
@@ -134,6 +137,9 @@ function unknownKindModel(entry: never): RowModel {
 }
 
 export function describeRow(row: Row, deliveryOf?: DeliveryLookup): RowModel {
+  if (row.type === 'compaction') {
+    return describeCompaction(row, (entry) => describeEntry(entry, deliveryOf));
+  }
   if (row.type === 'system') {
     return describeSystem(row, (entry) => describeEntry(entry, deliveryOf));
   }

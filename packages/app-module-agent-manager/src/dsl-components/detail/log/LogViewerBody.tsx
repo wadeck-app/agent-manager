@@ -113,8 +113,8 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
   const subagentHot = useMemo(() => new Set(agent === undefined || locate.state.phase !== 'found' ? [] : rows.filter((row) => rowMatches(row, agent)).map((row) => row.key)), [agent, rows, locate.state.phase]);
 
   const { scroller, onScroll, toBottom, requestOlder, unseen } = useLogScroll({ state, loadingOlder, loadOlder, waitingCount: waiting.length });
-  // The messages the person sent, for the variants of the A/B test my-messages (nothing is computed while it is off).
-  usePublishMyMessages({ sessionId, loaded: state.loaded, entries: state.entries, olderCursor: state.olderCursor, loadingOlder, loadOlder: requestOlder, problem });
+  // The messages the person sent, for the marks on the scrollbar.
+  usePublishMyMessages({ sessionId, loaded: state.loaded, entries: state.entries, olderCursor: state.olderCursor, problem });
   const { focusRowKey, focusPulse, anchorNote, hot } = useFocusMessage({ focusMessageId, rows, loaded: state.loaded, olderCursor: state.olderCursor, loadOlderUntil, scroller, subagentHot });
 
   // The call comes into view, every time it is shown (a second click on the same sub-agent shows it again). A group of calls that holds it opens.

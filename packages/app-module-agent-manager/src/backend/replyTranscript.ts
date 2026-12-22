@@ -15,6 +15,7 @@ export function toTranscriptEntry(entry: Entry): ReplyTranscriptEntry {
     case 'tool-call':
       return { type: 'assistant', ...base };
     case 'system-notice':
+    case 'compact-summary':
     case 'hook':
     case 'model-info':
     case 'model-change':

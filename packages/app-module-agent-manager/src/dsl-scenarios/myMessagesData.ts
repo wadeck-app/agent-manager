@@ -1,8 +1,8 @@
 import type { LogEntry } from '../commons/api.js';
 
 /*
- * The transcripts of the scenario `my-messages` (A/B test of the same name): sessions whose log holds the messages the person sent among everything else a
- * transcript holds, so every variant has real data to show and the entries that must NOT be listed are there too.
+ * The transcripts of the scenario `my-messages` (marks on the scrollbar of the log): sessions whose log holds the messages the person sent among everything else a
+ * transcript holds, so the marks have real data to show and the entries that must NOT be marked are there too.
  */
 
 const MINUTE = 60_000;

@@ -200,7 +200,7 @@ const SHORTENED = new WeakSet<object>();
 /** Shortens what the core kept (up to LIMITS) to what a log answer carries. */
 function shrink(entry: Entry): Entry {
   let out = entry;
-  if ((entry.kind === 'user-prompt' || entry.kind === 'assistant-text' || entry.kind === 'thinking') && entry.text.length > LOG_LIMITS.textChars) {
+  if ((entry.kind === 'user-prompt' || entry.kind === 'compact-summary' || entry.kind === 'assistant-text' || entry.kind === 'thinking') && entry.text.length > LOG_LIMITS.textChars) {
     out = { ...entry, text: entry.text.slice(0, LOG_LIMITS.textChars), textTruncated: true };
   } else if (isCall(entry)) {
     const raw = JSON.stringify(entry.input);

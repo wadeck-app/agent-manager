@@ -11,6 +11,7 @@ const ENTRY_OF_KIND: Record<EntryKind, Entry> = {
   thinking: { ...base, kind: 'thinking' } as Entry,
   'tool-call': { ...base, kind: 'tool-call' } as Entry,
   'system-notice': { ...base, kind: 'system-notice' } as Entry,
+  'compact-summary': { ...base, kind: 'compact-summary' } as Entry,
   hook: { ...base, kind: 'hook', hookEvent: 'SessionStart', hookName: 'SessionStart:resume', outcome: 'success', attachmentType: 'hook_success' } as Entry,
   'queue-operation': { ...base, kind: 'queue-operation', operation: 'enqueue' } as Entry,
   usage: { ...base, kind: 'usage' } as Entry,

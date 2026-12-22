@@ -35,8 +35,6 @@ export interface ComposerFieldProps {
   attaching: number;
   marker: any;
   onSend: () => void;
-  /** Next to the paperclip: the history button of the A/B test my-messages (nothing for the variant off). */
-  leading?: React.ReactNode;
 }
 
 export function ComposerField({
@@ -68,7 +66,6 @@ export function ComposerField({
   attaching,
   marker,
   onSend,
-  leading,
 }: ComposerFieldProps) {
   return (
     <ComposerDropZone dragging={dragging} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
@@ -76,7 +73,6 @@ export function ComposerField({
     <HorizontalStack gap="gap-1" align="items-end" padding="sm" itemSizes={[undefined, 'flex', undefined, undefined, undefined]}>
       <HorizontalStack gap="gap-0" align="items-center" data-composer-slot="">
         <AttachButton imageCount={imageCount} limits={limits} inactive={inactive} disabled={inactive || sending} onFiles={onAttachFiles} />
-        {leading}
       </HorizontalStack>
       <FieldTextarea
         label={`Message to ${displayName}`}

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MarkSlot } from './MarkSlot.js';
 import { ScrollbarStrip } from './ScrollbarStrip.js';
 
+const tip = [{ label: 'Your message', value: 'Run the tests again', clamp: 4 as const }];
 const meta = { title: 'dsl-forks/ScrollbarStrip', component: ScrollbarStrip } satisfies Meta<typeof ScrollbarStrip>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -18,9 +19,9 @@ export const OverTheScrollbar: Story = {
     children: (
       <>
         <MarkSlot top="0%" height="30%" look="band" />
-        <MarkSlot top="20%" look="tick" markKey="a" onPick={() => undefined} />
-        <MarkSlot top="55%" look="tick" markKey="b" onPick={() => undefined} />
-        <MarkSlot top="90%" look="tick" markKey="c" onPick={() => undefined} />
+        <MarkSlot top="20%" look="tick" markKey="a" onPick={() => undefined} tip={tip} />
+        <MarkSlot top="55%" look="tick" markKey="b" onPick={() => undefined} tip={tip} />
+        <MarkSlot top="90%" look="tick" markKey="c" onPick={() => undefined} tip={tip} />
       </>
     ),
   },
