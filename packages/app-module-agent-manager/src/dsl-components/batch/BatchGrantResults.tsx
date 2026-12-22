@@ -1,15 +1,15 @@
 import { Banner, Collapsible, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { BatchGrantResult, BatchGrantStatus } from '../shared.js';
-import { grantedBySession, grantProblemText, grantSummaryText, splitGrantResults } from './batchBypass.js';
+import { grantedBySession, groupGrantProblems, grantSummaryText } from './batchBypass.js';
 
 const PROBLEM_TONE: Record<BatchGrantStatus, 'success' | 'danger' | 'warning'> = { granted: 'success', refused: 'danger', failed: 'danger', 'not-attempted': 'warning' };
 
 /**
- * The answer of a batch grant, in few lines: one summary, then ONE line per (session, category) pair that went wrong (the session, the category and the status with the
- * reason, failures first), and the granted pairs behind a collapsed list, one line per session with its categories (their status is the summary's: nothing to repeat).
+ * The answer of a batch grant, in few lines: one summary (it counts bypasses: one per session and category), then ONE line per outcome that went wrong (the sessions,
+ * their categories listed once, the status with the reason said once; failures first), and the granted sessions behind a collapsed list with their categories.
  */
 export function BatchGrantResults({ results, error, busy }: { results: readonly BatchGrantResult[]; error: string; busy: boolean }) {
-  const { problems } = splitGrantResults(results);
+  const problems = groupGrantProblems(results);
   const granted = grantedBySession(results);
   return (
     <VerticalStack gap="gap-3" data-batch-results="">
@@ -17,12 +17,12 @@ export function BatchGrantResults({ results, error, busy }: { results: readonly 
       {error === '' ? null : <Banner variant="danger">{error}</Banner>}
       {problems.length === 0 ? null : (
         <VerticalStack as="ul" ariaLabel="Results" gap="gap-1.5">
-          {problems.map((result) => (
-            <VerticalStack key={`${result.sessionId}|${result.category}`} as="li" gap="gap-0" data-result-status={result.status}>
+          {problems.map((line) => (
+            <VerticalStack key={`${line.status}|${line.sessionIds.join(',')}|${line.categories.join(',')}|${line.text}`} as="li" gap="gap-0" data-result-status={line.status}>
               <Text text="" wrap="words">
-                <Text text={result.name} weight="medium" />
-                <Text text={` (${result.category})`} mono />
-                <Text text={`: ${grantProblemText(result)}`} tone={PROBLEM_TONE[result.status]} />
+                <Text text={line.names.join(', ')} weight="medium" />
+                <Text text={` (${line.categories.join(', ')})`} mono />
+                <Text text={`: ${line.text}`} tone={PROBLEM_TONE[line.status]} />
               </Text>
             </VerticalStack>
           ))}

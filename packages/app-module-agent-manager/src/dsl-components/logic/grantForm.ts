@@ -127,9 +127,37 @@ export function categoryCovers(name: string): string {
   return QUICK_COVERS[name] ?? '';
 }
 
-/** What went wrong for each category of ONE session's request, one line per category ("rm: <what happened and the fix>"); empty when every category was granted. */
+const MARK = '\u0001';
+const escaped = (name: string): string => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** The reason with the category name taken out (quotes included), so the same reason of several categories reads as one key. */
+export function reasonKey(text: string, category: string): string {
+  return text.replace(new RegExp(`(?<![\\w-])'?${escaped(category)}'?(?![\\w-])`, 'g'), MARK);
+}
+
+/**
+ * ONE reason said for the categories it concerns. The server (and the plugin behind it) writes the category inside the sentence, so the grouping key is the sentence with
+ * the name taken out (`reasonKey`): a structured code would not do, the text is what differs. A group of one category keeps the server's own words; a group of
+ * several reads "this category" where each name stood, since the names are listed once beside it.
+ */
+export function reasonWords(keyText: string, firstText: string, categories: readonly string[]): string {
+  if (categories.length === 1) {
+    return firstText;
+  }
+  const said = keyText.replaceAll(MARK, 'this category');
+  return said.startsWith('this category') ? `T${said.slice(1)}` : said;
+}
+
+/** What went wrong in ONE session's request, one line per reason ("kill, rm: <what happened and the fix>", the reason once); empty when every category was granted. */
 export function grantProblemLines(results: readonly BatchGrantResult[]): string[] {
-  return results.filter((result) => result.status !== 'granted').map((result) => `${result.category}: ${result.text}`);
+  const groups = new Map<string, { key: string; first: string; categories: string[] }>();
+  for (const result of results.filter((item) => item.status !== 'granted')) {
+    const key = reasonKey(result.text, result.category);
+    const group = groups.get(key) ?? { key, first: result.text, categories: [] };
+    group.categories.push(result.category);
+    groups.set(key, group);
+  }
+  return [...groups.values()].map((group) => `${group.categories.join(', ')}: ${reasonWords(group.key, group.first, group.categories)}`);
 }
 
 /** The audit problems the server appended to a granted category ("Granted rm (once). The audit line could not be written..."): the part after the sentence of the grant. */

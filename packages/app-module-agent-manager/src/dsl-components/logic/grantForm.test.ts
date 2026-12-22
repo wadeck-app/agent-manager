@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { RuleCategoryDto } from '../shared.js';
+import type { BatchGrantResult, RuleCategoryDto } from '../shared.js';
 import { addableCategories, categoryCovers, grantProblemLines, grantWarnings, categoryOptions, sortCategories, confirmLine, decisionWords, MAX_CATEGORIES, stillOffered, toggleCategory, MODE_CHOICES, modeWords, rationaleOf, rationaleProblem, sourceWords, DEFAULT_RATIONALE } from './grantForm.js';
 
 const rule = (name: string, over: Partial<RuleCategoryDto> = {}): RuleCategoryDto => ({ name, decision: 'deny', source: 'default', bypassable: true, hardcoded: false, ...over });
@@ -90,5 +90,13 @@ describe('the Add bypass form', () => {
     expect(categoryCovers('rm')).toMatch(/delete files/i);
     expect(categoryCovers('kill')).toMatch(/end processes/i);
     expect(categoryCovers('zip')).toBe('');
+  });
+});
+
+describe('grantProblemLines groups the categories refused for the same reason', () => {
+  const refused = (category: string): BatchGrantResult => ({ sessionId: 's', name: 's', category, status: 'refused', code: 'not-bypassable', text: `'${category}' cannot be bypassed here. Change the rules.` });
+  it('says the reason once for three categories, and keeps a different reason on its own line', () => {
+    const lines = grantProblemLines([refused('kill'), refused('rm'), { ...refused('git-push'), text: 'The plugin did not answer.' }, refused('git-commit-push')]);
+    expect(lines).toEqual(['kill, rm, git-commit-push: This category cannot be bypassed here. Change the rules.', 'git-push: The plugin did not answer.']);
   });
 });

@@ -226,7 +226,7 @@ describe('BatchAddBypassDialog', () => {
     await fillAndSubmit(dialog);
     await waitFor(() => expect(within(dialog).getByRole('button', { name: /Add bypass/ })).toHaveAttribute('aria-busy', 'true'));
     release();
-    await screen.findByText('3 granted');
+    await screen.findByText('3 bypasses granted');
   });
 
   it('sends one request with the full session ids, then lists granted, refused (with the reason) and not attempted per session', async () => {
@@ -239,7 +239,7 @@ describe('BatchAddBypassDialog', () => {
     render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
     const dialog = await screen.findByRole('dialog');
     await fillAndSubmit(dialog);
-    const summary = await screen.findByText('1 granted, 1 refused, 1 not attempted');
+    const summary = await screen.findByText('1 bypass granted, 1 refused, 1 not attempted');
     expect(summary).toBeInTheDocument();
     const body = post(calls, '/guardrails/batch/grants')?.body as { requestId: string; categories: string[]; mode: string; rationale: string; sessions: string[] };
     expect(body).toMatchObject({ categories: ['rm'], mode: 'once', rationale: 'clean the build folders', sessions: [shopA.sessionId, shopB.sessionId, api.sessionId] });
@@ -262,7 +262,7 @@ describe('BatchAddBypassDialog', () => {
     render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
     const dialog = await screen.findByRole('dialog');
     await fillAndSubmit(dialog);
-    expect(await screen.findByText('3 granted')).toBeInTheDocument();
+    expect(await screen.findByText('3 bypasses granted')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Results' })).toBeNull();
     expect(screen.queryByText(/shop-helper/)).toBeNull();
     expect(screen.queryByText('Granted rm (once)')).toBeNull();
@@ -337,7 +337,7 @@ describe('BatchAddBypassDialog', () => {
     fireEvent.click(await screen.findByRole('option', { name: /^git-push:/ }));
     expect(await within(dialog).findByText('Allow rm, git-push once in 2 sessions')).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
-    await screen.findByText('3 granted, 1 refused');
+    await screen.findByText('3 bypasses granted, 1 refused');
     expect(calls.filter((call) => call.method === 'POST' && call.path === '/guardrails/batch/grants')).toHaveLength(1);
     expect(post(calls, '/guardrails/batch/grants')?.body).toMatchObject({ categories: ['rm', 'git-push'], sessions: [shopA.sessionId, shopB.sessionId] });
     const lines = within(screen.getByRole('list', { name: 'Results' })).getAllByRole('listitem');
@@ -392,9 +392,9 @@ describe('BatchAddBypassDialog', () => {
     fireEvent.click(await screen.findByRole('option', { name: /^git-push:/ }));
     await within(dialog).findByText('Allow rm, git-push once in 2 sessions');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
-    await screen.findByText('1 granted, 3 not attempted');
+    await screen.findByText('1 bypass granted, 3 not attempted');
     fireEvent.click(screen.getByRole('button', { name: 'Retry the 3 not attempted' }));
-    await screen.findByText('4 granted');
+    await screen.findByText('4 bypasses granted');
     const posts = calls.filter((call) => call.method === 'POST' && call.path === '/guardrails/batch/grants').map((call) => call.body as { requestId: string; sessions: string[]; categories: string[] });
     expect(posts.map((post) => [post.categories, post.sessions])).toEqual([
       [['rm', 'git-push'], [shopA.sessionId, shopB.sessionId]],
@@ -425,12 +425,12 @@ describe('BatchAddBypassDialog', () => {
     render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
     const dialog = await screen.findByRole('dialog');
     await fillAndSubmit(dialog);
-    await screen.findByText('1 granted, 2 not attempted');
+    await screen.findByText('1 bypass granted, 2 not attempted');
     // No automatic retry.
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(calls.filter((call) => call.method === 'POST' && call.path === '/guardrails/batch/grants')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Retry the 2 not attempted' }));
-    await screen.findByText('3 granted');
+    await screen.findByText('3 bypasses granted');
     const posts = calls.filter((call) => call.method === 'POST' && call.path === '/guardrails/batch/grants').map((call) => call.body as { requestId: string; sessions: string[]; rationale: string });
     expect(posts).toHaveLength(2);
     expect(posts[1]?.sessions).toEqual([shopB.sessionId, api.sessionId]);
@@ -454,7 +454,7 @@ describe('BatchAddBypassDialog', () => {
     await fillAndSubmit(dialog);
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('The requestId was already used. Send a new one.');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
-    await screen.findByText('1 granted');
+    await screen.findByText('1 bypass granted');
     const ids = calls.filter((call) => call.method === 'POST' && call.path === '/guardrails/batch/grants').map((call) => (call.body as { requestId: string }).requestId);
     expect(ids[0]).toBe(ids[1]);
   });

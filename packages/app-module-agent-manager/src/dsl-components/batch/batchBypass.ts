@@ -1,5 +1,5 @@
 import { MAX_BATCH_GRANT_PAIRS, MAX_BATCH_GRANT_SESSIONS, MAX_BATCH_REVOKE_ITEMS, MAX_CATEGORIES_PER_GRANT, type BatchGrantResult, type BatchGrantStatus, type BatchRevokeResult, type BatchRevokeStatus, type CliGrantDto, type GrantModeDto, type RuleCategoryDto } from '../shared.js';
-import { addableCategories, categoriesText, modeWords } from '../logic/grantForm.js';
+import { addableCategories, categoriesText, modeWords, reasonKey, reasonWords } from '../logic/grantForm.js';
 
 /*
  * The rules of the batch Add bypass and Remove bypass dialogs (threat-model T-24): which categories to offer, what the button says, how the results read. Pure.
@@ -79,12 +79,17 @@ export function grantBlockText({ count, categories, reasonProblem, loading, choi
 
 const STATUS_ORDER: BatchGrantStatus[] = ['granted', 'refused', 'failed', 'not-attempted'];
 
-/** "2 granted, 1 refused, 1 not attempted". */
+/**
+ * What the counts count, said once: bypasses, that is one per (session, category). "6 bypasses granted, 3 refused, 1 not attempted"; the unit is on the first part only,
+ * and the list below says which sessions.
+ */
 export function grantSummaryText(results: readonly BatchGrantResult[]): string {
   return STATUS_ORDER.flatMap((status) => {
     const count = results.filter((result) => result.status === status).length;
-    return count === 0 ? [] : [`${count} ${status.replace('-', ' ')}`];
-  }).join(', ');
+    return count === 0 ? [] : [{ count, words: status.replace('-', ' ') }];
+  })
+    .map(({ count, words }, index) => (index === 0 ? `${bypassesOf(count)} ${words}` : `${count} ${words}`))
+    .join(', ');
 }
 
 /** The codes of the PIN token: a session that failed on them was granted nothing and may be retried once the PIN is entered again. */
@@ -148,9 +153,50 @@ export function grantProblemText(result: BatchGrantResult): string {
   return result.text.toLowerCase().startsWith(words.toLowerCase()) ? result.text : `${words}: ${result.text}`;
 }
 
-/** The results as plain text, one line per session and category (the Copy button). */
+/** One line of the problems: the sessions and the categories that met the same outcome for the same reason, the reason said once. */
+export interface GrantProblemLine {
+  status: Exclude<BatchGrantStatus, 'granted'>;
+  names: string[];
+  sessionIds: string[];
+  categories: string[];
+  /** The status then the reason ("Refused: ..."), as `grantProblemText` writes it, with the category name taken out when several categories share it. */
+  text: string;
+}
+
+/**
+ * The problems as lines for DISPLAY only (the retry works on the pairs). Step 1: per session, the categories with the same status, code and reason (the category name
+ * taken out of the sentence, `reasonKey`). Step 2: sessions with the same outcome, reason AND categories share a line ("g1, g2 (kill, rm): ..."), so a folder rule that
+ * refuses five sessions reads once; sessions that differ in categories stay apart, a merged line could not say who got what. Failures first, then refusals, then not attempted.
+ */
+export function groupGrantProblems(results: readonly BatchGrantResult[]): GrantProblemLine[] {
+  interface PerSession { status: GrantProblemLine['status']; code: string; key: string; first: string; sessionId: string; name: string; categories: string[] }
+  const perSession = new Map<string, PerSession>();
+  for (const result of splitGrantResults(results).problems) {
+    const key = reasonKey(grantProblemText(result), result.category);
+    const id = [result.sessionId.toLowerCase(), result.status, result.code, key].join('\u0000');
+    const known = perSession.get(id) ?? { status: result.status as GrantProblemLine['status'], code: result.code, key, first: grantProblemText(result), sessionId: result.sessionId, name: result.name, categories: [] };
+    known.categories.push(result.category);
+    perSession.set(id, known);
+  }
+  const lines = new Map<string, GrantProblemLine & { key: string; first: string }>();
+  for (const item of perSession.values()) {
+    const id = [item.status, item.code, item.key, [...item.categories].sort().join(',')].join('\u0000');
+    const line = lines.get(id) ?? { status: item.status, names: [], sessionIds: [], categories: item.categories, text: '', key: item.key, first: item.first };
+    line.names.push(item.name);
+    line.sessionIds.push(item.sessionId);
+    lines.set(id, line);
+  }
+  return [...lines.values()].map(({ key, first, ...line }) => ({ ...line, text: reasonWords(key, first, line.categories) }));
+}
+
+/** The results as plain text, one line per outcome (the Copy button): "name (id) rm, kill: granted", "name (id) kill, rm: refused. <reason once>". */
 export function grantResultsText(results: readonly BatchGrantResult[]): string {
-  return results.map((result) => `${result.name} (${result.sessionId}) ${result.category}: ${result.status}${result.text === '' ? '' : `. ${result.text}`}`).join('\n');
+  const granted = grantedBySession(results).map((item) => `${item.name} (${item.sessionId}) ${item.categories.join(', ')}: granted`);
+  const problems = groupGrantProblems(results).map((line) => {
+    const reason = line.text.replace(new RegExp(`^${PROBLEM_WORDS[line.status]}:?\\s*`, 'i'), '');
+    return `${line.names.join(', ')} (${line.sessionIds.join(', ')}) ${line.categories.join(', ')}: ${line.status}${reason === '' ? '' : `. ${reason}`}`;
+  });
+  return [...granted, ...problems].join('\n');
 }
 
 /** A bypass of one session in the revoke list. */

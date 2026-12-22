@@ -39,10 +39,30 @@ describe('the real Agents page over the "batch-writes" scenario', () => {
     expect(within(dialog).getByText('Allow kill, rm once in 2 sessions')).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
     // alpha is granted both categories, gamma refuses both (the scenario's answers for those sessions).
-    expect(await within(dialog).findByText('2 granted, 2 refused')).toBeInTheDocument();
+    expect(await within(dialog).findByText('2 bypasses granted, 2 refused')).toBeInTheDocument();
     const lines = within(within(dialog).getByRole('list', { name: 'Results' })).getAllByRole('listitem');
-    expect(lines).toHaveLength(2);
-    expect(lines[0]).toHaveTextContent(/^Batch: gamma \(refuses\) \(kill\): Refused:/);
-    expect(lines[1]).toHaveTextContent(/^Batch: gamma \(refuses\) \(rm\): Refused:/);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toHaveTextContent(/^Batch: gamma \(refuses\) \(kill, rm\): Refused:/);
+  });
+
+  it('shows ONE line per session and outcome for 3 categories: the reason is said once, not once per category', async () => {
+    const user = userEvent.setup();
+    mountPage('batch-writes');
+    await screen.findByText('Batch: alpha');
+    await user.click(screen.getByRole('button', { name: 'Selection mode' }));
+    for (const name of ['alpha', 'beta (queued)', 'gamma (refuses)', 'delta (fails)']) {
+      await user.click(await screen.findByRole('checkbox', { name: `Select Batch: ${name}` }));
+    }
+    await user.click(await screen.findByRole('button', { name: 'Add bypass' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add a bypass to 4 sessions' });
+    for (const name of ['kill', 'rm', 'git-commit-push']) {
+      await user.click(await within(dialog).findByRole('button', { name }));
+    }
+    await user.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
+    await within(dialog).findByText(/bypasses granted/);
+    const list = within(dialog).getByRole('list', { name: 'Results' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(list).getAllByText(/do not let a bypass lift/)).toHaveLength(1);
+    expect(within(list).getAllByText(/did not answer/)).toHaveLength(1);
   });
 });
