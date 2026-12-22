@@ -38,6 +38,20 @@ describe('the Marks section of the log popup', () => {
     expect(within(group).getByRole('radio', { name: 'Green' })).toBeChecked();
   });
 
+  it('a kind is ONE row: its switch and its colours together, the colour caption only as the accessible name', () => {
+    render(<LogMarksSection />);
+    const row = screen.getByRole('switch', { name: 'Errors' }).closest('[data-mark-row]');
+    expect(row).not.toBeNull();
+    expect(within(row as HTMLElement).getByRole('radiogroup', { name: 'Colour of errors' })).toBeInTheDocument();
+  });
+
+  it('the colours of a hidden kind stay usable', async () => {
+    const user = userEvent.setup();
+    render(<LogMarksSection />);
+    await user.click(within(screen.getByRole('radiogroup', { name: 'Colour of compactions' })).getByRole('radio', { name: 'Green' }));
+    expect(saved().compaction.color).toBe('green');
+  });
+
   it('Reset is disabled at the defaults, and brings them back', async () => {
     const user = userEvent.setup();
     render(<LogMarksSection />);
