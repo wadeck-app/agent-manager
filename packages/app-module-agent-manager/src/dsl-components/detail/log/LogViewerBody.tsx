@@ -114,7 +114,7 @@ export function LogViewerBody({ session, onThreadStarted, focusMessageId }: LogV
 
   const { scroller, onScroll, toBottom, requestOlder, unseen } = useLogScroll({ state, loadingOlder, loadOlder, waitingCount: waiting.length });
   // The messages the person sent, for the marks on the scrollbar.
-  usePublishMyMessages({ sessionId, loaded: state.loaded, entries: state.entries, olderCursor: state.olderCursor, problem });
+  usePublishMyMessages({ sessionId, loaded: state.loaded, entries: state.entries, rows, olderCursor: state.olderCursor, problem });
   const { focusRowKey, focusPulse, anchorNote, hot } = useFocusMessage({ focusMessageId, rows, loaded: state.loaded, olderCursor: state.olderCursor, loadOlderUntil, scroller, subagentHot });
 
   // The call comes into view, every time it is shown (a second click on the same sub-agent shows it again). A group of calls that holds it opens.

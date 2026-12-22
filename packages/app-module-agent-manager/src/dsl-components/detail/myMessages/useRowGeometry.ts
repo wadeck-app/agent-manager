@@ -13,14 +13,16 @@ export interface Geometry {
   viewport: { top: number; height: number } | undefined;
   /** Messages of the list whose row is not drawn (older than the loaded part, hidden by a filter). */
   missing: number;
+  /** Height of the track in px (0 without a layout): the merge of close marks is in px. */
+  trackHeight: number;
 }
 
-const EMPTY: Geometry = { marks: [], viewport: undefined, missing: 0 };
+const EMPTY: Geometry = { marks: [], viewport: undefined, missing: 0, trackHeight: 0 };
 
 function measure(track: HTMLElement, keys: readonly string[]): Geometry {
   const scroller = track.closest('[data-agent-detail]')?.querySelector<HTMLElement>('[role="log"]');
   if (scroller === null || scroller === undefined) {
-    return { ...EMPTY, missing: keys.length };
+    return { ...EMPTY, missing: keys.length, trackHeight: track.clientHeight };
   }
   const rowElements = Array.from(scroller.querySelectorAll<HTMLElement>('[data-row-key]'));
   const byKey = new Map(rowElements.map((element, index) => [element.dataset['rowKey'] ?? '', { element, index }]));
@@ -36,7 +38,7 @@ function measure(track: HTMLElement, keys: readonly string[]): Geometry {
     marks.push({ key, fraction: Math.min(1, Math.max(0, fraction)) });
   }
   const viewport = laidOut ? { top: Math.min(1, scroller.scrollTop / scroller.scrollHeight), height: Math.min(1, scroller.clientHeight / scroller.scrollHeight) } : undefined;
-  return { marks, viewport, missing: keys.length - marks.length };
+  return { marks, viewport, missing: keys.length - marks.length, trackHeight: track.clientHeight };
 }
 
 /**

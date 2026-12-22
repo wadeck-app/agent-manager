@@ -1,4 +1,5 @@
 import type { LogEntry } from '../commons/api.js';
+import { compactionEntries } from './compactionData.js';
 
 /*
  * The transcripts of the scenario `my-messages` (marks on the scrollbar of the log): sessions whose log holds the messages the person sent among everything else a
@@ -13,6 +14,7 @@ export const MY_MESSAGES_IDS = {
   loading: '00000000-0000-4000-8000-000000000083',
   older: '00000000-0000-4000-8000-000000000084',
   broken: '00000000-0000-4000-8000-000000000085',
+  kinds: '00000000-0000-4000-8000-000000000086',
 };
 
 /** How many messages of the person the first session holds (more than the 30 the lists show). */
@@ -111,4 +113,22 @@ export function olderPage(now: number): LogEntry[] {
     entries.push(assistant(n * 2, `Answer to older message ${n}.`, now, 30));
   }
   return entries;
+}
+
+/**
+ * A log with the four kinds of mark: your messages, agent replies, errors (two failed calls, a failed hook) and two compactions (the compaction scenario's
+ * lines), then a burst of eight entries within the same second (a message, replies, an error) that the scrollbar draws as ONE merged mark.
+ */
+export function kindsEntries(now: number): LogEntry[] {
+  const lines = compactionEntries(now).map((entry) => ({ ...entry, key: `k${entry.key}` }) as LogEntry);
+  const at = now - 5 * MINUTE;
+  const extra = (index: number, kind: string, fields: Record<string, unknown>): LogEntry =>
+    ({ kind, key: `kx${index}`, offset: 10_000 + index * 100, timestamp: at + index, uuid: `u-kinds-${index}`, ...fields }) as unknown as LogEntry;
+  const call = (index: number, status: string): LogEntry =>
+    extra(index, 'tool-call', { id: `call-${index}`, name: 'Bash', inputSummary: 'npm test', input: { command: 'npm test' }, inputTruncated: false, status, startedAt: at + index });
+  const reply = (index: number, text: string): LogEntry => extra(index, 'assistant-text', { text, textTruncated: false, textBytes: text.length, model: 'claude-sonnet-5-5' });
+  const prompt = (index: number, text: string): LogEntry => extra(index, 'user-prompt', { source: 'human', queued: false, isMeta: false, text, textTruncated: false, textBytes: text.length, images: [] });
+  const burst = [prompt(10, 'Run the tests, fix what fails and tell me'), reply(11, 'Running them now.'), call(12, 'error'), reply(13, 'Two tests fail.'), call(14, 'ok'), reply(15, 'Fixed.'), call(16, 'error'), reply(17, 'One more to go.')];
+  const hookError = extra(20, 'hook', { hookEvent: 'PreToolUse', hookName: 'PreToolUse:Bash', outcome: 'error', attachmentType: 'hook_non_blocking_error', durationMs: 90 });
+  return [...lines, prompt(1, 'Before the burst: is the build green?'), reply(2, 'Yes, the build is green.'), call(3, 'error'), hookError, ...burst];
 }

@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from 'react';
+import type { LogMark } from '@/dsl-components/logic/logMarks.js';
 import type { MyMessages } from '@/dsl-components/logic/myMessages.js';
 
 /** What the marks on the scrollbar can show: the log is still loading, it failed, or here are the messages. */
 export type MyMessagesView =
   | { phase: 'loading' }
   | { phase: 'error'; message: string; hint: string }
-  | { phase: 'ready'; messages: MyMessages };
+  | { phase: 'ready'; messages: MyMessages; /** Every mark of the rows the log draws, in log order (the settings choose which kinds are drawn). */ marks: LogMark[] };
 
 const LOADING: MyMessagesView = { phase: 'loading' };
 const published = new Map<string, MyMessagesView>();

@@ -1,16 +1,18 @@
 import { ScrollbarCorner } from '@/dsl-forks/ScrollbarCorner.js';
+import { useLogMarkPrefs } from '../log/useLogMarkPrefs.js';
 import { NarrowState, narrowStateOf } from './NarrowState.js';
 import { useMyMessages } from './myMessagesStore.js';
 import { ScrollbarReadyMarks } from './ScrollbarReadyMarks.js';
 
-/** The marks of your messages over the scrollbar of the log, or the state that replaces them. Mounted by the log, over the scrollbar of its scroll area. */
+/** The marks of the log over the scrollbar of the log, or the state that replaces them. Mounted by the log, over the scrollbar of its scroll area. */
 export function ScrollbarMarks({ sessionId }: { sessionId: string }) {
   const view = useMyMessages(sessionId);
-  const state = narrowStateOf(view);
+  const { prefs } = useLogMarkPrefs();
+  const state = narrowStateOf(view, (kind) => prefs[kind].show);
   if (state !== undefined) {
     return (
       <ScrollbarCorner>
-        <NarrowState state={state} label="Marks of your messages" />
+        <NarrowState state={state} label="Marks of the log" />
       </ScrollbarCorner>
     );
   }

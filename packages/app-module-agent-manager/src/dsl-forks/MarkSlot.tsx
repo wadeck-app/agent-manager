@@ -19,6 +19,8 @@ export interface TickProps extends BaseProps {
   onPick: () => void;
   /** What the tooltip card says about the mark (labelled rows). */
   tip: TooltipRow[];
+  /** The colour class of the drawn mark (a theme token class written in full); the primary colour without it. */
+  barClass?: string;
 }
 
 export interface BandProps extends BaseProps {
@@ -34,7 +36,7 @@ const TICK_TARGET = 'absolute right-0 flex h-3 w-6 -translate-y-1/2 cursor-point
 // The anchor of the tooltip is the whole target: the card opens next to the mark.
 const TICK_ANCHOR = 'size-full items-center justify-end';
 // The drawn mark reaches left of the 0.5rem track of the scrollbar.
-const TICK_DRAWN = 'h-0.5 w-4 bg-primary';
+const TICK_DRAWN = 'h-0.5 w-4';
 const BAND = 'absolute inset-x-0 bg-muted-bg opacity-70';
 
 export function MarkSlot(props: MarkSlotProps) {
@@ -45,7 +47,7 @@ export function MarkSlot(props: MarkSlotProps) {
   return (
     <div data-mark-key={props.markKey} data-mark-look="tick" onClick={props.onPick} style={{ top: props.top, pointerEvents: 'auto' }} className={TICK_TARGET}>
       <Tooltip rows={props.tip} side="left" maxWidth="sm" describe={false} className={TICK_ANCHOR}>
-        <div className={TICK_DRAWN} />
+        <div className={`${TICK_DRAWN} ${props.barClass ?? 'bg-primary'}`} />
       </Tooltip>
     </div>
   );

@@ -38,7 +38,7 @@ import type {
 import { markMessage } from '../commons/errorMarks.js';
 import { ownedDto as baseOwnedDto, row as baseRow } from '../commons/situations/sessions.js';
 import { forkNameOf } from '../commons/forkName.js';
-import { emptyEntries, MANY_COUNT, manyEntries, MY_MESSAGES_IDS, olderPage, olderTail } from './myMessagesData.js';
+import { emptyEntries, MANY_COUNT, manyEntries, kindsEntries, MY_MESSAGES_IDS, olderPage, olderTail } from './myMessagesData.js';
 import { COMPACTION_ID, compactionEntries } from './compactionData.js';
 import { IMAGES_ID, imagesEntries, imagesHandler } from './imagesData.js';
 import { checkGroupName, GROUP_COLORS, GROUP_SORTS, isGroupColor, isGroupSort, MAX_GROUPS, placeMember } from '../commons/groups.js';
@@ -2132,6 +2132,7 @@ function myMessagesScenario(): { routes: Record<string, ScenarioHandler> } {
     row({ id: MY_MESSAGES_IDS.empty, name: 'My messages: none sent', state: 'idle', status: 'idle', minutesAgo: 3 }),
     row({ id: MY_MESSAGES_IDS.loading, name: 'My messages: log loading', state: 'idle', status: 'idle', minutesAgo: 4 }),
     row({ id: MY_MESSAGES_IDS.broken, name: 'My messages: log unreadable', state: 'idle', status: 'idle', minutesAgo: 5 }),
+    row({ id: MY_MESSAGES_IDS.kinds, name: 'Marks: every kind', state: 'idle', status: 'idle', minutesAgo: 6 }),
   ];
   const base = routesOf({ rows, entries: {} });
   const unreadable = { ok: false, error: { code: 'transcript-unreadable', message: 'The transcript cannot be read: permission denied', hint: 'Check the file and its permissions, then use Retry.' } };
@@ -2146,6 +2147,9 @@ function myMessagesScenario(): { routes: Record<string, ScenarioHandler> } {
         }
         if (id === MY_MESSAGES_IDS.broken) {
           return { status: 500, body: unreadable };
+        }
+        if (id === MY_MESSAGES_IDS.kinds) {
+          return { body: logBody(id, after ? [] : kindsEntries(now)) };
         }
         if (id === MY_MESSAGES_IDS.empty) {
           return { body: logBody(id, after ? [] : emptyEntries(now)) };
@@ -2189,8 +2193,8 @@ export default defineScenarios([
   },
   {
     id: 'my-messages',
-    label: 'My messages: marks on the log scrollbar, every state',
-    hint: 'Select "My messages: 45 sent": 45 of your messages sit among a /compact command, a peer message, a task notification, a sub-agent prompt and a message sent from the page, none of which is marked; the last 30 get a mark and the strip says the older ones are not marked. Thin ticks over the scrollbar of the log, one per message, a band for the part on screen; hover a tick: a card next to it says "Sent" with the time and "Your message" with its first lines (cut with an ellipsis); click scrolls the log, the scrollbar still drags between ticks, F2 and Shift+F2 in the log step message by message. The message numbered 12 is a long multi-line one (cut in the card). "older not loaded": 3 messages loaded, the strip says older entries are not loaded. "none sent": a small icon in the top right corner of the log says there is no message yet. "log loading": the same corner says it is loading and keeps saying it (the log never answers). "log unreadable": the corner shows the error with what to do.',
+    label: 'Log scrollbar marks: your messages, replies, errors, compactions, merging, settings',
+    hint: 'Select "My messages: 45 sent": 45 of your messages sit among a /compact command, a peer message, a task notification, a sub-agent prompt and a message sent from the page, none of which is marked; the last 30 get a mark and the strip says the older ones are not marked. Thin ticks over the scrollbar of the log, one per message, a band for the part on screen; hover a tick: a card next to it says "Sent" with the time and "Your message" with its first lines (cut with an ellipsis); click scrolls the log, the scrollbar still drags between ticks, F2 and Shift+F2 in the log step message by message. The message numbered 12 is a long multi-line one (cut in the card). "Marks: every kind": a log with your messages, agent replies, failed calls, a failed hook (the Hooks filter hides it by default) and two compactions, then a burst of eight entries within the same second. Out of the box only your messages (theme accent) and errors (red) are marked; open the filter button of the header, section "Scrollbar marks": switch on Agent replies (purple) and Compactions (yellow), pick another colour (the ticks and the tooltip dots follow at once), Reset marks goes back. Marks closer than 6 px are one: hover the merged mark of the burst, the card says how many marks it holds and a count per kind, its colour is the one of the most important kind (error first). "older not loaded": 3 messages loaded, the strip says older entries are not loaded. "none sent": a small icon in the top right corner of the log says there is no message yet. "log loading": the same corner says it is loading and keeps saying it (the log never answers). "log unreadable": the corner shows the error with what to do.',
     pages: PAGES,
     create: myMessagesScenario,
   },

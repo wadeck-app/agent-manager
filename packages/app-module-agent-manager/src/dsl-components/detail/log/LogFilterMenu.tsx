@@ -2,6 +2,7 @@ import { Banner, ButtonAction, Divider, HorizontalStack, IconButton, Popover, Sw
 import { ChatLayoutChoices } from '../deps.js';
 import { useFilterSummary } from './filterSummary.js';
 import { hiddenSentence, NAME } from './filterNames.js';
+import { LogMarksSection } from './LogMarksSection.js';
 import { LOG_CATEGORIES, useLogFilters } from './logFilters.js';
 
 /**
@@ -68,6 +69,8 @@ export function LogFilterMenu({ sessionId }: { sessionId: string }) {
           <Text text="Chat layout" size="xs" weight="semibold" tone="muted" block />
           <ChatLayoutChoices name="log-chat-layout" />
         </VerticalStack>
+        <Divider />
+        <LogMarksSection />
         {feed.problem === '' ? null : (
           <Banner variant="warning" announce="alert">
             {feed.problem}
