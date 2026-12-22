@@ -10,8 +10,6 @@ export const DOCK_GAP = 8;
 export const DOCK_TAB = 12;
 /** Distance from the window bottom with no dock: the dock's own `bottom-6`. */
 const FLOOR = 24;
-/** The detail pane lifts its bottom row (the reply box) by this much while the popup is shown: `Workspace` pads the detail pane with it (never the list footer). */
-export const RESERVE_VAR = '--dsl-bottom-reserve';
 /** Left edge of the content area: the same inset the A/B dock uses, so the popup is never centred under the side menu. */
 const INSET_LEFT = 'var(--ab-dock-inset-left, var(--app-shell-menu-width, 0px))';
 /** AbDock publishes no height or variable: its frame is found by this test id (dsl-ui `AbDock`); it is absent outside the dev server, which is normal. */
@@ -85,27 +83,7 @@ export interface BatchPopupProps {
 export function BatchPopup({ count, onClear, children }: BatchPopupProps) {
   const active = count > 0;
   const bar = useRef<HTMLDivElement>(null);
-  const { bottom, folded } = useBottom(active, bar);
-  // Room below the popup that the page must clear: the floor, or (folded dock, a pill that does not hide the reply box) the folded dock height as well.
-  const below = folded ? bottom : FLOOR;
-  // The footprint is measured from the window bottom: an open dock is ignored (it already hides the reply box), a folded one counts: below + height + gap.
-  useLayoutEffect(() => {
-    if (!active) {
-      return;
-    }
-    const element = bar.current;
-    const apply = (): void => document.documentElement.style.setProperty(RESERVE_VAR, `${below + Math.ceil(element?.getBoundingClientRect().height ?? 0) + DOCK_GAP}px`);
-    apply();
-    // The actions wrap on a narrow window: the room follows the height.
-    const observer = element !== null && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(apply) : undefined;
-    if (element !== null) {
-      observer?.observe(element);
-    }
-    return () => {
-      observer?.disconnect();
-      document.documentElement.style.removeProperty(RESERVE_VAR);
-    };
-  }, [active, below]);
+  const { bottom } = useBottom(active, bar);
   const [shown, setShown] = useState(false);
   useEffect(() => {
     if (!active) {

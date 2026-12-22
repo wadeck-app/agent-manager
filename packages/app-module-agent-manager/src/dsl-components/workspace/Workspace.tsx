@@ -199,8 +199,8 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
               </>
             }
             detail={
-              // The reply box stays above the floating batch popup while sessions are selected (BatchPopup publishes the room). Only the detail pane: the list footer never moves.
-              <VerticalStack fill paddingBottom="reserve" gap="gap-0" data-detail-reserve="">
+              // No room is reserved for the floating batch popup: the reply box keeps its size and place while sessions are selected (the popup floats over the page).
+              <VerticalStack fill gap="gap-0">
                 <DetailPane
                   selected={selected}
                   selectedId={selectedId}
