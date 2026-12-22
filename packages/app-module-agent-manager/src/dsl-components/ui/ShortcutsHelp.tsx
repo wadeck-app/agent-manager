@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef } from 'react';
 import { SHORTCUTS } from '../logic/shortcuts.js';
-import { Card, HorizontalStack, IconButton, Text, VerticalStack } from '@wadeck-app/dsl-ui';
+import { Card, IconButton, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { KeyboardShortcutsPanel, KeyboardKey } from '@/dsl-forks/KeyboardShortcutsPanel.js';
+import { KeyboardShortcutList } from '@/dsl-forks/KeyboardShortcutGrid.js';
+import { KeyboardShortcutRow } from '@/dsl-forks/KeyboardShortcutRow.js';
 
 export interface ShortcutsHelpProps {
   /** Controlled by the page: the `?` key opens it. */
@@ -53,16 +55,18 @@ export function ShortcutsHelp({ open, onOpenChange, hideButton = false }: Shortc
       <KeyboardShortcutsPanel ref={box} open={open} onOpenChange={onOpenChange} hideButton={hideButton} panelId={panelId}>
         <Card header={<Text text="Keyboard shortcuts" weight="medium" />} padding="sm">
           <VerticalStack gap="gap-2">
-            {SHORTCUTS.map((shortcut) => (
-              <HorizontalStack key={shortcut.keys.join('+')} gap="gap-2" align="items-start">
-                <HorizontalStack gap="gap-1" breakWords={true}>
-                  {shortcut.keys.map((key) => (
+            <KeyboardShortcutList>
+              {SHORTCUTS.map((shortcut) => (
+                <KeyboardShortcutRow
+                  key={shortcut.keys.join('+')}
+                  keys={shortcut.keys.map((key) => (
                     <KeyboardKey key={key}>{key}</KeyboardKey>
                   ))}
-                </HorizontalStack>
-                <Text text={shortcut.text} tone="muted" size="sm" />
-              </HorizontalStack>
-            ))}
+                >
+                  <Text text={shortcut.text} tone="muted" size="sm" />
+                </KeyboardShortcutRow>
+              ))}
+            </KeyboardShortcutList>
           </VerticalStack>
           <Text text="Shortcuts are off while a text field has the focus. In the reply box: Enter sends, Shift+Enter adds a line." size="xs" tone="muted" />
         </Card>

@@ -221,6 +221,26 @@ describe('ShortcutsHelp', () => {
   });
 });
 
+describe('ShortcutsHelp layout', () => {
+  it('puts the keys and the description of each shortcut in separate cells of one row', () => {
+    render(<ShortcutsHelp open={true} onOpenChange={() => undefined} />);
+    const rows = document.querySelectorAll('[data-shortcut-row]');
+    expect(rows).toHaveLength(SHORTCUTS.length);
+    rows.forEach((row, index) => {
+      const shortcut = SHORTCUTS[index];
+      const keys = row.querySelector('[data-shortcut-keys]');
+      const text = row.querySelector('[data-shortcut-text]');
+      expect(keys).not.toBeNull();
+      expect(text).not.toBeNull();
+      expect(keys?.contains(text)).toBe(false);
+      expect(keys?.querySelectorAll('kbd')).toHaveLength(shortcut?.keys.length ?? -1);
+      expect(text).toHaveTextContent(shortcut?.text ?? '');
+      expect(keys?.textContent).not.toContain(shortcut?.text ?? '');
+    });
+    expect(document.querySelectorAll('[data-shortcut-list]')).toHaveLength(1);
+  });
+});
+
 describe('sub-agents under a session of the tree', () => {
   const answer = (body: unknown): Response => ({ ok: true, status: 200, json: async () => body }) as unknown as Response;
 
