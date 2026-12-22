@@ -5,14 +5,17 @@
  * @considered VerticalStack
  */
 
+import { setBatchSlot } from '@/commons/batchSlot.js';
+
 interface DetailLogAreaForkProps {
   children: React.ReactNode;
 }
 
 export function DetailLogAreaFork({ children }: DetailLogAreaForkProps) {
   return (
-    <div data-detail-log="" className="flex min-h-[7rem] flex-1 flex-col">
+    <div data-detail-log="" className="relative flex min-h-[7rem] flex-1 flex-col">
       {children}
+      <div ref={setBatchSlot} data-batch-slot="" className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center" />
     </div>
   );
 }

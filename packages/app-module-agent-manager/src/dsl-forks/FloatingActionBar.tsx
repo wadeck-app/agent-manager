@@ -25,12 +25,14 @@ export interface FloatingActionBarProps {
   shown: boolean;
   /** Data attributes and aria-label for accessibility */
   ariaLabel: string;
+  /** When set, the bar is rendered inside this element (absolute slot of a pane) instead of fixed in the body; `left` and `bottom` then do not apply */
+  anchor?: HTMLElement | null;
   testId?: string;
 }
 
 export const FloatingActionBar = forwardRef<HTMLDivElement, FloatingActionBarProps>(
   function FloatingActionBar(
-    { visible, before, actions, trailing, left, bottom, shown, ariaLabel, testId = 'batch-popup-strip' },
+    { visible, before, actions, trailing, left, bottom, shown, ariaLabel, anchor, testId = 'batch-popup-strip' },
     barRef,
   ) {
     if (!visible) {
@@ -42,8 +44,10 @@ export const FloatingActionBar = forwardRef<HTMLDivElement, FloatingActionBarPro
     const surfaceClass = 'bg-surface shadow-lg dark:shadow-xl dark:shadow-black/40';
     // @formatter:on
 
+    const wrapperClass = anchor === undefined || anchor === null ? 'pointer-events-none fixed z-40 flex justify-center px-2' : 'pointer-events-none flex max-w-full justify-center px-2';
+    const wrapperStyle = anchor === undefined || anchor === null ? { left, right: 0, bottom } : undefined;
     return createPortal(
-      <div data-testid={testId} className="pointer-events-none fixed z-40 flex justify-center px-2" style={{ left, right: 0, bottom }}>
+      <div data-testid={testId} className={wrapperClass} style={wrapperStyle}>
         <div
           ref={barRef}
           data-batch-bar=""
@@ -56,7 +60,7 @@ export const FloatingActionBar = forwardRef<HTMLDivElement, FloatingActionBarPro
           <span className="ml-auto">{trailing}</span>
         </div>
       </div>,
-      document.body,
+      anchor ?? document.body,
     );
   },
 );

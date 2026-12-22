@@ -1,5 +1,6 @@
 import { HorizontalStack, IconButton, Text } from '@wadeck-app/dsl-ui';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useBatchSlot } from './useBatchSlot.js';
 import { footerClearance } from './footerClearance.js';
 import { selectedText } from '../logic/selection.js';
 import { FloatingActionBar } from '@/dsl-forks/FloatingActionBar.js';
@@ -83,7 +84,9 @@ export interface BatchPopupProps {
 export function BatchPopup({ count, onClear, children }: BatchPopupProps) {
   const active = count > 0;
   const bar = useRef<HTMLDivElement>(null);
-  const { bottom } = useBottom(active, bar);
+  // With a session open the bar floats over the log (never over the reply box); without one it stays at the viewport bottom.
+  const anchor = useBatchSlot();
+  const { bottom } = useBottom(active && anchor === null, bar);
   const [shown, setShown] = useState(false);
   useEffect(() => {
     if (!active) {
@@ -102,6 +105,7 @@ export function BatchPopup({ count, onClear, children }: BatchPopupProps) {
       trailing={<IconButton size="icon-sm" aria-label="Clear the selection (Escape)" onClick={onClear} icon="x" />}
       left={INSET_LEFT}
       bottom={bottom}
+      anchor={anchor}
       shown={shown}
       ariaLabel="Actions on the selected sessions"
     />
