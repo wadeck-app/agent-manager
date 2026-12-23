@@ -1153,6 +1153,27 @@ function batchSlowRulesScenario(): { routes: Record<string, ScenarioHandler> } {
   };
 }
 
+/** The three sessions of the scenario "batch-bypass-link": the links of its hint name them (full ids are valid short ids). */
+const LINK_IDS = ['00000000-0000-4000-8000-000000000300', '00000000-0000-4000-8000-000000000301', '00000000-0000-4000-8000-000000000302'];
+
+/**
+ * Three sessions in two folders (rules: kill, git-commit-push, rm) for the batch Add bypass dialog opened from an ADDRESS (`?bypass=<ids>&bcat=<categories>&bdur=<duration>`):
+ * the link that reopens it with its choices, and the stale link that names a session that does not exist any more (the dialog says so). Mock: nothing is granted.
+ */
+function batchBypassLinkScenario(): { routes: Record<string, ScenarioHandler> } {
+  const rows = LINK_IDS.map((id, index) => ({ ...row({ id, name: `Link: ${index + 1}`, state: 'idle', status: 'idle', minutesAgo: 2 }), cwd: index < 2 ? '/work/link-a' : '/work/link-b' }));
+  return {
+    routes: {
+      ...routesOf({ rows, entries: {}, owned: [] }),
+      [`GET ${BASE}/guardrails/sessions/:id/rules`]: ({ params }: ScenarioRequest) => {
+        const id = params['id'] ?? '';
+        const body: SessionRulesDto = { ok: true, code: '', sessionId: id, cwd: LINK_IDS.indexOf(id) < 2 ? '/work/link-a' : '/work/link-b', cwdNote: '', configPath: '', configPresent: false, configError: '', categories: BYPASS_RULES, errorText: '' };
+        return { body };
+      },
+    },
+  };
+}
+
 const BATCH_IDS = {
   alpha: '00000000-0000-4000-8000-000000000100',
   beta: '00000000-0000-4000-8000-000000000101',
@@ -2253,6 +2274,13 @@ export default defineScenarios([
     hint: 'Select the six "Slow rules: ..." rows (checkbox of each row), then "Add bypass" in the batch bar: the dialog says "Reading the categories from the plugin: 3 of 6 folders..." and keeps saying it (the last three folders never answer, mock held one hour); the categories read so far are listed in the field and the Add bypass button stays off with its reason. Reload the page to start again.',
     pages: PAGES,
     create: batchSlowRulesScenario,
+  },
+  {
+    id: 'batch-bypass-link',
+    label: 'Batch Add bypass as a link (?bypass=...): reopened with its choices, and a link to a session that no longer exists',
+    hint: `Select two "Link: ..." rows and press "Add bypass": the address gets ?bypass=<short ids>, then your choices (&bcat=kill&bdur=30m). Reload or paste it elsewhere: the dialog reopens with the same sessions, categories and duration (the reason is never kept). Back closes it, Forward reopens it, Cancel removes the parameters. Stale link: open ?bypass=${LINK_IDS[0]}.deadbeef&bcat=rm&bdur=4h: the dialog lists 1 session and says "1 session of the link does not exist any more (deadbeef)". Only unknown ids: ?bypass=deadbeef opens a dialog for 0 sessions with the same warning and the button off. A category that the rules do not offer (&bcat=ssh) is said as dropped.`,
+    pages: PAGES,
+    create: batchBypassLinkScenario,
   },
   {
     id: 'list-writes',

@@ -36,7 +36,7 @@ describe('the real Agents page over the "batch-writes" scenario', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Add a bypass to 2 sessions' });
     await user.click(await within(dialog).findByRole('button', { name: 'kill' }));
     await user.click(within(dialog).getByRole('button', { name: 'rm' }));
-    expect(within(dialog).getByText('Allow kill, rm once in 2 sessions')).toBeInTheDocument();
+    expect(within(dialog).getByRole('group', { name: 'Allow kill, rm once in 2 sessions' })).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
     // alpha is granted both categories, gamma refuses both (the scenario's answers for those sessions).
     expect(await within(dialog).findByText('2 bypasses granted, 2 refused')).toBeInTheDocument();

@@ -20,5 +20,5 @@ export function SelectedBar({ rows, groups, onPin, onSeen }: SelectedBarProps) {
   if (selection === null || selection.count === 0) {
     return null;
   }
-  return <BatchBar rows={rows.filter((row) => selection.isSelected(agentId(row)))} groups={groups} onPin={onPin} onSeen={onSeen} />;
+  return <BatchBar rows={rows.filter((row) => selection.isSelected(agentId(row)))} allRows={rows} groups={groups} onPin={onPin} onSeen={onSeen} />;
 }

@@ -1,7 +1,7 @@
 import { Collapsible, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { sessionsOf } from './batchBypass.js';
 
-/** The names of the selected sessions: listed up to 5, behind a collapsible above. */
+/** The names of the selected sessions: listed up to 5, behind a collapsible (titled with the count) above. */
 export function SessionNames({ names }: { names: readonly string[] }) {
   const list = (
     <VerticalStack as="ul" ariaLabel="Selected sessions" gap="gap-0.5">
@@ -13,13 +13,9 @@ export function SessionNames({ names }: { names: readonly string[] }) {
       ))}
     </VerticalStack>
   );
+  // Up to 5 the names alone: the title of the dialog already says how many.
   if (names.length <= 5) {
-    return (
-      <VerticalStack gap="gap-1">
-        <Text text={sessionsOf(names.length)} size="sm" weight="medium" />
-        {list}
-      </VerticalStack>
-    );
+    return list;
   }
   return <Collapsible title={sessionsOf(names.length)}>{list}</Collapsible>;
 }

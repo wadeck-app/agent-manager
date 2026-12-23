@@ -1,6 +1,6 @@
 import { Banner, ButtonAction, FieldText, FormScope, SegmentedControl, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useId, useMemo, useState } from 'react';
-import { addableCategories, AppDialog, CategoryField, confirmLine, failureText, grantProblemLines, MODE_CHOICES, rationaleOf, rationaleProblem, runAction, stillOffered, type AgentRow, type GrantModeDto, type GrantsAddedDto } from '../deps.js';
+import { addableCategories, AppDialog, CategoryField, confirmLine, failureText, GrantSummary, grantProblemLines, MODE_CHOICES, modeWords, rationaleOf, rationaleProblem, runAction, stillOffered, type AgentRow, type GrantModeDto, type GrantsAddedDto } from '../deps.js';
 import { useFeedActions } from './GuardrailsFeedContext.js';
 import type { RulesState } from './useSessionRules.js';
 
@@ -86,14 +86,13 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
         }}
       >
         <VerticalStack gap="gap-3">
-          <Text text="Lift one or several guardrails for this session only. You are asked for your PIN once, when you confirm." />
           {rules.kind === 'loading' ? <Spinner size="sm" label="Reading the categories from the plugin..." /> : null}
           {rules.kind === 'error' ? <Banner variant="danger">{`The categories could not be read from the plugin: ${rules.text}`}</Banner> : null}
           {rules.kind === 'ok' && categories.length === 0 ? <Banner variant="warning">The plugin lists no category that a bypass can lift for this folder.</Banner> : null}
           <CategoryField categories={categories} value={selected} onChange={setChosen} disabled={busy || categories.length === 0} />
           <SegmentedControl ariaLabel="Duration" size="sm" options={MODE_CHOICES.map((choice) => ({ value: choice.value, label: choice.label, tooltip: choice.meaning }))} value={mode} onChange={(value) => setMode(value as GrantModeDto)} disabled={busy} />
-          <FieldText label="Reason" value={reason} onChange={setReason} disabled={busy} autoComplete="off" error={problem} description="Optional. It is stored as plain text and shown in the plugin journal." />
-          {selected.length === 0 ? null : <Text text={confirmLine(selected, mode, sessionName, folder)} weight="medium" />}
+          <FieldText label="Reason (optional)" value={reason} onChange={setReason} disabled={busy} autoComplete="off" error={problem} title="Optional. Stored as plain text and shown in the plugin journal." />
+          {selected.length === 0 ? null : <GrantSummary categories={selected} duration={modeWords(mode)} target={sessionName.trim() === '' ? 'this session' : sessionName.trim()} targetTip={folder} sentence={confirmLine(selected, mode, sessionName, folder)} />}
           {error === '' ? null : <Banner variant="danger">{error}</Banner>}
           {problems.length === 0 ? null : (
             <Banner variant="danger">
@@ -106,7 +105,7 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
               </VerticalStack>
             </Banner>
           )}
-          {busy ? <Spinner size="sm" label="Adding the bypass..." /> : null}
+          {busy ? <Spinner size="sm" label="Adding..." /> : null}
         </VerticalStack>
       </FormScope>
     </AppDialog>

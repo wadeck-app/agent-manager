@@ -1,10 +1,10 @@
-import { SplitPane, UrlParamContext, useFillContentArea, useUrlParam, VerticalStack } from '@wadeck-app/dsl-ui';
+import { SplitPane, useFillContentArea, useUrlParam, VerticalStack } from '@wadeck-app/dsl-ui';
 import { PageFontRoot } from '@/dsl-forks/PageFontRoot.js';
-import { useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { wireActions, type BackgroundTasksSourceValue, type GrantsSourceValue, type GuardrailsSourceValue, type ModelsSourceValue, type OwnedSourceValue, type PageActions, type RulesSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
-import { NewSessionDialog } from '../launch/NewSessionDialog.js';
+import { LaunchUrlDialog } from '../launch/LaunchUrlDialog.js';
 import { useSessionParam } from './useSessionParam.js';
-import { closeLaunchUrl, launchUrlOpen } from '../logic/launchUrl.js';
+import { BatchAddBypassUrlDialog } from '../batch/BatchAddBypassUrlDialog.js';
 import { filterSessions, parseQuery } from '../logic/fuzzy.js';
 import { agentId } from '../logic/states.js';
 import type { CustomGroupDto, ApiError, OwnedSessionDto, SessionRowDto } from '../shared.js';
@@ -93,14 +93,8 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
   const shownRows = useMemo(() => (searching ? filterSessions(rows, query) : rows), [searching, rows, query]);
   const [tabParam] = useUrlParam('tab');
   const [helpOpen, setHelpOpen] = useState(false);
-  // The New session dialog is open while the address says so (?new=1, with its values: logic/launchUrl.ts): a reload or a pasted link reopens it.
-  const urlService = useContext(UrlParamContext);
-  const [newParam, setNewParam] = useUrlParam('new');
-  const closeLaunch = useCallback(() => {
-    if (urlService !== null) {
-      closeLaunchUrl(urlService);
-    }
-  }, [urlService]);
+  // The footer button opens the New session dialog (?new=1, rendered by LaunchUrlDialog).
+  const [, setNewParam] = useUrlParam('new');
 
   const { clearAnchorFocus, locateAnchor, focusMessageFor } = useAnchorFocus(selectedId, setSessionParam);
   // Selecting an agent marked unread reads it (the Herdr behavior); marking the OPEN agent unread keeps the mark, because only a selection clears it.
@@ -168,7 +162,9 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
           notices={<NoticesButton items={noticeItems} />}
           selectableIds={nav.orderedIds()}
         />
-        {launchUrlOpen(newParam) ? <NewSessionDialog ownedError={ownedError} ownedErrorText={ownedErrorText} onClose={closeLaunch} onLaunched={launched} /> : null}
+        {/* The batch Add bypass dialog is open while the address says so (?bypass=...: logic/bypassUrl.ts), also with no selection after a reload. */}
+        <BatchAddBypassUrlDialog rows={rows} loading={loading} />
+        <LaunchUrlDialog ownedError={ownedError} ownedErrorText={ownedErrorText} onLaunched={launched} />
         <VerticalStack fill>
           <SplitPane
             // The key of the first library-less version: users keep the width they chose.

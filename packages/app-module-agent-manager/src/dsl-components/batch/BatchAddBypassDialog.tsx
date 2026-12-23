@@ -1,14 +1,16 @@
 import { Banner, ButtonAction, CopyButton, FieldText, FormScope, SegmentedControl, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { runAction } from '../data/http.js';
 import type { AgentRow } from '../data/types.js';
 import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
-import { MODE_CHOICES, rationaleOf, rationaleProblem, stillOffered } from '../logic/grantForm.js';
+import { MODE_CHOICES, modeWords, rationaleOf, rationaleProblem, stillOffered } from '../logic/grantForm.js';
 import type { BatchGrantResult, BatchGrantsOk, GrantModeDto } from '../shared.js';
 import { AppDialog } from '../ui/AppDialog.js';
 import { CategoryField } from '../ui/CategoryField.js';
+import { GrantSummary } from '../ui/GrantSummary.js';
 import { BatchGrantResults } from './BatchGrantResults.js';
 import { grantBlockText, grantConfirmLine, grantResultsText, mergeGrantResults, retryableGrants, retryGroups, sessionsOf } from './batchBypass.js';
+import type { BypassChoice } from '../logic/bypassUrl.js';
 import { ReadProblems } from './ReadProblems.js';
 import { SessionNames } from './SessionNames.js';
 import { useBatchRules } from './useBatchReads.js';
@@ -22,6 +24,12 @@ export interface BatchAddBypassDialogProps {
   /** The selected sessions, in the order of the list. */
   rows: readonly AgentRow[];
   onClose: () => void;
+  /** The choices the address held (a link reopens the dialog with them). */
+  initial?: { categories?: string[]; mode?: GrantModeDto };
+  /** What the address holds that could not be used (a session that does not exist any more...): shown as a warning, never silent. */
+  notes?: readonly string[];
+  /** Called with the choices at mount and at every change, so the address can follow. */
+  onChoice?: (choice: BypassChoice) => void;
 }
 
 /**
@@ -30,12 +38,12 @@ export interface BatchAddBypassDialogProps {
  * covers the batch (the route is sensitive), and the PIN token lives 10 minutes: when it expires the server stops, the rest is listed as not attempted, and Retry the
  * rest is a click of the user, never automatic (one request per category, so a pair that was granted is never asked again).
  */
-export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProps) {
+export function BatchAddBypassDialog({ rows, onClose, initial, notes = [], onChoice }: BatchAddBypassDialogProps) {
   const formId = useId();
   const rules = useBatchRules(rows);
   const actions = useFeedActions();
-  const [chosen, setChosen] = useState<string[] | undefined>(undefined);
-  const [mode, setMode] = useState<GrantModeDto>('once');
+  const [chosen, setChosen] = useState<string[] | undefined>(initial?.categories);
+  const [mode, setMode] = useState<GrantModeDto>(initial?.mode ?? 'once');
   const [reason, setReason] = useState('');
   const [requestId, setRequestId] = useState(newRequestId);
   const [busy, setBusy] = useState(false);
@@ -48,6 +56,15 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
   const problem = reason === '' ? '' : rationaleProblem(reason);
   const structural = grantBlockText({ count: rows.length, categories: selected, reasonProblem: '', loading: rules.loading, choices: rules.categories.length });
   const block = structural !== '' ? structural : rationaleProblem(reason);
+
+  // The address follows the choices (a ref: the callback of the page changes with every address).
+  const choiceRef = useRef(onChoice);
+  choiceRef.current = onChoice;
+  useEffect(() => {
+    choiceRef.current?.({ categories: chosen, mode });
+  }, [chosen, mode]);
+  // A chosen category that the plugin does not offer for these sessions is dropped from the choice: said, not silent.
+  const dropped = rules.loading || chosen === undefined ? [] : chosen.filter((name) => !rules.categories.some((rule) => rule.name === name));
 
   // A new choice is a new request: the same id would make the server answer the previous results.
   const change = <T,>(set: (value: T) => void) => (value: T): void => {
@@ -91,7 +108,7 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
   };
 
   // The list holds the categories bypassable in EVERY folder; the hint appears only when that left some out (a standing "only the common ones are listed" says nothing).
-  const notShared = rules.loading || rules.notShared.length === 0 ? undefined : `${rules.notShared.join(', ')} ${rules.notShared.length === 1 ? 'is' : 'are'} not listed: ${rules.notShared.length === 1 ? 'it cannot' : 'they cannot'} be bypassed in every selected folder.`;
+  const notShared = rules.loading || rules.notShared.length === 0 ? undefined : `${rules.notShared.join(', ')}: not listed, not bypassable in every selected folder.`;
   const names = rows.map((row) => row.displayName);
   const title = `Add a bypass to ${sessionsOf(rows.length)}`;
 
@@ -144,7 +161,17 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
         }}
       >
         <VerticalStack gap="gap-3">
-          <Text text="Lift one or several guardrails for these sessions only. You are asked for your PIN once, when you confirm." />
+          {notes.length === 0 ? null : (
+            <Banner variant="warning">
+              <VerticalStack gap="gap-1" as="ul" ariaLabel="About the link">
+                {notes.map((note) => (
+                  <VerticalStack key={note} as="li" gap="gap-0">
+                    <Text text={note} />
+                  </VerticalStack>
+                ))}
+              </VerticalStack>
+            </Banner>
+          )}
           <SessionNames names={names} />
           {rules.loading ? <Spinner size="sm" label={`Reading the categories from the plugin: ${rules.done} of ${rules.total} ${rules.total === 1 ? 'folder' : 'folders'}...`} /> : null}
           <ReadProblems
@@ -154,15 +181,13 @@ export function BatchAddBypassDialog({ rows, onClose }: BatchAddBypassDialogProp
             problems={rules.problems}
           />
           <CategoryField categories={rules.categories} value={selected} onChange={change(setChosen)} disabled={busy || rules.categories.length === 0} description={notShared} />
-          <VerticalStack gap="gap-1">
-            <Text text="Duration" weight="medium" />
-            <SegmentedControl ariaLabel="Duration" size="sm" options={MODE_CHOICES.map((choice) => ({ value: choice.value, label: choice.label, tooltip: choice.meaning }))} value={mode} onChange={(value) => change(setMode)(value as GrantModeDto)} disabled={busy} />
-          </VerticalStack>
-          <FieldText label="Reason" value={reason} onChange={change(setReason)} disabled={busy} autoComplete="off" error={problem} description="Optional. It is stored as plain text and shown in the plugin journal of every session." />
-          {selected.length === 0 ? null : <Text text={grantConfirmLine(selected, mode, rows.length)} weight="medium" />}
+          <SegmentedControl ariaLabel="Duration" size="sm" options={MODE_CHOICES.map((choice) => ({ value: choice.value, label: choice.label, tooltip: choice.meaning }))} value={mode} onChange={(value) => change(setMode)(value as GrantModeDto)} disabled={busy} />
+          <FieldText label="Reason (optional)" value={reason} onChange={change(setReason)} disabled={busy} autoComplete="off" error={problem} title="Optional. Stored as plain text and shown in the plugin journal of every session." />
+          {dropped.length === 0 ? null : <Text text={`${dropped.join(', ')} ${dropped.length === 1 ? 'is' : 'are'} not offered for these sessions and ${dropped.length === 1 ? 'was' : 'were'} dropped.`} tone="warning" size="xs" />}
+          {selected.length === 0 ? null : <GrantSummary categories={selected} duration={modeWords(mode)} target={sessionsOf(rows.length)} sentence={grantConfirmLine(selected, mode, rows.length)} />}
           {structural === '' || rules.loading ? null : <Text text={structural} tone="warning" size="xs" />}
           {error === '' ? null : <Banner variant="danger">{error}</Banner>}
-          {busy ? <Spinner size="sm" label="Adding the bypass..." /> : null}
+          {busy ? <Spinner size="sm" label="Adding..." /> : null}
         </VerticalStack>
       </FormScope>
     </AppDialog>

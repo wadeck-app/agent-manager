@@ -21,7 +21,7 @@ describe('the real Agents page over the "bypass-writes" scenario', () => {
     await user.click(await screen.findByRole('option', { name: /^kill:/ }));
     // The pick is ADDED to the selection (a removable tag) and the sentence names it.
     expect(within(within(dialog).getByRole('group', { name: 'Categories' })).getByText('kill')).toBeInTheDocument();
-    expect(within(dialog).getByText(/^Allow kill once in /)).toBeInTheDocument();
+    expect(within(dialog).getByRole('group', { name: /^Allow kill once in / })).toBeInTheDocument();
     await user.type(within(dialog).getByLabelText(/Reason/), 'stop the dev server');
     await user.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add a bypass' })).toBeNull());
@@ -51,7 +51,7 @@ describe('the real Agents page over the "bypass-writes" scenario', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Add a bypass' });
     await user.click(within(dialog).getByRole('button', { name: 'kill' }));
     await user.click(within(dialog).getByRole('button', { name: 'git-commit-push' }));
-    expect(within(dialog).getByText(/^Allow kill, git-commit-push once in /)).toBeInTheDocument();
+    expect(within(dialog).getByRole('group', { name: /^Allow kill, git-commit-push once in / })).toBeInTheDocument();
     await user.type(within(dialog).getByLabelText(/Reason/), 'stop the dev server');
     await user.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add a bypass' })).toBeNull());

@@ -1,3 +1,4 @@
+import { hoverTip, liveTooltip } from '../detail/status/liveTooltip.js';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -70,7 +71,7 @@ const granted = (target: typeof shopA, id: string, category = 'rm'): BatchGrantR
 const post = (calls: Call[], path: string): Call | undefined => calls.find((call) => call.method === 'POST' && call.path === path);
 
 async function fillAndSubmit(dialog: HTMLElement): Promise<void> {
-  await within(dialog).findByText(/Allow rm once in 3 sessions/);
+  await within(dialog).findByRole('group', { name: /Allow rm once in 3 sessions/ });
   fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: 'clean the build folders' } });
   fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
 }
@@ -89,7 +90,7 @@ describe('BatchAddBypassDialog', () => {
     expect(combobox).toBeDisabled();
     expect(calls.filter((call) => call.path.endsWith('/rules')).map((call) => call.path).sort()).toEqual([`/guardrails/sessions/${shopA.sessionId}/rules`, `/guardrails/sessions/${api.sessionId}/rules`].sort());
     // /w/shop and /w/api differ: the categories left out are named, with the reason.
-    expect(within(dialog).getByText(/git-push, kill are not listed: they cannot be bypassed in every selected folder/)).toBeInTheDocument();
+    expect(within(dialog).getByText('git-push, kill: not listed, not bypassable in every selected folder.')).toBeInTheDocument();
     // The reason is optional: a category to lift is all the button needs.
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
   });
@@ -114,7 +115,7 @@ describe('BatchAddBypassDialog', () => {
     expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual(['git-push: denied (default)', 'rm: denied (default)']);
     release();
     await waitFor(() => expect(within(dialog).queryByText(/Reading the categories/)).not.toBeInTheDocument());
-    await within(dialog).findByText(/Allow rm once in 3 sessions/);
+    await within(dialog).findByRole('group', { name: /Allow rm once in 3 sessions/ });
   });
 
   it('collapses the names above 5 sessions, lists them below', async () => {
@@ -161,14 +162,32 @@ describe('BatchAddBypassDialog', () => {
     expect(banner.textContent).not.toContain('..');
   });
 
-  it('labels the duration choices with a visible Duration', async () => {
+  // AGENT-79: less verbosity. The duration choices say what they are by themselves (once, 10 min...): the group keeps its accessible name, no visible caption, no intro, no standing hint.
+  it('has no intro sentence, no visible Duration caption and no standing hint on the Reason (a tooltip instead)', async () => {
     stubFetch({ ...CSRF, ...rulesRoutes() });
     render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
     const dialog = await screen.findByRole('dialog');
-    const group = within(dialog).getByRole('radiogroup', { name: 'Duration' });
-    const label = within(dialog).getByText('Duration');
-    expect(group).toBeInTheDocument();
-    expect(label).toBeVisible();
+    expect(within(dialog).getByRole('radiogroup', { name: 'Duration' })).toBeInTheDocument();
+    expect(within(dialog).queryByText('Duration')).toBeNull();
+    expect(within(dialog).queryByText(/Lift one or several|PIN once/)).toBeNull();
+    expect(within(dialog).getByLabelText('Reason (optional)')).toBeInTheDocument();
+    // Only the tooltip of the field holds the hint.
+    hoverTip(within(dialog).getByLabelText('Reason (optional)'));
+    expect(liveTooltip().textContent).toContain('plain text');
+  });
+
+  it('opens with the choices of the address and tells each category of the address that is not offered; onChoice follows every change', async () => {
+    stubFetch({ ...CSRF, ...rulesRoutes() });
+    const onChoice = vi.fn();
+    render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} initial={{ categories: ['rm', 'ssh-config'], mode: '30m' }} notes={['1 session of the link does not exist any more (cccccccc): it is left out.']} onChoice={onChoice} />);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/does not exist any more \(cccccccc\)/)).toBeInTheDocument();
+    expect(await within(dialog).findByRole('group', { name: 'Allow rm for 30 min in 3 sessions' })).toBeInTheDocument();
+    expect(within(dialog).getByText('ssh-config is not offered for these sessions and was dropped.')).toBeInTheDocument();
+    expect(within(dialog).getByRole('radio', { name: '30 min' })).toBeChecked();
+    expect(onChoice).toHaveBeenLastCalledWith({ categories: ['rm', 'ssh-config'], mode: '30m' });
+    fireEvent.click(within(dialog).getByRole('radio', { name: '4 h' }));
+    expect(onChoice).toHaveBeenLastCalledWith({ categories: ['rm', 'ssh-config'], mode: '4h' });
   });
 
   it('the duration choices are single-selection radios: one checked, a click moves the choice', async () => {
@@ -199,9 +218,9 @@ describe('BatchAddBypassDialog', () => {
     stubFetch({ ...CSRF, ...rulesRoutes() });
     render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByText('Allow rm once in 3 sessions');
+    await within(dialog).findByRole('group', { name: 'Allow rm once in 3 sessions' });
     fireEvent.click(within(dialog).getByRole('radio', { name: '30 min' }));
-    expect(within(dialog).getByText('Allow rm for 30 min in 3 sessions')).toBeInTheDocument();
+    expect(within(dialog).getByRole('group', { name: 'Allow rm for 30 min in 3 sessions' })).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
     expect(within(dialog).getByLabelText(/Reason/)).not.toBeRequired();
   });
@@ -277,13 +296,13 @@ describe('BatchAddBypassDialog', () => {
     const combobox = await within(dialog).findByRole('combobox', { name: /category/i });
     await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeDisabled());
     expect(combobox).toHaveValue('');
-    expect(within(dialog).queryByText(/^Allow /)).toBeNull();
+    expect(within(dialog).queryByRole('group', { name: /^Allow / })).toBeNull();
     fireEvent.focus(combobox);
     expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual(['git-push: denied (default)', 'Kill: denied (default)', 'rm: denied (default)']);
     fireEvent.change(combobox, { target: { value: 'ki' } });
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Kill: denied (default)']);
     fireEvent.click(screen.getByRole('option', { name: 'Kill: denied (default)' }));
-    expect(await within(dialog).findByText('Allow Kill once in 2 sessions')).toBeInTheDocument();
+    expect(await within(dialog).findByRole('group', { name: 'Allow Kill once in 2 sessions' })).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
   });
 
@@ -295,7 +314,7 @@ describe('BatchAddBypassDialog', () => {
     for (const name of ['git-commit-push', 'rm', 'kill']) {
       fireEvent.click(within(dialog).getByRole('button', { name }));
     }
-    const sentence = await within(dialog).findByText('Allow git-commit-push, rm, kill once in 2 sessions');
+    const sentence = await within(dialog).findByRole('group', { name: 'Allow git-commit-push, rm, kill once in 2 sessions' });
     expect(sentence).toBeInTheDocument();
     // One text node at a time (chips are glued together in textContent), the sr-only tooltips left out: they hold no category name.
     const copy = dialog.cloneNode(true) as HTMLElement;
@@ -335,7 +354,7 @@ describe('BatchAddBypassDialog', () => {
     const combobox = within(dialog).getByRole('combobox', { name: /category/i });
     fireEvent.change(combobox, { target: { value: 'git' } });
     fireEvent.click(await screen.findByRole('option', { name: /^git-push:/ }));
-    expect(await within(dialog).findByText('Allow rm, git-push once in 2 sessions')).toBeInTheDocument();
+    expect(await within(dialog).findByRole('group', { name: 'Allow rm, git-push once in 2 sessions' })).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
     await screen.findByText('3 bypasses granted, 1 refused');
     expect(calls.filter((call) => call.method === 'POST' && call.path === '/guardrails/batch/grants')).toHaveLength(1);
@@ -390,7 +409,7 @@ describe('BatchAddBypassDialog', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'rm' }));
     fireEvent.change(within(dialog).getByRole('combobox', { name: /category/i }), { target: { value: 'git' } });
     fireEvent.click(await screen.findByRole('option', { name: /^git-push:/ }));
-    await within(dialog).findByText('Allow rm, git-push once in 2 sessions');
+    await within(dialog).findByRole('group', { name: 'Allow rm, git-push once in 2 sessions' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add bypass' }));
     await screen.findByText('1 bypass granted, 3 not attempted');
     fireEvent.click(screen.getByRole('button', { name: 'Retry the 3 not attempted' }));

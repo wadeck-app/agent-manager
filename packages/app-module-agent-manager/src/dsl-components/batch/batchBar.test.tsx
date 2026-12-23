@@ -11,7 +11,9 @@ import { SelectionProvider, useSelection } from '../lists/selection.js';
 import { row } from '@/commons/situations/sessions.js';
 import { agentId } from '../logic/states.js';
 import type { BatchRecipientResult, CustomGroupDto } from '../shared.js';
+import { BatchAddBypassUrlDialog } from './BatchAddBypassUrlDialog.js';
 import { SelectedBar } from './SelectedBar.js';
+import { ADDRESS_LABEL, TestAddress } from './testAddress.js';
 import type { AgentRow } from '../data/types.js';
 
 const json = (body: unknown, httpStatus = 200): Response => new Response(JSON.stringify(body), { status: httpStatus });
@@ -65,10 +67,13 @@ function Ticks({ rows }: { rows: readonly AgentRow[] }) {
 
 function Harness({ rows, groups, onPin = vi.fn(), onSeen = vi.fn() }: { rows: AgentRow[]; groups?: GroupsApi; onPin?: (rows: readonly AgentRow[], pinned: boolean) => void; onSeen?: (rows: readonly AgentRow[]) => void }) {
   return (
-    <SelectionProvider existing={new Set(rows.map(agentId))}>
-      <Ticks rows={rows} />
-      <SelectedBar rows={rows} groups={groups} onPin={onPin} onSeen={onSeen} />
-    </SelectionProvider>
+    <TestAddress>
+      <SelectionProvider existing={new Set(rows.map(agentId))}>
+        <Ticks rows={rows} />
+        <SelectedBar rows={rows} groups={groups} onPin={onPin} onSeen={onSeen} />
+        <BatchAddBypassUrlDialog rows={rows} loading={false} />
+      </SelectionProvider>
+    </TestAddress>
   );
 }
 
@@ -101,6 +106,23 @@ describe('the batch bar', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Remove bypass' }));
     expect(screen.getByRole('dialog', { name: 'Remove bypasses from 2 sessions' })).toBeInTheDocument();
+  });
+
+  // AGENT-79: the Add bypass dialog is a URL state. The button pushes ONE entry (the sessions as short ids), Back closes it, Forward reopens it with the same sessions.
+  it('Add bypass writes the dialog into the address (short ids); Back closes it, Forward reopens it', () => {
+    render(<Harness rows={[billing, docs]} />);
+    tick('billing-owner', 'docs-writer');
+    fireEvent.click(screen.getByRole('button', { name: 'Add bypass' }));
+    expect(screen.getByRole('dialog', { name: 'Add a bypass to 2 sessions' })).toBeInTheDocument();
+    const params = new URLSearchParams(screen.getByRole('status', { name: ADDRESS_LABEL, hidden: true }).textContent ?? '');
+    const tokens = params.get('bypass')?.split('.') ?? [];
+    expect(tokens).toHaveLength(2);
+    expect(agentId(billing).startsWith(tokens[0] ?? 'x')).toBe(true);
+    expect(agentId(docs).startsWith(tokens[1] ?? 'x')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'history back', hidden: true }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'history forward', hidden: true }));
+    expect(screen.getByRole('dialog', { name: 'Add a bypass to 2 sessions' })).toBeInTheDocument();
   });
 
   it('Mark as seen acts on the finished sessions only, and is off with the reason when none is', () => {

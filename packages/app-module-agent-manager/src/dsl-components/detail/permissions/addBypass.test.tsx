@@ -1,3 +1,4 @@
+import { hoverTip, liveTooltip } from '../status/liveTooltip.js';
 import { fireEvent, render as renderBase, screen, waitFor, within, type RenderResult } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -103,7 +104,10 @@ describe('Add bypass: the dialog', () => {
     fireEvent.click(within(modes).getByRole('radio', { name: '4 h' }));
     expect(within(modes).getByRole('radio', { name: '4 h' })).toBeChecked();
     expect(within(modes).getByRole('radio', { name: 'once' })).not.toBeChecked();
-    expect(within(dialog).getByText(/stored as plain text/)).toBeInTheDocument();
+    // The hint of the reason is a tooltip, not a standing line.
+    expect(within(dialog).getByLabelText('Reason (optional)')).toBeInTheDocument();
+    hoverTip(within(dialog).getByLabelText('Reason (optional)'));
+    expect(liveTooltip().textContent).toContain('plain text');
     await pickCategory(dialog, 'rm');
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeEnabled();
   });
@@ -113,16 +117,16 @@ describe('Add bypass: the dialog', () => {
     render(<PermissionsPanel session={session} feed={feed(okCli())} />);
     const dialog = await openDialog();
     await pickCategory(dialog, 'rm');
-    expect(within(dialog).getByText('Allow rm once in shop-owner (/w/shop)')).toBeInTheDocument();
+    expect(within(dialog).getByRole('group', { name: 'Allow rm once in shop-owner (/w/shop)' })).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('radio', { name: '30 min' }));
-    expect(within(dialog).getByText('Allow rm for 30 min in shop-owner (/w/shop)')).toBeInTheDocument();
+    expect(within(dialog).getByRole('group', { name: 'Allow rm for 30 min in shop-owner (/w/shop)' })).toBeInTheDocument();
     await pickCategory(dialog, 'git-push');
-    expect(within(dialog).getByText('Allow rm, git-push for 30 min in shop-owner (/w/shop)')).toBeInTheDocument();
+    expect(within(dialog).getByRole('group', { name: 'Allow rm, git-push for 30 min in shop-owner (/w/shop)' })).toBeInTheDocument();
     // rm is a quick chip: pressing it again removes it.
     fireEvent.click(within(dialog).getByRole('button', { name: 'rm' }));
-    expect(within(dialog).getByText('Allow git-push for 30 min in shop-owner (/w/shop)')).toBeInTheDocument();
+    expect(within(dialog).getByRole('group', { name: 'Allow git-push for 30 min in shop-owner (/w/shop)' })).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove git-push' }));
-    expect(within(dialog).queryByText(/^Allow /)).toBeNull();
+    expect(within(dialog).queryByRole('group', { name: /^Allow / })).toBeNull();
     expect(within(dialog).getByRole('button', { name: 'Add bypass' })).toBeDisabled();
   });
 
@@ -134,7 +138,7 @@ describe('Add bypass: the dialog', () => {
     for (const name of ['git-commit-push', 'rm', 'kill']) {
       fireEvent.click(within(dialog).getByRole('button', { name }));
     }
-    expect(within(dialog).getByText('Allow git-commit-push, rm, kill once in shop-owner (/w/shop)')).toBeInTheDocument();
+    expect(within(dialog).getByRole('group', { name: 'Allow git-commit-push, rm, kill once in shop-owner (/w/shop)' })).toBeInTheDocument();
     // One text node at a time (chips are glued together in textContent), the sr-only tooltips left out: they hold no category name.
     const copy = dialog.cloneNode(true) as HTMLElement;
     copy.querySelectorAll('[role="tooltip"]').forEach((node) => node.remove());

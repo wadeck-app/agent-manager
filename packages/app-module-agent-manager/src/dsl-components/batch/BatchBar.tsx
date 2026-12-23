@@ -1,10 +1,10 @@
-import { ButtonAction, HorizontalStack } from '@wadeck-app/dsl-ui';
-import { useState } from 'react';
+import { ButtonAction, HorizontalStack, UrlParamContext } from '@wadeck-app/dsl-ui';
+import { useContext, useState } from 'react';
 import type { AgentRow } from '../data/types.js';
 import type { GroupsApi } from '../lists/common.js';
 import { useSelection } from '../lists/selection.js';
+import { openBypassUrl } from '../logic/bypassUrl.js';
 import { BatchAct } from './BatchAct.js';
-import { BatchAddBypassDialog } from './BatchAddBypassDialog.js';
 import { BatchMoveDialog } from './BatchMoveDialog.js';
 import { BatchPopup } from './BatchPopup.js';
 import { BatchRemoveBypassDialog } from './BatchRemoveBypassDialog.js';
@@ -13,6 +13,8 @@ import { BatchSendDialog } from './BatchSendDialog.js';
 export interface BatchBarProps {
   /** The selected sessions that the page still has, in the order of the list. */
   rows: readonly AgentRow[];
+  /** Every session of the page: the address of the Add bypass dialog names sessions by the shortest unique id prefix. */
+  allRows: readonly AgentRow[];
   /** The custom groups API of the page; the Move button is off where there is none. */
   groups: GroupsApi | undefined;
   onPin: (rows: readonly AgentRow[], pinned: boolean) => void;
@@ -21,13 +23,17 @@ export interface BatchBarProps {
 
 /**
  * The floating popup (BatchPopup: bottom centre of the content area, above the A/B dock) that appears while at least one session is selected: how many, and what can be done to all of them.
- * Sending a message, moving, and adding or removing bypasses (PIN-gated, threat-model T-24) open a dialog (rendered beside the popup, never inside its toolbar); pinning and marking as seen act at once.
+ * Sending a message, moving and removing bypasses open a dialog (Add bypass too, but its state is in the address: BatchAddBypassUrlDialog, PIN-gated, threat-model T-24) (rendered beside the popup, never inside its toolbar); pinning and marking as seen act at once.
  */
-export function BatchBar({ rows, groups, onPin, onSeen }: BatchBarProps) {
+export function BatchBar({ rows, allRows, groups, onPin, onSeen }: BatchBarProps) {
   const selection = useSelection();
-  const [dialog, setDialog] = useState<'send' | 'move' | 'add-bypass' | 'remove-bypass' | undefined>(undefined);
+  const address = useContext(UrlParamContext);
+  const [dialog, setDialog] = useState<'send' | 'move' | 'remove-bypass' | undefined>(undefined);
   if (selection === null || selection.count === 0) {
     return null;
+  }
+  if (address === null) {
+    throw new Error('The Add bypass button keeps the dialog in the address and needs UrlParamContext (the page must be inside the RouterProvider of the shell).');
   }
   const allPinned = rows.length > 0 && rows.every((row) => row.pinned);
   const unseen = rows.filter((row) => row.state === 'done');
@@ -43,12 +49,11 @@ export function BatchBar({ rows, groups, onPin, onSeen }: BatchBarProps) {
             onClick={() => onPin(allPinned ? rows : rows.filter((row) => !row.pinned), !allPinned)}
           />
           <BatchAct label="Move to group" icon="folder-input" {...(groups === undefined ? { off: 'The groups are not available on this page: reload it.' } : { onClick: () => setDialog('move') })} />
-          <BatchAct label="Add bypass" icon="shield-plus" onClick={() => setDialog('add-bypass')} />
+          <BatchAct label="Add bypass" icon="shield-plus" onClick={() => openBypassUrl(address, rows, allRows)} />
           <BatchAct label="Remove bypass" icon="shield-minus" onClick={() => setDialog('remove-bypass')} />
         </HorizontalStack>
       </BatchPopup>
       {dialog === 'send' ? <BatchSendDialog rows={rows} onClose={() => setDialog(undefined)} /> : null}
-      {dialog === 'add-bypass' ? <BatchAddBypassDialog rows={rows} onClose={() => setDialog(undefined)} /> : null}
       {dialog === 'remove-bypass' ? <BatchRemoveBypassDialog rows={rows} onClose={() => setDialog(undefined)} /> : null}
       {dialog === 'move' && groups !== undefined ? <BatchMoveDialog rows={rows} groups={groups} onClose={() => setDialog(undefined)} onMoved={selection.clear} /> : null}
     </>

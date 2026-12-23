@@ -9,7 +9,7 @@ export type { BackgroundTaskDto, BackgroundTasksOk, ModelsOk, OwnedListOk } from
 export type { CliGrantDto, GrantDto, GrantRevokedDto, GuardrailsOverviewDto, SessionGrantsDto } from '../shared.js';
 export { blockedCountsText, bypassCommand, RECENT_WINDOW_TEXT, recentChipLabel, recentChipRows, recentChipTooltip, remainingText, clockText } from '../logic/guardrails.js';
 export { GUARDRAILS_REVOKE_ENABLED, permissionsOf } from '../logic/permissions.js';
-export { addableCategories, categoryOptions, confirmLine, DEFAULT_RATIONALE, grantProblemLines, grantWarnings, stillOffered, decisionWords, MODE_CHOICES, rationaleOf, rationaleProblem, sourceWords } from '../logic/grantForm.js';
+export { addableCategories, categoryOptions, confirmLine, DEFAULT_RATIONALE, grantProblemLines, grantWarnings, stillOffered, decisionWords, MODE_CHOICES, modeWords, rationaleOf, rationaleProblem, sourceWords } from '../logic/grantForm.js';
 export type { GrantsAddedDto, GrantModeDto, RuleCategoryDto, SessionRulesDto } from '../shared.js';
 export type { PermissionsView } from '../logic/permissions.js';
 export type { AgentRow } from '../data/types.js';
@@ -44,3 +44,4 @@ export { UiVariantsContext } from '../ui/UiVariants.js';
 export { OwnedActionProvider, OWNED_ACTION_TEXT, OWNED_ACTION_SEND_REASON, useOwnedAction, useReportOwnedAction } from '../owned/OwnedAction.js';
 export type { OwnedAction } from '../owned/OwnedAction.js';
 export { CategoryField } from '../ui/CategoryField.js';
+export { GrantSummary } from '../ui/GrantSummary.js';
