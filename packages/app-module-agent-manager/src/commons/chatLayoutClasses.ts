@@ -100,7 +100,8 @@ export const CHAT_LAYOUT_CLASSES = {
       // The 88% cap is on the wrapper (a flex item of the row, so the percentage is of the row): on the card it was of the shrink-to-fit wrapper, i.e. of the card's own content, and a short message wrapped with room on the right (measured live 2026-12-21: 232 px card, 263 px of text).
       wrapper: 'min-w-0 max-w-[88%]',
       card: 'group relative flex max-w-full flex-col gap-1 rounded-r-md border-l-4 py-1 pl-3 pr-3',
-      tone: 'border-hue-purple bg-muted-bg',
+      // The fill is a veil of the text colour (follows the surface behind, light and dark): the fixed muted-bg token was only 3 points above the log in dark (AGENT-66).
+      tone: 'border-hue-purple bg-hover-overlay',
       leadClass: '',
       bare: true,
     },

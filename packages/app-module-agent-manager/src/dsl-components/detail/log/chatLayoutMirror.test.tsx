@@ -34,6 +34,13 @@ describe('the mirror layout (the default)', () => {
     expect(maxWidth(user)).toBeLessThan(maxWidth(assistant));
   });
 
+  // AGENT-66: muted-bg is a fixed theme token, only 3 points of luminance above the log in dark (measured 0.132 vs 0.099); a veil of the text colour follows whatever is behind, in light and dark.
+  it('the agent fill is a veil of the text colour (follows the surface), not the fixed muted-bg token', () => {
+    const { assistant } = chatClassesOf('mirror');
+    expect(assistant.tone).toContain('bg-hover-overlay');
+    expect(assistant.tone).not.toContain('bg-muted-bg');
+  });
+
   it('a message of yours keeps its text, its sender, its age and the Thread action', () => {
     const onThread = vi.fn();
     render(frame(userPrompt('u1', 'please fix the build'), { onThread }));
