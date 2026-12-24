@@ -2580,6 +2580,40 @@ export default defineScenarios([
     },
   },
   {
+    id: 'hc-permission-unsupported-screen',
+    label: 'Terminal permission refused, with the screen tail',
+    hint: 'Select "Refused dialog": the banner says the terminal t21 cannot be answered from this page; "Show more" opens "What the terminal shows" with the last lines of the refused screen.',
+    pages: PAGES,
+    create: () => {
+      const id = '00000000-0000-4000-8000-0000000000b1';
+      return {
+        routes: routesOf({
+          rows: [row({ id, name: 'Refused dialog', state: 'needs-you', status: 'waiting', minutesAgo: 1, reason: 'permission prompt' })],
+          entries: { [id]: [userPrompt(1, 'u-rf-1', 'Edit the settings'), assistantText(2, 'u-rf-2', 'Waiting for a decision.')] },
+          hcPermissions: {
+            [id]: {
+              ok: true,
+              sessionId: id,
+              state: 'unsupported',
+              terminal: 't21',
+              code: 'dialog-not-recognized',
+              reason: 'the terminal t21 cannot be answered from this page: no permission dialog is displayed (hc says: approve Edit)',
+              fix: 'answer it in its terminal',
+              screenTail: [
+                ' Edit file',
+                ' settings.json',
+                ' > 1. Yes',
+                '   2. Yes, allow all edits during this session',
+                '   3. No',
+                ' Esc to cancel',
+              ],
+            },
+          },
+        }),
+      };
+    },
+  },
+  {
     id: 'stacked-banners',
     label: 'Two messages stacked above the reply box',
     hint: 'Select "Stacked": the composer block (transport unavailable) and the terminal permission refusal (unsupported dialog) fold into one banner with "and 1 more" and "Show all 2".',
@@ -2608,6 +2642,7 @@ export default defineScenarios([
               code: 'dialog-too-long',
               reason: 'The terminal shows a dialog that is longer than this page shows whole, so it is not answered from here',
               fix: 'Answer it in the terminal t21.',
+              screenTail: [],
             },
           },
         }),

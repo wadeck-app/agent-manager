@@ -1426,11 +1426,14 @@ export interface HcPermissionPromptDto {
   statusMessage: string;
 }
 
-/** `state` 'prompt': a dialog waits. 'none': the terminal is not blocked. 'unsupported': blocked on something this module does not answer (see `reason`, `fix`). */
+/**
+ * `state` 'prompt': a dialog waits. 'none': the terminal is not blocked. 'unsupported': blocked on something this module does not answer (see `reason`, `fix`;
+ * `screenTail`: the last non-empty lines of the refused screen, [] when it was not read). PRIVATE: loopback answer only, never audited nor logged (T-15).
+ */
 export type HcPermissionOk =
   | { ok: true; sessionId: string; state: 'prompt'; prompt: HcPermissionPromptDto }
   | { ok: true; sessionId: string; state: 'none'; terminal: string; status: string }
-  | { ok: true; sessionId: string; state: 'unsupported'; terminal: string; code: string; reason: string; fix: string };
+  | { ok: true; sessionId: string; state: 'unsupported'; terminal: string; code: string; reason: string; fix: string; screenTail: string[] };
 
 /**
  * GET: a session that has no herdr-core terminal, or hc that cannot be asked, is `ok: false` with HTTP 200 (data, the card says why it cannot be used).

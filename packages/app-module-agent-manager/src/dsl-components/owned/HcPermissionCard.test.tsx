@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { row } from '@/commons/situations/sessions.js';
@@ -6,6 +6,8 @@ import type { HcPermissionPromptDto } from '../shared.js';
 import { HcPermissionCard, wantsHcCard } from './HcPermissionCard.js';
 import { renderWithActions as render, stubFetch } from './testActions.js';
 import { render as renderBare } from '../detail/permissions/renderWithFeed.js';
+import { BannerStackProvider } from '../ui/BannerStack.js';
+import { BannerStackSlot } from '../ui/BannerStackSlot.js';
 import type { Call } from './testFetch.js';
 
 afterEach(() => {
@@ -106,6 +108,21 @@ echo after-the-rule`;
     render(<HcPermissionCard session={waitingRow()} />);
     expect(await screen.findByRole('status')).toHaveTextContent(/more than the 20000 this page shows whole. read and answer it in its terminal/i);
     expect(screen.queryByRole('button', { name: 'Allow once' })).toBeNull();
+  });
+
+  it('an unsupported dialog shows the screen tail under "What the terminal shows" once the banner is opened', async () => {
+    stubFetch({ [GET]: { body: { ok: true, sessionId: ID, state: 'unsupported', terminal: 't21', code: 'dialog-not-recognized', reason: 'the terminal t21 cannot be answered from this page: unknown layout', fix: 'answer it in its terminal', screenTail: ['Quick safety check', '1. No, exit'] } } });
+    render(
+      <BannerStackProvider>
+        <HcPermissionCard session={waitingRow()} />
+        <BannerStackSlot />
+      </BannerStackProvider>,
+    );
+    const banner = await screen.findByRole('status');
+    expect(banner).not.toHaveTextContent('What the terminal shows');
+    await userEvent.click(within(banner).getByRole('button', { name: 'Show more' }));
+    expect(banner).toHaveTextContent('What the terminal shows');
+    expect(banner).toHaveTextContent(/Quick safety check\s*1\. No, exit/);
   });
 
   it('renders nothing, and does not ask, for a session that does not wait', async () => {

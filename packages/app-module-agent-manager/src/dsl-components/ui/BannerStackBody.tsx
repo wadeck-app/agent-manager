@@ -1,6 +1,7 @@
 import { ButtonAction, HorizontalStack, VerticalStack, Text } from '@wadeck-app/dsl-ui';
 import { prose } from '../logic/prose.js';
 import { Banner } from '@wadeck-app/dsl-ui';
+import { BannerDetails } from './BannerDetails.js';
 import { headlineOf, type StackedItem } from './bannerStackKit.js';
 
 /** The one banner: the worst variant, the title of the first message and the count of the others, or every message whole when it is open. */
@@ -9,7 +10,7 @@ export function BannerStackBody({ entries, first, open, onToggle, run }: { entri
   const more = entries.length - 1;
   const title = headlineOf(firstItem.text);
   // Something is hidden when there are other messages, or when the first has more to say than its title.
-  const foldable = more > 0 || prose(firstItem.text) !== title;
+  const foldable = more > 0 || prose(firstItem.text) !== title || (firstItem.details?.length ?? 0) > 0;
   const variant = firstItem.variant;
   const action = (id: string, item: StackedItem) => (item.actionLabel === undefined ? null : <ButtonAction variant="secondary" size="sm" label={item.actionLabel} loading={item.busy === true} onClick={() => run(id)} />);
   return (
@@ -33,6 +34,7 @@ export function BannerStackBody({ entries, first, open, onToggle, run }: { entri
               {item.line === undefined ? null : (
                 <Text text={item.line} size="xs" block data-action-result="" />
               )}
+              <BannerDetails lines={item.details} />
             </HorizontalStack>
           ))}
         </VerticalStack>

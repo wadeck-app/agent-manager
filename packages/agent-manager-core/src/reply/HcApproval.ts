@@ -84,8 +84,13 @@ export type HcPromptState =
   | { kind: 'prompt'; prompt: HcPrompt }
   /** The terminal is not blocked (idle, working, done...): nothing to answer. */
   | { kind: 'none'; terminal: string; status: string }
-  /** Blocked, but not on a dialog this module answers (a question, a login, the trust dialog, an unknown layout): answer it in the terminal. */
-  | { kind: 'unsupported'; terminal: string; code: string; reason: string; fix: string };
+  /**
+   * Blocked, but not on a dialog this module answers (a question, a login, the trust dialog, an unknown layout): answer it in the terminal.
+   * `screenTail`: the end of the screen that was refused (see `screenTailOf`), so a parser gap can be told from a deliberate limit. PRIVATE: the screen may hold
+   * private text. It goes only to the loopback answer of GET hc-permission, never to the audit file, a log or an error (threat-model T-15). [] when the screen
+   * was not read (code 'not-a-permission-dialog': the status alone refused it).
+   */
+  | { kind: 'unsupported'; terminal: string; code: string; reason: string; fix: string; screenTail: string[] };
 
 export interface HcDecisionResult {
   decision: HcApprovalDecision;
@@ -295,6 +300,24 @@ export function assertAnswerable(dialog: Extract<ParsedDialog, { ok: true }>): {
   return undefined;
 }
 
+const SCREEN_TAIL_LINES = 15;
+const SCREEN_TAIL_LINE_CHARS = 160;
+
+/**
+ * The last non-empty lines of a screen, each without control characters and cut to 160 characters: what the user reads under a refusal. PRIVATE (the screen can
+ * hold private text): keep it out of the audit, the logs and the errors.
+ */
+export function screenTailOf(screen: string): string[] {
+  const lines: string[] = [];
+  for (const raw of screen.split(/\r?\n/)) {
+    const clean = [...raw].filter((char) => char.charCodeAt(0) >= 0x20 && char.charCodeAt(0) !== 0x7f).join('').trimEnd();
+    if (clean.trim() !== '') {
+      lines.push(clean.slice(0, SCREEN_TAIL_LINE_CHARS));
+    }
+  }
+  return lines.slice(-SCREEN_TAIL_LINES);
+}
+
 /** A one-line preview of at most `max` characters. */
 function cut(text: string, max: number): string {
   const flat = text.replace(/\s+/g, ' ').trim();
@@ -397,7 +420,7 @@ export function createHcApproval(options: HcApprovalOptions = {}): HcApproval {
     }
     if (facts.statusKind !== 'permission') {
       return {
-        state: { kind: 'unsupported', terminal: facts.address, code: 'not-a-permission-dialog', reason: `the terminal ${facts.address} is blocked on ${facts.statusKind === undefined ? 'a dialog' : `a ${facts.statusKind} dialog`}${facts.statusMessage === undefined ? '' : ` (${excerpt(facts.statusMessage)})`}, not on a tool permission request`, fix: 'answer it in its terminal; agent-manager types only into tool permission dialogs' },
+        state: { kind: 'unsupported', terminal: facts.address, code: 'not-a-permission-dialog', reason: `the terminal ${facts.address} is blocked on ${facts.statusKind === undefined ? 'a dialog' : `a ${facts.statusKind} dialog`}${facts.statusMessage === undefined ? '' : ` (${excerpt(facts.statusMessage)})`}, not on a tool permission request`, fix: 'answer it in its terminal; agent-manager types only into tool permission dialogs', screenTail: [] },
         id: undefined,
         dialog: undefined,
         facts,
@@ -419,6 +442,7 @@ export function createHcApproval(options: HcApprovalOptions = {}): HcApproval {
           // The cause first (a banner folds the end of a long text), then what hc says about the dialog.
           reason: `the terminal ${facts.address} cannot be answered from this page: ${refusal?.reason ?? 'unknown layout'}${facts.statusMessage === undefined ? '' : ` (hc says: ${cut(facts.statusMessage, 80)})`}`,
           fix: 'answer it in its terminal (agent-manager only answers a tool dialog with the cursor on "1. Yes" and "No" last)',
+          screenTail: screenTailOf(screen),
         },
         id: undefined,
         dialog: undefined,
@@ -429,7 +453,7 @@ export function createHcApproval(options: HcApprovalOptions = {}): HcApproval {
     const id = hashOf([facts.address, String(facts.foregroundPid ?? ''), String(first.sinceMs ?? ''), String(first.turn ?? ''), facts.statusMessage ?? '', dialog.text], 16);
     if (dialog.body.length > MAX_BODY_CHARS) {
       return {
-        state: { kind: 'unsupported', terminal: facts.address, code: 'dialog-too-long', reason: `the dialog of ${facts.address} shows ${dialog.body.length} characters, more than the ${MAX_BODY_CHARS} this page shows whole`, fix: 'read and answer it in its terminal: a part of it that you cannot see here could be what you approve' },
+        state: { kind: 'unsupported', terminal: facts.address, code: 'dialog-too-long', reason: `the dialog of ${facts.address} shows ${dialog.body.length} characters, more than the ${MAX_BODY_CHARS} this page shows whole`, fix: 'read and answer it in its terminal: a part of it that you cannot see here could be what you approve', screenTail: screenTailOf(screen) },
         id: undefined,
         dialog: undefined,
         facts,

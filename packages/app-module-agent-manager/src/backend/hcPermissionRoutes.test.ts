@@ -56,8 +56,8 @@ describe('GET /sessions/:sessionId/hc-permission', () => {
     const id = putSession(box, process.pid);
     const none = await module_(fakeApproval({ state: { kind: 'none', terminal: 't21', status: 'working' } })).call('GET', `/sessions/${id}/hc-permission`);
     expect(none.body).toEqual({ ok: true, sessionId: id, state: 'none', terminal: 't21', status: 'working' });
-    const unsupported = await module_(fakeApproval({ state: { kind: 'unsupported', terminal: 't21', code: 'dialog-not-recognized', reason: 'it is the trust dialog', fix: 'answer it in its terminal' } })).call('GET', `/sessions/${id}/hc-permission`);
-    expect(unsupported.body).toMatchObject({ ok: true, state: 'unsupported', code: 'dialog-not-recognized', fix: 'answer it in its terminal' });
+    const unsupported = await module_(fakeApproval({ state: { kind: 'unsupported', terminal: 't21', code: 'dialog-not-recognized', reason: 'it is the trust dialog', fix: 'answer it in its terminal', screenTail: ['Quick safety check'] } })).call('GET', `/sessions/${id}/hc-permission`);
+    expect(unsupported.body).toMatchObject({ ok: true, state: 'unsupported', code: 'dialog-not-recognized', fix: 'answer it in its terminal', screenTail: ['Quick safety check'] });
   });
 
   it('a session that was not started in a herdr-core terminal is data (HTTP 200, ok false) with the reason and the fix', async () => {

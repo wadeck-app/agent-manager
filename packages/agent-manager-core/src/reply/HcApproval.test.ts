@@ -408,6 +408,30 @@ describe('read', () => {
     expect(await approval.read(session())).toMatchObject({ kind: 'unsupported', code: 'dialog-not-recognized', fix: expect.stringMatching(/answer it in its terminal/) });
   });
 
+  it('keeps the screen tail that explains an unsupported dialog: last 15 non-empty lines, cut to 160, control characters stripped', async () => {
+    const lines = Array.from({ length: 30 }, (_, i) => `line ${i + 1}`);
+    lines[29] = `last\u001b[31m\u0007 ${'y'.repeat(300)}`;
+    const { approval } = setup({ ...BASE, get: { t2: blocked(1000, 'trust this folder') }, read: { t2: [...lines, '', '   ', ''].join('\n') } });
+    const state = await approval.read(session());
+    if (state.kind !== 'unsupported') {
+      throw new Error(`expected unsupported, got ${state.kind}`);
+    }
+    expect(state.screenTail).toHaveLength(15);
+    expect(state.screenTail[0]).toBe('line 16');
+    expect(state.screenTail[14]).toHaveLength(160);
+    expect(state.screenTail[14]).toMatch(/^last\[31m y+$/);
+    expect(state.screenTail.join('')).not.toMatch(/[\u0000-\u001f]/);
+  });
+
+  it('keeps the screen tail of the trust dialog and of a too long dialog; never writes it to the audit', async () => {
+    const trust = setup({ ...BASE, get: { t2: blocked(1000, 'trust this folder') }, read: { t2: TRUST_SCREEN } });
+    const state = await trust.approval.read(session());
+    expect(state).toMatchObject({ kind: 'unsupported', screenTail: expect.arrayContaining([expect.stringContaining('Quick safety check')]) });
+    const long = setup({ ...BASE, read: { t2: dialogScreen({ command: 'x'.repeat(20_001) }) } });
+    expect(await long.approval.read(session())).toMatchObject({ kind: 'unsupported', code: 'dialog-too-long', screenTail: expect.any(Array) });
+    expect(JSON.stringify([...trust.audits, ...long.audits])).not.toContain('Quick safety check');
+  });
+
   it('quotes what hc says whole in the reason (the letter s is not a separator)', async () => {
     const { approval } = setup({ ...BASE, get: { t2: blocked(1000, 'trust this folder') }, read: { t2: TRUST_SCREEN } });
     const state = await approval.read(session());

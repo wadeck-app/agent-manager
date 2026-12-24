@@ -100,7 +100,7 @@ export function registerHcPermissionRoutes(kit: RouteKit, options: ModuleOptions
           case 'none':
             return ok({ ok: true, sessionId, state: 'none', terminal: state.terminal, status: state.status } satisfies HcPermissionOk);
           case 'unsupported':
-            return ok({ ok: true, sessionId, state: 'unsupported', terminal: state.terminal, code: state.code, reason: state.reason, fix: state.fix } satisfies HcPermissionOk);
+            return ok({ ok: true, sessionId, state: 'unsupported', terminal: state.terminal, code: state.code, reason: state.reason, fix: state.fix, screenTail: state.screenTail } satisfies HcPermissionOk);
         }
       } catch (error) {
         // Data, not an error page: the card says why this session cannot be answered from here (not started in a herdr-core terminal, hc missing...).

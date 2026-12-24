@@ -78,7 +78,7 @@ export function HcPermissionCard({ session }: { session: AgentRow }) {
   return (
     <>
       {error !== '' ? <StackedBanner id="hc-error" variant={errorCode === 'request-failed' ? 'danger' : 'info'} text={`This session waits for a permission, and it cannot be answered from this page: ${error}`} /> : null}
-      {unsupported !== undefined ? <StackedBanner id="hc-unsupported" variant="warning" text={`${unsupported.reason}. ${unsupported.fix}`} /> : null}
+      {unsupported !== undefined ? <StackedBanner id="hc-unsupported" variant="warning" text={`${unsupported.reason}. ${unsupported.fix}`} details={unsupported.screenTail} /> : null}
       {failure !== '' ? <StackedBanner id="hc-failure" variant="danger" text={failure} /> : null}
       {warned ? <StackedBanner id="hc-feedback" variant="warning" text={feedback.text} /> : null}
       <HcPermissionCardHost

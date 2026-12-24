@@ -11,6 +11,8 @@ export interface StackedItem {
   busy?: boolean | undefined;
   /** What the last run said ("Checked 12:00:01: still failing: ..."). */
   line?: string | undefined;
+  /** Lines shown under the text when the banner is open, in a block titled "What the terminal shows" (the refused screen of a terminal; private, never logged). */
+  details?: string[] | undefined;
 }
 
 export type StackSetter = (id: string, item: StackedItem | undefined, run: () => void) => void;
