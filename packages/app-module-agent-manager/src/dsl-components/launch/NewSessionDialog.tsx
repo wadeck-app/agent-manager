@@ -38,7 +38,7 @@ export function NewSessionDialog({ ownedError, ownedErrorText, onClose, onLaunch
       actions={
         <>
           <ButtonAction variant="secondary" label="Cancel" onClick={onClose} disabled={launching} />
-          <ButtonAction variant="primary" type="submit" form={form.formId} icon="rocket" label="Launch" loading={launching} disabled={form.blocked} />
+          <ButtonAction variant="primary" type="submit" form={form.formId} icon="rocket" label="Launch" loading={launching} disabled={form.blocked} {...(form.blockedReason === '' ? {} : { disabledReason: form.blockedReason })} />
         </>
       }
     >

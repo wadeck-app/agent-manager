@@ -136,6 +136,28 @@ describe('New session dialog: the daemon', () => {
     expect(launchButton()).toBeDisabled();
   });
 
+  // Rule 6 of the UX quality pass: a greyed-out control says the real reason, never a generic one (AGENT-88).
+  it('the disabled Launch names the stopped daemon, even with a valid folder, and says nothing once the daemon runs', async () => {
+    const view = open({ ownedError: NOT_RUNNING, ownedErrorText: `${NOT_RUNNING.message}. ${NOT_RUNNING.hint}` });
+    expect(launchButton()).toHaveAccessibleDescription(/daemon is not running.*Start the daemon/i);
+    // violations-suppress: shared/no-out-of-repo-path a Windows path as the user types it, never read from disk
+    await userEvent.type(folder(), 'C:\\Projects\\shop');
+    expect(launchButton()).toHaveAccessibleDescription(/daemon is not running/i);
+    view.unmount();
+    open();
+    // violations-suppress: shared/no-out-of-repo-path a Windows path as the user types it, never read from disk
+    await userEvent.type(folder(), 'C:\\Projects\\shop');
+    expect(launchButton()).toBeEnabled();
+    expect(launchButton()).not.toHaveAccessibleDescription(/daemon|folder/i);
+  });
+
+  it('the disabled Launch names the missing or invalid folder', async () => {
+    open();
+    expect(launchButton()).toHaveAccessibleDescription(/enter the folder/i);
+    await userEvent.type(folder(), 'shop');
+    expect(launchButton()).toHaveAccessibleDescription(/absolute path/i);
+  });
+
   it('any other daemon problem is shown as the server wrote it, with its hint, and the launch is left to answer', async () => {
     open({ ownedError: { code: 'daemon-unauthorized', message: 'The daemon refused the token', hint: 'Restart it: agent-manager stop, then agent-manager start --detach' }, ownedErrorText: 'The daemon refused the token. Restart it: agent-manager stop, then agent-manager start --detach' });
     expect(screen.getByRole('alert')).toHaveTextContent('The daemon refused the token. Restart it: agent-manager stop, then agent-manager start --detach');

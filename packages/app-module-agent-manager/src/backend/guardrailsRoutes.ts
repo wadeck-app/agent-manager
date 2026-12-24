@@ -5,9 +5,10 @@ import { defaultConfigDir, getErrorMessage, resolveSessionsDir, type Session } f
 import { FolderError, checkAbsolutePath, isInside, pathKey, readLaunchRoots } from '@wadeck-app/agent-manager-core/folders';
 import { RECENT_BLOCK_WINDOW_MS, type DenialDto, type DenialsDto, type GrantDto, type GuardrailBlocksDto, type GuardrailsOverviewDto, type GuardrailsProblem, type ProjectConfigDto, type ScannedProject, type SessionBlocksDto } from '../commons/guardrails.js';
 import { errorTextOf, type OwnedSource } from './daemon/ownedSource.js';
-import { countersFileOf, grantsFileOf, ioStats, parseGrants, parseRules, problem, readCounters, readJsonFile, readKillSwitch, rulesFileOf, RULES_NOTE, type ActiveGrant, type RawSessionBlocks } from './guardrailsFiles.js';
+import { countersFileOf, grantsFileOf, ioStats, parseGrants, parseRules, problem, readCounters, readJsonFile, readKillSwitch, rulesFileOf, rulesNoteOf, type ActiveGrant, type RawSessionBlocks } from './guardrailsFiles.js';
 import { DAY_PATTERN, DEFAULT_BUDGET_BYTES, DEFAULT_LIMIT, journalDirOf, listJournalDays, MAX_LIMIT, readJournalTail } from './guardrailsJournal.js';
 import { FORMAT_VERSION, JOURNAL_PREFIX, JOURNAL_SUFFIX, MAX_GRANTS_BYTES, MAX_OTHER_BYTES } from './guardrailsNames.js';
+import { pluginCategoriesFileOf } from './guardrailsAdmin.js';
 import { createGrantCore, registerAddRoutes } from './guardrailsAddRoutes.js';
 import { registerBatchGrantRoutes } from './guardrailsBatchRoutes.js';
 import { registerGrantsRoutes, type GrantsOptions } from './guardrailsGrantsRoutes.js';
@@ -66,6 +67,8 @@ interface Discovery {
   problems: GuardrailsProblem[];
   /** The registry sessions (names for the grants and the denials); empty when the registry could not be read. */
   sessions: Session[];
+  /** The daemon could not be asked because it is not running (the page offers its start button); another failure of the daemon is only in `sourcesText`. */
+  daemonDown: boolean;
 }
 
 type Origin = ScannedProject['sources'][number];
@@ -111,9 +114,14 @@ async function discoverUncached(options: GuardrailsOptions, source: OwnedSource,
   }
 
   const owned = await source.list();
+  let daemonDown = false;
   if (owned.ok) {
     owned.sessions.forEach((view) => add(view.cwd, 'owned'));
     sourcesText.push(`Sessions launched by the agent-manager daemon: ${owned.sessions.length} session(s).`);
+  } else if (owned.error.code === 'daemon-not-running') {
+    // The command to start it is the button of the page (the sentence would repeat the CLI text of the daemon, with its config.port path).
+    daemonDown = true;
+    sourcesText.push('Sessions launched by the agent-manager daemon: NOT asked (the daemon is not running). Their folders are scanned only when they also have a registry file.');
   } else {
     sourcesText.push(`Sessions launched by the agent-manager daemon: NOT asked (${errorTextOf(owned.error)}). Their folders are scanned only when they also have a registry file.`);
   }
@@ -160,7 +168,7 @@ async function discoverUncached(options: GuardrailsOptions, source: OwnedSource,
   if (all.length > MAX_PROJECTS) {
     sourcesText.push(`${all.length - MAX_PROJECTS} folder(s) beyond the limit of ${MAX_PROJECTS} were NOT scanned.`);
   }
-  return { projects: all.slice(0, MAX_PROJECTS), sourcesText, problems, sessions };
+  return { projects: all.slice(0, MAX_PROJECTS), sourcesText, problems, sessions, daemonDown };
 }
 
 /** The folder list is reused this long while the files it came from did not change (the page polls every 5 s, the registry and the daemon rarely change). */
@@ -308,12 +316,13 @@ async function buildOverview(options: GuardrailsOptions, source: OwnedSource): P
     killSwitch,
     projects: discovery.projects,
     sourcesText: discovery.sourcesText,
+    daemonDown: discovery.daemonDown,
     grants,
     sessions,
     configs: reads.flatMap((read) => (read.config === undefined ? [] : [read.config])),
     problems: [...discovery.problems, ...reads.flatMap((read) => read.problems), ...ambiguousPrefixProblems(reads, discovery.sessions)],
     hiddenEntries: reads.reduce((sum, read) => sum + read.hidden, 0),
-    rulesNote: RULES_NOTE,
+    rulesNote: rulesNoteOf(pluginCategoriesFileOf(homeOf(options)), discovery.projects[0]?.path),
     formatVersion: FORMAT_VERSION,
   };
 }

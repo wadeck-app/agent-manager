@@ -1,7 +1,7 @@
 import { Banner, ButtonAction, CodeBlock, HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import { runAction } from '../data/http.js';
-import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
+import { useFeedActions, type ActionRunner } from '../detail/permissions/GuardrailsFeedContext.js';
 import type { DaemonStartOk } from '../shared.js';
 
 /** The command of the manual start: shown only when the button failed (the fallback), never as the first instruction. */
@@ -20,13 +20,15 @@ function doneText(result: DaemonStartOk): string {
  * The "Start the daemon" button (D78): asks the module backend (the page's `$actions.startDaemon`: POST /daemon/start, sent by the shell fetcher) to start the daemon hidden, with no terminal. One click, one start: the
  * button shows its loading state until the daemon answers (up to about 10 s). A failure says why and what to do (the backend's reason and fix: the log file,
  * `agent-manager cli register`), and only then shows the manual command with a copy button. A success says that the page notices within its 5 s poll.
+ * `run`: the runner to use instead of the feed's (the Guardrails page has no feed: it passes its own `$actions.startDaemon`).
  */
-export function StartDaemon({ size = 'md' }: { size?: 'sm' | 'md' }) {
+export function StartDaemon({ size = 'md', run }: { size?: 'sm' | 'md'; run?: ActionRunner<void> }) {
   const [state, setState] = useState<StartState>({ kind: 'idle' });
-  const actions = useFeedActions();
+  const feedActions = useFeedActions();
+  const startDaemon = run ?? feedActions.startDaemon;
   async function start(): Promise<void> {
     setState({ kind: 'starting' });
-    const result = await runAction<DaemonStartOk>(() => actions.startDaemon());
+    const result = await runAction<DaemonStartOk>(() => startDaemon());
     setState(result.ok ? { kind: 'done', result: result.value } : { kind: 'failed', text: result.text });
   }
   return (

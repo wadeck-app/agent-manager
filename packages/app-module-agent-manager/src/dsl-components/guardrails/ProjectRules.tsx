@@ -6,6 +6,7 @@ export function ProjectRules({ config }: { config: ProjectConfigDto }) {
   return (
     <Section boxed level={3} title={config.project}>
       <VerticalStack gap="gap-2">
+        <Text text={config.file} mono wrap="anywhere" size="xs" tone="muted" />
         {config.state === 'malformed' || config.state === 'unreadable' ? (
           <Banner variant="danger">
             {config.state === 'malformed' ? 'The plugin IGNORES this file and uses its defaults. ' : 'This file cannot be read. '}

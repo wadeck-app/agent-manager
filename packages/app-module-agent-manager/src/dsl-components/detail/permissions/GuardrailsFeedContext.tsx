@@ -158,7 +158,7 @@ export type RulesSourceValue = SessionRulesDto | { ok: false; errorText: string 
 export type BackgroundTasksSourceValue = BackgroundTasksOk | { ok: false; errorText: string };
 
 /** The prop of the page source `models`: the answer, or the route's failure served as data (`inlineErrors`: only `errorText`, plus the nested `error` of the route). */
-export type ModelsSourceValue = ModelsOk | { ok: false; errorText: string };
+export type ModelsSourceValue = ModelsOk | { ok: false; errorText: string; error?: { code?: string } };
 
 /** The prop of the page source `owned`: the answer, or the route's failure served as data (`errorText`, whether the route or the daemon failed). */
 export type OwnedSourceValue = OwnedListOk | { ok: false; errorText: string };

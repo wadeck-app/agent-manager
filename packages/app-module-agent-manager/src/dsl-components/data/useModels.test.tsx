@@ -29,6 +29,12 @@ describe('useModels (page source models)', () => {
     expect(onRefresh).toHaveBeenCalledWith('models');
   });
 
+  it('a stopped daemon is flagged (the hint must not repeat the CLI command: the dialog has the Start button)', () => {
+    const answer: ModelsSourceValue = { ok: false, errorText: 'the daemon is not running. run `agent-manager start --detach`', error: { code: 'daemon-not-running' } };
+    const { result } = renderHook(() => useModels(), { wrapper: wrapperOf(answer) });
+    expect(result.current).toMatchObject({ status: 'failed', daemonDown: true });
+  });
+
   it('does not ask again when the answer is good or not there yet (the page loads it itself)', () => {
     const onRefresh = vi.fn(async () => undefined);
     renderHook(() => useModels(), { wrapper: wrapperOf(OK, onRefresh) });

@@ -8,6 +8,8 @@ import { GrantsSection } from '../guardrails/GrantsSection.js';
 import { RulesSection } from '../guardrails/RulesSection.js';
 import { ScanSection } from '../guardrails/ScanSection.js';
 import type { DenialReads } from '../guardrails/useGuardrails.js';
+import type { ActionRunner } from '../detail/permissions/GuardrailsFeedContext.js';
+import { DaemonNotRunning } from '../launch/DaemonNotRunning.js';
 import type { GuardrailsOverviewDto } from '../shared.js';
 
 export interface GuardrailsPageProps {
@@ -16,6 +18,8 @@ export interface GuardrailsPageProps {
   readDenialsCommands?: DenialReads['readDenialsCommands'];
   /** `$sources.overview`: the answer of GET /guardrails/overview (the page owns the poll). Absent while loading; an answer with `ok: false` is shown by the page header (its notices button), not here. */
   overview?: GuardrailsOverviewDto | { ok: false; errorText: string };
+  /** The runner of the page's `$actions.startDaemon` (`$ctx.startDaemon`): the Start the daemon button shown while the daemon is not running. Absent: the button says how to wire it when pressed. */
+  startDaemon?: ActionRunner<void>;
 }
 
 /**
@@ -26,7 +30,7 @@ export interface GuardrailsPageProps {
  * @registryCategory composite
  * @registryTags guardrails bypass denials read-only
  */
-export function GuardrailsPage({ overview, readDenials, readDenialsCommands }: GuardrailsPageProps) {
+export function GuardrailsPage({ overview, readDenials, readDenialsCommands, startDaemon }: GuardrailsPageProps) {
   const now = useNow(1000);
   const failed = overview !== undefined && !overview.ok;
   const data = overview !== undefined && overview.ok ? overview : undefined;
@@ -34,6 +38,7 @@ export function GuardrailsPage({ overview, readDenials, readDenialsCommands }: G
     // The host wrapper of a custom component gives no margin (the header line touched the first card): the stack pads its own top.
     <PageFontRoot spaced>
       {data === undefined && !failed ? <Spinner size="sm" label="Reading the plugin files..." /> : null}
+      {data?.daemonDown === true ? <DaemonNotRunning compact what="scan the folders of the sessions it launched" {...(startDaemon === undefined ? {} : { run: startDaemon })} /> : null}
       {data?.killSwitch.active ? (
         <Banner variant="danger">
           <VerticalStack gap="gap-0">

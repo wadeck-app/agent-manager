@@ -392,5 +392,12 @@ export async function readKillSwitch(home: string): Promise<{ active: boolean; p
   }
 }
 
-/** Why the effective rules are not shown (request A2 of the study). */
-export const RULES_NOTE = 'Rules view needs plugin API A2: the default decision of each category lives in the plugin code (scripts/categories.js), which this module does not execute. Shown: only what the project file .claude/guardrails.json says. A category absent from it keeps the plugin default.';
+/**
+ * Why the effective rules are not shown (request A2 of the study). Paths are absolute for this machine: the plugin file (or the plugin folder when it is not
+ * installed) and, as an example of the rules file every project may have, the one of `exampleProject`.
+ */
+export function rulesNoteOf(plugin: { path: string; installed: boolean }, exampleProject: string | undefined): string {
+  const code = plugin.installed ? `the plugin code (${plugin.path})` : `the plugin code (w-guardrails is not installed in ${plugin.path})`;
+  const where = exampleProject === undefined ? `a file named ${RULES_FILE} in the .claude folder of the project` : `for example ${rulesFileOf(exampleProject)}`;
+  return `Rules view needs plugin API A2: the default decision of each category lives in ${code}, which this module does not execute. Shown: only what the rules file of each project says (${where}). A category absent from it keeps the plugin default.`;
+}

@@ -13,7 +13,7 @@ export function RulesSection({ configs, projects, note }: { configs: readonly Pr
     <Section id="guardrails-rules" icon="file-text" title="Project rules" count={configs.length}>
       <VerticalStack gap="gap-3" padding="md">
         <Banner variant="info">{note}</Banner>
-        {configs.length === 0 ? <Empty title="No project has a rules file" hint="Every scanned project uses the plugin defaults." /> : null}
+        {configs.length === 0 ? <Empty title="No project has a rules file" hint="Every scanned project uses the plugin defaults. A project gets rules by adding the file named in the note above." /> : null}
         {configs.map((config) => (
           <ProjectRules key={config.project} config={config} />
         ))}

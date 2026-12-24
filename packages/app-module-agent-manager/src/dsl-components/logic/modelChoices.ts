@@ -5,7 +5,7 @@ import type { ChoiceOption } from './launchForm.js';
 export type ModelsState =
   | { status: 'loading' }
   | { status: 'ready'; choices: readonly ChoiceOption[]; /** Why there are no older versions, '' when there are. */ note: string }
-  | { status: 'failed'; text: string };
+  | { status: 'failed'; text: string; /** The daemon is not running: the dialog has its Start button, the note carries no command. */ daemonDown?: true };
 
 /** The options of the Model field: the static ones, then the older versions the daemon proved valid for the provider. */
 export function modelOptionsFor(state: ModelsState): readonly ChoiceOption[] {
@@ -14,6 +14,9 @@ export function modelOptionsFor(state: ModelsState): readonly ChoiceOption[] {
 
 /** The sentence of the Model tooltip about the older versions: why there are none, '' while loading or when some are offered. */
 export function modelNote(state: ModelsState): string {
+  if (state.status === 'failed' && state.daemonDown === true) {
+    return 'Older versions are checked once the daemon is running.';
+  }
   if (state.status === 'failed') {
     return `Older versions were not checked against your provider: ${state.text}`;
   }

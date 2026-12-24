@@ -17,6 +17,14 @@ $queries:
   readDenials: { $type: get, url: "/api/modules/agent-manager/guardrails/denials?day={day?}&category={category?}&session={session?}&limit={limit}" }
   readDenialsCommands: { $type: get, url: "/api/modules/agent-manager/guardrails/denials/commands?day={day?}&category={category?}&session={session?}&limit={limit}" }
 
+# The "Start the daemon" button of the page, shown while the daemon is not running (same action as the Agents page; the button shows its own loading, done and failed states).
+$actions:
+  startDaemon:
+    $type: http
+    url: POST /api/modules/agent-manager/daemon/start
+    notify: false
+    notifyFailure: false
+
 $type: PageContent
 maxWidth: full
 sections:
@@ -29,3 +37,4 @@ sections:
     overview: $sources.overview
     readDenials: $ctx.readDenials
     readDenialsCommands: $ctx.readDenialsCommands
+    startDaemon: $ctx.startDaemon

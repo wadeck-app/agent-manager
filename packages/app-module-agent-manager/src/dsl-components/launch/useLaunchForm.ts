@@ -77,7 +77,17 @@ export function useLaunchForm({ ownedError, onClose, onLaunched }: LaunchFormInp
   // Is there a folder at that path? Asked only for a path the form accepts. A check that says no blocks the launch; one that could not run does not (the daemon checks too).
   const folderCheck = useFolderCheck(cwd.trim() === '' || cwdText !== '' ? undefined : cwd.trim());
   const folderText = checkProblem(folderCheck, cwd.trim());
-  const blocked = daemonDown || cwd.trim() === '' || cwdText !== '' || folderText !== '' || nameText !== '' || launching;
+  // Why Launch is off, in the order the user fixes it (the tooltip of the button, rule 6); '' when only a running launch blocks it (the button shows its loading state).
+  const blockedReason = daemonDown
+    ? 'The daemon is not running: press Start the daemon above, then Launch is enabled.'
+    : cwd.trim() === ''
+      ? 'Enter the folder first.'
+      : cwdText !== ''
+        ? cwdText
+        : folderText !== ''
+          ? folderText
+          : nameText;
+  const blocked = blockedReason !== '' || launching;
 
   const change = (next: Partial<LaunchPrefs>): void => {
     const merged = { ...prefs, ...next };
@@ -134,6 +144,7 @@ export function useLaunchForm({ ownedError, onClose, onLaunched }: LaunchFormInp
     folderCheck,
     folderText,
     blocked,
+    blockedReason,
     tool: selectedTool(prefs),
     change,
     changeTool,

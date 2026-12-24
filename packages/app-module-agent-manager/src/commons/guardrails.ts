@@ -91,6 +91,8 @@ export interface GuardrailsOverviewDto {
   projects: ScannedProject[];
   /** What the project list was built from, one sentence per source, with the count or why it is missing. */
   sourcesText: string[];
+  /** The daemon is not running, so its sessions were not asked: the page offers the start button. */
+  daemonDown: boolean;
   grants: GrantDto[];
   sessions: SessionBlocksDto[];
   configs: ProjectConfigDto[];

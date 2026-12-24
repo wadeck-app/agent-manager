@@ -42,6 +42,7 @@ import { emptyEntries, MANY_COUNT, manyEntries, kindsEntries, MY_MESSAGES_IDS, o
 import { COMPACTION_ID, compactionEntries } from './compactionData.js';
 import { remoteHandlers, type RemoteVariant } from './remoteData.js';
 import { IMAGES_ID, imagesEntries, imagesHandler } from './imagesData.js';
+import { guardrailsDaemonRoutes } from './guardrailsDaemonData.js';
 import { checkGroupName, GROUP_COLORS, GROUP_SORTS, isGroupColor, isGroupSort, MAX_GROUPS, placeMember } from '../commons/groups.js';
 import { MAX_BATCH_GRANT_PAIRS, MAX_CATEGORIES_PER_GRANT, type BatchGrantResult, type BatchGrantsOk, type BatchRevokeOk, type BatchRevokeResult, type CliGrantDto, type GrantsAddedDto, type GrantDto, type GrantModeDto, type GrantRevokedDto, type GuardrailBlocksDto, type GuardrailsOverviewDto, type RuleCategoryDto, type SessionGrantsDto, type SessionRulesDto } from '../commons/guardrails.js';
 
@@ -356,7 +357,7 @@ interface ScenarioData {
 // The routes the Agents page calls on load and on a selection, answered from `data`; every write answers a plain ok (the page is a mock).
 /** A guardrails overview with no grant, no session and no problem. */
 function emptyOverview(): GuardrailsOverviewDto {
-  return { ok: true, generatedAt: new Date().toISOString(), killSwitch: { active: false, path: '', errorText: '' }, projects: [], sourcesText: [], grants: [], sessions: [], configs: [], problems: [], hiddenEntries: 0, rulesNote: '', formatVersion: 1 };
+  return { ok: true, generatedAt: new Date().toISOString(), killSwitch: { active: false, path: '', errorText: '' }, projects: [], sourcesText: [], daemonDown: false, grants: [], sessions: [], configs: [], problems: [], hiddenEntries: 0, rulesNote: '', formatVersion: 1 };
 }
 
 function routesOf(data: ScenarioData): Record<string, ScenarioHandler> {
@@ -766,6 +767,8 @@ function daemonStartScenario(start: { delayMs: number; status?: number; body: un
   return {
     routes: {
       ...routes,
+      // The daemon is down for the models too (the hint of the Model field of the New session dialog must not repeat a command).
+      [`GET ${BASE}/models`]: () => ({ body: { ok: false, error: ownedError, errorText: `${ownedError.message}. ${ownedError.hint}` } }),
       [`POST ${BASE}/daemon/start`]: () => {
         if (daemonUp && start.status === undefined) {
           delete data.ownedError;
@@ -1056,6 +1059,7 @@ function bypassWritesScenario(): { routes: Record<string, ScenarioHandler> } {
     killSwitch: { active: false, path: '', errorText: '' },
     projects: [],
     sourcesText: [],
+    daemonDown: false,
     grants: overviewGrants(),
     sessions: [],
     configs: [],
@@ -1689,6 +1693,7 @@ function collapsedRailScenario(): { routes: Record<string, ScenarioHandler> } {
     killSwitch: { active: false, path: '', errorText: '' },
     projects: [],
     sourcesText: [],
+    daemonDown: false,
     grants,
     sessions: [],
     configs: [],
@@ -2761,6 +2766,20 @@ export default defineScenarios([
     hint: 'Open "New session" (toolbar): the warning banner says the daemon is not running and offers "Start the daemon", no terminal instruction. Click it: it loads for about 1.5 s, then the red banner shows the reason (cli-bundle.json missing), the fix (agent-manager cli register) and the manual command with a copy button. The button can be pressed again and fails again (the mock never starts a daemon). Select the ended row "Daemon down": its header line has the same button.',
     pages: PAGES,
     create: () => daemonStartScenario(DAEMON_START_FAILS),
+  },
+  {
+    id: 'guardrails-daemon-down',
+    label: 'Guardrails page: daemon down, commands hidden, absolute paths',
+    hint: 'Open /guardrails: a line under the title says the daemon is not running with a "Start the daemon" button (no command to type); click it: loading 1.5 s, then the red banner (cli-bundle.json missing) with the manual command and a copy button. "Recent denials": 40 rows, ONE sentence above the table says the commands are hidden (the cells say "hidden"). "Project rules" and the note: absolute paths (plugin file, rules file under the project name). A failing start leaves the page as is; reload to retry.',
+    pages: ['/guardrails'],
+    create: () => ({ routes: { ...routesOf({ rows: [], entries: {} }), ...guardrailsDaemonRoutes(false) } }),
+  },
+  {
+    id: 'guardrails-daemon-start-ok',
+    label: 'Guardrails page: daemon down, the start succeeds',
+    hint: 'Open /guardrails, click "Start the daemon": after 1.5 s "The daemon started (pid 4242)", and at the next poll (within 5 s) the daemon line goes away and the "Scanned" section says the daemon was asked.',
+    pages: ['/guardrails'],
+    create: () => ({ routes: { ...routesOf({ rows: [], entries: {} }), ...guardrailsDaemonRoutes(true) } }),
   },
   {
     id: 'daemon-start-loading',

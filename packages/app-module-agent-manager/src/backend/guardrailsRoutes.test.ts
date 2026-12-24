@@ -40,6 +40,30 @@ describe('GET /guardrails/overview', () => {
     expect(body.formatVersion).toBe(1);
   });
 
+  it('a stopped daemon is a flag for the page button, and no command text is left in the sources line (rule 3, 4)', async () => {
+    const project = home.project('shop');
+    putSession(box, 4242, { cwd: project, name: 'shop agent' });
+    const { body } = await mod().call('GET', '/guardrails/overview');
+    expect(body.daemonDown).toBe(true);
+    const line = body.sourcesText.find((text: string) => text.includes('agent-manager daemon'));
+    expect(line).toMatch(/NOT asked \(the daemon is not running\)/);
+    expect(line).not.toMatch(/start --detach|config\.port/);
+  });
+
+  it('the rules note names the plugin file and the rules file of a project by absolute path (rule 5)', async () => {
+    const project = home.project('shop');
+    putSession(box, 4242, { cwd: project, name: 'shop agent' });
+    const plugin = join(home.home, '.claude', 'plugins', 'cache', 'local-marketplace', 'w-guardrails');
+    const missing = (await mod().call('GET', '/guardrails/overview')).body;
+    expect(missing.rulesNote).toContain(plugin);
+    expect(missing.rulesNote).toContain(join(project, '.claude', 'guardrails.json'));
+    clearGuardrailsCaches();
+    mkdirSync(join(plugin, '1.29.0', 'scripts'), { recursive: true });
+    writeFileSync(join(plugin, '1.29.0', 'scripts', 'admin.js'), '');
+    const installed = (await mod().call('GET', '/guardrails/overview')).body;
+    expect(installed.rulesNote).toContain(join(plugin, '1.29.0', 'scripts', 'categories.js'));
+  });
+
   it('reads a folder named by the journal only when a session or a launch root makes it a known folder; any other is listed, not read', async () => {
     const known = home.project('known');
     const stranger = home.project('stranger');

@@ -6,7 +6,8 @@ import { failureText } from './http.js';
 /** The state of one answer of the `models` source; an answer that is not ok carries `errorText` (the route's failure served as data, `inlineErrors`). */
 function stateOf(answer: ModelsSourceValue): ModelsState {
   if (!answer.ok) {
-    return { status: 'failed', text: failureText(answer, 200) };
+    const text = failureText(answer, 200);
+    return answer.error?.code === 'daemon-not-running' ? { status: 'failed', text, daemonDown: true } : { status: 'failed', text };
   }
   return { status: 'ready', choices: answer.choices, note: answer.note };
 }

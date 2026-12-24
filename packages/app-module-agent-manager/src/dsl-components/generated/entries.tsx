@@ -96,7 +96,8 @@ export const GuardrailsPageEntry: ComponentRegistryEntry = {
 		const readDenials = (resolveExpressionValue(node['readDenials'], ctx)) as import('../components/GuardrailsPage.js').GuardrailsPageProps['readDenials']
 		const readDenialsCommands = (resolveExpressionValue(node['readDenialsCommands'], ctx)) as import('../components/GuardrailsPage.js').GuardrailsPageProps['readDenialsCommands']
 		const overview = coerceProp(resolveExpressionValue(node['overview'], ctx), 'GuardrailsPage.overview', 'object', false) as import('../components/GuardrailsPage.js').GuardrailsPageProps['overview']
-		return <GuardrailsPage readDenials={readDenials} readDenialsCommands={readDenialsCommands} overview={overview} />
+		const startDaemon = (resolveExpressionValue(node['startDaemon'], ctx)) as import('../components/GuardrailsPage.js').GuardrailsPageProps['startDaemon']
+		return <GuardrailsPage readDenials={readDenials} readDenialsCommands={readDenialsCommands} overview={overview} startDaemon={startDaemon} />
 	},
 }
 
@@ -156,7 +157,7 @@ export const allEntries: ComponentRegistryEntry[] = [
 // ─── Auto-detected metadata (allowedChildren, providesContext, requiresContext) ─
 // Generated from @slot JSDoc tags and createContext/useContext calls in component sources.
 AgentWorkspaceEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["addBatchBypass","addBypass","adoptKillOwned","adoptOwned","askRemoteSet","backgroundTasks","checkFolder","createGroup","customGroups","daemonStaleText","decideHcPermission","decideOwnedPermission","deleteGroup","forgetOwned","forkOwned","grants","guardrails","guardrailsErrorText","hiddenDead","interruptOwned","launchOwned","listFolders","locateCall","markSession","models","moveToGroup","onRefresh","owned","ownedDownText","ownedError","ownedErrorText","ownedStateErrorText","readAdoptCheck","readFolderRecent","readFolderRoots","readGrants","readHcPermission","readLog","readLogAfter","readLogBefore","readLogEntry","readLogEntryResult","readLogImage","readOwnedPermissions","readRemotePeers","readReplyStatus","readReplyStatusAll","readRules","removeBatchBypass","reorderGroups","resumeOwned","revokeBypass","rules","searchFolders","sendBatchReply","sendRemoteReply","sendReply","sessions","setDefaultTransport","setOwnedPermissionMode","setSessionPin","setSessionSeen","setSessionTransport","startDaemon","stopOwned","switchOwned","unreadableText","updateGroup","userStateError","wakeRemotePeer"] : [];
-GuardrailsPageEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["overview","readDenials","readDenialsCommands"] : [];
+GuardrailsPageEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["overview","readDenials","readDenialsCommands","startDaemon"] : [];
 PageLoadingEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["answer","label"] : [];
 PageNoteEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["text"] : [];
 PageTitleEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["errorText","guardrails","subtitle","title","unreadableText"] : [];

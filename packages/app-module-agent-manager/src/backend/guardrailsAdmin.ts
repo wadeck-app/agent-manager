@@ -160,6 +160,22 @@ function isFile(path: string): boolean {
   }
 }
 
+/**
+ * Where the category defaults of the plugin live, for a sentence: the absolute path of scripts/categories.js of the highest installed version
+ * (`installed: true`), else the plugin folder that was looked in (`installed: false`). Never throws; the test override of the admin script does not apply.
+ */
+export function pluginCategoriesFileOf(homeDir: string): { path: string; installed: boolean } {
+  const folder = pluginFolderOf(homeDir);
+  let names: string[] = [];
+  try {
+    names = readdirSync(folder);
+  } catch {
+    // Reported as `installed: false` with the folder that was looked in.
+  }
+  const newest = names.filter((name) => VERSION_NAME.test(name)).sort(compareVersions).pop();
+  return newest === undefined ? { path: folder, installed: false } : { path: join(folder, newest, 'scripts', 'categories.js'), installed: true };
+}
+
 /** The path of scripts/admin.js of the highest installed version of the plugin, or the explicit error saying why there is none. */
 export function resolveAdminScript(options: { homeDir?: string } = {}): string {
   const override = process.env[adminOverrideEnv];

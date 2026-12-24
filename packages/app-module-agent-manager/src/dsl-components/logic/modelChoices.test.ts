@@ -34,6 +34,11 @@ describe('modelNote', () => {
     expect(note).toContain('Older versions');
     expect(note).toContain('the daemon is not running. start it');
   });
+
+  it('a stopped daemon is said as the cause with no command (the dialog offers the Start button)', () => {
+    const note = modelNote({ status: 'failed', text: 'the daemon is not running: x. run `agent-manager start --detach`', daemonDown: true });
+    expect(note).toBe('Older versions are checked once the daemon is running.');
+  });
 });
 
 describe('joinHint', () => {

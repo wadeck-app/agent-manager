@@ -6,7 +6,7 @@ export const overview = (grants: GrantDto[], sessions: SessionBlocksDto[] = []):
   generatedAt: 'x',
   killSwitch: { active: false, path: '', errorText: '' },
   projects: [],
-  sourcesText: [],
+  sourcesText: [], daemonDown: false,
   grants,
   sessions,
   configs: [],

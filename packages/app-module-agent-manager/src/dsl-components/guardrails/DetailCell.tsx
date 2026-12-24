@@ -9,7 +9,7 @@ export function DetailCell({ denial, withCommands, full, onToggle }: { denial: D
     if (denial.file !== '') {
       return <Text text={denial.file} mono wrap="anywhere" />;
     }
-    return <Text text={denial.hasCommand && !withCommands ? 'Command hidden: turn on Show commands (PIN)' : 'no command'} tone="muted" />;
+    return <Text text={denial.hasCommand && !withCommands ? 'hidden' : 'no command'} tone="muted" />;
   }
   return (
     <VerticalStack gap="gap-1" align="items-start">

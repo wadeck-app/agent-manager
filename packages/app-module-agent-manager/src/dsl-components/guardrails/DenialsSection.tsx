@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { denialColumns, type DenialTableRow } from './denialColumns.js';
 import { Empty } from './Empty.js';
 import { PAGE_ROWS, ShowMoreToggle } from './ShowMoreToggle.js';
+import { plural } from '../shared.js';
 import { useDenials, type DenialFilter, type DenialReads } from './useGuardrails.js';
 
 const LIMITS = [50, 100, 250, 500];
@@ -41,6 +42,8 @@ export function DenialsSection({ reads }: { reads: Partial<DenialReads> }) {
   const columns = useMemo(() => denialColumns({ withCommands, expanded, onToggle: toggleFull }), [withCommands, expanded, toggleFull]);
   const rows: DenialTableRow[] = (value?.denials ?? []).map((denial, index) => ({ key: `${denial.at}|${denial.session}|${index}`, denial }));
   const shownRows = allRows ? rows : rows.slice(0, PAGE_ROWS);
+  // Said once for the table, not on every row (rule 9): the rows with a command that was not asked for.
+  const hiddenCommands = withCommands ? 0 : rows.filter((item) => item.denial.hasCommand && item.denial.file === '').length;
   return (
     <Section
       id="guardrails-denials"
@@ -79,6 +82,7 @@ export function DenialsSection({ reads }: { reads: Partial<DenialReads> }) {
           </Banner>
         ))}
         {value !== undefined && value.withCommands ? <Banner variant="warning">{value.note}</Banner> : null}
+        {hiddenCommands > 0 ? <Text text={`${hiddenCommands === 1 ? 'The command of 1 denial is hidden' : `The commands of ${plural(hiddenCommands, 'denial')} are hidden`}: turn on Show commands (PIN) to read ${hiddenCommands === 1 ? 'it' : 'them'}.`} size="sm" tone="muted" /> : null}
         {value === undefined && loaded.error === '' ? <Spinner size="sm" label="Loading the journal tail..." /> : null}
         {value !== undefined && value.denials.length === 0 ? <Empty title="No denial matches" hint={value.truncated ? 'Older records were not searched (read limit); pick a day to look further back.' : 'The filters match nothing in the journal.'} /> : null}
         {value !== undefined && value.denials.length > 0 ? <DataTable rows={shownRows} columns={columns} rowKey="key" minWidth={60} /> : null}

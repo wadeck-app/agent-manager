@@ -23,6 +23,7 @@ const OVERVIEW: GuardrailsOverviewDto = {
   generatedAt: '2026-11-21T10:00:00.000Z',
   killSwitch: { active: false, path: '/home/.claude/w-guardrails/DISABLED', errorText: '' },
   projects: [{ path: '/work/shop', sources: ['registry'], hasFiles: true }],
+  daemonDown: false,
   sourcesText: ['Claude Code session registry (/reg): 1 folder(s) from 1 session(s), alive or ended.'],
   grants: [{ id: 'g1', category: 'rm', mode: 'once', expiresAt: Date.now() + 29 * 60_000, remainingMs: 29 * 60_000, sessionId: '287760ca-77b9-418b-bd68-c242d65b4d67', sessionName: 'shop agent', project: '/work/shop', rationale: 'clean the build folder', used: 0, maxUses: 1 }],
   sessions: [{ sessionId: '287760ca-77b9-418b-bd68-c242d65b4d67', prefix: '287760ca', sessionName: 'shop agent', project: '/work/shop', blocks: [{ category: 'interpreter-exec', count: 37 }, { category: 'rm', count: 30 }], total: 67, refusedCount: 3, timeoutUntil: Date.now() + 20 * 60_000, lastRequestAt: null }],
@@ -216,9 +217,42 @@ describe('GuardrailsPage', () => {
     const table = await findSectionTable('Recent denials');
     expect(within(table).getByText('Denied')).toBeInTheDocument();
     expect(within(table).getByText('287760ca')).toBeInTheDocument();
-    expect(within(table).getByText(/Command hidden: turn on Show commands/)).toBeInTheDocument();
+    expect(screen.getByText(/The command of 1 denial is hidden: turn on Show commands \(PIN\) to read it\./)).toBeInTheDocument();
     expect(mock.mock.calls.some(([url]) => String(url).includes('/denials/commands'))).toBe(false);
     expect(screen.getByText(/Read 2 KB from the end of the journal/)).toBeInTheDocument();
+  });
+
+  it('shows the absolute path of each rules file under the project name', async () => {
+    stub();
+    render(<GuardrailsPage overview={OVERVIEW} />);
+    expect(await screen.findByText('/work/shop/.claude/guardrails.json')).toBeInTheDocument();
+  });
+
+  it('says once that the commands are hidden, not on every row (rule 9)', async () => {
+    const many = Array.from({ length: 5 }, (_, index) => ({ ...DENIAL, at: DENIAL.at - index }));
+    stub({ plain: () => json(denials({ denials: many })) });
+    render(<GuardrailsPage overview={OVERVIEW} />);
+    const table = await findSectionTable('Recent denials');
+    expect(within(screen.getByRole('region', { name: /^Recent denials/ })).getAllByText(/Command hidden|are hidden|is hidden/i)).toHaveLength(1);
+    expect(within(table).queryByText(/Command hidden/)).toBeNull();
+    expect(screen.getByText(/The commands of 5 denials are hidden: turn on Show commands \(PIN\) to read them\./)).toBeInTheDocument();
+  });
+
+  it('a stopped daemon is a Start the daemon button on the page, not a command to type', async () => {
+    stub();
+    const startDaemon = vi.fn().mockResolvedValue({ ok: true, started: true, alreadyRunning: false, pid: 7 });
+    render(<GuardrailsPage overview={{ ...OVERVIEW, daemonDown: true }} startDaemon={startDaemon} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start the daemon' }));
+    await waitFor(() => expect(startDaemon).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText(/The daemon started \(pid 7\)/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/start --detach/);
+  });
+
+  it('no Start button while the daemon runs', async () => {
+    stub();
+    render(<GuardrailsPage overview={OVERVIEW} startDaemon={vi.fn()} />);
+    await findSectionTable('Recent denials');
+    expect(screen.queryByRole('button', { name: 'Start the daemon' })).toBeNull();
   });
 
   it('asks the PIN route when Show commands is on, truncates a long command and expands it on request', async () => {
