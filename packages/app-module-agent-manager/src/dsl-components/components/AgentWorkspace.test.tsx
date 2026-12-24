@@ -117,7 +117,8 @@ describe('AgentWorkspace', () => {
     expect(within(await screen.findByRole('listbox', { name: 'Agents' })).getAllByRole('option')).toHaveLength(2);
     expect(screen.getByText('Select an agent')).toBeInTheDocument();
     // One request for the list is the page's; the workspace itself asks for nothing until a session is open.
-    expect(mock).not.toHaveBeenCalled();
+    // (The panel "Other machines" reads its own list, GET /remote/peers: not a request for the sessions.)
+    expect(mock.mock.calls.filter(([url]) => !String(url).includes('/remote/peers'))).toHaveLength(0);
   });
 
   it('says an empty registry once: one list message and a right pane that does not talk about selecting an agent (QA3 R6)', () => {

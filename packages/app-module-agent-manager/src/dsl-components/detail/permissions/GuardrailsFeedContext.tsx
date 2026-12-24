@@ -127,6 +127,14 @@ export interface FeedActions {
   listFolders: ActionRunner<{ path: string }>;
   checkFolder: ActionRunner<{ path: string }>;
   searchFolders: ActionRunner<{ q: string }>;
+  /** GET /remote/peers (starts the refresh of the peers, never waits for them). */
+  readRemotePeers: ActionRunner<void>;
+  /** POST /remote/{peer}/sessions/{sessionId}/reply (PIN): `messageId` makes a retry safe. */
+  sendRemoteReply: ActionRunner<{ peer: string; sessionId: string; text: string; messageId: string }>;
+  /** POST /remote/{peer}/wake: a click only. */
+  wakeRemotePeer: ActionRunner<{ peer: string }>;
+  /** POST /remote/{peer}/ask-for-set (PIN): a click only. */
+  askRemoteSet: ActionRunner<{ peer: string }>;
 }
 
 /** The runners a page passes (the ones it does not run are absent, and calling one rejects with how to wire it). */
@@ -222,6 +230,10 @@ const NOT_WIRED: FeedActions = {
   listFolders: notWired('listFolders'),
   checkFolder: notWired('checkFolder'),
   searchFolders: notWired('searchFolders'),
+  readRemotePeers: notWired('readRemotePeers'),
+  sendRemoteReply: notWired('sendRemoteReply'),
+  wakeRemotePeer: notWired('wakeRemotePeer'),
+  askRemoteSet: notWired('askRemoteSet'),
 };
 
 /** The runners the page passed over the "not wired" ones: an action the page did not pass stays "not wired" (a key present with undefined must not hide it). */

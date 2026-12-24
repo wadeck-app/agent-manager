@@ -17,6 +17,7 @@ import {
   type RemoteTransport,
 } from '@wadeck-app/agent-manager-core/remote';
 import type { AgentState } from '../commons/api.js';
+import { ageText } from '../commons/remote.js';
 import type { PeerChipKind, RemoteAskOk, RemoteManifestOk, RemotePeerDto, RemotePeersOk, RemoteReplyOk, RemoteRowDto } from '../commons/remote.js';
 import { CodedRequestError, fail, shaped } from './apiError.js';
 import type { RouteAnswer, RouteKit } from './routeKit.js';
@@ -81,18 +82,6 @@ function chipOf(snapshot: PeerSnapshot, now: number): RemotePeerDto['chip'] {
   };
   const known = failure === undefined ? undefined : kinds[failure.code];
   return known === undefined ? { kind: 'error', text: `error: ${failure?.code ?? 'unknown'}${lastAnswer}` } : { kind: known[0], text: `${known[1]}${lastAnswer}` };
-}
-
-/** "5 s", "3 min", "2 h", "4 d": the age of a list. */
-export function ageText(ms: number): string {
-  const s = Math.max(0, Math.round(ms / 1000));
-  if (s < 90) {
-    return `${s} s`;
-  }
-  if (s < 90 * 60) {
-    return `${Math.round(s / 60)} min`;
-  }
-  return s < 36 * 3600 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} d`;
 }
 
 function rowOf(peer: string, row: RemoteSessionRow, stale: boolean): RemoteRowDto {
@@ -258,6 +247,8 @@ export function registerRemoteRoutes(kit: RouteKit, options: RemoteOptions = {})
       void cacheOf().refresh(peer);
       return ok({ ok: true, peer, text: `${peer} answered after the wake.` });
     }),
+    // Called by the page action `wakeRemotePeer` (the shell fetcher reads the top-level message).
+    { shellErrors: true },
   );
 
   kit.route(

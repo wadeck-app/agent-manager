@@ -161,6 +161,31 @@ $actions:
     notifyFailure: false
     strictParams: true
     omitUrlParamsFromBody: true
+  # The agents of the other machines (AGENT-87, T-37): three clicks of the user, never started by the page.
+  # Payload `{ peer, sessionId, text, messageId }` (PIN): `peer` and `sessionId` fill the URL, the rest is the body; the SAME `messageId` on a retry (the peer never sends twice).
+  sendRemoteReply:
+    $type: http
+    url: POST /api/modules/agent-manager/remote/{peer}/sessions/{sessionId}/reply
+    notify: false
+    notifyFailure: false
+    strictParams: true
+    omitUrlParamsFromBody: true
+  # Wake-on-LAN of a peer: payload `{ peer }`.
+  wakeRemotePeer:
+    $type: http
+    url: POST /api/modules/agent-manager/remote/{peer}/wake
+    notify: false
+    notifyFailure: false
+    strictParams: true
+    omitUrlParamsFromBody: true
+  # Sends the allow manifest to a peer (PIN): payload `{ peer }`. Grants nothing: the owner of the peer approves.
+  askRemoteSet:
+    $type: http
+    url: POST /api/modules/agent-manager/remote/{peer}/ask-for-set
+    notify: false
+    notifyFailure: false
+    strictParams: true
+    omitUrlParamsFromBody: true
   # "Use here" and "Follow the default" of the transport picker. Payload `{ sessionId, transportId }` (`transportId: null` follows the default again).
   setSessionTransport:
     $type: http
@@ -340,6 +365,8 @@ $queries:
   listFolders: { $type: get, url: "/api/modules/agent-manager/folders/list?path={path}" }
   checkFolder: { $type: get, url: "/api/modules/agent-manager/folders/check?path={path}" }
   searchFolders: { $type: get, url: "/api/modules/agent-manager/folders/search?q={q}" }
+  # The agents of the other machines (AGENT-87, T-37). The list read starts the refresh and never waits for the peer; the three writes are a click of the user.
+  readRemotePeers: { $type: get, url: "/api/modules/agent-manager/remote/peers" }
 
 $type: PageContent
 # `full`: the page frame adds no width cap of its own (the default "xl" stopped the workspace at 1152 px, whatever the screen). The workspace (AgentWorkspace) stretches over the frame padding itself.
@@ -438,3 +465,7 @@ sections:
     listFolders: $ctx.listFolders
     checkFolder: $ctx.checkFolder
     searchFolders: $ctx.searchFolders
+    readRemotePeers: $ctx.readRemotePeers
+    sendRemoteReply: $ctx.sendRemoteReply
+    wakeRemotePeer: $ctx.wakeRemotePeer
+    askRemoteSet: $ctx.askRemoteSet

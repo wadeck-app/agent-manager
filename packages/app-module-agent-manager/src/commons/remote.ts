@@ -98,3 +98,19 @@ export interface RemoteManifestOk {
   checkCommand: string;
   sendCommand: string;
 }
+
+/** "5 s", "3 min", "2 h", "4 d": the age of a list. */
+export function ageText(ms: number): string {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 90) {
+    return `${s} s`;
+  }
+  if (s < 90 * 60) {
+    return `${Math.round(s / 60)} min`;
+  }
+  return s < 36 * 3600 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} d`;
+}
+
+
+/** A page read of GET /remote/peers: the list, or a failure served as data. */
+export type RemotePeersResponse = RemotePeersOk | { ok: false; errorText?: string; message?: string; hint?: string };

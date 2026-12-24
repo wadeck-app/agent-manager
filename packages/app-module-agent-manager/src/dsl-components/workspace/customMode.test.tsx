@@ -57,7 +57,8 @@ describe('the Custom mode in the workspace', () => {
     expect(screen.getByRole('button', { name: /New group/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Herdr/ })).toBeNull();
     expect(screen.queryByRole('treeitem', { name: /Icebox/ })).toBeNull();
-    expect(calls).toHaveLength(0);
+    // The only read at mount is the list of the other machines (its own panel under the list); no group call.
+    expect(calls.filter((call) => !call.path.includes('/remote/peers'))).toHaveLength(0);
   });
 
   it('flags an agent at once and sends the mark', async () => {

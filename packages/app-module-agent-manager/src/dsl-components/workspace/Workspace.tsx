@@ -17,6 +17,7 @@ import { ListFooter } from './ListFooter.js';
 import { Toolbar } from './Toolbar.js';
 import { WorkspaceProviders } from './WorkspaceProviders.js';
 import { liveThreadCounter } from './workspaceModel.js';
+import { RemotePeersPanel } from '../remote/RemotePeersPanel.js';
 import { useCustomGroups } from './useCustomGroups.js';
 import { useAnchorFocus } from './useAnchorFocus.js';
 import { useInFlight } from './useInFlight.js';
@@ -190,6 +191,8 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
                     onSeenMany={actions.seenMany}
                   />
                 </VerticalStack>
+                {/* The agents of the other machines (AGENT-87): collapsed under the list, nothing is shown as a local agent. */}
+                <RemotePeersPanel />
                 {/* QA5 F5, checked and kept: New group only where the custom groups are drawn. Groups and Inbox list states (Needs you, Done...) computed from the rows and receive no `groups` api (see the List props above), so a group created from there would not show until the user switched mode. */}
                 <ListFooter onNewSession={() => setNewParam('1')} {...(withGroups ? { onNewGroup: async (name: string) => (await grouped.api.create(name)) !== undefined } : {})} />
               </>

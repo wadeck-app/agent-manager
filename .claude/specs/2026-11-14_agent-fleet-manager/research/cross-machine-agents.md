@@ -1,6 +1,6 @@
 # Cross-machine agents -- list and message the agents of the other machines (AGENT-87)
 
-Date: 2026-12-23. Status: phase 1 backend built 2026-12-24 (verbs, client, routes; UI missing), no peer was contacted. Claims marked [V] (read/run locally) or [U] (unverified).
+Date: 2026-12-23. Status: phase 1 built 2026-12-24 (verbs, client, routes, panel; no browser check), no peer was contacted. Claims marked [V] (read/run locally) or [U] (unverified).
 
 ## Conclusion
 
@@ -134,4 +134,6 @@ Found while building:
 
 Still [U]: the key of the stdin rule in a manifest entry (`stdin: {format, chars, max}` is a guess: run `agent-manager remote manifest | machine batch-allow <peer> --manifest - --check`, offline, and fix `buildManifest` on an error), the `<s:uuid>` / `<o:name>` type names, `MACHINE_CALLER_ID`, latency (the list timeout is 10 s, the design said 5 s), a real peer.
 
-Missing: the UI (peer panel, chips, `<machine>/<agent>` rows, reply box, wake and ask-for-set buttons, scenarios), pins, marks and groups of remote agents, a reply to a daemon-hosted session that has no registry entry.
+UI (2026-12-24): section "Other machines" under the list of the Agents page (`dsl-components/remote`), collapsed; per machine a chip (ok with a counting age, checking, asleep, not allowed, old version, error), the fix text, rows `<machine>/<agent>` (stale rows kept, marked "(last answer)"), a small remote reply box (the local composer is tied to the pending and draft stores and the transport picker; a failed send keeps its message id, Retry resends it), Wake and Ask for the set (clicks only), the two manifest commands. Page actions `readRemotePeers`, `sendRemoteReply`, `wakeRemotePeer`, `askRemoteSet`. Scenarios `remote-asleep`, `remote-stale`, `remote-not-allowed`, `remote-send-fail`, `remote-other-states`, `remote-unconfigured`.
+
+Missing: the check in a browser (`app-core-cli dev` keeps its data in `<module-dir>/.app-core-dev`, which holds the user's dev data and is in use by a server on this machine: no isolated run was started), remote agents in the Tree/Groups/Inbox lists (only the panel shows them), the log of a remote agent, pins, marks and groups of remote agents, the A/B dock variants, a reply to a daemon-hosted session that has no registry entry.

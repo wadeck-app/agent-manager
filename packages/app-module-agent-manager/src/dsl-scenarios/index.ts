@@ -40,6 +40,7 @@ import { ownedDto as baseOwnedDto, row as baseRow } from '../commons/situations/
 import { forkNameOf } from '../commons/forkName.js';
 import { emptyEntries, MANY_COUNT, manyEntries, kindsEntries, MY_MESSAGES_IDS, olderPage, olderTail } from './myMessagesData.js';
 import { COMPACTION_ID, compactionEntries } from './compactionData.js';
+import { remoteHandlers, type RemoteVariant } from './remoteData.js';
 import { IMAGES_ID, imagesEntries, imagesHandler } from './imagesData.js';
 import { checkGroupName, GROUP_COLORS, GROUP_SORTS, isGroupColor, isGroupSort, MAX_GROUPS, placeMember } from '../commons/groups.js';
 import { MAX_BATCH_GRANT_PAIRS, MAX_CATEGORIES_PER_GRANT, type BatchGrantResult, type BatchGrantsOk, type BatchRevokeOk, type BatchRevokeResult, type CliGrantDto, type GrantsAddedDto, type GrantDto, type GrantModeDto, type GrantRevokedDto, type GuardrailBlocksDto, type GuardrailsOverviewDto, type RuleCategoryDto, type SessionGrantsDto, type SessionRulesDto } from '../commons/guardrails.js';
@@ -2192,12 +2193,61 @@ function logImagesScenario(): { routes: Record<string, ScenarioHandler> } {
   return { routes: { ...routes, [`GET ${BASE}/sessions/:id/log/image`]: imagesHandler } };
 }
 
+// The agents of the other machines (AGENT-87): one local agent in the list, the peers under it ("Other machines", collapsed: open it). Every state is held by a mock route.
+const REMOTE_LOCAL_ID = '00000000-0000-4000-8000-0000000000a7';
+function remoteScenario(variant: RemoteVariant): { routes: Record<string, ScenarioHandler> } {
+  const routes = routesOf({ rows: [row({ id: REMOTE_LOCAL_ID, name: 'local-shop', state: 'idle', status: 'idle', minutesAgo: 2 })], entries: {} });
+  return { routes: { ...routes, ...remoteHandlers(variant) } };
+}
+
 // One compaction by hand (/compact) and one automatic: each is ONE row, the lines it replaces open on a click.
 function compactionScenario(): { routes: Record<string, ScenarioHandler> } {
   return { routes: routesOf({ rows: [row({ id: COMPACTION_ID, name: 'Compactions', state: 'idle', status: 'idle', minutesAgo: 1 })], entries: { [COMPACTION_ID]: compactionEntries(Date.now()) } }) };
 }
 
 export default defineScenarios([
+  {
+    id: 'remote-asleep',
+    label: 'Other machines: a peer asleep (rows kept, Wake that never answers), one online',
+    hint: 'Open "Other machines" under the list. mac-m2 shows the chip "unreachable (asleep or offline)" with its last two agents kept as "mac-m2/shop" and "mac-m2/api" (their folder says "(last answer)"), the cause and the exact fix (machine wake mac-m2), and a Wake button: nothing wakes until you click it; the click answers after a moment that the machine did not answer, with machine wake-info. thinkcentre is online.',
+    pages: PAGES,
+    create: () => remoteScenario('asleep'),
+  },
+  {
+    id: 'remote-stale',
+    label: 'Other machines: a list that is not fresh (last answer 9 min ago)',
+    hint: 'Open "Other machines": the chip says "error: timeout, last answer 9 min ago", the agents of that machine are still listed (marked "(last answer)"), and the fix is written under the name. Select "mac-m2/shop": the box says the machine did not answer the last check.',
+    pages: PAGES,
+    create: () => remoteScenario('stale'),
+  },
+  {
+    id: 'remote-not-allowed',
+    label: 'Other machines: a peer that does not allow the commands yet (Ask for the set)',
+    hint: 'Open "Other machines": mac-m2 says "not allowed (ask)" with the exact command and who approves it. Open "Allow manifest" for the two commands to copy. "Ask for the set" (a click, PIN) answers that the set was sent and its owner must approve; the chip stays "not allowed" because nobody approved.',
+    pages: PAGES,
+    create: () => remoteScenario('not-allowed'),
+  },
+  {
+    id: 'remote-send-fail',
+    label: 'Other machines: a message that fails, then Retry with the same id',
+    hint: 'Open "Other machines", click "thinkcentre/shop" and type a message. A text containing [fail] always fails (the peer is unreachable: the cause and the fix are written, the text stays, "Retry send" appears and fails again). A text containing [flaky] fails once, then Retry goes through and says "Already sent to thinkcentre" (the same message id: nothing is sent twice). Any other text is sent: "Sent to thinkcentre ... not confirmed from here". Editing the text after a failure makes a new message.',
+    pages: PAGES,
+    create: () => remoteScenario('send-fail'),
+  },
+  {
+    id: 'remote-other-states',
+    label: 'Other machines: checking, old version, error, an ended remote agent',
+    hint: 'Open "Other machines": checking-box says "checking" (never ends: the first call is on its way), old-box "old version" with the update command, broken-box an error with the peer\'s own message, thinkcentre lists one ended agent, "thinkcentre/api" (state Ended).',
+    pages: PAGES,
+    create: () => remoteScenario('other-states'),
+  },
+  {
+    id: 'remote-unconfigured',
+    label: 'Other machines: no remote-peers.json',
+    hint: 'The section is titled "Other machines: none configured"; open it for the file to create and its content.',
+    pages: PAGES,
+    create: () => remoteScenario('unconfigured'),
+  },
   {
     id: 'compaction',
     label: 'Compaction: one row for the whole /compact, and for an automatic one',
