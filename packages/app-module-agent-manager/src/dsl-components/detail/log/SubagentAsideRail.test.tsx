@@ -33,7 +33,7 @@ const cliData = (categories: string[]): SessionGrantsDto => ({
 
 function feedOf(grants: GrantDto[], cwd: string, cli: CliGrantsState = { kind: 'loading' }, unreadableFiles = false): SessionGrantsFeed {
   const data = overview(grants);
-  const files = unreadableFiles ? { ...data, problems: [{ file: 'C:/x/guardrails.json', message: 'not JSON', hint: 'fix it' }] } : data;
+  const files = unreadableFiles ? { ...data, problems: [{ file: 'x/guardrails.json', message: 'not JSON', hint: 'fix it' }] } : data;
   return { overview: files, view: permissionsOf(files, SID, cwd), error: '', loading: false, reload: vi.fn(), cli };
 }
 
