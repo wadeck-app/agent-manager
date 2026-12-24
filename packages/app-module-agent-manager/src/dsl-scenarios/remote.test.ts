@@ -37,11 +37,12 @@ describe('the remote scenarios hold the states that cannot be reached for real',
     expect(peer.rows.every((row) => row.stale)).toBe(true);
   });
 
-  it('not allowed: Ask for the set is offered, answers that the owner must approve, and the chip stays', async () => {
+  it('not allowed: Ask for access is offered, answers that the owner must approve, and the chip stays', async () => {
     const list = await peers('remote-not-allowed');
     expect(list.peers[0]).toMatchObject({ chip: { kind: 'not-allowed' }, actions: { askForSet: true } });
     const ask = (await routes('remote-not-allowed')[`POST ${BASE}/remote/:peer/ask-for-set`]!(request({ peer: 'mac-m2' }))) as { body: { text: string } };
-    expect(ask.body.text).toContain('machine admin allow-set mac-m2');
+    expect(ask.body.text).toContain('owner must approve');
+    expect(ask.body.text).not.toContain('allow-set');
     expect((await peers('remote-not-allowed')).peers[0]!.chip.kind).toBe('not-allowed');
   });
 
@@ -55,7 +56,7 @@ describe('the remote scenarios hold the states that cannot be reached for real',
     expect(retry.body).toMatchObject({ ok: true, duplicate: true });
     expect((await send('x [flaky]', 'm3')).status).toBe(502);
     expect((await send('plain', 'm4')).body).toMatchObject({ ok: true, duplicate: false });
-    expect((await send('x [fail]', 'm1')).body.message).toContain('machine wake thinkcentre');
+    expect((await send('x [fail]', 'm1')).body.message).toContain('use the Wake button');
   });
 
   it('other states and unconfigured: checking, old version, error, an ended agent, and the file to create', async () => {

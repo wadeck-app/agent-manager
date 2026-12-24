@@ -60,14 +60,14 @@ export function resolveMachineCommand(env: NodeJS.ProcessEnv, platform: NodeJS.P
         if (exists(script)) {
           return { command: process.execPath, args: [script] };
         }
-        throw new RemoteError('machine-missing', `found ${join(dir, 'machine.cmd')} but not ${script}, so it cannot be started without a shell`, `set ${MACHINE_ENV} to the machine.js (or the executable) to run`);
+        throw new RemoteError('machine-missing', `the machine tool was found (${join(dir, 'machine.cmd')}) but cannot be started from here (${script} is missing)`, `set ${MACHINE_ENV} to the path of machine.js`);
       }
     }
   }
   return { command: 'machine', args: [] };
 }
 
-export const MACHINE_MISSING_FIX = `install the machine CLI and put it on the PATH of the process that runs agent-manager (check with: machine --version), or set ${MACHINE_ENV} to its executable or machine.js`;
+export const MACHINE_MISSING_FIX = `install the machine tool so that 'machine --version' works in a terminal, then restart agent-manager (or set ${MACHINE_ENV} to the path of machine.js)`;
 
 /** The real runner: spawn, no shell, bounded output, a timeout that stops the child. */
 export function createMachineRunner(env: () => NodeJS.ProcessEnv = (): NodeJS.ProcessEnv => process.env): MachineRunner {
@@ -89,7 +89,7 @@ export function createMachineRunner(env: () => NodeJS.ProcessEnv = (): NodeJS.Pr
         };
         const timer = setTimeout(() => {
           child.kill();
-          finish(() => reject(new RemoteError('timeout', `machine did not end within ${options.timeoutMs} ms; it was stopped`, 'the peer is slow or the relay is down: retry, or check with: machine ping <peer>')));
+          finish(() => reject(new RemoteError('timeout', `the machine tool did not finish within ${options.timeoutMs} ms and was stopped`, 'retry in a minute')));
         }, options.timeoutMs);
         const collector = (append: (text: string) => void): ((chunk: Buffer) => void) => {
           const decoder = new StringDecoder('utf8');
@@ -119,7 +119,7 @@ export function createMachineRunner(env: () => NodeJS.ProcessEnv = (): NodeJS.Pr
         child.once('close', (code) => {
           finish(() => {
             if (overflow) {
-              reject(new RemoteError('bad-answer', `machine printed more than ${MAX_OUTPUT_BYTES} bytes`, 'report this: the machine output format changed'));
+              reject(new RemoteError('bad-answer', `the machine tool printed more than ${MAX_OUTPUT_BYTES} bytes`, 'update it with: machine cli update'));
             } else {
               resolve({ code, stdout, stderr });
             }
@@ -153,7 +153,7 @@ function readDocument(run: MachineRun): RunDocument {
     parsed = JSON.parse(run.stdout);
   } catch {
     const detail = run.stderr.replace(/\s+/g, ' ').trim().slice(0, 200);
-    throw new RemoteError('bad-answer', `machine run printed no JSON document (exit ${String(run.code)}${detail === '' ? '' : `: ${detail}`})`, 'update the machine CLI (machine cli update); `run --json` prints one document per call');
+    throw new RemoteError('bad-answer', `the machine tool gave no readable answer (exit ${String(run.code)}${detail === '' ? '' : `: ${detail}`})`, 'update it with: machine cli update');
   }
   const doc = typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? Object.fromEntries(Object.entries(parsed)) : {};
   const text = (key: string): string => (typeof doc[key] === 'string' ? doc[key] : '');
@@ -173,9 +173,9 @@ const NOT_ALLOWED_CODES = new Set(['refused:not-allowed', 'refused:cannot-be-all
 function notAllowed(peer: string, doc: RunDocument): RemoteError {
   const blocked = doc.code === 'refused:deny-listed' || doc.code === 'refused:cannot-be-allowed';
   const fix = blocked
-    ? `the owner of ${peer} blocked this command: ask them to unblock it (machine admin allow ${peer} -- "<command>"), then retry`
-    : `ask ${peer} for the set once: run  ${manifestCommandLine(peer, 'send')}  (the "Ask for the set" button does the same); its owner approves with 'machine admin allow-set ${peer} <set-id>' (on a machine in policy mode local: 'machine policy allow-set' there)`;
-  return new RemoteError('not-allowed', `${peer} does not allow this command yet (${doc.code}${doc.message === '' ? '' : `: ${doc.message}`})`, fix);
+    ? `the owner of ${peer} blocked this command: ask them to unblock it, then retry`
+    : `use the "Ask for access" button; then the owner of ${peer} approves it`;
+  return new RemoteError('not-allowed', `${peer} does not allow this app to do that yet${doc.message === '' ? '' : ` (${doc.message})`}`, fix);
 }
 
 /** Turns the document of a call that did not run the command to the end into a RemoteError; returns the stdout of a command that succeeded. */
@@ -186,31 +186,31 @@ function stdoutOrThrow(peer: string, run: MachineRun, verb: string): string {
   }
   if (doc.type === 'result') {
     if (doc.timedOut) {
-      throw new RemoteError('timeout', `'agent-manager ${verb}' on ${peer} did not end in time`, 'retry; if it repeats, check that agent-manager is not stuck on that machine');
+      throw new RemoteError('timeout', `${peer} did not finish in time`, 'retry in a minute');
     }
     const line = doc.stderr.replace(/\s+/g, ' ').trim().slice(0, 300);
     // A usage error (exit 2) of agent-manager on the peer: the verb does not exist there.
     if (doc.exitCode === 2 || /unknown (sub)?command/i.test(doc.stderr)) {
-      throw new RemoteError('old-version', `${peer} runs an agent-manager without '${verb}'${line === '' ? '' : ` (${line})`}`, `update agent-manager on ${peer}: run 'agent-manager cli update' there (needs the version that has the verbs 'sessions list' and 'reply')`);
+      throw new RemoteError('old-version', `${peer} runs an older agent-manager that cannot do this${line === '' ? '' : ` (${line})`}`, `on ${peer}, run: agent-manager cli update`);
     }
-    throw new RemoteError('remote-failed', `'agent-manager ${verb}' failed on ${peer} (exit ${String(doc.exitCode)})${line === '' ? '' : `: ${line}`}`, 'the message above is the peer\'s own; fix it there, then retry');
+    throw new RemoteError('remote-failed', `${peer} could not do it (exit ${String(doc.exitCode)})${line === '' ? '' : `: ${line}`}`, 'the message above comes from that machine: fix it there, then retry');
   }
   if (NOT_ALLOWED_CODES.has(doc.code)) {
     throw notAllowed(peer, doc);
   }
   switch (doc.code) {
     case 'unreachable':
-      throw new RemoteError('unreachable', `${peer} cannot be reached (offline or asleep)${doc.message === '' ? '' : `: ${doc.message}`}`, `if it sleeps and Wake-on-LAN is set up, use the Wake button (machine wake ${peer}); else start it and check with: machine ping ${peer}`);
+      throw new RemoteError('unreachable', `${peer} cannot be reached (offline or asleep)${doc.message === '' ? '' : `: ${doc.message}`}`, `use the Wake button, or start ${peer} by hand`);
     case 'timeout':
-      throw new RemoteError('timeout', `${peer} did not answer in time${doc.message === '' ? '' : `: ${doc.message}`}`, `retry; check the path with: machine ping ${peer}`);
+      throw new RemoteError('timeout', `${peer} did not answer in time${doc.message === '' ? '' : `: ${doc.message}`}`, `retry; if it repeats, run: machine ping ${peer}`);
     case 'denied':
-      throw new RemoteError('denied', `the owner of ${peer} denied the request${doc.message === '' ? '' : `: ${doc.message}`}`, 'ask them to allow it, or send the set again');
+      throw new RemoteError('denied', `the owner of ${peer} denied the request${doc.message === '' ? '' : `: ${doc.message}`}`, 'ask them to allow it, or press "Ask for access" again');
     case 'target-too-old':
-      throw new RemoteError('old-version', `machine on ${peer} is too old for this request`, `run 'machine cli update' on ${peer}`);
+      throw new RemoteError('old-version', `the machine tool on ${peer} is too old for this`, `on ${peer}, run: machine cli update`);
     case 'unknown-machine':
-      throw new RemoteError('unknown-machine', `no machine '${peer}' in this network`, 'list the names with: machine list');
+      throw new RemoteError('unknown-machine', `no machine '${peer}' in this network`, 'run: machine list');
     default:
-      throw new RemoteError('remote-failed', `machine run to ${peer} failed (${doc.code === '' ? doc.type : doc.code}${doc.message === '' ? '' : `: ${doc.message}`})`, `run the same call by hand to see more: machine run ${peer} --no-wait -- agent-manager -v`);
+      throw new RemoteError('remote-failed', `the call to ${peer} failed (${doc.code === '' ? doc.type : doc.code}${doc.message === '' ? '' : `: ${doc.message}`})`, `run: machine ping ${peer}`);
   }
 }
 
@@ -232,10 +232,10 @@ export function prepareStdinText(text: string): string {
   const bad = FORBIDDEN_CONTROL.exec(normalized);
   if (bad !== null) {
     const code = bad[0].codePointAt(0)?.toString(16).toUpperCase().padStart(4, '0') ?? '?';
-    throw new RemoteError('invalid-request', `the message contains a character the machine stdin rule refuses (U+${code}: a tab, a lone carriage return or another control character)`, 'replace the tab by spaces and remove the control character, then send again');
+    throw new RemoteError('invalid-request', `the message contains a character that cannot be sent (U+${code}: a tab or another control character)`, 'replace the tab by spaces and remove the control character, then send again');
   }
   if (Buffer.byteLength(normalized, 'utf8') > REPLY_TEXT_MAX_BYTES) {
-    throw new RemoteError('invalid-request', `the message is larger than ${REPLY_TEXT_MAX_BYTES / 1024} KiB (the limit of the allow entry)`, 'shorten it');
+    throw new RemoteError('invalid-request', `the message is larger than ${REPLY_TEXT_MAX_BYTES / 1024} KiB`, 'shorten it');
   }
   return normalized;
 }
@@ -249,16 +249,16 @@ const PEER = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
 function assertPeer(peer: string): void {
   if (!PEER.test(peer)) {
-    throw new RemoteError('invalid-request', `'${peer.slice(0, 40)}' is not a machine name (letters, digits, '.', '_' and '-')`, 'use the name shown by: machine list');
+    throw new RemoteError('invalid-request', `'${peer.slice(0, 40)}' is not a machine name (letters, digits, '.', '_' and '-')`, 'run: machine list');
   }
 }
 
 function failBad(peer: string, error: unknown, what: string): never {
   if (error instanceof PayloadError) {
     if (error.old) {
-      throw new RemoteError('old-version', `${peer} answers a different format (${getErrorMessage(error)})`, `update agent-manager on ${peer} and here to the same version ('agent-manager cli update')`);
+      throw new RemoteError('old-version', `${peer} answers in a format this version does not know (${getErrorMessage(error)})`, `run: agent-manager cli update (here and on ${peer})`);
     }
-    throw new RemoteError('bad-answer', `${peer}: ${what}: ${getErrorMessage(error)}`, 'retry; if it repeats, report it with the output of: agent-manager sessions list --json on that machine');
+    throw new RemoteError('bad-answer', `${peer}: ${what}: ${getErrorMessage(error)}`, 'retry; if it repeats, run on that machine: agent-manager sessions list');
   }
   throw error;
 }
@@ -267,7 +267,7 @@ function parseJsonText(peer: string, text: string, what: string): unknown {
   try {
     return JSON.parse(text);
   } catch {
-    throw new RemoteError('bad-answer', `${peer}: ${what} is not JSON (${text.replace(/\s+/g, ' ').trim().slice(0, 120)})`, `update agent-manager on ${peer} ('agent-manager cli update')`);
+    throw new RemoteError('bad-answer', `${peer}: ${what} is not readable (${text.replace(/\s+/g, ' ').trim().slice(0, 120)})`, `on ${peer}, run: agent-manager cli update`);
   }
 }
 
@@ -287,10 +287,10 @@ export function listArgv(peer: string): string[] {
 export function replyArgv(peer: string, request: Pick<RemoteReplyRequest, 'sessionId' | 'messageId' | 'origin' | 'allowWake'>): string[] {
   assertPeer(peer);
   if (!UUID.test(request.sessionId)) {
-    throw new RemoteError('invalid-request', `'${request.sessionId.slice(0, 40)}' is not a Claude session id (a UUID)`, 'phase 1 reaches Claude Code sessions only');
+    throw new RemoteError('invalid-request', `'${request.sessionId.slice(0, 40)}' is not a Claude session id (a UUID)`, 'only Claude Code agents can be reached for now');
   }
   if (!UUID.test(request.messageId)) {
-    throw new RemoteError('invalid-request', `the message id '${request.messageId.slice(0, 40)}' is not a UUID`, 'give a UUID (the same one on a retry)');
+    throw new RemoteError('invalid-request', `the message id '${request.messageId.slice(0, 40)}' is not a UUID`, 'use a UUID (the same one on a retry)');
   }
   if (!NAME.test(request.origin)) {
     throw new RemoteError('invalid-request', `the origin label '${request.origin.slice(0, 40)}' is not a name token`, 'use originLabel(<machine>)');
@@ -338,18 +338,18 @@ export function createMachineRunTransport(options: MachineRunOptions): RemoteTra
         case 0:
           return { summary };
         case 3:
-          throw new RemoteError('unknown-machine', `no machine '${peer}' in this network`, 'list the names with: machine list');
+          throw new RemoteError('unknown-machine', `no machine '${peer}' in this network`, 'run: machine list');
         case 255:
-          throw new RemoteError('unreachable', `${peer} cannot be reached, or runs a machine CLI too old for allow sets${summary === '' ? '' : ` (${summary.replace(/\s+/g, ' ').slice(0, 200)})`}`, `start it and check with: machine ping ${peer}; if it answers, run 'machine cli update' there`);
+          throw new RemoteError('unreachable', `${peer} cannot be reached, or its machine tool is too old for this${summary === '' ? '' : ` (${summary.replace(/\s+/g, ' ').slice(0, 200)})`}`, `start ${peer}, then run: machine ping ${peer}`);
         default:
-          throw new RemoteError('remote-failed', `${peer} refused the set (exit ${String(run.code)})${summary === '' ? '' : `: ${summary.replace(/\s+/g, ' ').slice(0, 300)}`}`, `check the manifest first: ${manifestCommandLine(peer, 'check')}`);
+          throw new RemoteError('remote-failed', `${peer} refused the request (exit ${String(run.code)})${summary === '' ? '' : `: ${summary.replace(/\s+/g, ' ').slice(0, 300)}`}`, `check the request first with: ${manifestCommandLine(peer, 'check')}`);
       }
     },
     async wake(peer): Promise<void> {
       const run = await runner.run(wakeArgv(peer), { timeoutMs: WAKE_TIMEOUT_MS });
       if (run.code !== 0) {
         const line = `${run.stderr} ${run.stdout}`.replace(/\s+/g, ' ').trim().slice(0, 200);
-        throw new RemoteError('unreachable', `${peer} did not answer after the wake${line === '' ? '' : ` (${line})`}`, `check Wake-on-LAN with: machine wake-info ${peer}`);
+        throw new RemoteError('unreachable', `${peer} did not answer after the wake${line === '' ? '' : ` (${line})`}`, `${peer} did not wake: check that it is plugged in, then run: machine wake-info ${peer}`);
       }
     },
   };

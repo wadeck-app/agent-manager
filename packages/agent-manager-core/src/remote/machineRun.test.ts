@@ -89,11 +89,10 @@ describe('list', () => {
     );
   };
 
-  it('not allowed: the fix is the exact manifest command for that peer', async () => {
+  it('not allowed: the fix is one step, the Ask for access button, with no command and no jargon', async () => {
     const error = await failure(refused('refused:not-allowed'));
     expect(error.code).toBe('not-allowed');
-    expect(error.fix).toContain('agent-manager remote manifest | machine batch-allow mac-m2 --manifest - --ttl 7d');
-    expect(error.fix).toContain('machine admin allow-set mac-m2');
+    expect(error.fix).toBe('use the "Ask for access" button; then the owner of mac-m2 approves it');
   });
 
   it('a command the owner blocked has another fix (no manifest)', async () => {
@@ -103,11 +102,10 @@ describe('list', () => {
     expect(error.fix).not.toContain('batch-allow');
   });
 
-  it('unreachable says wake or start, with the exact commands', async () => {
+  it('unreachable says wake or start, in plain words with no command', async () => {
     const error = await failure(refused('unreachable', 'no route'));
     expect(error).toMatchObject({ code: 'unreachable' });
-    expect(error.fix).toContain('machine wake mac-m2');
-    expect(error.fix).toContain('machine ping mac-m2');
+    expect(error.fix).toBe('use the Wake button, or start mac-m2 by hand');
   });
 
   it.each([

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Banner, ButtonAction, CodeBlock, Collapsible, HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
+import { Banner, ButtonAction, CodeBlock, Collapsible, HorizontalStack, ListRowGroup, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { RemoteAskOk, RemotePeerDto } from '@/commons/remote.js';
 import { failureText, runAction } from '../data/http.js';
 import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
@@ -11,7 +11,7 @@ import { RemoteRow } from './RemoteRow.js';
 /** What a click of a peer button answered: shown under the peer, never only as a toast. */
 type Note = { tone: 'info' | 'danger'; text: string };
 
-/** One machine: name, chip, the Wake and Ask for the set buttons (clicks only), the failure with its fix, its agents, the reply box of the selected one and the manifest commands. */
+/** One machine: name, chip, the Wake and Ask for access buttons (clicks only), the failure with its fix, its agents, the reply box of the selected one and the two commands to do it by hand. */
 export function RemotePeerBlock({ peer, ageMs, onChanged }: { peer: RemotePeerDto; ageMs: number | undefined; onChanged: () => void }) {
   const { wakeRemotePeer, askRemoteSet } = useFeedActions();
   const [selected, setSelected] = useState<string | undefined>(undefined);
@@ -39,8 +39,8 @@ export function RemotePeerBlock({ peer, ageMs, onChanged }: { peer: RemotePeerDt
         <Chip data-remote-chip={peer.chip.kind} variant={CHIP_VARIANT[peer.chip.kind]} icon={CHIP_ICON[peer.chip.kind]}>
           {chipText(peer, ageMs)}
         </Chip>
-        {peer.actions.wake ? <ButtonAction variant="secondary" size="xs" icon="power" label="Wake" tooltip="Wake this machine (Wake-on-LAN); a click only" loading={busy === 'wake'} disabled={busy !== undefined} onClick={() => void click('wake')} /> : null}
-        {peer.actions.askForSet ? <ButtonAction variant="primary" size="xs" icon="shield-plus" label="Ask for the set" tooltip="Sends the allow manifest: the owner of that machine approves it, nothing is granted by this click" loading={busy === 'ask'} disabled={busy !== undefined} onClick={() => void click('ask')} /> : null}
+        {peer.actions.wake ? <ButtonAction variant="secondary" size="xs" icon="power" label="Wake" tooltip="Wake this machine from sleep; a click only" loading={busy === 'wake'} disabled={busy !== undefined} onClick={() => void click('wake')} /> : null}
+        {peer.actions.askForSet ? <ButtonAction variant="primary" size="xs" icon="shield-plus" label="Ask for access" tooltip="Sends a request to that machine: its owner approves it, nothing is granted by this click" loading={busy === 'ask'} disabled={busy !== undefined} onClick={() => void click('ask')} /> : null}
       </HorizontalStack>
       {peer.failure === undefined ? null : (
         <Banner variant={peer.chip.kind === 'error' ? 'danger' : 'warning'}>
@@ -54,18 +54,19 @@ export function RemotePeerBlock({ peer, ageMs, onChanged }: { peer: RemotePeerDt
       {peer.rows.length === 0 ? (
         <Text text={peer.chip.kind === 'checking' ? 'Asking that machine for its agents...' : peer.chip.kind === 'ok' ? 'No agent on that machine.' : 'No answer yet, so no agent to show.'} tone="muted" size="sm" />
       ) : (
-        <VerticalStack as="ul" role="list" ariaLabel={`Agents of ${peer.peer}`} gap="gap-0.5">
+        <ListRowGroup ariaLabel={`Agents of ${peer.peer}`}>
           {peer.rows.map((item) => (
             <RemoteRow key={item.key} row={item} selected={item.key === selected} onSelect={() => setSelected(item.key === selected ? undefined : item.key)} />
           ))}
-        </VerticalStack>
+        </ListRowGroup>
       )}
       {row === undefined ? null : <RemoteReplyBox key={row.key} row={row} onSettled={onChanged} />}
-      <Collapsible title="Allow manifest" bare>
+      <Collapsible title="Access request, by hand" bare>
         <VerticalStack gap="gap-1">
-          <Text text="Check it offline first, then send it (the Ask for the set button does the second):" size="xs" tone="muted" />
-          <CodeBlock text={peer.manifestCheckCommand} wrap copyable ariaLabel={`Check the manifest for ${peer.peer}`} />
-          <CodeBlock text={peer.manifestSendCommand} wrap copyable ariaLabel={`Send the manifest to ${peer.peer}`} />
+          <Text text="Step 1, check the request (nothing is sent):" size="xs" tone="muted" />
+          <CodeBlock text={peer.manifestCheckCommand} wrap copyable ariaLabel={`Check the request for ${peer.peer}`} />
+          <Text text="Step 2, send it (the Ask for access button does the same):" size="xs" tone="muted" />
+          <CodeBlock text={peer.manifestSendCommand} wrap copyable ariaLabel={`Send the request to ${peer.peer}`} />
         </VerticalStack>
       </Collapsible>
     </VerticalStack>

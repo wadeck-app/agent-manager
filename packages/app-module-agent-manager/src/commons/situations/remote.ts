@@ -10,20 +10,20 @@ const CHIP_TEXT: Record<PeerChipKind, string> = {
   ok: 'ok, 12 s',
   checking: 'checking',
   offline: 'unreachable (asleep or offline)',
-  'not-allowed': 'not allowed (ask)',
+  'not-allowed': 'not allowed yet',
   'old-version': 'old version',
-  error: 'error: remote-failed',
+  error: 'it could not do it, last answer 5 min ago',
 };
 
 const FIX: Partial<Record<PeerChipKind, { code: string; message: string; hint: string }>> = {
-  offline: { code: 'unreachable', message: 'mac-m2 cannot be reached (offline or asleep)', hint: 'if it sleeps and Wake-on-LAN is set up, use the Wake button (machine wake mac-m2); else start it and check with: machine ping mac-m2' },
+  offline: { code: 'unreachable', message: 'mac-m2 cannot be reached (offline or asleep)', hint: 'use the Wake button, or start mac-m2 by hand' },
   'not-allowed': {
     code: 'not-allowed',
-    message: 'mac-m2 does not allow this command yet (refused:not-allowed)',
-    hint: "ask mac-m2 for the set once: run  agent-manager remote manifest | machine batch-allow mac-m2 --manifest - --ttl 7d --why \"agent-manager: list and reply\"  (the \"Ask for the set\" button does the same); its owner approves with 'machine admin allow-set mac-m2 <set-id>'",
+    message: 'mac-m2 does not allow this app to do that yet',
+    hint: 'use the "Ask for access" button; then the owner of mac-m2 approves it',
   },
-  'old-version': { code: 'old-version', message: 'mac-m2 runs an agent-manager without \'sessions list\'', hint: "update agent-manager on mac-m2: run 'agent-manager cli update' there" },
-  error: { code: 'remote-failed', message: "'agent-manager sessions list' failed on mac-m2 (exit 1): error: the Claude Code registry is missing", hint: "the message above is the peer's own; fix it there, then retry" },
+  'old-version': { code: 'old-version', message: 'mac-m2 runs an older agent-manager that cannot do this', hint: 'on mac-m2, run: agent-manager cli update' },
+  error: { code: 'remote-failed', message: 'mac-m2 could not do it (exit 1): error: the Claude Code registry is missing', hint: 'the message above comes from that machine: fix it there, then retry' },
 };
 
 export function remotePeer(peer: string, kind: PeerChipKind, rows: RemoteRowDto[], patch: Partial<RemotePeerDto> = {}): RemotePeerDto {

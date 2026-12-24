@@ -8,7 +8,7 @@ import { newRemoteMessageId } from './remoteModel.js';
 type Status = { kind: 'idle' } | { kind: 'sending' } | { kind: 'sent'; text: string } | { kind: 'failed'; text: string };
 
 /**
- * The reply box of a remote agent (text only, phase 1). The composer of the local agents is tied to the local pending store, the draft store and the transport
+ * The reply box of a remote agent (text only). The composer of the local agents is tied to the local pending store, the draft store and the transport
  * picker, so this is a small one. A failed send keeps its message id: Retry sends the SAME id and the peer never delivers it twice; editing the text makes a new message.
  * "Sent" is never "confirmed": the peer's transcript is not read from here.
  */

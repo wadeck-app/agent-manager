@@ -57,7 +57,7 @@ describe('RemotePeersPanel', () => {
       mount(remoteList([remotePeer('mac-m2', 'offline', [{ ...SHOP, stale: true }])]), { wakeRemotePeer });
       await open();
       expect(screen.getByText('unreachable (asleep or offline)')).toBeTruthy();
-      expect(screen.getByText(/machine wake mac-m2/)).toBeTruthy();
+      expect(screen.getByText(/use the Wake button, or start mac-m2 by hand/)).toBeTruthy();
       expect(wakeRemotePeer).not.toHaveBeenCalled();
       await userEvent.click(screen.getByRole('button', { name: 'Wake' }));
       expect(wakeRemotePeer).toHaveBeenCalledWith({ peer: 'mac-m2' });
@@ -71,16 +71,16 @@ describe('RemotePeersPanel', () => {
       expect(screen.getByText('shop (last answer)')).toBeTruthy();
     });
 
-    it('not allowed: Ask for the set is a click, shows the manifest commands, and a failure keeps its fix', async () => {
+    it('not allowed: Ask for access is a click, shows the manifest commands, and a failure keeps its fix', async () => {
       const askRemoteSet = vi.fn<FeedActions['askRemoteSet']>(() => Promise.reject(new Error('mac-m2 cannot be reached. Fix: machine ping mac-m2')));
       mount(remoteList([remotePeer('mac-m2', 'not-allowed', [])]), { askRemoteSet });
       await open();
-      expect(screen.getByText('not allowed (ask)')).toBeTruthy();
+      expect(screen.getByText('not allowed yet')).toBeTruthy();
       expect(askRemoteSet).not.toHaveBeenCalled();
-      await userEvent.click(screen.getByRole('button', { name: 'Ask for the set' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Ask for access' }));
       expect(askRemoteSet).toHaveBeenCalledWith({ peer: 'mac-m2' });
       expect(await screen.findByText(/machine ping mac-m2/)).toBeTruthy();
-      await userEvent.click(screen.getByRole('button', { name: /Allow manifest/ }));
+      await userEvent.click(screen.getByRole('button', { name: /Access request/ }));
       expect(screen.getByText(/machine batch-allow mac-m2 --manifest - --check/)).toBeTruthy();
     });
 
@@ -88,9 +88,40 @@ describe('RemotePeersPanel', () => {
       mount(remoteList([remotePeer('mac-m2', 'old-version', []), remotePeer('thinkcentre', 'error', [])]));
       await open();
       expect(screen.queryByRole('button', { name: 'Wake' })).toBeNull();
-      expect(screen.queryByRole('button', { name: 'Ask for the set' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Ask for access' })).toBeNull();
       expect(screen.getByText(/agent-manager cli update/)).toBeTruthy();
-      expect(screen.getByText('error: remote-failed')).toBeTruthy();
+      expect(screen.getByText(/it could not do it/)).toBeTruthy();
+    });
+  });
+
+  describe('attention hint of the collapsed header', () => {
+    it('says in plain words how many machines need attention, without opening the section', async () => {
+      mount(remoteList([remotePeer('a', 'ok', []), remotePeer('b', 'offline', []), remotePeer('c', 'not-allowed', []), remotePeer('d', 'checking', [])]));
+      expect(await screen.findByText('2 machines need attention')).toBeTruthy();
+      expect(screen.queryByText('unreachable (asleep or offline)')).toBeNull();
+    });
+
+    it('says it for one machine, and says nothing when every machine is ok or being checked', async () => {
+      const view = mount(remoteList([remotePeer('b', 'error', [])]));
+      expect(await screen.findByText('1 machine needs attention')).toBeTruthy();
+      view.unmount();
+      mount(remoteList([remotePeer('a', 'ok', []), remotePeer('d', 'checking', [])]));
+      await screen.findByRole('button', { name: /^Other machines/ });
+      expect(screen.queryByText(/needs? attention/)).toBeNull();
+    });
+  });
+
+  describe('the selected remote row', () => {
+    it('marks the selected row with the selected state of the design system (pressed), and only that one', async () => {
+      mount(GOOD);
+      await open();
+      const pressed = (name: string): string | null => screen.getByRole('button', { name }).getAttribute('aria-pressed');
+      expect(pressed('mac-m2/shop')).toBe('false');
+      await userEvent.click(screen.getByRole('button', { name: 'mac-m2/shop' }));
+      expect(pressed('mac-m2/shop')).toBe('true');
+      expect(pressed('mac-m2/api')).toBe('false');
+      await userEvent.click(screen.getByRole('button', { name: 'mac-m2/shop' }));
+      expect(pressed('mac-m2/shop')).toBe('false');
     });
   });
 
@@ -116,11 +147,11 @@ describe('RemotePeersPanel', () => {
     });
 
     it('a failed send says why with the fix, keeps the text, and Retry sends the SAME id; an edit makes a new one', async () => {
-      const send = vi.fn<FeedActions['sendRemoteReply']>().mockRejectedValueOnce(new Error('mac-m2 cannot be reached. Fix: machine wake mac-m2')).mockResolvedValue(okReply);
+      const send = vi.fn<FeedActions['sendRemoteReply']>().mockRejectedValueOnce(new Error('mac-m2 cannot be reached. Fix: use the Wake button')).mockResolvedValue(okReply);
       const field = await openReply(send);
       await userEvent.type(field, 'hello');
       await userEvent.click(screen.getByRole('button', { name: 'Send to mac-m2' }));
-      expect(await screen.findByText(/Not delivered\. mac-m2 cannot be reached\. Fix: machine wake mac-m2/)).toBeTruthy();
+      expect(await screen.findByText(/Not delivered\. mac-m2 cannot be reached\. Fix: use the Wake button/)).toBeTruthy();
       expect((field as HTMLTextAreaElement).value).toBe('hello');
       await userEvent.click(screen.getByRole('button', { name: 'Retry send' }));
       await waitFor(() => expect(send).toHaveBeenCalledTimes(2));

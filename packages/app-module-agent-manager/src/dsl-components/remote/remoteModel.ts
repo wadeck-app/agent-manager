@@ -30,3 +30,10 @@ export function ageLabel(ms: number): string {
 export function newRemoteMessageId(): string {
   return crypto.randomUUID();
 }
+
+/** The machines that need the user: asleep, not allowed, old version or in error. A checking or ok machine does not count. */
+export function attentionOf(peers: readonly RemotePeerDto[]): { count: number; danger: boolean; text: string } {
+  const bad = peers.filter((peer) => peer.chip.kind !== 'ok' && peer.chip.kind !== 'checking');
+  const count = bad.length;
+  return { count, danger: bad.some((peer) => peer.chip.kind === 'error'), text: count === 1 ? '1 machine needs attention' : `${count} machines need attention` };
+}

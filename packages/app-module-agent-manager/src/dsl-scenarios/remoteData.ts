@@ -30,9 +30,9 @@ function peersOf(variant: RemoteVariant): RemotePeersOk {
     case 'stale':
       return remoteList([
         remotePeer('mac-m2', 'error', [shop('mac-m2', { stale: true }), api('mac-m2', { stale: true })], {
-          chip: { kind: 'error', text: 'error: timeout, last answer 9 min ago' },
+          chip: { kind: 'error', text: 'no answer in time, last answer 9 min ago' },
           ageMs: 9 * MINUTE,
-          failure: { code: 'timeout', message: 'mac-m2 did not answer in time', hint: 'retry; check the path with: machine ping mac-m2' },
+          failure: { code: 'timeout', message: 'mac-m2 did not answer in time', hint: 'retry; if it repeats, run: machine ping mac-m2' },
         }),
       ]);
     case 'not-allowed':
@@ -42,7 +42,7 @@ function peersOf(variant: RemoteVariant): RemotePeersOk {
     case 'other-states':
       return remoteList([
         remotePeer('checking-box', 'checking', []),
-        remotePeer('old-box', 'old-version', [], { failure: { code: 'old-version', message: "old-box runs an agent-manager without 'sessions list'", hint: "update agent-manager on old-box: run 'agent-manager cli update' there" } }),
+        remotePeer('old-box', 'old-version', [], { failure: { code: 'old-version', message: 'old-box runs an older agent-manager that cannot do this', hint: 'on old-box, run: agent-manager cli update' } }),
         remotePeer('broken-box', 'error', []),
         remotePeer('thinkcentre', 'ok', [api('thinkcentre', { state: 'ended', status: 'idle', alive: false, livenessProved: false })]),
       ]);
@@ -58,12 +58,12 @@ export function remoteHandlers(variant: RemoteVariant): Record<string, ScenarioH
     // Wake: the machine never answers in the "asleep" scenario, so the state and its fix stay on screen.
     [`POST ${BASE}/remote/:peer/wake`]: ({ params }: ScenarioRequest) => ({
       delayMs: 900,
-      ...refusal(502, 'remote-unreachable', `${params['peer'] ?? 'peer'} did not answer after the wake`, `check Wake-on-LAN with: machine wake-info ${params['peer'] ?? 'peer'}`),
+      ...refusal(502, 'remote-unreachable', `${params['peer'] ?? 'peer'} did not answer after the wake`, `${params['peer'] ?? 'peer'} did not wake: check that it is plugged in, then run: machine wake-info ${params['peer'] ?? 'peer'}`),
     }),
     // Ask for the set: the peer answered, its owner has not approved: the chip stays "not allowed".
     [`POST ${BASE}/remote/:peer/ask-for-set`]: ({ params }: ScenarioRequest) => ({
       delayMs: 700,
-      body: { ok: true, peer: params['peer'] ?? '', summary: 'set 1a2b3c4d5e6f: waiting', text: `The set was sent to ${params['peer'] ?? 'peer'}. Its owner must approve it ('machine admin allow-set ${params['peer'] ?? 'peer'} <set-id>'); until then the chip stays 'not allowed'.` },
+      body: { ok: true, peer: params['peer'] ?? '', summary: 'set 1a2b3c4d5e6f: waiting', text: `The request was sent to ${params['peer'] ?? 'peer'}. Its owner must approve it; until then ${params['peer'] ?? 'peer'} stays 'not allowed yet'.` },
     }),
     // A reply: "[fail]" in the text always fails, "[flaky]" fails once per message id (Retry sends the same id and goes through); anything else is sent.
     [`POST ${BASE}/remote/:peer/sessions/:sessionId/reply`]: ({ params, body }: ScenarioRequest) => {
@@ -72,7 +72,7 @@ export function remoteHandlers(variant: RemoteVariant): Record<string, ScenarioH
       const fails = text.includes('[fail]') || (text.includes('[flaky]') && !failedOnce.has(messageId));
       if (fails) {
         failedOnce.add(messageId);
-        return { delayMs: 800, ...refusal(502, 'remote-unreachable', `${peer} cannot be reached (offline or asleep)`, `if it sleeps and Wake-on-LAN is set up, use the Wake button (machine wake ${peer}); else start it and check with: machine ping ${peer}`) };
+        return { delayMs: 800, ...refusal(502, 'remote-unreachable', `${peer} cannot be reached (offline or asleep)`, `use the Wake button, or start ${peer} by hand`) };
       }
       const ok: RemoteReplyOk = {
         ok: true,

@@ -158,13 +158,13 @@ describe('POST /remote/:peer/sessions/:sessionId/reply', () => {
     const { transport, replies } = fakeTransport({
       reply: (_peer, request) =>
         down
-          ? Promise.reject(new RemoteError('unreachable', 'mac-m2 cannot be reached', 'machine wake mac-m2'))
+          ? Promise.reject(new RemoteError('unreachable', 'mac-m2 cannot be reached', 'use the Wake button'))
           : Promise.resolve({ schema: 1, id: request.messageId, sessionId: request.sessionId, state: 'sent', transportId: 'socket', sentAt: 1, duplicate: true }),
     });
     const m = await listed(transport);
     const failed = await send(m);
     expect(failed.status).toBe(502);
-    expect(failed.body).toMatchObject({ ok: false, error: { code: 'remote-unreachable', hint: 'machine wake mac-m2' }, message: expect.stringContaining('machine wake mac-m2') });
+    expect(failed.body).toMatchObject({ ok: false, error: { code: 'remote-unreachable', hint: 'use the Wake button' }, message: expect.stringContaining('use the Wake button') });
     expect(((await m.call('GET', '/remote/peers')).body as RemotePeersOk).peers[0]!.chip.kind).toBe('offline');
     down = false;
     const retry = await send(m);
@@ -209,7 +209,7 @@ describe('wake, ask-for-set, manifest', () => {
     await flush();
     const asked = await m.call('POST', '/remote/mac-m2/ask-for-set');
     expect(asked.body).toMatchObject({ ok: true, summary: 'set 1a2b: waiting' });
-    expect(asked.body.text).toContain('machine admin allow-set mac-m2');
+    expect(asked.body.text).toContain('owner must approve');
     expect(calls.filter((call) => call.startsWith('list'))).toHaveLength(2);
     expect((await m.call('POST', '/remote/not-configured/wake')).status).toBe(404);
     expect((await m.call('POST', '/remote/not-configured/ask-for-set')).status).toBe(404);

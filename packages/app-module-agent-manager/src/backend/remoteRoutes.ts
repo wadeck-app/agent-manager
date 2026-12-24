@@ -66,6 +66,17 @@ export function remoteStateOf(row: RemoteSessionRow): AgentState {
   return row.status === 'idle' ? 'idle' : 'other';
 }
 
+/** The chip of a peer in error says the problem in plain words, never the code. */
+const ERROR_WORDS: Record<string, string> = {
+  timeout: 'no answer in time',
+  denied: 'refused by its owner',
+  'remote-failed': 'it could not do it',
+  'bad-answer': 'unreadable answer',
+  'machine-missing': 'machine tool missing',
+  'unknown-machine': 'unknown machine',
+  'invalid-request': 'bad request',
+};
+
 function chipOf(snapshot: PeerSnapshot, now: number): RemotePeerDto['chip'] {
   const failure = snapshot.failure;
   if (snapshot.state === 'never') {
@@ -77,11 +88,11 @@ function chipOf(snapshot: PeerSnapshot, now: number): RemotePeerDto['chip'] {
   const lastAnswer = snapshot.fetchedAt === undefined ? '' : `, last answer ${ageText(now - snapshot.fetchedAt)} ago`;
   const kinds: Record<string, [PeerChipKind, string]> = {
     unreachable: ['offline', 'unreachable (asleep or offline)'],
-    'not-allowed': ['not-allowed', 'not allowed (ask)'],
+    'not-allowed': ['not-allowed', 'not allowed yet'],
     'old-version': ['old-version', 'old version'],
   };
   const known = failure === undefined ? undefined : kinds[failure.code];
-  return known === undefined ? { kind: 'error', text: `error: ${failure?.code ?? 'unknown'}${lastAnswer}` } : { kind: known[0], text: `${known[1]}${lastAnswer}` };
+  return known === undefined ? { kind: 'error', text: `${ERROR_WORDS[failure?.code ?? ''] ?? 'problem'}${lastAnswer}` } : { kind: known[0], text: `${known[1]}${lastAnswer}` };
 }
 
 function rowOf(peer: string, row: RemoteSessionRow, stale: boolean): RemoteRowDto {
@@ -132,7 +143,7 @@ function parseReplyBody(body: unknown): { text: string; messageId: string } {
   }
   const extra = Object.keys(body).filter((key) => key !== 'text' && key !== 'messageId');
   if (extra.length > 0) {
-    return bad(`Unknown field(s) in the body: ${extra.map((key) => `'${key.slice(0, 40)}'`).join(', ')}`, 'The fields are text and messageId (phase 1 sends text only).');
+    return bad(`Unknown field(s) in the body: ${extra.map((key) => `'${key.slice(0, 40)}'`).join(', ')}`, 'The fields are text and messageId (text only for now).');
   }
   const text: unknown = Reflect.get(body, 'text');
   const messageId: unknown = Reflect.get(body, 'messageId');
@@ -181,7 +192,7 @@ export function registerRemoteRoutes(kit: RouteKit, options: RemoteOptions = {})
       ok: true,
       configured: setting.exists,
       file: setting.file,
-      hint: setting.exists ? (setting.peers.length === 0 ? `${setting.file} lists no peer: add names from 'machine list'.` : '') : `No other machine is configured. Create ${setting.file} as ${REMOTE_PEERS_EXAMPLE} (names from 'machine list').`,
+      hint: setting.exists ? (setting.peers.length === 0 ? `${setting.file} lists no machine: add names (run 'machine list' to see them).` : '') : `No other machine is configured. Create ${setting.file} as ${REMOTE_PEERS_EXAMPLE} (names from 'machine list').`,
       peers: setting.peers.map((peer) => peerDto(cacheOf().peek(peer), now)),
       generatedAt: new Date(now).toISOString(),
     };
@@ -259,7 +270,7 @@ export function registerRemoteRoutes(kit: RouteKit, options: RemoteOptions = {})
       try {
         const result = await transportOf().askForSet(peer);
         cacheOf().invalidate(peer);
-        const body: RemoteAskOk = { ok: true, peer, summary: result.summary, text: `The set was sent to ${peer}. Its owner must approve it ('machine admin allow-set ${peer} <set-id>'); until then the chip stays 'not allowed'.` };
+        const body: RemoteAskOk = { ok: true, peer, summary: result.summary, text: `The request was sent to ${peer}. Its owner must approve it; until then ${peer} stays 'not allowed yet'.` };
         return ok(body);
       } catch (error) {
         return failureOf(error);
