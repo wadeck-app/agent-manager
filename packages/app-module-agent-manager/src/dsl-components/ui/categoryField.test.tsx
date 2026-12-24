@@ -124,6 +124,16 @@ describe('CategoryField list closing paths', () => {
     await waitFor(() => expect(screen.queryAllByRole('option')).toHaveLength(0));
   });
 
+  // DSL-122 (dsl-ui 727): after Escape the field keeps the focus, and a click on it must open the list again.
+  it('a click on the field that still has the focus reopens the list after Escape', async () => {
+    render(<Harness />);
+    const input = openList();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+    await userEvent.setup().click(input);
+    await waitFor(() => expect(screen.getAllByRole('option').length).toBeGreaterThan(0));
+  });
+
   it('the chevron hides the list, and shows it again', () => {
     render(<Harness />);
     openList();
