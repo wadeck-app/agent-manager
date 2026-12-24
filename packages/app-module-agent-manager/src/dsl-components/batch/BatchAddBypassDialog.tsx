@@ -129,7 +129,7 @@ export function BatchAddBypassDialog({ rows, onClose, initial, notes = [], onCho
           </>
         }
       >
-        <BatchGrantResults results={results} error={error} busy={busy} />
+        <BatchGrantResults results={results} error={error} />
       </AppDialog>
     );
   }
@@ -187,7 +187,6 @@ export function BatchAddBypassDialog({ rows, onClose, initial, notes = [], onCho
           {selected.length === 0 ? null : <GrantSummary categories={selected} duration={modeWords(mode)} target={sessionsOf(rows.length)} sentence={grantConfirmLine(selected, mode, rows.length)} />}
           {structural === '' || rules.loading ? null : <Text text={structural} tone="warning" size="xs" />}
           {error === '' ? null : <Banner variant="danger">{error}</Banner>}
-          {busy ? <Spinner size="sm" label="Adding..." /> : null}
         </VerticalStack>
       </FormScope>
     </AppDialog>

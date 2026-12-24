@@ -105,7 +105,6 @@ export function AddBypassDialog({ session, folder, rules, onClose, onAdded }: Ad
               </VerticalStack>
             </Banner>
           )}
-          {busy ? <Spinner size="sm" label="Adding..." /> : null}
         </VerticalStack>
       </FormScope>
     </AppDialog>

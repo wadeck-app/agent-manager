@@ -1,4 +1,4 @@
-import { Banner, Collapsible, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
+import { Banner, Collapsible, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { BatchGrantResult, BatchGrantStatus } from '../shared.js';
 import { grantedBySession, groupGrantProblems, grantSummaryText } from './batchBypass.js';
 
@@ -8,7 +8,7 @@ const PROBLEM_TONE: Record<BatchGrantStatus, 'success' | 'danger' | 'warning'> =
  * The answer of a batch grant, in few lines: one summary (it counts bypasses: one per session and category), then ONE line per outcome that went wrong (the sessions,
  * their categories listed once, the status with the reason said once; failures first), and the granted sessions behind a collapsed list with their categories.
  */
-export function BatchGrantResults({ results, error, busy }: { results: readonly BatchGrantResult[]; error: string; busy: boolean }) {
+export function BatchGrantResults({ results, error }: { results: readonly BatchGrantResult[]; error: string }) {
   const problems = groupGrantProblems(results);
   const granted = grantedBySession(results);
   return (
@@ -39,7 +39,6 @@ export function BatchGrantResults({ results, error, busy }: { results: readonly 
           </VerticalStack>
         </Collapsible>
       )}
-      {busy ? <Spinner size="sm" label="Adding the bypass..." /> : null}
     </VerticalStack>
   );
 }
