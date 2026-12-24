@@ -9,7 +9,7 @@ export function StaleModuleNotice() {
   }
   return (
     <Banner variant="danger">
-      The page lost its link with agent-manager (it was restarted). Nothing was changed by the last action.
+      The page lost its link with agent-manager (it was restarted). Reload the page, then try the last action again.
       <ButtonAction variant="secondary" label="Reload" onClick={() => window.location.reload()} />
     </Banner>
   );
