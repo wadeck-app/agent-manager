@@ -193,8 +193,8 @@ export interface ManifestEntry {
   text: string;
   why: string;
   times?: number;
-  /** [U] The key and shape of the stdin rule are not documented in `machine help batch-allow`; run `--check` (offline) on the printed manifest before sending it. */
-  stdin?: { format: 'text'; chars: 'utf8-text'; max: '64k' };
+  /** The stdin rule of the entry: `chars` is an ARRAY of families (a whitelist; checked offline by `machine batch-allow --check`, 2026-12-24). */
+  stdin?: { format: 'text'; chars: readonly ['utf8-text']; max: '64k' };
 }
 
 export interface RemoteManifest {
@@ -218,7 +218,7 @@ export function buildManifest(): RemoteManifest {
         id: 'reply',
         text: `${REMOTE_PROGRAM} reply --json --session <s:uuid> --id <i:uuid> --origin <o:name>`,
         why: 'send a text message to one agent',
-        stdin: { format: 'text', chars: 'utf8-text', max: '64k' },
+        stdin: { format: 'text', chars: ['utf8-text'], max: '64k' },
       },
       { id: 'version', text: VERSION_COMMAND.join(' '), why: 'tell an old install from a missing permission' },
     ],

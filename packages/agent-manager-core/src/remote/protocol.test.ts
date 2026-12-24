@@ -35,7 +35,8 @@ describe('remote protocol', () => {
     const manifest = buildManifest();
     expect(manifest.entries.map((entry) => entry.id)).toEqual(['sessions-list', 'reply', 'version']);
     expect(manifest.entries[0]?.text).toBe(LIST_COMMAND.join(' '));
-    expect(manifest.entries[1]?.text).toContain('<s:uuid>');
+    // `machine batch-allow --check` refuses a string here (verified 2026-12-24): the whitelist is an array of families.
+    expect(manifest.entries[1]?.stdin).toEqual({ format: 'text', chars: ['utf8-text'], max: '64k' });
     expect(manifest.entries[1]?.stdin).toMatchObject({ format: 'text' });
     expect(JSON.stringify(manifest).length).toBeLessThan(64 * 1024);
   });
