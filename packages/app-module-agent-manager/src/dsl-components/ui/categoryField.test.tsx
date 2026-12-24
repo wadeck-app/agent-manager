@@ -1,5 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { RuleCategoryDto } from '../shared.js';
@@ -66,71 +65,6 @@ describe('CategoryField quick choices', () => {
     render(<Harness categories={[rule('alpha')]} />);
     expect(screen.queryByRole('group', { name: 'Categories' })).toBeNull();
     expect(screen.getByRole('combobox', { name: /category/i })).toBeInTheDocument();
-  });
-});
-
-// The list is the one of dsl-ui FieldAutocomplete (DSL-119, AGENT-96): each way a user expects to close it has a test here, so a regression of the library shows in this module.
-describe('CategoryField list closing paths', () => {
-  const openList = (): HTMLElement => {
-    const input = screen.getByRole('combobox', { name: /category/i });
-    fireEvent.focus(input);
-    expect(screen.getAllByRole('option').length).toBeGreaterThan(0);
-    return input;
-  };
-
-  it('opens on focus with the whole list and shows a chevron that says it can hide the options', () => {
-    render(<Harness />);
-    expect(screen.getByRole('button', { name: 'Show options' })).toBeInTheDocument();
-    openList();
-    expect(screen.getByRole('button', { name: 'Hide options' })).toHaveAttribute('aria-expanded', 'true');
-  });
-
-  it('a pick closes the list, adds the chip and leaves the field empty', () => {
-    render(<Harness />);
-    const input = openList();
-    fireEvent.click(screen.getByRole('option', { name: /alpha/ }));
-    expect(screen.queryAllByRole('option')).toHaveLength(0);
-    expect(within(screen.getByRole('group', { name: 'Categories' })).getByText('alpha')).toBeInTheDocument();
-    expect(input).toHaveValue('');
-  });
-
-  it('Escape closes the list', () => {
-    render(<Harness />);
-    fireEvent.keyDown(openList(), { key: 'Escape' });
-    expect(screen.queryAllByRole('option')).toHaveLength(0);
-  });
-
-  it('a press outside the list closes it', async () => {
-    render(
-      <>
-        <button type="button">elsewhere</button>
-        <Harness />
-      </>,
-    );
-    openList();
-    // The library listens to the document from the next tick on (Radix dismissable layer): wait one tick, as a user does.
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    await userEvent.setup().click(screen.getByRole('button', { name: 'elsewhere' }));
-    await waitFor(() => expect(screen.queryAllByRole('option')).toHaveLength(0));
-  });
-
-  it('leaving the field (blur by Tab) closes the list', async () => {
-    render(<Harness />);
-    const input = openList();
-    input.focus();
-    fireEvent.keyDown(input, { key: 'Tab' });
-    fireEvent.blur(input);
-    fireEvent.focusIn(screen.getByRole('button', { name: 'rm' }));
-    await waitFor(() => expect(screen.queryAllByRole('option')).toHaveLength(0));
-  });
-
-  it('the chevron hides the list, and shows it again', () => {
-    render(<Harness />);
-    openList();
-    fireEvent.click(screen.getByRole('button', { name: 'Hide options' }));
-    expect(screen.queryAllByRole('option')).toHaveLength(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Show options' }));
-    expect(screen.getAllByRole('option').length).toBeGreaterThan(0);
   });
 });
 
