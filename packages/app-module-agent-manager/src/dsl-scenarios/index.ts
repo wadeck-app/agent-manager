@@ -2614,6 +2614,34 @@ export default defineScenarios([
     },
   },
   {
+    id: 'hc-permission-unsupported-long-screen',
+    label: 'Terminal permission refused, with a long and tall screen tail',
+    hint: 'Select "Long screen": the screen block holds 15 lines, one of 160 characters. It must wrap and scroll inside the banner, never push the reply box out.',
+    pages: PAGES,
+    create: () => {
+      const id = '00000000-0000-4000-8000-0000000000b2';
+      const longLine = ` command: ${'curl --fail --silent --show-error https://example.invalid/releases/latest/download/archive.tar.gz '.repeat(2)}`.slice(0, 160);
+      return {
+        routes: routesOf({
+          rows: [row({ id, name: 'Long screen', state: 'needs-you', status: 'waiting', minutesAgo: 1, reason: 'permission prompt' })],
+          entries: { [id]: [userPrompt(1, 'u-ls-1', 'Download the archive'), assistantText(2, 'u-ls-2', 'Waiting for a decision.')] },
+          hcPermissions: {
+            [id]: {
+              ok: true,
+              sessionId: id,
+              state: 'unsupported',
+              terminal: 't22',
+              code: 'dialog-too-long',
+              reason: 'the terminal t22 cannot be answered from this page: the dialog is longer than the screen (hc says: approve Bash)',
+              fix: 'answer it in its terminal',
+              screenTail: [' Bash command', longLine, ...Array.from({ length: 11 }, (_, index) => `   line ${index + 1} of the command output`), ' > 1. Yes', ' Esc to cancel'],
+            },
+          },
+        }),
+      };
+    },
+  },
+  {
     id: 'stacked-banners',
     label: 'Two messages stacked above the reply box',
     hint: 'Select "Stacked": the composer block (transport unavailable) and the terminal permission refusal (unsupported dialog) fold into one banner with "and 1 more" and "Show all 2".',
