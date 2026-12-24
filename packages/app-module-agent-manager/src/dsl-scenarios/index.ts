@@ -364,6 +364,8 @@ function routesOf(data: ScenarioData): Record<string, ScenarioHandler> {
   const failedOnce = new Set<string>();
   const table: Record<string, ScenarioHandler> = {
     [`GET ${BASE}/csrf`]: () => ({ body: { ok: true, header: 'X-Agent-Manager-Csrf', token: 'mock-token' } }),
+    // The other machines (a page source too): no remote-peers.json, so the panel says none is configured instead of a red "could not be read" over every other scenario. The remote-* scenarios replace it.
+    [`GET ${BASE}/remote/peers`]: remoteHandlers('unconfigured')[`GET ${BASE}/remote/peers`]!,
     // The page sources of the Agents page (sessions-page.yaml): a scenario without a route for one of them leaves the page blank. The guardrails answer "nothing granted".
     [`GET ${BASE}/guardrails/overview`]: () => ({ body: emptyOverview() }),
     [`GET ${BASE}/guardrails/sessions/:id/grants`]: ({ params }: ScenarioRequest) => ({ body: { ok: true, code: '', sessionId: params['id'] ?? '', cwd: '/work/shop', cwdNote: '', grants: [], errorText: '' } satisfies SessionGrantsDto }),
@@ -818,6 +820,13 @@ function withDelay<T extends object>(answer: T): T & { delayMs: number } {
   return { delayMs: 800, ...answer };
 }
 
+/** A reason with this tag holds the answer of an Add bypass for an hour: the dialog stays on its busy state (the button loading, nothing else). */
+const HOLD_TAG = '[hold]';
+const HELD_MS = 60 * 60_000;
+function withHold<T extends object>(rationale: unknown, answer: T): T & { delayMs: number } {
+  return typeof rationale === 'string' && rationale.includes(HOLD_TAG) ? { ...answer, delayMs: HELD_MS } : withDelay(answer);
+}
+
 /**
  * A refusal as the shell fetcher gives it to a page action: the nested error of the route (`error`), and the top-level "message. hint" the fetcher throws
  * (`forShellFetcher` of backend/routeKit.ts; a code the page acts on is marked in front of it).
@@ -1122,7 +1131,7 @@ function bypassWritesScenario(): { routes: Record<string, ScenarioHandler> } {
           return { ...base, status: 'granted', code: '', text: `Granted ${category} (${mode})`, id: grant.id, cwd: '/work/shop' };
         });
         const added: GrantsAddedDto = { ok: true, sessionId, mode: mode as GrantModeDto, results, counts: countsOf(results) };
-        return withDelay({ body: added });
+        return withHold(rationale, { body: added });
       },
     },
   };
@@ -1335,7 +1344,7 @@ function batchWritesScenario(): { routes: Record<string, ScenarioHandler> } {
         );
         const answer: BatchGrantsOk = { ok: true, requestId, categories: names, mode: mode as GrantModeDto, replayed: false, results, counts: countsOf(results) };
         answers.set(`grants|${requestId}`, answer);
-        return withDelay({ body: answer });
+        return withHold(rationale, { body: answer });
       },
       [`POST ${BASE}/guardrails/batch/revoke`]: ({ body }: ScenarioRequest) => {
         const known = ['requestId', 'items'];
@@ -2307,14 +2316,14 @@ export default defineScenarios([
   {
     id: 'bypass-writes',
     label: 'Permissions tab writes (add and revoke a bypass) and a refused PIN',
-    hint: 'Select "Bypass: writes", open the Permissions tab: one bypass (rm, 30 min). "Add bypass" (choose kill or rm, a duration, a reason) puts a new row in the list; Revoke on a row (confirm) removes it and says it was revoked. "Bypass: refused": Add and Revoke both fail with "The PIN was entered more than 10 minutes ago ...": in the dialog for Add, above the list for Revoke (the page also shows it as a notification). Reload the page to start again.',
+    hint: 'Select "Bypass: writes", open the Permissions tab: one bypass (rm, 30 min). "Add bypass" (choose kill or rm, a duration, a reason) puts a new row in the list; Revoke on a row (confirm) removes it and says it was revoked. "Bypass: refused": Add and Revoke both fail with "The PIN was entered more than 10 minutes ago ...": in the dialog for Add, above the list for Revoke (the page also shows it as a notification). Reload the page to start again. A reason containing [hold] holds the Add bypass request for an hour: the dialog stays on its busy state (only the button shows loading).',
     pages: PAGES,
     create: bypassWritesScenario,
   },
   {
     id: 'batch-writes',
     label: 'Batch writes (send a message, add and remove bypasses) over five sessions with different answers',
-    hint: 'Select the five "Batch: ..." rows (checkbox of each row) and use the batch bar. "Send a message": every recipient gets its own line: alpha "sent", beta "queued", gamma "refused" (with the reason), delta "failed" (with the reason); the Retry button sends again only the refused and failed ones, and the delivered messages show in the reply status of alpha and beta. "Add a bypass" (pick kill or rm, a reason): alpha and beta are granted (open their Permissions tab to see the new bypass), gamma is refused, delta fails; pressing the button again with the same form grants nothing twice. "Remove bypasses": tick the bypasses; alpha and beta are revoked, gamma is refused, delta fails. Include "Batch: epsilon (PIN expired)" in any of the three: the whole batch fails with "The PIN was entered more than 10 minutes ago ..." and the dialog keeps its form. Reload the page to start again.',
+    hint: 'Select the five "Batch: ..." rows (checkbox of each row) and use the batch bar. "Send a message": every recipient gets its own line: alpha "sent", beta "queued", gamma "refused" (with the reason), delta "failed" (with the reason); the Retry button sends again only the refused and failed ones, and the delivered messages show in the reply status of alpha and beta. "Add a bypass" (pick kill or rm, a reason): alpha and beta are granted (open their Permissions tab to see the new bypass), gamma is refused, delta fails; pressing the button again with the same form grants nothing twice. "Remove bypasses": tick the bypasses; alpha and beta are revoked, gamma is refused, delta fails. Include "Batch: epsilon (PIN expired)" in any of the three: the whole batch fails with "The PIN was entered more than 10 minutes ago ..." and the dialog keeps its form. Reload the page to start again. A reason containing [hold] holds the Add bypass request for an hour: the dialog stays on its busy state (only the button shows loading).',
     pages: PAGES,
     create: batchWritesScenario,
   },

@@ -61,7 +61,7 @@ export function RemotePeerBlock({ peer, ageMs, onChanged }: { peer: RemotePeerDt
         </VerticalStack>
       )}
       {row === undefined ? null : <RemoteReplyBox key={row.key} row={row} onSettled={onChanged} />}
-      <Collapsible title="Allow manifest (what this machine asks that one to allow)" bare>
+      <Collapsible title="Allow manifest" bare>
         <VerticalStack gap="gap-1">
           <Text text="Check it offline first, then send it (the Ask for the set button does the second):" size="xs" tone="muted" />
           <CodeBlock text={peer.manifestCheckCommand} wrap copyable ariaLabel={`Check the manifest for ${peer.peer}`} />

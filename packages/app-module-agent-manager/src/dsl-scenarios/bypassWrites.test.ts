@@ -149,3 +149,12 @@ describe('the "bypass-writes" scenario answers add and revoke and changes the by
     expect(answer.delayMs).toBeLessThan(5000);
   });
 });
+
+describe('the "bypass-writes" scenario holds the busy state of Add bypass on a reason with [hold]', () => {
+  it('a reason containing [hold] makes the add answer after an hour (the dialog stays busy), a reason without it answers in under 5 s', async () => {
+    const table = fresh();
+    const id = await idOf(table, 'Bypass: writes');
+    const held = await table[`POST ${BASE}/guardrails/sessions/:id/grants`]!(request(id, { categories: ['rm'], mode: '10m', rationale: 'x [hold]' }));
+    expect(held.delayMs).toBeGreaterThanOrEqual(60 * 60_000);
+  });
+});

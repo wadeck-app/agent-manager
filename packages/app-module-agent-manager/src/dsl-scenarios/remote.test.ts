@@ -75,3 +75,10 @@ describe('the remote scenarios hold the states that cannot be reached for real',
     }
   });
 });
+
+describe('every scenario of the page answers the remote peers source', () => {
+  it('a scenario without a route for it makes the page show "The other machines could not be read" over a state that has nothing to do with machines', () => {
+    const missing = scenarios.filter((scenario) => scenario.pages.length > 0 && scenario.create().routes[`GET ${BASE}/remote/peers`] === undefined).map((scenario) => scenario.id);
+    expect(missing).toEqual([]);
+  });
+});

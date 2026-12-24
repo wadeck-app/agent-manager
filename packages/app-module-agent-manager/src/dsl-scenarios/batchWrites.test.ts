@@ -203,3 +203,14 @@ describe('the "batch-writes" scenario answers the batch send, add and remove of 
     expect(await grantsOf(table, ids.alpha)).toHaveLength(1);
   });
 });
+
+describe('the "batch-writes" scenario holds the busy state of the batch Add bypass on a reason with [hold]', () => {
+  it('a reason containing [hold] makes the batch grant answer after an hour', async () => {
+    const table = fresh();
+    const ids = await idsOf(table);
+    const held = await table[GRANTS]!(request('s', { requestId: 'h-1', categories: ['rm'], mode: '10m', rationale: 'x [hold]', sessions: [ids.alpha] }));
+    expect(held.delayMs).toBeGreaterThanOrEqual(60 * 60_000);
+    const normal = await table[GRANTS]!(request('s', { requestId: 'h-2', categories: ['rm'], mode: '10m', rationale: 'x', sessions: [ids.alpha] }));
+    expect(normal.delayMs).toBeLessThan(5000);
+  });
+});
