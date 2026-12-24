@@ -42,6 +42,10 @@
       "types": "./dist/reply/index.d.ts",
       "default": "./dist/reply/index.js"
     },
+    "./remote": {
+      "types": "./dist/remote/index.d.ts",
+      "default": "./dist/remote/index.js"
+    },
     "./transcript": {
       "types": "./dist/transcript/index.d.ts",
       "default": "./dist/transcript/index.js"

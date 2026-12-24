@@ -17,6 +17,7 @@ Status: each file marks claims `[V]` (lead re-read the source), `agent report` (
 | `permission-prompt-remote-answer.md` | How to answer a pending permission prompt from another process: `hc keys` (herdr-core, proven), PermissionRequest hook (proven, future prompts), inbox socket frames (none), Remote Control/Channels (not on Bedrock); ranked, with measurements |
 | `hc-keys-approval.md` | Keys measured on the real dialog (enter = allow once, esc = deny, same as option 3), dialog layout, trust-dialog trap, live test of HcLauncher + HcApproval |
 | `task-nudger.md` | Contract of a queue `cli` subscriber and of `onTaskCreated` for the proposed central task nudger (#209, D66): fit, retries, dedupe key, gaps; not built |
+| `cross-machine-agents.md` | Agents of the other machines through `machine run` (AGENT-87, T-37): design, what `machine` help says, phase 1 backend built, what is missing |
 | `../../../../poc/` | PoC scripts (`scripts/`) and raw results (`results/*.json`); not specs, delete only after the lead's cleanup request |
 
 ## How to re-verify

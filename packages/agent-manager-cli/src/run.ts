@@ -57,14 +57,14 @@ function checkPositionals(command: Command, positionals: readonly string[]): str
   return [...positionals];
 }
 
-async function execute(command: Command, rest: readonly string[], io: Io, env: NodeJS.ProcessEnv, cwd: string, log: InvocationLog): Promise<number> {
+async function execute(command: Command, rest: readonly string[], io: Io, env: NodeJS.ProcessEnv, cwd: string, log: InvocationLog, stdin: (() => Promise<string>) | undefined): Promise<number> {
   const label = `agent-manager ${command.name}`;
   const parsed = parseArgs(rest, optionsOf(command), label);
   if (parsed.options.flag('help')) {
     return print(io, commandHelp(command));
   }
   const args = checkPositionals(command, parsed.positionals);
-  const context: Context = { io, env, cwd, configDir: defaultConfigDir(env), options: parsed.options, log };
+  const context: Context = { io, env, cwd, configDir: defaultConfigDir(env), options: parsed.options, log, ...(stdin === undefined ? {} : { stdin }) };
   const output: CommandOutput = await command.run(context, args);
   if (parsed.options.flag('json')) {
     // A command that wrote its own output has no result to print.
@@ -99,12 +99,12 @@ function report(error: unknown, io: Io): Failure {
  * Never touches `process`: the caller supplies argv, the writers, the environment and the working directory.
  * Every invocation is logged in <config folder>/logs (see invocationLog.ts).
  */
-export async function run(argv: readonly string[], io: Io, env: NodeJS.ProcessEnv, cwd: string): Promise<number> {
+export async function run(argv: readonly string[], io: Io, env: NodeJS.ProcessEnv, cwd: string, stdin?: () => Promise<string>): Promise<number> {
   const log = openInvocationLog(defaultConfigDir(env), argv, (reason) => io.err(`warning: could not write the log (${reason})`));
   try {
     const dispatch = splitCommand(argv, COMMANDS.map((c) => c.name));
     const command = COMMANDS.find((c) => c.name === dispatch.name);
-    const exitCode = command === undefined ? withoutCommand(argv, dispatch, io) : await execute(command, dispatch.rest, io, env, cwd, log);
+    const exitCode = command === undefined ? withoutCommand(argv, dispatch, io) : await execute(command, dispatch.rest, io, env, cwd, log, stdin);
     log.outcome(exitCode);
     return exitCode;
   } catch (error) {

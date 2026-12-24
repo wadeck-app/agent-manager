@@ -15,7 +15,7 @@ export interface Harness {
   /** Environment that redirects the config folder, the home and npm into the temporary root, with the automatic update switched off. */
   env: NodeJS.ProcessEnv;
   /** Runs the CLI in-process. */
-  cli: (argv: string[], options?: { env?: NodeJS.ProcessEnv }) => Promise<Outcome>;
+  cli: (argv: string[], options?: { env?: NodeJS.ProcessEnv; stdin?: string }) => Promise<Outcome>;
   cleanup: () => void;
 }
 
@@ -53,7 +53,7 @@ export function makeHarness(): Harness {
     cli: async (argv, options = {}) => {
       const out: string[] = [];
       const err: string[] = [];
-      const code = await run(argv, { out: (line) => out.push(line), err: (line) => err.push(line) }, { ...env, ...options.env }, root);
+      const code = await run(argv, { out: (line) => out.push(line), err: (line) => err.push(line) }, { ...env, ...options.env }, root, options.stdin === undefined ? undefined : () => Promise.resolve(options.stdin!));
       return { code, out: out.join('\n'), err: err.join('\n') };
     },
     cleanup: () => removeTempDir(root),

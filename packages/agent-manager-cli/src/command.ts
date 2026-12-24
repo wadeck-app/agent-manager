@@ -21,6 +21,8 @@ export interface Context {
   configDir: string;
   options: Options;
   log: InvocationLog;
+  /** The whole standard input as text (a command that takes its data there, e.g. `reply`). Undefined when the caller gave none. */
+  stdin?: () => Promise<string>;
 }
 
 /** A command. Its name is the full name: `start`, `cli update`. */

@@ -26,7 +26,7 @@ function ids(): string[] {
 }
 
 /** A failure of the reply side already says what happened and what to do. */
-async function guarded<T>(work: () => Promise<T>): Promise<T> {
+export async function guarded<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work();
   } catch (error) {
@@ -42,13 +42,13 @@ async function readConfig(configDir: string): Promise<TransportsConfig> {
 }
 
 /** The registry with the pid-reuse check (decision 30): a pid taken by another program is not alive, with the reason. */
-function readRegistry(context: Context): ReturnType<typeof readSessionRegistry> {
+export function readRegistry(context: Context): ReturnType<typeof readSessionRegistry> {
   const inspector = processInspector(context.env);
   return readSessionRegistry(resolveSessionsDir(context.env), inspector === undefined ? {} : { inspector });
 }
 
 /** The session of `--session`:its full id, or a prefix that matches exactly one session of the registry. */
-async function findSession(context: Context, wanted: string): Promise<Session> {
+export async function findSession(context: Context, wanted: string): Promise<Session> {
   const dir = resolveSessionsDir(context.env);
   const registry = await readRegistry(context);
   if (!registry.ok) {

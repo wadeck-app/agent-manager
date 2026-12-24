@@ -39,6 +39,7 @@ import { sessionFromOwned } from './daemon/ownedJoin.js';
 import type { OwnedSource } from './daemon/ownedSource.js';
 import { OWNED_TRANSPORT_ID, createOwnedTransport } from './daemon/ownedTransport.js';
 import type { GuardrailsOptions } from './guardrailsRoutes.js';
+import type { RemoteOptions } from './remoteRoutes.js';
 import { findSession } from './sessionLookup.js';
 import type { RouteAnswer, RouteKit } from './routeKit.js';
 import { RequestError, ok, queryValue } from './routeKit.js';
@@ -61,6 +62,8 @@ export interface ModuleOptions {
   hcApproval?: HcApproval;
   /** POST /daemon/start: the spawn, the config folder and the waits. Default: the real spawn of `node <cli bundle> start`. Tests give a fake spawn. */
   daemonStart?: Omit<DaemonStarterOptions, 'daemon'>;
+  /** The agents of the other machines (AGENT-87, T-37): the transport, the configured peers. Default: `machine run`, <config dir>/remote-peers.json. Tests give a fake transport. */
+  remote?: RemoteOptions;
 }
 
 /** Images of one reply. */

@@ -37,6 +37,9 @@
  * | GET /guardrails/overview, /denials      | not sensitive | read-only, no command text (see threat-model T-13) |
  * | GET /sessions/:sessionId/log/entry      | not sensitive (read) | the whole content of ONE entry the log shortened, from one transcript line, see below (T-25) |
  * | GET /sessions/:sessionId/log/image      | not sensitive (read) | ONE image of a user message from the inline base64 of one transcript line, never from a disk path, see below (T-36) |
+ * | POST /remote/:peer/sessions/:sessionId/reply | sensitive | sends a message to an agent of ANOTHER machine through `machine run` (may wake the peer; threat-model T-37) |
+ * | POST /remote/:peer/ask-for-set          | sensitive     | sends the allow manifest to a peer: asks its owner once, grants nothing (T-37) |
+ * | POST /remote/:peer/wake                 | not sensitive | wakes a configured peer (`machine wake`, Wake-on-LAN): no input but the name of a configured peer, one click, CSRF-guarded (T-37) |
  *
  * Why the folder reads carry no PIN: a PIN dialog per click would make a folder tree unusable, and what they answer is bounded by construction, not by the PIN:
  * folder NAMES (never a file or a content) inside the roots of the user's choice (`launchRoots`) and the parents of the folders his sessions already run in;
@@ -60,6 +63,10 @@ export const SENSITIVE_ROUTES: readonly string[] = [
   'POST /sessions/batch/reply',
   'POST /sessions/:sessionId/reply',
   'POST /sessions/:sessionId/hc-permission',
+  // A typed message to a session of another machine (T-37): the same power as a local reply, over `machine run`; the peer name must be one of remote-peers.json and the session one of its last list.
+  'POST /remote/:peer/sessions/:sessionId/reply',
+  // Sends the allow manifest to a configured peer (T-37): asks its owner, grants nothing; a click only.
+  'POST /remote/:peer/ask-for-set',
   // Removes a bypass: a guardrail is back for that session. Runs the plugin's admin CLI; the folder comes from the session, never from the caller (T-22).
   'POST /guardrails/grants/:id/revoke',
   // Creates a bypass: a guardrail is lifted for that session. The route reads the user's PIN access token from the Authorization header and hands it to the plugin's CLI (stdin only); session and folder come from the URL and the registry, never the body (T-23).
@@ -80,6 +87,8 @@ export const NOT_SENSITIVE_ROUTES: readonly string[] = [
   'POST /groups/:id/delete',
   // Starts the daemon (a process spawn) with a fixed command line from <config dir>/cli-bundle.json: no input, a singleton the user already owns, one start in flight (threat-model T-35). The CSRF guard still applies.
   'POST /daemon/start',
+  // Wake-on-LAN of a peer the user configured (T-37): no body, no data, nothing sent to a session. The CSRF guard still applies.
+  'POST /remote/:peer/wake',
   'POST /sessions/:sessionId/group',
   'POST /sessions/:sessionId/pin',
   'POST /sessions/:sessionId/seen',

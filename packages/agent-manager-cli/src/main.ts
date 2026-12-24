@@ -1,11 +1,23 @@
 #!/usr/bin/env node
 import { UpdateManager } from '@wadeck-app/shared-cli';
 import { defaultConfigDir } from './configDir.js';
-import { getErrorMessage } from './errors.js';
+import { CliError, getErrorMessage } from './errors.js';
 import { showUpdateNotice } from './noticeGlue.js';
 import { PACKAGE_NAME, UPDATER_BUNDLE_NAME, ownBundlePath } from './ownBundle.js';
 import { run } from './run.js';
 import { currentVersion } from './version.js';
+
+/** The whole standard input. A terminal is refused: a command that needs text there must be piped, never wait on a keyboard. */
+async function readStdin(): Promise<string> {
+  if (process.stdin.isTTY) {
+    throw new CliError('nothing is piped on the standard input: pipe the text, e.g.  echo "text" | agent-manager reply --session <id>');
+  }
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) {
+    chunks.push(Buffer.from(chunk as Buffer));
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
 
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
@@ -27,6 +39,7 @@ async function main(): Promise<void> {
     },
     process.env,
     process.cwd(),
+    readStdin,
   );
   // After every command, a detached background run looks for a newer version (never for a development build, and a no-op in a build without updater bundle).
   updates.scheduleBackgroundUpdate(ownBundlePath(), UPDATER_BUNDLE_NAME, currentVersion());
