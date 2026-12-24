@@ -10,11 +10,14 @@ export interface StatusIconProps {
   size?: 'xs' | 'sm' | 'md';
 }
 
+/** The dsl-ui tone of each state icon (idle and ended keep the default one). */
+const STATE_TONE: Record<AgentState, 'danger' | 'info' | 'warning' | undefined> = { 'needs-you': 'danger', done: 'info', working: 'warning', other: 'warning', idle: undefined, ended: undefined };
+
 /** The icon of a state. Decorative unless `labelled`; the state text lives in the row label or the tooltip. */
 export function StatusIcon({ state, labelled = true, size }: StatusIconProps) {
   const look = STATE_LOOK[state];
   const iconName = STATE_ICON_NAMES[state];
-  const tone = look.text === 'text-hue-red' ? 'danger' : look.text === 'text-hue-blue' ? 'info' : look.text === 'text-hue-yellow' ? 'warning' : look.text === 'text-hue-orange' ? 'warning' : undefined;
+  const tone = STATE_TONE[state];
   const spin = state === 'working';
   return <Icon name={iconName} size={size} label={labelled ? look.label : undefined} tone={tone} spin={spin} />;
 }
