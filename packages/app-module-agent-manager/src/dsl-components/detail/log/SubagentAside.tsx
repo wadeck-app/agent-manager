@@ -2,7 +2,7 @@ import { Banner, Divider, HorizontalStack, Icon, IconButton, ScrollArea, Text, T
 import { recentChipLabel, recentChipRows, recentChipTooltip, useMediaQuery, useMinWidth, useNow, type AgentRow } from '../deps.js';
 import type { BackgroundTasksState } from './useBackgroundTasks.js';
 import { PermissionsPanel } from '../permissions/PermissionsPanel.js';
-import type { SessionGrantsFeed } from '../permissions/useSessionGrants.js';
+import { activeBypassesOf, type SessionGrantsFeed } from '../permissions/useSessionGrants.js';
 import { AsidePanelShell } from '@/dsl-forks/AsidePanelShell.js';
 import { CollapsedAsideRail } from '@/dsl-forks/CollapsedAsideRail.js';
 import { IconCounter } from '@/dsl-forks/IconCounter.js';
@@ -70,7 +70,7 @@ export function SubagentAside({ collapsed, onCollapsed, problem, onDismissProble
   // On a phone the open rail floats over the log (it would leave the log a sliver beside it).
   const phone = useMediaQuery('(max-width: 599px)');
   const total = `${counts.total} sub-agent${counts.total === 1 ? '' : 's'}`;
-  const bypasses = grants.view?.active;
+  const bypasses = activeBypassesOf(grants);
   const permissionsLabel = bypasses === undefined ? 'Permissions' : `Permissions: ${bypasses} active bypass${bypasses === 1 ? '' : 'es'}`;
   // The region is named after the tab it shows.
   const ariaLabel = tab === 'permissions' ? 'Permissions' : 'Sub-agents';

@@ -44,6 +44,23 @@ export interface SessionGrantsFeed {
   reload: () => void;
 }
 
+/**
+ * The number the rail says ("Permissions: N active bypasses"): the bypasses the tab lists. With the admin CLI answering, this session's own are the CLI's (the files overview
+ * can miss them: it reads the plugin files and may fail on some, AGENT-98); the other sessions of the project come from the files. Never a 0 that nothing proves: with
+ * no CLI answer and unreadable files, or no source yet, there is no number (the label is the plain "Permissions").
+ */
+export function activeBypassesOf(feed: Pick<SessionGrantsFeed, 'cli' | 'view' | 'overview'>): number | undefined {
+  const { cli, view, overview } = feed;
+  if (cli.kind === 'ok') {
+    return cli.data.grants.length + (view?.project.length ?? 0);
+  }
+  if (view === undefined) {
+    return undefined;
+  }
+  const filesIncomplete = overview !== undefined && overview.problems.length > 0;
+  return view.active === 0 && (filesIncomplete || cli.kind !== 'missing') ? undefined : view.active;
+}
+
 /** The overview and this session's CLI grants, the page sources `guardrails` and `grants` (read-only, no PIN, polled by the view): nothing here requests. `reload` re-runs both now. */
 export function useSessionGrants(session: Pick<AgentRow, 'sessionId' | 'cwd'>): SessionGrantsFeed {
   const feed = useGuardrailsFeed();
