@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { render } from './renderWithFeed.js';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { overview } from '@/commons/situations/permissions.js';
 
 import { permissionsOf, row } from '../deps.js';
@@ -8,13 +8,21 @@ import type { CliGrantDto, SessionGrantsDto } from '../deps.js';
 import type { PageActions } from './GuardrailsFeedContext.js';
 import { PermissionsPanel } from './PermissionsPanel.js';
 
+// The clock is frozen: EXPIRY is read once when the file loads, and in a long full run the "10 min left" text became "9 min left" and failed this file (seen twice, 2026-12-24).
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(FROZEN_NOW);
+});
+
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
 const SID = '00000000-0000-4000-8000-000000000001';
 const session = row({ sessionId: SID, cwd: '/w/shop' });
-const EXPIRY = Date.now() + 600_000;
+const FROZEN_NOW = new Date(2026, 11, 24, 12, 0, 0);
+const EXPIRY = FROZEN_NOW.getTime() + 600_000;
 const grant = (id: string, category: string, over: Partial<CliGrantDto> = {}): CliGrantDto => ({ id, category, mode: 'ttl', sessionId: SID, expiresAt: EXPIRY, remainingMs: 600_000, remainingText: '10 min', usesLeft: null, reason: 'clean the build folder', origin: null, ...over });
 const data = (grants: CliGrantDto[]): SessionGrantsDto => ({ ok: true, code: '', sessionId: SID, cwd: '/w/shop', cwdNote: '', grants, errorText: '' });
 const revoked = (id: string, category: string) => ({ ok: true, id, category, sessionId: SID, cwd: '/w/shop', auditError: '' });
