@@ -20,7 +20,7 @@ function request(id: string, body: unknown = undefined): ScenarioRequest {
 
 type Table = ReturnType<typeof fresh>;
 
-const NAMES = { alpha: 'Batch: alpha', beta: 'Batch: beta (queued)', gamma: 'Batch: gamma (refuses)', delta: 'Batch: delta (fails)', epsilon: 'Batch: epsilon (PIN expired)' };
+const NAMES = { alpha: 'Batch: alpha', beta: 'Batch: beta (queued)', gamma: 'Batch: gamma (refuses)', delta: 'Batch: delta (fails)', epsilon: 'Batch: epsilon (PIN expired)', zeta: 'Batch: zeta (module restarted)' };
 
 async function idsOf(table: Table): Promise<Record<keyof typeof NAMES, string>> {
   const sessions = ((await table[`GET ${BASE}/sessions`]!(request('s'))).body as SessionsOk).sessions;
@@ -31,7 +31,7 @@ async function idsOf(table: Table): Promise<Record<keyof typeof NAMES, string>> 
     }
     return found.sessionId;
   };
-  return { alpha: idOf(NAMES.alpha), beta: idOf(NAMES.beta), gamma: idOf(NAMES.gamma), delta: idOf(NAMES.delta), epsilon: idOf(NAMES.epsilon) };
+  return { alpha: idOf(NAMES.alpha), beta: idOf(NAMES.beta), gamma: idOf(NAMES.gamma), delta: idOf(NAMES.delta), epsilon: idOf(NAMES.epsilon), zeta: idOf(NAMES.zeta) };
 }
 
 const messagesOf = async (table: Table, id: string) => ((await table[`GET ${BASE}/sessions/:id/reply/status`]!(request(id))).body as ReplyStatusOk).messages;
@@ -103,6 +103,25 @@ describe('the "batch-writes" scenario answers the batch send, add and remove of 
     expect(answer.body).toMatchObject({ ok: false, error: { code: 'pin-expired', message: expect.any(String), hint: expect.any(String) } });
     expect(messageOf(answer)).toContain('PIN');
     expect(await messagesOf(table, ids.alpha)).toEqual([]);
+  });
+
+  it('a session of the "module restarted" kind is refused with the csrf-invalid code at EVERY try (the stale state is held), on all three routes, and nothing is granted or sent', async () => {
+    const table = fresh();
+    const ids = await idsOf(table);
+    for (const [route, body] of [
+      [REPLY, { ids: [ids.alpha, ids.zeta], text: 'x', requestId: 'z-1' }],
+      [GRANTS, { requestId: 'z-2', categories: ['kill'], mode: '10m', rationale: 'stop the stuck servers', sessions: [ids.alpha, ids.zeta] }],
+      [REVOKE, { requestId: 'z-3', items: [{ sessionId: ids.zeta, grantId: 'x' }] }],
+    ] as const) {
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const answer = await table[route]!(request('s', body));
+        expect(answer.status).toBe(403);
+        expect(answer.body).toMatchObject({ ok: false, error: { code: 'csrf-invalid' } });
+        expect(messageOf(answer)).toMatch(/^\[csrf-invalid\] /);
+      }
+    }
+    expect(await messagesOf(table, ids.alpha)).toEqual([]);
+    expect(await grantsOf(table, ids.alpha)).toHaveLength(1);
   });
 
   it('add: every session has its own answer, the granted ones have the new bypass in their grants, the same requestId grants nothing twice', async () => {

@@ -137,3 +137,15 @@ Still [U]: the key of the stdin rule in a manifest entry (`stdin: {format, chars
 UI (2026-12-24): section "Other machines" under the list of the Agents page (`dsl-components/remote`), collapsed; per machine a chip (ok with a counting age, checking, asleep, not allowed, old version, error), the fix text, rows `<machine>/<agent>` (stale rows kept, marked "(last answer)"), a small remote reply box (the local composer is tied to the pending and draft stores and the transport picker; a failed send keeps its message id, Retry resends it), Wake and Ask for the set (clicks only), the two manifest commands. Page actions `readRemotePeers`, `sendRemoteReply`, `wakeRemotePeer`, `askRemoteSet`. Scenarios `remote-asleep`, `remote-stale`, `remote-not-allowed`, `remote-send-fail`, `remote-other-states`, `remote-unconfigured`.
 
 Missing: the check in a browser (`app-core-cli dev` keeps its data in `<module-dir>/.app-core-dev`, which holds the user's dev data and is in use by a server on this machine: no isolated run was started), remote agents in the Tree/Groups/Inbox lists (only the panel shows them), the log of a remote agent, pins, marks and groups of remote agents, the A/B dock variants, a reply to a daemon-hosted session that has no registry entry.
+
+## Built 2026-12-24 (phase 2a, AGENT-92: remote agents in the lists)
+
+Remote agents are rows of Tree, Groups and Inbox (not Custom: it arranges this machine's agents in user groups; they stay in the panel). The page makes them from the last peer answer (`remote/remoteRows.ts`), as `SessionRowDto` with `remote` set; no route sends that field. One poll (`useRemotePeers` in the Workspace) feeds the lists and the panel.
+
+- Id `<machine>:<session>` (a colon marks a remote id; a local id is a UUID). Name `<machine>/<agent>`, plug chip (warning clock when stale), stale rows faded.
+- Read-only: no menu, drag, tick, pin, flag, group, seen marker, stop, hand over, log. Grey controls say why (`REMOTE_READ_ONLY_REASON`, `REMOTE_LOG_REASON`). The selection provider drops any id the page does not list as local.
+- Opening a row writes nothing here or there and makes no request. Detail (`RemoteDetail`): facts from the last answer, "Last answer N min ago", the existing reply box (sends the original machine and session spelling).
+- Tree folders of a machine are keyed `<machine>:<folder>` and name the machine.
+- A remote id in the address that no machine lists: warning, never an Adopt offer.
+
+Not verified: clock skew between machines (the "In this state" age uses the peer's `statusUpdatedAt`); a real peer. Phase 2b (remote log) and everything MACH-171 replaces are untouched.

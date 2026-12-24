@@ -34,8 +34,10 @@ function stubFetch(routes: Record<string, Route>): { calls: Call[] } {
       }
       const answer = typeof route === 'function' ? await route(call) : route;
       if ((answer.status ?? 200) >= 400) {
+        // The shell fetcher throws the top-level `message` of the body (the route kit puts the marked "message. hint" there), else the nested one.
         const { message, hint } = (answer.body as { error: { message: string; hint: string } }).error;
-        throw Object.assign(new Error(`${message}. ${hint}`), { status: answer.status });
+        const top = (answer.body as { message?: string }).message;
+        throw Object.assign(new Error(top ?? `${message}. ${hint}`), { status: answer.status });
       }
       return answer.body;
     };
@@ -57,6 +59,15 @@ const rows = [shopA, shopB, api];
 const RULES = (id: string): string => `GET /guardrails/sessions/${id}/rules`;
 const GRANTS = (id: string): string => `GET /guardrails/sessions/${id}/grants`;
 const ADD = 'POST /guardrails/batch/grants';
+// The refusal of the module for a token of an earlier run, as the route kit sends it to the shell fetcher (backend/csrf.ts, backend/routeKit.ts).
+const STALE = {
+  status: 403,
+  body: {
+    ok: false,
+    error: { code: 'csrf-invalid', message: 'The X-Agent-Manager-Csrf token is not one issued by this module run', hint: 'Fetch a new token with GET /csrf and retry once. A script must not call this route (T-08).' },
+    message: '[csrf-invalid] The X-Agent-Manager-Csrf token is not one issued by this module run. Fetch a new token with GET /csrf and retry once. A script must not call this route (T-08).',
+  },
+};
 const REVOKE = 'POST /guardrails/batch/revoke';
 
 /** The rules routes: /w/shop lifts rm and git-push, /w/api lifts rm and kill. Only the first session of a folder is asked. */
@@ -613,6 +624,35 @@ describe('BatchRemoveBypassDialog', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove 1 bypass' }));
     await waitFor(() => expect(post(calls, '/guardrails/batch/revoke')).toBeDefined());
     expect((post(calls, '/guardrails/batch/revoke')?.body as { items: unknown[] }).items).toEqual([{ sessionId: shopA.sessionId, grantId: 'aaaaaaa1' }]);
+  });
+
+  it('Add bypass: a stale token is asked again once by itself and the bypass is granted without any message', async () => {
+    let tries = 0;
+    const granted1 = [granted(shopA, 'c0ffee01'), granted(shopB, 'c0ffee02'), granted(api, 'c0ffee03')];
+    stubFetch({
+      ...CSRF,
+      ...rulesRoutes(),
+      [ADD]: () => {
+        tries += 1;
+        return tries === 1 ? STALE : { body: { ok: true, requestId: 'r', categories: ['rm'], mode: 'once', replayed: false, results: granted1, counts: { granted: 3, refused: 0, failed: 0, 'not-attempted': 0 } } };
+      },
+    });
+    render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
+    const dialog = await screen.findByRole('dialog');
+    await fillAndSubmit(dialog);
+    await screen.findByText('3 bypasses granted');
+    expect(tries).toBe(2);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('Add bypass: a token that stays stale says it in plain words (no route, header or T-xx id) and the page offers Reload', async () => {
+    stubFetch({ ...CSRF, ...rulesRoutes(), [ADD]: STALE });
+    render(<BatchAddBypassDialog rows={rows} onClose={vi.fn()} />);
+    const dialog = await screen.findByRole('dialog');
+    await fillAndSubmit(dialog);
+    const alert = await within(dialog).findByRole('alert');
+    expect(alert).toHaveTextContent(/Reload the page/);
+    expect(alert.textContent).not.toMatch(/GET \/|csrf|X-Agent-Manager|T-\d\d|script/i);
   });
 
   it('a refusal of the whole request is an alert and the dialog stays; Escape closes', async () => {

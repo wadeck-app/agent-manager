@@ -37,6 +37,9 @@ export function SelectionProvider({ existing, children }: { existing: ReadonlySe
   const [selected, setSelected] = useState<ReadonlySet<string>>(NONE);
   const [mode, setModeState] = useState(false);
   const anchor = useRef<string | undefined>(undefined);
+  // A batch acts on this machine's agents only: an id the page does not list as one (an agent of another machine, AGENT-92) is never taken in, whoever asks.
+  const existingRef = useRef(existing);
+  existingRef.current = existing;
 
   useEffect(() => {
     setSelected((current) => pruneSelection(current, existing));
@@ -46,6 +49,9 @@ export function SelectionProvider({ existing, children }: { existing: ReadonlySe
   }, [existing]);
 
   const toggle = useCallback((id: string) => {
+    if (!existingRef.current.has(id)) {
+      return;
+    }
     anchor.current = id;
     setModeState(true);
     setSelected((current) => {
@@ -57,7 +63,7 @@ export function SelectionProvider({ existing, children }: { existing: ReadonlySe
     });
   }, []);
   const selectRange = useCallback((id: string, visible: readonly string[]) => {
-    const ids = rangeBetween(visible, anchor.current, id);
+    const ids = rangeBetween(visible, anchor.current, id).filter((candidate) => existingRef.current.has(candidate));
     if (anchor.current === undefined) {
       anchor.current = id;
     }
@@ -68,7 +74,7 @@ export function SelectionProvider({ existing, children }: { existing: ReadonlySe
     setModeState(true);
     setSelected((current) => {
       const next = new Set(current);
-      for (const id of ids) {
+      for (const id of ids.filter((candidate) => existingRef.current.has(candidate))) {
         if (on) {
           next.add(id);
         } else {

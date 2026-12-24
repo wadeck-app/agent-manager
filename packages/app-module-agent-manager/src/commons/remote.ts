@@ -30,6 +30,19 @@ export interface RemoteRowDto {
   stale: boolean;
 }
 
+/**
+ * A remote agent as the Agents page keeps it inside its lists (Tree, Groups, Inbox): made by the page from the last peer list, NEVER sent by a server (phase 2a, AGENT-92).
+ * A row that carries it is read-only on this machine: no pin, mark, group, seen marker, stop or log; the only write is the text reply (RemoteReplyBox).
+ */
+export interface RemoteAgentInfo {
+  /** The row of the last list answer, as the server sent it (the original spelling of the machine and of the session id). */
+  row: RemoteRowDto;
+  /** The chip of its machine at that answer. */
+  chip: { kind: PeerChipKind; text: string };
+  /** Epoch ms (this machine's clock) of the answer the row comes from; absent when the machine never answered. */
+  answeredAt?: number;
+}
+
 export interface PeerFailureDto {
   code: string;
   message: string;

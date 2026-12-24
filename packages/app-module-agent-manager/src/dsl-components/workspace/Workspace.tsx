@@ -9,7 +9,7 @@ import { filterSessions, parseQuery } from '../logic/fuzzy.js';
 import { agentId } from '../logic/states.js';
 import type { CustomGroupDto, ApiError, OwnedSessionDto, SessionRowDto } from '../shared.js';
 import { NoticesButton } from '../ui/Notices.js';
-import { workspaceNotices, actionSummary, type NoticeItem } from '../logic/notices.js';
+import { noticeItemsOf } from './noticeItems.js';
 import { useNow } from '../ui/hooks.js';
 import { DetailPane } from './DetailPane.js';
 import { ListColumn } from './ListColumn.js';
@@ -17,7 +17,8 @@ import { ListFooter } from './ListFooter.js';
 import { Toolbar } from './Toolbar.js';
 import { WorkspaceProviders } from './WorkspaceProviders.js';
 import { liveThreadCounter } from './workspaceModel.js';
-import { RemotePeersPanel } from '../remote/RemotePeersPanel.js';
+import { RemotePeersView } from '../remote/RemotePeersView.js';
+import { useRemoteAgents } from './useRemoteAgents.js';
 import { useCustomGroups } from './useCustomGroups.js';
 import { useAnchorFocus } from './useAnchorFocus.js';
 import { useInFlight } from './useInFlight.js';
@@ -66,7 +67,8 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
   const ownedRows = useOwnedRows(optimistic.rows);
   const { busy, track } = useInFlight();
   // The list writes (pin, seen, marks, groups) are page `$actions` handlers; this hook sits above the feed provider, so it wires them itself (an action the page did not pass says how to wire it).
-  const actions = useSessionActions(optimistic, track, useMemo(() => wireActions(pageActions), [pageActions]));
+  const feed = useMemo(() => wireActions(pageActions), [pageActions]);
+  const actions = useSessionActions(optimistic, track, feed);
   // The custom groups: the user's own move, rename or reorder shows at once; a refusal is said in the banner and the list goes back to what the server has.
   const grouped = useCustomGroups(ownedRows.rows, customGroups, actions.sendGroupRequest);
   const rows = grouped.rows;
@@ -81,17 +83,18 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
   const [showParam, setShowParam] = useUrlParam('show');
   const [sessionParam, setSessionParam] = useSessionParam();
   const selectedId = sessionParam === null || sessionParam === '' ? undefined : sessionParam.toLowerCase();
-  const selected = useMemo(() => rows.find((session) => agentId(session) === selectedId), [rows, selectedId]);
+  const prefs = usePagePrefs();
+  const { mode, options } = prefs;
+  // The other machines (AGENT-92, read-only rows): `selected` may be one of them; `listRows` is what the lists draw.
+  const { remote, listRows, selected } = useRemoteAgents(feed, rows, mode, selectedId);
   // The name of the source of a fork, from the rows of the list (undefined when the source is not listed any more).
   const rowsById = useMemo(() => new Map(rows.map((row) => [row.sessionId.toLowerCase(), row])), [rows]);
   const liveThreads = useMemo(() => liveThreadCounter(rows), [rows]);
-  const prefs = usePagePrefs();
-  const { mode, options } = prefs;
   // The search is the same in every mode: it filters the rows before the mode draws them.
   const [searchText, setSearchText] = useState('');
   const query = useMemo(() => parseQuery(searchText), [searchText]);
   const searching = searchText.trim() !== '';
-  const shownRows = useMemo(() => (searching ? filterSessions(rows, query) : rows), [searching, rows, query]);
+  const shownRows = useMemo(() => (searching ? filterSessions(listRows, query) : listRows), [searching, listRows, query]);
   const [tabParam] = useUrlParam('tab');
   const [helpOpen, setHelpOpen] = useState(false);
   // The footer button opens the New session dialog (?new=1, rendered by LaunchUrlDialog).
@@ -120,12 +123,13 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
     [applyOwned, setSessionParam],
   );
 
-  useSeenWhenOpen(selected, actions.markSeen);
+  // Opening an agent of another machine writes nothing: no seen marker here, none there.
+  useSeenWhenOpen(selected?.remote === undefined ? selected : undefined, actions.markSeen);
   usePageShortcuts({
     selectedId,
     select,
     togglePin: () => {
-      if (selected !== undefined) {
+      if (selected !== undefined && selected.remote === undefined) {
         actions.pin(selected, !selected.pinned);
       }
     },
@@ -135,13 +139,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
   const nav = useSearchNavigation({ mode, options, tab: tabParam, rows, shownRows, groups: grouped.api.groups, selectedId, selected, select });
 
   // The problems of the page, behind the notices button of the toolbar (a short title, detail text, copy fix and dismiss per notice): see ui/Notices.tsx.
-  const noticeItems: NoticeItem[] = [
-    ...prefs.modeNotices,
-    ...(nav.searchNote === '' ? [] : [{ key: 'search', tone: 'warning' as const, summary: 'The search could not open an agent', details: nav.searchNote, onDismiss: nav.clearSearchNote }]),
-    ...prefs.otherNotices,
-    ...workspaceNotices({ ownedDownText, ownedStateErrorText, daemonStaleText, unreadableText, guardrailsErrorText, userStateError }),
-    ...(actions.actionError === '' ? [] : [{ key: 'action', tone: 'error' as const, summary: actionSummary(actions.actionError), details: actions.actionError, onDismiss: () => actions.setActionError('') }]),
-  ];
+  const noticeItems = noticeItemsOf({ modeNotices: prefs.modeNotices, otherNotices: prefs.otherNotices, searchNote: nav.searchNote, clearSearchNote: nav.clearSearchNote, actionError: actions.actionError, clearActionError: () => actions.setActionError(''), texts: { ownedDownText, ownedStateErrorText, daemonStaleText, unreadableText, guardrailsErrorText, userStateError } });
   const withGroups = mode === 'tree' || mode === 'custom';
 
   return (
@@ -156,7 +154,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
           onMode={prefs.changeMode}
           options={options}
           onOptions={prefs.changeOptions}
-          search={{ text: searchText, onText: setSearchText, shown: shownRows.length, total: rows.length, problems: query.problems, onMove: nav.moveBy, onEnter: nav.openFirst }}
+          search={{ text: searchText, onText: setSearchText, shown: shownRows.length, total: listRows.length, problems: query.problems, onMove: nav.moveBy, onEnter: nav.openFirst }}
           helpOpen={helpOpen}
           onHelpOpenChange={setHelpOpen}
           detailOpen={selectedId !== undefined}
@@ -178,7 +176,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
                   <ListColumn
                     mode={mode}
                     loading={loading}
-                    rows={rows}
+                    rows={listRows}
                     shownRows={shownRows}
                     hiddenDead={hiddenDead}
                     searching={searching}
@@ -192,7 +190,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
                   />
                 </VerticalStack>
                 {/* The agents of the other machines (AGENT-87): collapsed under the list, nothing is shown as a local agent. */}
-                <RemotePeersPanel />
+                <RemotePeersView state={remote} />
                 {/* QA5 F5, checked and kept: New group only where the custom groups are drawn. Groups and Inbox list states (Needs you, Done...) computed from the rows and receive no `groups` api (see the List props above), so a group created from there would not show until the user switched mode. */}
                 <ListFooter onNewSession={() => setNewParam('1')} {...(withGroups ? { onNewGroup: async (name: string) => (await grouped.api.create(name)) !== undefined } : {})} />
               </>
@@ -216,6 +214,8 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
                   onForked={launched}
                   onOpenSource={select}
                   onLocateAnchor={locateAnchor}
+                  remoteAsked={!remote.loading}
+                  onRemoteSettled={remote.refreshNow}
                 />
               </VerticalStack>
             }

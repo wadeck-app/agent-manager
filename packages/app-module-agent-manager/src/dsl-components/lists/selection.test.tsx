@@ -235,3 +235,30 @@ describe('selecting sessions in the list', () => {
     expect(selectedIds()).toBe(ids(b));
   });
 });
+
+describe('the selection never takes an agent the page does not list as its own (an agent of another machine)', () => {
+  it('toggle, range and select-all of an unknown id leave the selection without it', async () => {
+    function Probe() {
+      const selection = useSelection();
+      return (
+        <>
+          <button type="button" onClick={() => selection?.toggle('mac-m2:abc')}>toggle-remote</button>
+          <button type="button" onClick={() => selection?.setMany(['mac-m2:abc', 'local-1'], true)}>many</button>
+          <button type="button" onClick={() => selection?.selectRange('mac-m2:abc', ['local-1', 'mac-m2:abc'])}>range</button>
+          <Count />
+        </>
+      );
+    }
+    render(
+      <SelectionProvider existing={new Set(['local-1'])}>
+        <Probe />
+      </SelectionProvider>,
+    );
+    await userEvent.click(screen.getByText('toggle-remote'));
+    expect(screen.getByLabelText('selected ids').textContent).toBe('');
+    await userEvent.click(screen.getByText('many'));
+    expect(screen.getByLabelText('selected ids').textContent).toBe('local-1');
+    await userEvent.click(screen.getByText('range'));
+    expect(screen.getByLabelText('selected ids').textContent).toBe('local-1');
+  });
+});

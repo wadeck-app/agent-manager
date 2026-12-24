@@ -66,7 +66,7 @@ export function TreeList({ sessions: shown, selectedId, onSelect, now, query, se
     if (groups === undefined) {
       return false;
     }
-    if (!event.altKey && event.key === 'm' && id !== undefined && session !== undefined) {
+    if (!event.altKey && event.key === 'm' && id !== undefined && session !== undefined && session.remote === undefined) {
       event.preventDefault();
       setMoving(id);
       return true;

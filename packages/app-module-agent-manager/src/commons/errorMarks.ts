@@ -6,7 +6,7 @@
  * ending claude would lose it. Both: the page asks the user to confirm (force) instead of failing. `folder-not-browsable`: the folder picker says a path outside the
  * browsable roots is accepted as typed (information), not an error.
  */
-export const MARKED_ERROR_CODES: readonly string[] = ['switch-not-ready', 'switch-draft', 'folder-not-browsable'];
+export const MARKED_ERROR_CODES: readonly string[] = ['switch-not-ready', 'switch-draft', 'folder-not-browsable', 'csrf-invalid', 'csrf-required'];
 
 export function markMessage(code: string | undefined, text: string): string {
   return code !== undefined && MARKED_ERROR_CODES.includes(code) ? `[${code}] ${text}` : text;

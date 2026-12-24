@@ -1194,9 +1194,10 @@ const BATCH_IDS = {
   gamma: '00000000-0000-4000-8000-000000000102',
   delta: '00000000-0000-4000-8000-000000000103',
   epsilon: '00000000-0000-4000-8000-000000000104',
+  zeta: '00000000-0000-4000-8000-000000000105',
 };
 
-type BatchBehaviour = 'ok' | 'queued' | 'refuses' | 'fails' | 'expired';
+type BatchBehaviour = 'ok' | 'queued' | 'refuses' | 'fails' | 'expired' | 'stale-token';
 
 const BATCH_SESSIONS: { id: string; name: string; behaviour: BatchBehaviour; seed: { category: string; mode: GrantModeDto; reason: string } }[] = [
   { id: BATCH_IDS.alpha, name: 'Batch: alpha', behaviour: 'ok', seed: { category: 'rm', mode: '30m', reason: 'clean the build folder' } },
@@ -1204,6 +1205,7 @@ const BATCH_SESSIONS: { id: string; name: string; behaviour: BatchBehaviour; see
   { id: BATCH_IDS.gamma, name: 'Batch: gamma (refuses)', behaviour: 'refuses', seed: { category: 'kill', mode: '10m', reason: 'stop the stuck dev server' } },
   { id: BATCH_IDS.delta, name: 'Batch: delta (fails)', behaviour: 'fails', seed: { category: 'rm', mode: '10m', reason: 'clean the cache' } },
   { id: BATCH_IDS.epsilon, name: 'Batch: epsilon (PIN expired)', behaviour: 'expired', seed: { category: 'rm', mode: '10m', reason: 'clean the logs' } },
+  { id: BATCH_IDS.zeta, name: 'Batch: zeta (module restarted)', behaviour: 'stale-token', seed: { category: 'rm', mode: '10m', reason: 'clean the logs' } },
 ];
 
 /**
@@ -1224,6 +1226,9 @@ function batchWritesScenario(): { routes: Record<string, ScenarioHandler> } {
   }
   const pinExpired = (): ReturnType<typeof refusal> => refusal(409, 'pin-expired', 'The PIN was entered more than 10 minutes ago: enter it again and retry', 'The PIN may also be locked after wrong attempts (mock of a refusal).');
   const badRequest = (message: string, hint: string): ReturnType<typeof refusal> & { delayMs: number } => withDelay(refusal(400, 'bad-request', message, hint));
+  // The refusal of the real module for a token of an earlier run (backend/csrf.ts), answered at EVERY try so the state is held: the page asks once more by itself, then says it in plain words.
+  const staleToken = (): ReturnType<typeof refusal> => refusal(403, 'csrf-invalid', 'The X-Agent-Manager-Csrf token is not one issued by this module run (the module restarted, or the token is wrong)', 'Fetch a new token with GET /csrf and retry once. The web UI sends it; a script must not call this route (T-08). In the web UI, reload the page.');
+  const staleIn = (sessionIds: readonly string[]): boolean => sessionIds.some((id) => byId.get(id.toLowerCase())?.behaviour === 'stale-token');
   const expiredIn = (sessionIds: readonly string[]): boolean => sessionIds.some((id) => byId.get(id.toLowerCase())?.behaviour === 'expired');
   const toCli = (id: string, grant: StoredGrant): CliGrantDto => {
     const remainingMs = Math.max(0, grant.expiresAt - Date.now());
@@ -1262,6 +1267,9 @@ function batchWritesScenario(): { routes: Record<string, ScenarioHandler> } {
         }
         if (typeof text !== 'string' || text.trim() === '' || typeof requestId !== 'string' || requestId === '') {
           return badRequest("'text' and 'requestId' must be non-empty text", 'Send {"ids": ["<session id>"], "text": "...", "requestId": "..."}.');
+        }
+        if (staleIn(recipients)) {
+          return withDelay(staleToken());
         }
         if (expiredIn(recipients)) {
           return withDelay(pinExpired());
@@ -1321,6 +1329,9 @@ function batchWritesScenario(): { routes: Record<string, ScenarioHandler> } {
         if (typeof mode !== 'string' || !(mode in GRANT_MS)) {
           return withDelay(refusal(400, 'bad-mode', `'${String(mode)}' is not a duration`, `Use one of: ${Object.keys(GRANT_MS).join(', ')}.`));
         }
+        if (staleIn(targets)) {
+          return withDelay(staleToken());
+        }
         if (expiredIn(targets)) {
           return withDelay(pinExpired());
         }
@@ -1360,6 +1371,9 @@ function batchWritesScenario(): { routes: Record<string, ScenarioHandler> } {
         const wanted = Array.isArray(items) && items.length > 0 && items.every((item) => typeof item === 'object' && item !== null && typeof (item as { sessionId?: unknown }).sessionId === 'string' && typeof (item as { grantId?: unknown }).grantId === 'string') ? (items as { sessionId: string; grantId: string }[]) : undefined;
         if (typeof requestId !== 'string' || requestId === '' || wanted === undefined) {
           return badRequest("'requestId' and 'items' are required", 'Send {"requestId": "...", "items": [{"sessionId": "<session id>", "grantId": "<bypass id>"}]}.');
+        }
+        if (staleIn(wanted.map((item) => item.sessionId))) {
+          return withDelay(staleToken());
         }
         if (expiredIn(wanted.map((item) => item.sessionId))) {
           return withDelay(pinExpired());
@@ -2230,9 +2244,30 @@ export default defineScenarios([
   {
     id: 'remote-stale',
     label: 'Other machines: a list that is not fresh (last answer 9 min ago)',
-    hint: 'Open "Other machines": the chip says "no answer in time, last answer 9 min ago" and the closed section says "1 machine needs attention", the agents of that machine are still listed (marked "(last answer)"), and the fix is written under the name. Select "mac-m2/shop": the box says the machine did not answer the last check.',
+    hint: 'Open "Other machines": the chip says "no answer in time, last answer 9 min ago" and the closed section says "1 machine needs attention", the agents of that machine are still listed (marked "(last answer)"), and the fix is written under the name. The same two agents are rows of the Tree, faded, with a warning clock chip and the line "mac-m2 did not answer the last check: last known state" (Groups and Inbox views too). Select "mac-m2/shop": the detail says the machine did not answer the last check and when its last answer was (9 min ago).',
     pages: PAGES,
     create: () => remoteScenario('stale'),
+  },
+  {
+    id: 'remote-in-lists',
+    label: 'Other machines in the lists: Tree, Groups and Inbox rows next to the local one (one machine online, one stale)',
+    hint: 'The list holds "local-shop" and the agents of two machines as "thinkcentre/shop" (needs you: permission prompt), "thinkcentre/api" (working), "thinkcentre/docs" (done) and "mac-m2/billing". Each remote row has a plug chip (hover: "Agent of thinkcentre, read-only here"); its "..." button is grey and says why; in the selection mode its box is grey and says why. The Tree puts a remote agent under a folder that names its machine. "mac-m2/billing" is faded with a clock chip: mac-m2 did not answer the last check, its state is the last known one. Switch the view to Groups (?mode=groups): "thinkcentre/shop" is in Needs you. Switch to Inbox (?mode=inbox): the Needs you tab counts it. The Custom view does not list the agents of other machines.',
+    pages: PAGES,
+    create: () => remoteScenario('in-lists'),
+  },
+  {
+    id: 'remote-selected',
+    label: 'Other machines: a remote agent opened (read-only detail, reply box, no log)',
+    hint: 'Click "thinkcentre/shop" (or "mac-m2/billing", the stale one). The right pane is read-only and built from the last list answer: name, state chip, machine chip, folder, state with what it waits for, how long, whether it runs, "Last answer" (N min ago), a note saying nothing is read from its transcript, a grey "Open the log" button with its reason on hover, and the text reply box (a text with [fail] fails, [flaky] fails once, any other is sent). No pin, flag, group, stop or hand over exists there; pressing P pins nothing; opening a done agent ("thinkcentre/docs") marks nothing seen, here or on that machine. The address is ?session=thinkcentre:<id>: reload it and it asks the machines first, then opens.',
+    pages: PAGES,
+    create: () => remoteScenario('in-lists'),
+  },
+  {
+    id: 'remote-inbox-needs-you',
+    label: 'Other machines: a remote agent that needs you, in the Inbox',
+    hint: 'Open the Inbox view (?mode=inbox): the tab "Needs you" has the count 1 and lists "thinkcentre/shop" with its reason "permission prompt", next to nothing local (the local agent is idle, so it is under All). Click it: the read-only detail opens; reply from its box. The agent does not leave the tab when you open it: only that machine can change its state.',
+    pages: PAGES,
+    create: () => remoteScenario('in-lists'),
   },
   {
     id: 'remote-not-allowed',
@@ -2328,7 +2363,7 @@ export default defineScenarios([
   {
     id: 'batch-writes',
     label: 'Batch writes (send a message, add and remove bypasses) over five sessions with different answers',
-    hint: 'Select the five "Batch: ..." rows (checkbox of each row) and use the batch bar. "Send a message": every recipient gets its own line: alpha "sent", beta "queued", gamma "refused" (with the reason), delta "failed" (with the reason); the Retry button sends again only the refused and failed ones, and the delivered messages show in the reply status of alpha and beta. "Add a bypass" (pick kill or rm, a reason): alpha and beta are granted (open their Permissions tab to see the new bypass), gamma is refused, delta fails; pressing the button again with the same form grants nothing twice. "Remove bypasses": tick the bypasses; alpha and beta are revoked, gamma is refused, delta fails. Include "Batch: epsilon (PIN expired)" in any of the three: the whole batch fails with "The PIN was entered more than 10 minutes ago ..." and the dialog keeps its form. Reload the page to start again. A reason containing [hold] holds the Add bypass request for an hour: the dialog stays on its busy state (only the button shows loading).',
+    hint: 'Select the five "Batch: ..." rows (checkbox of each row) and use the batch bar. "Send a message": every recipient gets its own line: alpha "sent", beta "queued", gamma "refused" (with the reason), delta "failed" (with the reason); the Retry button sends again only the refused and failed ones, and the delivered messages show in the reply status of alpha and beta. "Add a bypass" (pick kill or rm, a reason): alpha and beta are granted (open their Permissions tab to see the new bypass), gamma is refused, delta fails; pressing the button again with the same form grants nothing twice. "Remove bypasses": tick the bypasses; alpha and beta are revoked, gamma is refused, delta fails. Include "Batch: epsilon (PIN expired)" in any of the three: the whole batch fails with "The PIN was entered more than 10 minutes ago ..." and the dialog keeps its form. Include "Batch: zeta (module restarted)": every try is refused as if the module had restarted under the open page (the token is stale for good); the dialog says in plain words that the page lost its link with agent-manager, and a banner at the top of the page offers Reload (no route or header name anywhere). Reload the page to start again. A reason containing [hold] holds the Add bypass request for an hour: the dialog stays on its busy state (only the button shows loading).',
     pages: PAGES,
     create: batchWritesScenario,
   },

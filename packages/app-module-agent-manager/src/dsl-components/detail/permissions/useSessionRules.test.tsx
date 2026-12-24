@@ -52,6 +52,6 @@ describe('useSessionRules: the page source `rules`', () => {
 
   it('an answer of another shape is said, never read as no rule', () => {
     const state = stateOf({ ok: true, sessionId: SID } as unknown as RulesSourceValue);
-    expect(state.kind === 'error' ? state.text : '').toMatch(/no ok flag and categories list/);
+    expect(state.kind === 'error' ? state.text : '').toMatch(/guardrail categories of this session came back in a shape/);
   });
 });

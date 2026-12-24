@@ -13,7 +13,7 @@ export type CliGrantsState =
 
 const malformed = (): CliGrantsState => ({
   kind: 'error',
-  text: 'The answer of GET /guardrails/sessions/:sessionId/grants has no ok flag and grants list. Reload the page; if it persists, update agent-manager and restart app-core.',
+  text: 'The list of bypasses of this session came back in a shape the page cannot read. Reload the page; if it persists, update agent-manager and restart app-core.',
   cwd: '',
   cwdNote: '',
 });
@@ -64,7 +64,7 @@ export function useSessionGrants(session: Pick<AgentRow, 'sessionId' | 'cwd'>): 
   // An answer of another shape (an old module, a proxy page) is said, never read as "no bypass".
   const malformedOverview = feed.overview !== undefined && !(Array.isArray(feed.overview.grants) && Array.isArray(feed.overview.sessions));
   const overview = malformedOverview ? undefined : feed.overview;
-  const error = malformedOverview ? 'The answer of GET /guardrails/overview has no grants and sessions lists. Reload the page; if it persists, update agent-manager and restart app-core.' : feed.error;
+  const error = malformedOverview ? 'The overview of the guardrails came back in a shape the page cannot read. Reload the page; if it persists, update agent-manager and restart app-core.' : feed.error;
   const view = useMemo(() => (overview === undefined ? undefined : permissionsOf(overview, sessionId, cwd)), [overview, sessionId, cwd]);
   return { overview, error, loading: feed.loading, cli, view, reload };
 }

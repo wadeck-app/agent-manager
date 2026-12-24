@@ -21,6 +21,8 @@ interface OptionShellRowProps {
   multiline: boolean;
   herdrBox: boolean;
   dragged: boolean;
+  /** Drawn faded: the row shows a last known state (an agent of a machine that did not answer). */
+  dimmed?: boolean;
   selected_in_multi?: boolean;
   selection_mode?: boolean;
   display_name: string;
@@ -45,6 +47,7 @@ export function OptionShellRow({
   multiline,
   herdrBox,
   dragged,
+  dimmed,
   selected_in_multi,
   selection_mode,
   display_name,
@@ -56,7 +59,7 @@ export function OptionShellRow({
   onContextMenu,
   rowProps,
 }: OptionShellRowProps) {
-  const rowClassName = `group relative cursor-pointer text-sm ${herdrBox ? HERDR_ROW_BOX : ''} ${dragged ? 'opacity-50' : ''} ${
+  const rowClassName = `group relative cursor-pointer text-sm ${herdrBox ? HERDR_ROW_BOX : ''} ${dragged ? 'opacity-50' : dimmed === true ? 'opacity-60' : ''} ${
     look === undefined
       ? `border-l-2 ${
           selected
@@ -82,6 +85,7 @@ export function OptionShellRow({
       aria-expanded={expanded}
       data-nav-item=""
       data-session-id={id}
+      data-dimmed={dimmed === true ? 'true' : undefined}
       data-multi-selected={selected_in_multi === true ? 'true' : undefined}
       tabIndex={tabbable ? 0 : -1}
       onClick={onClick}

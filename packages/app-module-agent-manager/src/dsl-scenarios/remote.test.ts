@@ -37,6 +37,13 @@ describe('the remote scenarios hold the states that cannot be reached for real',
     expect(peer.rows.every((row) => row.stale)).toBe(true);
   });
 
+  it('in-lists: one online machine with a needs-you, a working and a done agent, one stale machine whose agent is kept, all fresh enough to date', async () => {
+    const list = await peers('remote-in-lists');
+    expect(list.peers.flatMap((peer) => peer.rows.map((row) => `${row.name}:${row.state}:${row.stale}`))).toEqual(['thinkcentre/shop:needs-you:false', 'thinkcentre/api:working:false', 'thinkcentre/docs:done:false', 'mac-m2/billing:working:true']);
+    expect((await peers('remote-selected')).peers).toHaveLength(2);
+    expect((await peers('remote-inbox-needs-you')).peers).toHaveLength(2);
+  });
+
   it('not allowed: Ask for access is offered, answers that the owner must approve, and the chip stays', async () => {
     const list = await peers('remote-not-allowed');
     expect(list.peers[0]).toMatchObject({ chip: { kind: 'not-allowed' }, actions: { askForSet: true } });

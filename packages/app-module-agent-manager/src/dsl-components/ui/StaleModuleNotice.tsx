@@ -1,0 +1,16 @@
+import { Banner, ButtonAction } from '@wadeck-app/dsl-ui';
+import { useModuleStale } from '../data/staleModule.js';
+
+/** Shown when a write was refused twice because the module restarted under the open page (`runAction`): plain words and the way out. */
+export function StaleModuleNotice() {
+  const stale = useModuleStale();
+  if (!stale) {
+    return null;
+  }
+  return (
+    <Banner variant="danger">
+      The page lost its link with agent-manager (it was restarted). Nothing was changed by the last action.
+      <ButtonAction variant="secondary" label="Reload" onClick={() => window.location.reload()} />
+    </Banner>
+  );
+}

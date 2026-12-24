@@ -11,7 +11,7 @@ export type RulesState =
 
 const malformed = (): RulesState => ({
   kind: 'error',
-  text: 'The answer of GET /guardrails/sessions/:sessionId/rules has no ok flag and categories list. Reload the page; if it persists, update agent-manager and restart app-core.',
+  text: 'The list of guardrail categories of this session came back in a shape the page cannot read. Reload the page; if it persists, update agent-manager and restart app-core.',
 });
 
 /** The state of one answer of the `rules` source. An answer without session id is the route's own failure served as data (`inlineErrors`): it carries `errorText` only. */

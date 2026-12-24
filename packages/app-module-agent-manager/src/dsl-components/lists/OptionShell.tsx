@@ -7,6 +7,7 @@ import { useRowLook } from './RowLookContext.js';
 import { useSelection } from './selection.js';
 import { OptionShellRow } from '@/dsl-forks/OptionShellRow.js';
 import { RowCheckbox } from './RowCheckbox.js';
+import { REMOTE_READ_ONLY_REASON } from '../remote/remoteRows.js';
 
 export interface OptionShellProps {
   session: AgentRow;
@@ -34,9 +35,13 @@ export interface OptionShellProps {
 }
 
 /** The selectable row of every list: the option role, roving tabindex, the data the keyboard hook reads, the selection and focus looks. */
-export function OptionShell({ session, selected, tabbable, onSelect, role = 'option', level, expanded, look, rowProps, onMenu, multiline = false, herdrBox = false, dragged = false, children }: OptionShellProps) {
+export function OptionShell({ session, selected, tabbable, onSelect, role = 'option', level, expanded, look, rowProps, onMenu: menuAsked, multiline = false, herdrBox = false, dragged = false, children }: OptionShellProps) {
   const id = agentId(session);
-  const selection = useSelection();
+  // An agent of another machine can be opened and nothing else: no menu, no drag, no ticking (a batch must never reach it).
+  const remote = session.remote !== undefined;
+  const onMenu = remote ? undefined : menuAsked;
+  const selectionApi = useSelection();
+  const selection = remote ? null : selectionApi;
   // The open row keeps the primary look; any other row has the tint of its state (needs you, finished and unseen, flagged), the same in every list mode.
   const tint = stateTint(session.state, session.flagged, session.unread, useRowLook());
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -82,10 +87,11 @@ export function OptionShell({ session, selected, tabbable, onSelect, role = 'opt
       multiline={multiline}
       herdrBox={herdrBox}
       dragged={dragged}
+      dimmed={session.remote?.row.stale === true}
       selected_in_multi={selection?.isSelected(id) === true}
       selection_mode={selection?.mode === true}
       display_name={session.displayName}
-      checkbox={<RowCheckbox id={id} name={session.displayName} />}
+      checkbox={<RowCheckbox id={id} name={session.displayName} {...(remote ? { greyReason: REMOTE_READ_ONLY_REASON } : {})} />}
       onClick={onClick}
       onKeyDown={onKeyDown}
       onMouseDown={(event) => {
@@ -100,7 +106,7 @@ export function OptionShell({ session, selected, tabbable, onSelect, role = 'opt
           onMenu(event.clientX === 0 && event.clientY === 0 ? { x: box.left + 24, y: box.bottom } : { x: event.clientX, y: event.clientY });
         }
       }}
-      rowProps={rowProps}
+      rowProps={remote ? undefined : rowProps}
     >
       {children}
     </OptionShellRow>

@@ -3,6 +3,8 @@ import { AgentDetail } from '../detail/AgentDetail.js';
 import { DetailHeader } from '../detail/DetailHeader.js';
 import { NotListedAdopt } from '../owned/NotListedAdopt.js';
 import { OwnedActionProvider } from '../owned/OwnedAction.js';
+import { RemoteDetail } from '../remote/RemoteDetail.js';
+import { isRemoteId } from '../remote/remoteRows.js';
 import type { OwnedChange } from './useOwnedRows.js';
 import type { OwnedSessionDto, SessionRowDto } from '../shared.js';
 
@@ -25,10 +27,18 @@ interface DetailPaneProps {
   onForked: (session: OwnedSessionDto) => void;
   onOpenSource: (id: string) => void;
   onLocateAnchor: (sessionId: string, messageId: string) => void;
+  /** The other machines were asked once (an answer or an error came): a remote id that is not in their list is then really missing. */
+  remoteAsked: boolean;
+  /** A reply to an agent of another machine settled: the page asks the machines again. */
+  onRemoteSettled: () => void;
 }
 
 /** The right pane: the open session (header, log, reply box), or why there is none (not listed, no agent, nothing selected). */
-export function DetailPane({ selected, selectedId, loading, rowCount, now, busy, sourceName, focusMessageId, onClose, onTogglePin, onMarkSeen, onOwnedChange, onForked, onOpenSource, onLocateAnchor }: DetailPaneProps) {
+export function DetailPane({ selected, selectedId, loading, rowCount, now, busy, sourceName, focusMessageId, onClose, onTogglePin, onMarkSeen, onOwnedChange, onForked, onOpenSource, onLocateAnchor, remoteAsked, onRemoteSettled }: DetailPaneProps) {
+  // An agent of another machine: a read-only view from the last list answer, no log, none of the local header actions.
+  if (selected?.remote !== undefined) {
+    return <RemoteDetail session={selected} now={now} onBack={onClose} onSettled={onRemoteSettled} />;
+  }
   if (selected !== undefined) {
     return (
       <OwnedActionProvider>
@@ -48,6 +58,21 @@ export function DetailPane({ selected, selectedId, loading, rowCount, now, busy,
         />
         <AgentDetail session={selected} onThreadStarted={onForked} {...(focusMessageId === undefined ? {} : { focusMessageId })} />
       </OwnedActionProvider>
+    );
+  }
+  // The address names an agent of another machine that is not (yet) in the last answers: never offer to adopt it (adoption is for this machine's sessions).
+  if (selectedId !== undefined && isRemoteId(selectedId)) {
+    return (
+      <VerticalStack fill gap="gap-3" padding="md">
+        {remoteAsked ? (
+          <Banner variant="warning">{`The agent ${selectedId} is not in the last answer of the other machines: it may have ended, or its machine did not answer (see "Other machines" under the list).`}</Banner>
+        ) : (
+          <Text text="Asking the other machines for their agents..." tone="muted" />
+        )}
+        <HorizontalStack gap="gap-2" wrap>
+          <ButtonAction variant="secondary" label="Close this agent" onClick={onClose} />
+        </HorizontalStack>
+      </VerticalStack>
     );
   }
   if (selectedId !== undefined && !loading) {

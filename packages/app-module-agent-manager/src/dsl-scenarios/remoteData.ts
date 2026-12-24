@@ -10,7 +10,7 @@ import { REMOTE_API, REMOTE_SHOP, remoteList, remotePeer, remoteRow } from '../c
 const BASE = '/api/modules/agent-manager';
 const MINUTE = 60_000;
 
-export type RemoteVariant = 'asleep' | 'stale' | 'not-allowed' | 'send-fail' | 'other-states' | 'unconfigured';
+export type RemoteVariant = 'asleep' | 'stale' | 'not-allowed' | 'send-fail' | 'other-states' | 'unconfigured' | 'in-lists';
 
 /** The body of a refusal as the routes write it: the nested error and the top-level "message. hint" the shell fetcher throws. */
 function refusal(status: number, code: string, message: string, hint: string): { status: number; body: unknown } {
@@ -45,6 +45,16 @@ function peersOf(variant: RemoteVariant): RemotePeersOk {
         remotePeer('old-box', 'old-version', [], { failure: { code: 'old-version', message: 'old-box runs an older agent-manager that cannot do this', hint: 'on old-box, run: agent-manager cli update' } }),
         remotePeer('broken-box', 'error', []),
         remotePeer('thinkcentre', 'ok', [api('thinkcentre', { state: 'ended', status: 'idle', alive: false, livenessProved: false })]),
+      ]);
+    // AGENT-92: remote agents inside the Tree / Groups / Inbox lists: one machine online with every state a list shows, one that stopped answering (its last answer kept).
+    case 'in-lists':
+      return remoteList([
+        remotePeer('thinkcentre', 'ok', [
+          shop('thinkcentre', { statusUpdatedAt: Date.now() - 4 * MINUTE }),
+          api('thinkcentre', { state: 'working', status: 'busy', statusUpdatedAt: Date.now() - 12 * MINUTE }),
+          remoteRow('thinkcentre', 'dddddddd-1111-4222-8333-444444444444', 'docs', { state: 'done', status: 'idle', statusUpdatedAt: Date.now() - 30 * MINUTE }),
+        ]),
+        remotePeer('mac-m2', 'offline', [remoteRow('mac-m2', 'eeeeeeee-1111-4222-8333-444444444444', 'billing', { stale: true, state: 'working', status: 'busy' })], { ageMs: 9 * MINUTE }),
       ]);
     case 'unconfigured':
       return remoteList([], { configured: false, hint: "No other machine is configured. Create C:/Users/you/.config/agent-manager/remote-peers.json as { \"peers\": [\"mac-m2\", \"thinkcentre\"] } (names from 'machine list')." });

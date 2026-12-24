@@ -15,6 +15,7 @@ import { RowMarks } from './RowMarks.js';
 import { StateIconTip } from './StateIconTip.js';
 import { TimeInState } from './TimeInState.js';
 import { RowMenuButton } from './RowMenuButton.js';
+import { REMOTE_READ_ONLY_REASON } from '../remote/remoteRows.js';
 import { useRowMenu } from './useRowMenu.js';
 
 const EMPTY_TEXT: Record<InboxTab, { title: string; hint: string }> = {
@@ -90,7 +91,7 @@ export function InboxList({ sessions, selectedId, onSelect, now, query, searchin
                           <RowMarks session={session} iconOnly />
                           <TimeInState session={session} now={now} />
                           {rowMenu.available ? (
-                            <RowMenuButton name={session.displayName} onMenu={(anchor) => rowMenu.open(session, anchor)} />
+                            <RowMenuButton name={session.displayName} onMenu={(anchor) => rowMenu.open(session, anchor)} {...(session.remote === undefined ? {} : { readOnlyReason: REMOTE_READ_ONLY_REASON })} />
                           ) : null}
                         </HorizontalStack>
                         {line !== '' ? (

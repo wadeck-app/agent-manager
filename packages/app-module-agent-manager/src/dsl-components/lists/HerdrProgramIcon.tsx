@@ -8,6 +8,10 @@ import { HOST_LABEL } from '../logic/owned.js';
  * Note: G-1 awaits Text visuallyHidden prop to replace sr-only class.
  */
 export function HerdrProgramIcon({ session }: { session: AgentRow }) {
+  // An agent of another machine: the list does not say which program it runs, so the icon claims none and the tooltip names the machine.
+  if (session.remote !== undefined) {
+    return <HerdrProgramIconFork claude={false} label={`Agent of ${session.remote.row.peer}`} />;
+  }
   const claude = session.harness === undefined || session.harness.toLowerCase().startsWith('claude');
   const program = session.harness === undefined ? 'Claude Code' : harnessChip(session.harness).full;
   // The host of a session launched from agent-manager (Web, Terminal, Background) is part of the tooltip: the row keeps its room for the name.

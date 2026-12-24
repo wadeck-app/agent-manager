@@ -61,7 +61,7 @@ describe('useSessionGrants', () => {
     const odd = { ok: true, generatedAt: 'now' } as unknown as ReturnType<typeof overview>;
     const { result } = renderHook(() => useSessionGrants(session), { wrapper: wrapperOf(odd, vi.fn(async () => undefined)) });
     expect(result.current.overview).toBeUndefined();
-    expect(result.current.error).toMatch(/no grants and sessions lists/);
+    expect(result.current.error).toMatch(/overview of the guardrails came back in a shape/);
   });
 
   it('reload re-runs the guardrails and the grants sources, and requests nothing', async () => {
@@ -100,6 +100,6 @@ describe('useSessionGrants: the cli state of the grants source', () => {
     const odd = { ok: true, sessionId: SID } as unknown as GrantsSourceValue;
     const state = cliOf(odd);
     expect(state.kind).toBe('error');
-    expect(state.kind === 'error' ? state.text : '').toMatch(/no ok flag and grants list/);
+    expect(state.kind === 'error' ? state.text : '').toMatch(/list of bypasses of this session came back in a shape/);
   });
 });

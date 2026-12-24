@@ -3,6 +3,7 @@ import type { AgentRow } from '../data/types.js';
 import { GuardrailChip } from '../guardrails/GuardrailChip.js';
 import { HostBadge } from '../owned/OwnedChips.js';
 import { OwnedStateChip } from '../owned/OwnedStateChip.js';
+import { RemoteMark } from './RemoteMark.js';
 
 /**
  * Small markers of a row: the host and state of an owned session (nothing for a discovered one), pinned (the sub-agent count is not a mark: the chevron of the row, where the list shows sub-agents, says it). Icons with a text alternative, never
@@ -11,6 +12,7 @@ import { OwnedStateChip } from '../owned/OwnedStateChip.js';
 export function RowMarks({ session, iconOnly = false }: { session: AgentRow; iconOnly?: boolean }) {
   return (
     <>
+      <RemoteMark session={session} />
       <HostBadge session={session} iconOnly={iconOnly} />
       <OwnedStateChip session={session} compact iconOnly={iconOnly} />
       <GuardrailChip blocks={session.guardrailBlocks} />

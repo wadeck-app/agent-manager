@@ -13,6 +13,7 @@
 import type { ReplyMarkerMode } from '@wadeck-app/agent-manager-core/reply';
 import type { GuardrailBlocksDto } from './guardrails.js';
 import type { GroupColor, GroupSort } from './groups.js';
+import type { RemoteAgentInfo } from './remote.js';
 
 /** A user-defined group of agents (POST /groups...). The members are the rows whose `customGroupId` is its id, ordered by `customGroupOrder`. */
 export interface CustomGroupDto {
@@ -154,6 +155,8 @@ export interface SessionRowDto extends SessionStatusDto {
    * record alone: `pid` is the child's pid (0 when unknown), `status` follows `ownedState`, there is no transcript yet (see `activityNote`).
    */
   registryPending?: boolean;
+  /** Only on a row the PAGE made from the list of another machine (AGENT-92): a read-only agent of that machine. No route sends it. */
+  remote?: RemoteAgentInfo;
 }
 
 /** A switch that stopped the session and could not start it on the target (#71): the page offers "Start on <target>" and says why. */

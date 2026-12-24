@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RemotePeersOk, RemotePeersResponse } from '@/commons/remote.js';
 import { failureText, runAction } from '../data/http.js';
-import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
+import { useFeedActions, type FeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { pollDelay } from './remoteModel.js';
 
 export interface RemotePeersState {
@@ -18,8 +18,10 @@ export interface RemotePeersState {
  * The peers of the page: GET /remote/peers (page action `readRemotePeers`) at mount, then again every few seconds while a peer is being checked and every 30 s after. Nothing is asked
  * while the page is hidden, and nothing runs when the page is closed: the list is never pushed (design). A read starts the refresh on the server; it never waits for a peer.
  */
-export function useRemotePeers(): RemotePeersState & { refreshNow: () => void } {
-  const actions = useFeedActions();
+export function useRemotePeers(wired?: FeedActions): RemotePeersState & { refreshNow: () => void } {
+  // The Workspace sits ABOVE the feed provider (it renders it), so it passes the wired actions itself; a component below the provider reads them from it.
+  const fromFeed = useFeedActions();
+  const actions = wired ?? fromFeed;
   const actionsRef = useRef(actions);
   actionsRef.current = actions;
   const [state, setState] = useState<RemotePeersState>({ list: undefined, receivedAt: 0, error: '', loading: true });

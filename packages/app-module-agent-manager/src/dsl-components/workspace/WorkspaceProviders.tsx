@@ -10,6 +10,7 @@ import { DaemonStateProvider } from '../owned/DaemonState.js';
 import { LiveThreadsProvider } from '../owned/LiveThreads.js';
 import type { OwnedSessionDto } from '../shared.js';
 import { ChatLayoutProvider } from '../ui/ChatLayoutContext.js';
+import { StaleModuleNotice } from '../ui/StaleModuleNotice.js';
 import { useSelectionUntouched } from './useSelectionUntouched.js';
 
 interface WorkspaceProvidersProps {
@@ -51,6 +52,7 @@ export function WorkspaceProviders({ existingIds, daemonDown, onAdopted, liveThr
             <LiveThreadsProvider count={liveThreads}>
               <RowLookProvider look={rowLook} setLook={onRowLook}>
                 <ChatLayoutProvider layout={chatLayout} setLayout={onChatLayout}>
+                  <StaleModuleNotice />
                   {children}
                 </ChatLayoutProvider>
               </RowLookProvider>

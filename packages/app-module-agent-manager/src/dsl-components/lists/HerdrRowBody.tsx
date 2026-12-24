@@ -6,6 +6,8 @@ import { Highlight } from './Highlight.js';
 import { RowTip } from './RowTip.js';
 import { HerdrLightView } from './HerdrLightView.js';
 import { HerdrProgramIcon } from './HerdrProgramIcon.js';
+import { RemoteMark } from './RemoteMark.js';
+import { REMOTE_READ_ONLY_REASON } from '../remote/remoteRows.js';
 import { GuardrailChip } from '../guardrails/GuardrailChip.js';
 import { TimeInState } from './TimeInState.js';
 import { RowIconButton } from './RowIconButton.js';
@@ -74,13 +76,14 @@ export function HerdrRowBody({ session, hideFolder = false, selected = false, no
           ) : null}
         </HorizontalStack>
       </RowTip>
+      <RemoteMark session={session} />
       {session.flagged ? <Icon name="flag" size="sm" label="Flagged" tone="warning" /> : null}
       {/* Only what the row cannot say otherwise: the host is in the tooltip of the program icon, the waiting state is the light (the red "!" of Needs you has no pill with words here: the names keep that room, D2026-11-26k). */}
       <GuardrailChip blocks={session.guardrailBlocks} />
       {session.pinned ? <Icon name="pin" size="sm" label="Pinned" tone="muted" /> : null}
       <TimeInState session={session} now={now} />
       {/* After the age, so that the buttons of the rows sit on one vertical line (the light column is fixed). The menu button is always there (no hover reveal: touch and keyboard users never see a hover): one low emphasis "..." that holds every action of the row. */}
-      {onMenu === undefined ? null : <RowMenuButton name={session.displayName} onMenu={onMenu} />}
+      {onMenu === undefined ? null : <RowMenuButton name={session.displayName} onMenu={onMenu} {...(session.remote === undefined ? {} : { readOnlyReason: REMOTE_READ_ONLY_REASON })} />}
       <HerdrLightView session={session} />
     </HorizontalStack>
   );

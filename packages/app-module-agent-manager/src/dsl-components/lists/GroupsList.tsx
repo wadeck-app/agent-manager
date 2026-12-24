@@ -20,6 +20,7 @@ import { RowMarks } from './RowMarks.js';
 import { StateIconTip } from './StateIconTip.js';
 import { TimeInState } from './TimeInState.js';
 import { RowMenuButton } from './RowMenuButton.js';
+import { REMOTE_READ_ONLY_REASON } from '../remote/remoteRows.js';
 import { useRowMenu } from './useRowMenu.js';
 
 /**
@@ -92,7 +93,7 @@ export function GroupsList({ sessions, selectedId, onSelect, now, query, searchi
                             <RowMarks session={session} iconOnly />
                             <TimeInState session={session} now={now} />
                             {rowMenu.available ? (
-                              <RowMenuButton name={session.displayName} onMenu={(anchor) => rowMenu.open(session, anchor)} />
+                              <RowMenuButton name={session.displayName} onMenu={(anchor) => rowMenu.open(session, anchor)} {...(session.remote === undefined ? {} : { readOnlyReason: REMOTE_READ_ONLY_REASON })} />
                             ) : null}
                           </HorizontalStack>
                           {preview && line !== '' ? (

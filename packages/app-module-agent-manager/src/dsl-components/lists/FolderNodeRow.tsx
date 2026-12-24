@@ -29,7 +29,8 @@ export function FolderNodeRow({ node, open, tabbable, headerStyle, onToggle, onK
 
   const headerContent = (
     <>
-      <GroupSelectBox ids={node.sessions.map(agentId)} name={node.folder} />
+      {/* A folder of another machine has nothing to tick: its agents are read-only here. */}
+      <GroupSelectBox ids={node.machine === undefined ? node.sessions.map(agentId) : []} name={node.folder} />
       <Icon name={chevronIcon} size="sm" />
       <Icon name={folderIcon} size="sm" />
       <GroupHeaderName variant={headerStyle} text={node.folder} textClass={GROUP_LOOK.none.text} title={node.cwd} />

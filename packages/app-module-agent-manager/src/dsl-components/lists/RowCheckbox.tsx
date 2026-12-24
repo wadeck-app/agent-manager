@@ -1,4 +1,4 @@
-import { Checkbox } from '@wadeck-app/dsl-ui';
+import { Checkbox, Tooltip } from '@wadeck-app/dsl-ui';
 import { visibleSessionIds } from '../workspace/usePageShortcuts.js';
 import { useSelection } from './selection.js';
 
@@ -7,10 +7,17 @@ import { useSelection } from './selection.js';
  * the boxes of every row and of every group header are one column. It stays out of the tab order like the other buttons of a row: the row is the tab stop,
  * X toggles it from the keyboard. Its vertical place (the middle of the row, or its first line for a row of several lines) comes from the row line.
  */
-export function RowCheckbox({ id, name }: { id: string; name: string }) {
+export function RowCheckbox({ id, name, greyReason }: { id: string; name: string; /** The row cannot be ticked (an agent of another machine): the box stays in its column, grey, and says why. */ greyReason?: string }) {
   const selection = useSelection();
   if (selection === null || !selection.mode) {
     return null;
+  }
+  if (greyReason !== undefined) {
+    return (
+      <Tooltip content={greyReason} side="right">
+        <Checkbox data-row-checkbox="" tabIndex={-1} disabled checked={false} aria-label={`Select ${name} (not available: ${greyReason})`} onChange={() => undefined} />
+      </Tooltip>
+    );
   }
   const checked = selection.isSelected(id);
   return (

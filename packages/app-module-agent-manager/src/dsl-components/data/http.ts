@@ -1,5 +1,6 @@
 import { getErrorMessage } from '../logic/errorText.js';
 import { unmarkMessage } from '@/commons/errorMarks.js';
+import { markModuleStale } from './staleModule.js';
 
 /** Where the pages of this module live in the shell (a link to `/agents` alone is "Page not found": the shell serves a module under /modules/<id>/). */
 export const PAGE_BASE = '/modules/agent-manager';
@@ -78,25 +79,59 @@ export function shellFailureText(error: unknown): string {
  * with the machine code the route put in front of the text taken off. For a write or a read the page runs as a handler.
  */
 export function actionFailureText(error: unknown): string {
-  const { text } = unmarkMessage(shellFailureText(error));
+  const { text, code } = unmarkMessage(shellFailureText(error));
+  if (codeOf(error, code)?.startsWith('csrf-') === true) {
+    markModuleStale();
+    return STALE_MODULE_TEXT;
+  }
   return text;
+}
+
+/** What the user reads when the module refused a write for its token (never the refusal of the module: it names a route and a header and is made for scripts). */
+export const STALE_MODULE_TEXT = 'The page lost its link with agent-manager (it was restarted), so this action was not done. Reload the page, then try again.';
+
+/** The machine code of a failed call: the one in front of the text (PIN-gated routes), else the `code` the shell fetcher put on the Error. */
+function codeOf(error: unknown, marked: string | undefined): string | undefined {
+  if (marked !== undefined) {
+    return marked;
+  }
+  const code: unknown = isRecord(error) || error instanceof Error ? Reflect.get(error, 'code') : undefined;
+  return typeof code === 'string' ? code : undefined;
+}
+
+type Attempt = { ok: true; value: unknown } | { ok: false; text: string; code?: string };
+
+async function attempt(run: () => Promise<unknown>): Promise<Attempt> {
+  try {
+    return { ok: true, value: await run() };
+  } catch (error) {
+    const { text, code: marked } = unmarkMessage(shellFailureText(error));
+    const code = codeOf(error, marked);
+    return { ok: false, text, ...(code === undefined ? {} : { code }) };
+  }
 }
 
 /**
  * Runs a page `$actions` handler (`await actions.stopOwned({ id })`) and gives its answer as an `Outcome`, so a component keeps its own handling.
  * A rejection (the shell fetcher threw: a refusal of the route, the PIN dialog cancelled, the network) becomes `{ ok: false, text }` with the text of `actionFailureText`; a
  * handler that sent nothing (it resolved `undefined`: the same action was still running, the first call must end first) says so. The page also announces a failure as a notification.
+ * A write refused for its CSRF token (the module restarted under the open page, the shell fetcher's own retry does not cover a call that went through the PIN dialog) is sent
+ * ONCE more, silently: the fetcher then fetches a new token. When that fails too, the user reads `STALE_MODULE_TEXT` and the page shows a Reload button (`StaleModuleNotice`).
  */
 export async function runAction<T>(run: () => Promise<unknown>): Promise<Outcome<T>> {
-  let value: unknown;
-  try {
-    value = await run();
-  } catch (error) {
-    const { text, code } = unmarkMessage(shellFailureText(error));
-    return { ok: false, text, ...(code === undefined ? {} : { code }) };
+  let result = await attempt(run);
+  if (!result.ok && result.code === 'csrf-invalid') {
+    result = await attempt(run);
   }
-  if (value === undefined) {
+  if (!result.ok) {
+    if (result.code === 'csrf-invalid' || result.code === 'csrf-required') {
+      markModuleStale();
+      return { ok: false, text: STALE_MODULE_TEXT, code: result.code };
+    }
+    return { ok: false, text: result.text, ...(result.code === undefined ? {} : { code: result.code }) };
+  }
+  if (result.value === undefined) {
     return { ok: false, text: 'The request was not sent: the same action is still running (another call of it has not ended). Wait for it, then retry.' };
   }
-  return { ok: true, value: value as T };
+  return { ok: true, value: result.value as T };
 }
