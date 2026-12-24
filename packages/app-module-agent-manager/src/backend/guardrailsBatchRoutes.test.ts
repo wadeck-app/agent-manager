@@ -363,8 +363,11 @@ describe('POST /guardrails/batch/grants: the PIN token expires mid-batch, the ot
     const cli = fake('ok', { FAKE_ADMIN_ELEVATE_AFTER: '2', FAKE_ADMIN_COUNTER_FILE: join(root, 'counter.txt'), FAKE_ADMIN_FAILED_FILE: join(root, 'failed.txt'), FAKE_ADMIN_HOLD_UNTIL_FAILED: '1', FAKE_ADMIN_HOLD_GRACE_MS: '400' });
     writeFileSync(join(root, 'failed.txt'), '');
     const { body } = await postGrants(mod(), grantBody(ids));
-    expect(body.results.map((result: { status: string }) => result.status)).toEqual(['granted', 'granted', 'failed', 'not-attempted', 'not-attempted', 'not-attempted']);
-    for (const result of body.results.slice(2)) {
+    const statuses: string[] = body.results.map((result: { status: string }) => result.status);
+    // Two grants run at once and the fake counts the calls in the order its processes start, which is not the order of the results: only the first two slots are launched together, so the one that fails is among them or the third.
+    expect([...statuses].sort()).toEqual(['failed', 'granted', 'granted', 'not-attempted', 'not-attempted', 'not-attempted']);
+    expect(statuses.slice(3)).toEqual(['not-attempted', 'not-attempted', 'not-attempted']);
+    for (const result of body.results.filter((entry: { status: string }) => entry.status !== 'granted')) {
       expect(result.code).toBe('pin-expired');
     }
     expect(body.counts).toMatchObject({ granted: 2, failed: 1, 'not-attempted': 3 });
