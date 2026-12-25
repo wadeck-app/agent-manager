@@ -35,7 +35,7 @@
  * | GET /guardrails/sessions/:sessionId/grants | not sensitive | read-only list of the bypasses of one session, through the plugin's CLI (the same data GET /guardrails/overview gives from the files) |
  * | GET /guardrails/denials/commands        | sensitive     | the unmasked command text of blocked calls       |
  * | GET /guardrails/overview, /denials      | not sensitive | read-only, no command text (see threat-model T-13) |
- * | GET /sessions/older                     | not sensitive (read) | past sessions of the projects folder: title, first message, model, size, working folder; shows less than GET /sessions/:sessionId/log (threat-model T-38, draft) |
+ * | GET /sessions/older                     | not sensitive (read) | past sessions of the projects folder: title, first message, model, size, working folder; shows less than GET /sessions/:sessionId/log (threat-model T-38) |
  * | GET /sessions/:sessionId/log/entry      | not sensitive (read) | the whole content of ONE entry the log shortened, from one transcript line, see below (T-25) |
  * | GET /sessions/:sessionId/log/image      | not sensitive (read) | ONE image of a user message from the inline base64 of one transcript line, never from a disk path, see below (T-36) |
  * | POST /remote/:peer/sessions/:sessionId/reply | sensitive | sends a message to an agent of ANOTHER machine through `machine run` (may wake the peer; threat-model T-37) |
@@ -144,6 +144,6 @@ export const NOT_SENSITIVE_IMAGE_READ_ROUTES: readonly string[] = ['GET /session
  * last 256 KiB of each transcript of the last 30 days at most, and is deliberately without a PIN: it is the list the user opens to pick a session to resume. It shows
  * LESS than GET /sessions/:sessionId/log, which answers the whole conversation without a PIN, and the files are readable by any process of the same user. It never
  * returns assistant text, tool data or a path of a transcript; the folder it reads comes from the environment, never from the request. Resuming stays PIN-protected
- * (POST /owned/launch). Threat-model line: T-38 (draft).
+ * (POST /owned/launch). Threat-model line: T-38.
  */
 export const NOT_SENSITIVE_OLDER_READ_ROUTES: readonly string[] = ['GET /sessions/older'];
