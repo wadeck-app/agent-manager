@@ -1,8 +1,12 @@
 import { Badge, ButtonAction, FieldText, HorizontalStack, Icon, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import type { OwnedPermissionDto } from '../shared.js';
+import { AskQuestions } from './AskQuestions.js';
 import { PermissionInput } from './PermissionInput.js';
-import { inputBlocks } from './permissionBlocks.js';
+import { askQuestions, inputBlocks } from './permissionBlocks.js';
+
+/** The tool with which the agent asks the user questions. */
+export const ASK_TOOL = 'AskUserQuestion';
 
 // Shorter than the label: the full sentence is wider than the field on a phone (about 288 px) and was cut. The label keeps the whole sentence for screen readers.
 export const REASON_PLACEHOLDER = 'Reason if you deny (optional)';
@@ -19,13 +23,15 @@ export interface PermissionRequestProps {
 export function PermissionRequest({ request, total, inFlight, onDecide }: PermissionRequestProps) {
   const [reason, setReason] = useState('');
   const title = request.displayName ?? request.toolName;
+  const questions = request.toolName === ASK_TOOL ? askQuestions(request.input) : undefined;
   const blocks = inputBlocks(request.input);
+  const heading = questions === undefined ? `Permission request: ${title}` : 'The agent asks you a question';
   return (
     <VerticalStack data-permission-request={request.requestId} gap="gap-1.5">
       <HorizontalStack wrap align="items-center" gapX="gap-2" gapY="gap-0.5">
         <Icon name="shield-alert" aria-hidden="true" tone="danger" />
-        <Text text={`Permission request: ${title}`} size="sm" weight="semibold" heading={3} />
-        {title !== request.toolName ? <Text text={request.toolName} size="xs" tone="muted" /> : null}
+        <Text text={heading} size="sm" weight="semibold" heading={3} />
+        {questions !== undefined || title !== request.toolName ? <Text text={request.toolName} size="xs" tone="muted" /> : null}
         {total > 1 ? <Badge label={`1 of ${total}`} variant="danger" /> : null}
       </HorizontalStack>
       {request.description !== undefined && request.description !== '' ? <Tooltip content={request.description} describe={false} maxWidth="xs">
@@ -36,9 +42,11 @@ export function PermissionRequest({ request, total, inFlight, onDecide }: Permis
           <Text text={request.blockedPath} mono wrap="anywhere" />
         </Text>
       ) : null}
-      {blocks.map((block) => (
-        <PermissionInput key={block.label} label={block.label} text={block.text} />
-      ))}
+      {questions !== undefined ? (
+        <AskQuestions questions={questions} raw={blocks[0]?.text ?? ''} />
+      ) : (
+        blocks.map((block) => <PermissionInput key={block.label} label={block.label} text={block.text} />)
+      )}
       {/* Narrow: the buttons on one row, the reason full width under them. */}
       <VerticalStack data-permission-actions>
         <FieldText label="Reason for the agent if you deny (optional)" hideLabel placeholder={REASON_PLACEHOLDER} value={reason} onChange={setReason} disabled={inFlight !== undefined} autoComplete="off" />

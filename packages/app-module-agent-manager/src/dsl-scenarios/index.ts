@@ -2108,6 +2108,52 @@ function decisionWritesScenario(): { routes: Record<string, ScenarioHandler> } {
   };
 }
 
+const ASK_ID = '00000000-0000-4000-8000-000000000114';
+
+/** The AskUserQuestion request of a Web session: two questions, one multi-select, options with and without a description, one long label. */
+const askRequest = (): OwnedPermissionDto => ({
+  requestId: 'req-ask',
+  toolName: 'AskUserQuestion',
+  input: {
+    questions: [
+      {
+        header: 'Database',
+        question: 'Which database should the billing service use for the new invoices table?',
+        multiSelect: false,
+        options: [
+          { label: 'PostgreSQL', description: 'Already used by the orders service, so the team knows it and the backups exist.' },
+          { label: 'SQLite', description: 'No server to run, but one writer at a time.' },
+          { label: 'Keep the current store, and migrate only when the table passes one million rows or the reporting queries need joins' },
+        ],
+      },
+      {
+        header: 'Checks',
+        question: 'Which checks should run before the merge?',
+        multiSelect: true,
+        options: [
+          { label: 'Unit tests', description: 'About 2 minutes.' },
+          { label: 'Lint', description: '' },
+        ],
+      },
+    ],
+  },
+  receivedAt: Date.now() - MINUTE,
+});
+
+/** The permission form of AskUserQuestion held on screen: the questions as text, the limit of this page said, the raw input behind one link. Allow and Deny answer a mock ok. */
+function askQuestionScenario(): { routes: Record<string, ScenarioHandler> } {
+  const store = ownedStore();
+  store.place(ASK_ID, { input: { state: 'needs-you', status: 'waiting', ownedState: 'requires_action' } satisfies Partial<RowInput>, dto: { state: 'requires_action', pendingPermissions: 1 } satisfies Partial<OwnedSessionDto> }, 'Question: AskUserQuestion');
+  store.patchRow(ASK_ID, { pendingPermissions: 1 });
+  return {
+    routes: {
+      ...routesOf({ rows: store.rows, entries: store.entries, owned: store.owned }),
+      [`GET ${BASE}/owned/:id/permissions`]: ({ params }: ScenarioRequest) => ({ body: { ok: true, sessionId: params['id'] ?? '', permissions: [askRequest()] } satisfies OwnedPermissionsOk }),
+      [`POST ${BASE}/owned/:id/permissions/:requestId`]: ({ params, body }: ScenarioRequest) => withDelay({ body: { ok: true, sessionId: params['id'] ?? '', requestId: params['requestId'] ?? '', decision: fieldsOf(body)['decision'] === 'deny' ? 'deny' : 'allow' } satisfies OwnedDecisionOk }),
+    },
+  };
+}
+
 const SWITCH_IDS = {
   free: '00000000-0000-4000-8000-000000000120',
   busy: '00000000-0000-4000-8000-000000000121',
@@ -2401,6 +2447,13 @@ export default defineScenarios([
     hint: 'Select "Decision: Web (allow, deny)": two requests wait (the first in full, the other behind it). Allow once or Deny (with a reason): the request leaves the card and the next one shows; after the second one the card says the answer and the row is idle again. "Decision: terminal (allow, deny)": the card shows the dialog of the terminal; Allow once or Deny answers it (enter or esc typed) and the row works again. The two "refused" rows fail every decision: the card shows "The ... request was not allowed" with the daemon text and its fix, and the request stays. The answers are mocks: nothing is typed anywhere.',
     pages: PAGES,
     create: decisionWritesScenario,
+  },
+  {
+    id: 'ask-user-question',
+    label: 'Permission form of AskUserQuestion: the questions as text',
+    hint: 'Select "Question: AskUserQuestion": the card says the agent asks a question and lists each question with its header, its options and their descriptions, then says that this page cannot send the answer. "Show the raw input" opens the JSON, folded to 3 lines behind one "Show all". Allow and Deny answer a mock ok.',
+    pages: PAGES,
+    create: askQuestionScenario,
   },
   {
     id: 'switch-writes',

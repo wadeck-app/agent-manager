@@ -64,7 +64,7 @@ export function PermissionCard({ session }: { session: AgentRow }) {
     return null;
   }
   return (
-    <VerticalStack as="section" role="region" ariaLabel="Permission requests" gap="gap-1.5" data-permission-card="">
+    <VerticalStack as="section" role="region" ariaLabel="Permission requests" gap="gap-1.5" padding="md" data-permission-card="">
       {pollError !== '' ? <Banner variant="danger">{`The permission requests of this session could not be read, so a request may be waiting that you cannot see. ${pollError}`}</Banner> : null}
       {failure !== '' ? <Banner variant="danger">{failure}</Banner> : null}
       {feedback !== '' ? (
