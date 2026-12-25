@@ -4,7 +4,7 @@ import { OWNED_ACTION_SEND_REASON, useMediaQuery, useOwnedAction } from '../deps
 import { getPending } from '../pending.js';
 import { ComposerBanners } from './ComposerBanners.js';
 import { composerBlock } from './composerBlock.js';
-import { slashCommandOf } from './composerText.js';
+import { dialogOpenOf, slashCommandOf } from './composerText.js';
 import { needsPolling } from './deliveryItems.js';
 import { getInFlight } from './draftStore.js';
 import { ImageThumbs } from './ImageThumbs.js';
@@ -80,7 +80,7 @@ export function ComposerBody({ session, reencode }: ComposerProps) {
   const bgPeerNote = session.host === 'bg' && selectedTransport?.transportId === 'socket';
   return (
     <VerticalStack data-composer gap="gap-2" padding="md">
-      <ComposerBanners block={block} onRetry={status === undefined ? live.refresh : undefined} problems={handlers.problems} notes={handlers.notes} action={action} slashCommand={slashCommandOf(text)} />
+      <ComposerBanners block={block} onRetry={status === undefined ? live.refresh : undefined} problems={handlers.problems} notes={handlers.notes} action={action} slashCommand={slashCommandOf(text)} dialogOpen={dialogOpenOf(session)} />
       <ImageThumbs images={images} disabled={sending} onRemove={draft.removeImage} />
       <ComposerField
         field={handlers.field}

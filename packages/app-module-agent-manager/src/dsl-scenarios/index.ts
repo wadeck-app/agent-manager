@@ -2723,6 +2723,21 @@ export default defineScenarios([
     },
   },
   {
+    id: 'dialog-open-note',
+    label: 'A dialog open in the terminal (registry says so)',
+    hint: 'Select "Dialog open": the registry says waiting for "dialog open", and no permission card exists. The reply box shows a warning that a message may go to the dialog and that it is answered in the terminal. Nothing can be dismissed from the page.',
+    pages: PAGES,
+    create: () => {
+      const id = '00000000-0000-4000-8000-0000000000b3';
+      return {
+        routes: routesOf({
+          rows: [row({ id, name: 'Dialog open', state: 'needs-you', status: 'waiting', minutesAgo: 80, reason: 'dialog open' })],
+          entries: { [id]: [userPrompt(1, 'u-do-1', '/resume'), assistantText(2, 'u-do-2', 'That command is not available here.')] },
+        }),
+      };
+    },
+  },
+  {
     id: 'hc-permission-unsupported-long-screen',
     label: 'Terminal permission refused, with a long and tall screen tail',
     hint: 'Select "Long screen": the screen block holds 15 lines, one of 160 characters. It must wrap and scroll inside the banner, never push the reply box out.',

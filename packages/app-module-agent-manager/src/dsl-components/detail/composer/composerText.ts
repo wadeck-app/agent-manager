@@ -77,3 +77,11 @@ export function slashCommandOf(text: string): string {
 export function slashCommandNote(name: string): string {
   return `/${name} is a Claude Code command: sent from here it reaches the agent as plain text and is not run. Type it in the terminal of the session.`;
 }
+
+/** Claude Code says a dialog is open in the terminal of the session (the registry says it: "waiting" for "dialog open"). */
+export function dialogOpenOf(session: { alive: boolean; status: string; reason: string }): boolean {
+  return session.alive && session.status === 'waiting' && /dialog/i.test(session.reason);
+}
+
+/** What the composer says while a dialog waits in the terminal. Said from the registry only: what the dialog is, is not known here. */
+export const DIALOG_OPEN_NOTE = 'Claude Code reports a dialog open in the terminal of this session. A message sent from here may go to that dialog instead of the agent, and this page cannot close it: answer it in the terminal (Hand over to Terminal).';

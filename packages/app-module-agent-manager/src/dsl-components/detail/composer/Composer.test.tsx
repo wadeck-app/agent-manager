@@ -112,6 +112,21 @@ describe('Composer slash commands', () => {
   });
 });
 
+describe('Composer dialog open', () => {
+  it('says a dialog is open in the terminal when the registry reports it, and still lets the message go', async () => {
+    const user = userEvent.setup();
+    const box = await ready(row({ displayName: 'billing-owner', status: 'waiting', reason: 'dialog open' }));
+    expect(await screen.findByText(/reports a dialog open in the terminal of this session/)).toBeInTheDocument();
+    await user.type(box, 'hello{Enter}');
+    await waitFor(() => expect(posts).toHaveLength(1));
+  });
+
+  it('says nothing for a session that is not waiting for a dialog', async () => {
+    await ready();
+    expect(screen.queryByText(/reports a dialog open/)).toBeNull();
+  });
+});
+
 describe('Composer drafts', () => {
   it('keeps the text per session when switching', async () => {
     const user = userEvent.setup();
