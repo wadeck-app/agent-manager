@@ -18,8 +18,8 @@ export const OLDER_DAEMON_DOWN: ApiError = { code: 'daemon-not-running', message
 
 const idOf = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
-const TITLES = ['Fix the billing rounding', 'Migrate the users table', 'Review the release notes', 'Add retries to the uploader', '', 'Investigate the flaky login test'];
-const FIRST = ['Please look at the invoice rounding', 'We need to move the users table to the new schema', 'Read the draft of the release notes and list what is missing', 'The uploader gives up after one failure', '', 'The login test fails one run in five'];
+const TITLES = ['Fix the billing rounding', 'Migrate the users table', 'Review the release notes', 'Add retries to the uploader', '', 'Investigate the flaky login test', 'mcp__github-ci__ci_status mcp__github-ci__get_workflow_run mcp__github-ci__get_job_logs and the whole CI failure of the nightly build on the release branch'];
+const FIRST = ['Please look at the invoice rounding', 'We need to move the users table to the new schema', 'Read the draft of the release notes and list what is missing', 'The uploader gives up after one failure', '', 'The login test fails one run in five', 'Check why the nightly build failed'];
 const PROJECTS = ['shop', 'api', 'docs', 'billing'];
 const MODELS = ['claude-sonnet-4', 'claude-opus-4', 'claude-haiku-4', ''];
 
