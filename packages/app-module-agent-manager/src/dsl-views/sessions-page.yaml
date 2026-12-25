@@ -359,6 +359,8 @@ $queries:
   readHcPermission: { $type: get, url: "/api/modules/agent-manager/sessions/{sessionId}/hc-permission" }
   readOwnedPermissions: { $type: get, url: "/api/modules/agent-manager/owned/{sessionId}/permissions" }
   readAdoptCheck: { $type: get, url: "/api/modules/agent-manager/owned/{sessionId}/adopt-check" }
+  # The past sessions of the Claude Code projects folder that can be resumed (the "Resume a past session" dialog, AGENT-18). Payload `{ days }` (1 to 30).
+  readOlderSessions: { $type: get, url: "/api/modules/agent-manager/sessions/older?days={days}" }
   # The folder pickers and the typed-path check of the New session dialog. Payloads: `{ path }` (list, check), `{ q }` (search), none (roots, recent).
   readFolderRoots: { $type: get, url: "/api/modules/agent-manager/folders/roots" }
   readFolderRecent: { $type: get, url: "/api/modules/agent-manager/folders/recent" }
@@ -458,6 +460,7 @@ sections:
     readHcPermission: $ctx.readHcPermission
     readOwnedPermissions: $ctx.readOwnedPermissions
     readAdoptCheck: $ctx.readAdoptCheck
+    readOlderSessions: $ctx.readOlderSessions
     readReplyStatus: $ctx.readReplyStatus
     readReplyStatusAll: $ctx.readReplyStatusAll
     readFolderRoots: $ctx.readFolderRoots

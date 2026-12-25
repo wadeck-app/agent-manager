@@ -23,6 +23,20 @@ describe('the footer of the list pane', () => {
     expect(screen.getByRole('button', { name: 'New session' })).toBeInTheDocument();
   });
 
+  it('Resume a past session is a quiet button beside New session, and calls its handler', async () => {
+    const onResumePast = vi.fn();
+    show({ onResumePast });
+    const button = screen.getByRole('button', { name: 'Resume a past session' });
+    expect(button.getAttribute('data-dsl-button')).toBe('secondary');
+    await userEvent.click(button);
+    expect(onResumePast).toHaveBeenCalledTimes(1);
+  });
+
+  it('has no Resume a past session button without a handler', () => {
+    show();
+    expect(screen.queryByRole('button', { name: 'Resume a past session' })).toBeNull();
+  });
+
   it('New session calls its handler', async () => {
     const onNewSession = vi.fn();
     show({ onNewSession });

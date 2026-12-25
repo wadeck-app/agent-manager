@@ -3,6 +3,7 @@ import { PageFontRoot } from '@/dsl-forks/PageFontRoot.js';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { wireActions, type BackgroundTasksSourceValue, type GrantsSourceValue, type GuardrailsSourceValue, type ModelsSourceValue, type OwnedSourceValue, type PageActions, type RulesSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
 import { LaunchUrlDialog } from '../launch/LaunchUrlDialog.js';
+import { OlderSessionsDialog } from '../owned/OlderSessionsDialog.js';
 import { useSessionParam } from './useSessionParam.js';
 import { BatchAddBypassUrlDialog } from '../batch/BatchAddBypassUrlDialog.js';
 import { filterSessions, parseQuery } from '../logic/fuzzy.js';
@@ -99,6 +100,8 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
   const [helpOpen, setHelpOpen] = useState(false);
   // The footer button opens the New session dialog (?new=1, rendered by LaunchUrlDialog).
   const [, setNewParam] = useUrlParam('new');
+  // The footer button opens the "Resume a past session" list; it hands the chosen session to the adoption dialog (AdoptProvider) and closes.
+  const [olderOpen, setOlderOpen] = useState(false);
 
   const { clearAnchorFocus, locateAnchor, focusMessageFor } = useAnchorFocus(selectedId, setSessionParam);
   // Selecting an agent marked unread reads it (the Herdr behavior); marking the OPEN agent unread keeps the mark, because only a selection clears it.
@@ -164,6 +167,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
         {/* The batch Add bypass dialog is open while the address says so (?bypass=...: logic/bypassUrl.ts), also with no selection after a reload. */}
         <BatchAddBypassUrlDialog rows={rows} loading={loading} />
         <LaunchUrlDialog ownedError={ownedError} ownedErrorText={ownedErrorText} onLaunched={launched} />
+        {olderOpen ? <OlderSessionsDialog onClose={() => setOlderOpen(false)} /> : null}
         <VerticalStack fill>
           <SplitPane
             // The key of the first library-less version: users keep the width they chose.
@@ -192,7 +196,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
                 {/* The agents of the other machines (AGENT-87): collapsed under the list, nothing is shown as a local agent. */}
                 <RemotePeersView state={remote} />
                 {/* QA5 F5, checked and kept: New group only where the custom groups are drawn. Groups and Inbox list states (Needs you, Done...) computed from the rows and receive no `groups` api (see the List props above), so a group created from there would not show until the user switched mode. */}
-                <ListFooter onNewSession={() => setNewParam('1')} {...(withGroups ? { onNewGroup: async (name: string) => (await grouped.api.create(name)) !== undefined } : {})} />
+                <ListFooter onNewSession={() => setNewParam('1')} onResumePast={() => setOlderOpen(true)} {...(withGroups ? { onNewGroup: async (name: string) => (await grouped.api.create(name)) !== undefined } : {})} />
               </>
             }
             detail={

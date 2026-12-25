@@ -40,6 +40,7 @@ import { ownedDto as baseOwnedDto, row as baseRow } from '../commons/situations/
 import { forkNameOf } from '../commons/forkName.js';
 import { emptyEntries, MANY_COUNT, manyEntries, kindsEntries, MY_MESSAGES_IDS, olderPage, olderTail } from './myMessagesData.js';
 import { COMPACTION_ID, compactionEntries } from './compactionData.js';
+import { OLDER_DAEMON_DOWN, olderHandlers, type OlderVariant } from './olderData.js';
 import { remoteHandlers, type RemoteVariant } from './remoteData.js';
 import { IMAGES_ID, imagesEntries, imagesHandler } from './imagesData.js';
 import { guardrailsDaemonRoutes } from './guardrailsDaemonData.js';
@@ -2279,7 +2280,27 @@ function compactionScenario(): { routes: Record<string, ScenarioHandler> } {
   return { routes: routesOf({ rows: [row({ id: COMPACTION_ID, name: 'Compactions', state: 'idle', status: 'idle', minutesAgo: 1 })], entries: { [COMPACTION_ID]: compactionEntries(Date.now()) } }) };
 }
 
+// "Resume a past session" (AGENT-18): one local agent in the list, the dialog (footer button "Resume a past session") over the mock GET /sessions/older of the state.
+const OLDER_LOCAL_ID = '00000000-0000-4000-8000-0000000000b1';
+function olderScenario(variant: OlderVariant): { routes: Record<string, ScenarioHandler> } {
+  const routes = routesOf({ rows: [row({ id: OLDER_LOCAL_ID, name: 'local-shop', state: 'idle', status: 'idle', minutesAgo: 2 })], entries: {}, ...(variant === 'daemon-down' ? { ownedError: OLDER_DAEMON_DOWN } : {}) });
+  return { routes: { ...routes, ...olderHandlers(variant) } };
+}
+
+const OLDER_SCENARIOS: { id: string; label: string; hint: string; variant: OlderVariant }[] = [
+  { id: 'older-loading', variant: 'loading', label: 'Resume a past session: the read never answers (loading state held)', hint: 'Click "Resume a past session" under the list: the dialog shows the spinner "Reading the transcripts of the last 14 days..." and stays on it until you reload the page.' },
+  { id: 'older-error', variant: 'error', label: 'Resume a past session: the read fails (Retry)', hint: 'Click "Resume a past session": after a moment the dialog shows a red banner with the failure and the fix, and a Retry button. Retry fails again the same way (the mock never recovers).' },
+  { id: 'older-projects-missing', variant: 'projects-missing', label: 'Resume a past session: the Claude Code projects folder is missing', hint: 'Click "Resume a past session": the red banner names the folder that cannot be read and says to check that Claude Code ran on this machine or to set AGENT_MANAGER_PROJECTS_DIR.' },
+  { id: 'older-empty', variant: 'empty', label: 'Resume a past session: no past session in the window', hint: 'Click "Resume a past session": "No past session in the last 14 days" with the advice to try a longer window. The days control (7, 14, 30) reads again; the mock answers empty for every window.' },
+  { id: 'older-long', variant: 'long', label: 'Resume a past session: 200 rows (scrolling list, search)', hint: 'Click "Resume a past session": 200 rows in a scrolling list (some with no title, no first message, no model). Type "billing" in the search: the list narrows and the counter reads "N of 200".' },
+  { id: 'older-cwd-missing', variant: 'cwd-missing', label: 'Resume a past session: rows that cannot be resumed (folder missing, no folder, unreadable)', hint: 'Click "Resume a past session": the first row has the chip "folder missing" and its Resume is off (hover for the reason); the next two have no folder or cannot be read (Resume off, with a reason); the last one can be resumed.' },
+  { id: 'older-daemon-down', variant: 'daemon-down', label: 'Resume a past session: the daemon is down (rows listed, Resume off)', hint: 'Click "Resume a past session": a warning says the daemon is not running with the "Start the daemon" button; the rows are listed and every Resume is off (hover: the reason).' },
+  { id: 'older-truncated', variant: 'truncated', label: 'Resume a past session: 200 of 340 shown', hint: 'Click "Resume a past session": under the search a line says "Showing 200 of 340: the oldest are not listed, and the search only looks at these 200".' },
+  { id: 'older-registry-unreadable', variant: 'registry-unreadable', label: 'Resume a past session: the session registry cannot be read', hint: 'Click "Resume a past session": two warnings above the rows say the registry cannot be read (a running session may be listed) and that 2 project folders could not be listed; Resume stays on.' },
+];
+
 export default defineScenarios([
+  ...OLDER_SCENARIOS.map(({ id, label, hint, variant }) => ({ id, label, hint, pages: PAGES, create: () => olderScenario(variant) })),
   {
     id: 'remote-asleep',
     label: 'Other machines: a peer asleep (rows kept, Wake that never answers), one online',

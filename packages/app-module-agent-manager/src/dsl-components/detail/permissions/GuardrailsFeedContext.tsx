@@ -120,6 +120,8 @@ export interface FeedActions {
   readOwnedPermissions: ActionRunner<{ sessionId: string }>;
   /** GET /owned/{sessionId}/adopt-check: what the daemon finds about an external session before an adoption. */
   readAdoptCheck: ActionRunner<{ sessionId: string }>;
+  /** GET /sessions/older?days=: the past sessions of the Claude Code projects folder that can be resumed (read only, no PIN). */
+  readOlderSessions: ActionRunner<{ days: number }>;
   /** GET /folders/roots and /folders/recent (no payload). */
   readFolderRoots: ActionRunner<void>;
   readFolderRecent: ActionRunner<void>;
@@ -225,6 +227,7 @@ const NOT_WIRED: FeedActions = {
   readHcPermission: notWired('readHcPermission'),
   readOwnedPermissions: notWired('readOwnedPermissions'),
   readAdoptCheck: notWired('readAdoptCheck'),
+  readOlderSessions: notWired('readOlderSessions'),
   readFolderRoots: notWired('readFolderRoots'),
   readFolderRecent: notWired('readFolderRecent'),
   listFolders: notWired('listFolders'),
