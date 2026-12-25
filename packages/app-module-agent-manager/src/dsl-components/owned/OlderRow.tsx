@@ -6,7 +6,7 @@ import type { OlderSession } from '../shared.js';
 export function OlderRow({ row, now, resumeOff, onResume }: { row: OlderSession; now: number; resumeOff: string; onResume: () => void }) {
   const age = olderAge(row.lastActivityAt, now);
   return (
-    <HorizontalStack gap="gap-3" align="items-center" justify="justify-between" padding="sm" data-older-row={row.sessionId}>
+    <HorizontalStack gap="gap-3" align="items-center" justify="justify-between" padding="sm" itemSizes={["flex", "end"]} data-older-row={row.sessionId}>
       <VerticalStack gap="gap-0.5">
         <Text text={olderName(row)} size="sm" weight="semibold" truncate />
         {row.firstMessage === '' ? <Text text="No first message found in this transcript." size="xs" tone="muted" italic /> : row.title === '' ? null : <Text text={row.firstMessage} size="xs" tone="muted" truncate />}
