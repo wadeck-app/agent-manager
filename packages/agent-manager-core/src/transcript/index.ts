@@ -73,3 +73,5 @@ export type {
 } from './types.js';
 export { readResumeFacts, RESUME_HEAD_BYTES, RESUME_TAIL_BYTES } from './resumeFacts.js';
 export type { ResumeFacts, ResumeFactsRead } from './resumeFacts.js';
+export { OLDER_HEAD_BYTES, OLDER_MESSAGE_CHARS, OLDER_TAIL_BYTES, summarizeOlder } from './olderSummary.js';
+export type { OlderSummary, OlderSummaryInput } from './olderSummary.js';

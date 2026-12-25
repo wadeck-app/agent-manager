@@ -23,6 +23,7 @@ import { createDaemonStarter } from './daemonStart.js';
 import { registerDaemonStartRoute } from './daemonStartRoute.js';
 import { registerHcPermissionRoutes } from './hcPermissionRoutes.js';
 import { registerFoldersRoutes } from './foldersRoutes.js';
+import { registerOlderRoutes } from './olderRoutes.js';
 import { registerRemoteRoutes } from './remoteRoutes.js';
 import { daemonNote } from './sessionLookup.js';
 import { RequestError, type InlineFailure, type RouteKit, ok, queryValue } from './routeKit.js';
@@ -341,6 +342,7 @@ export function registerSessionsRoutes(kit: RouteKit, options: ModuleOptions = {
   registerDaemonStartRoute(kit, createDaemonStarter({ daemon: source.daemon, ...options.daemonStart }));
   registerHcPermissionRoutes(kit, options, source);
   registerFoldersRoutes(kit, source);
+  registerOlderRoutes(kit, source);
   registerRemoteRoutes(kit, options.remote);
   registerGuardrailsRoutes(kit, options.guardrails ?? {}, source);
 }

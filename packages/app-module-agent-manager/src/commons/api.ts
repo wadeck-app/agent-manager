@@ -1490,3 +1490,49 @@ export interface DaemonStartOk {
   logFile?: string;
 }
 export type DaemonStartResponse = DaemonStartOk | ApiFailure;
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// GET /sessions/older?days=14 (AGENT-18, D-100 option B): past sessions of the Claude Code projects folder that can be resumed
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+
+/** Why a past session cannot be resumed: no `cwd` in its transcript, the folder is gone, or the transcript could not be read. */
+export type OlderBlockedReason = 'no-cwd' | 'cwd-missing' | 'unreadable';
+
+export interface OlderSession {
+  sessionId: string;
+  /** The working directory the session ran in (first `cwd` of its transcript); empty when none was found. */
+  cwd: string;
+  /** Last folder name of `cwd`; empty when there is no cwd. */
+  project: string;
+  /** custom-title, else ai-title, else agent-name; empty when the transcript has none. */
+  title: string;
+  /** First message the person wrote, one line of at most 140 characters; empty when the head of the transcript holds none. */
+  firstMessage: string;
+  /** Last write of the transcript, ISO 8601. */
+  lastActivityAt: string;
+  sizeBytes: number;
+  /** Last model named by the transcript; empty when none. */
+  model: string;
+  cwdExists: boolean;
+  resumable: boolean;
+  blockedReason?: OlderBlockedReason;
+}
+
+export interface OlderSessionsOk {
+  ok: true;
+  /** The window asked (1 to 30). */
+  days: number;
+  rows: OlderSession[];
+  /** Sessions in the window after the drops, before the cap. */
+  total: number;
+  /** More than the cap of 200: the oldest are not in `rows`. */
+  truncated: boolean;
+  /** The daemon could not be asked, so sessions it owns may be listed: the rows are kept. */
+  ownedUnknown: boolean;
+  ownedError: ApiError | null;
+  /** The registry could not be read, so a live session may be listed: the rows are kept. */
+  registryProblem: ApiError | null;
+  /** Project folders that could not be listed. */
+  unreadableFolders: number;
+}
+export type OlderSessionsResponse = OlderSessionsOk | ApiFailure;
