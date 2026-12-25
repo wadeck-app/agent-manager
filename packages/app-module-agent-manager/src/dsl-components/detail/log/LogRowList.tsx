@@ -2,6 +2,7 @@ import type { ReplyMessageDto } from '../deps.js';
 import type { PendingMessage } from '../pending.js';
 import { RowFrame } from './frames.js';
 import type { Row } from './grouping.js';
+import { pendingSlots } from './placePending.js';
 import { describePending, type OpenContext, type RowModel } from './rowModel.js';
 import { LogRowListWrapper } from '@/dsl-forks/detail/log/LogRowListWrappers.js';
 import { LogRowWrapper } from '@/dsl-forks/detail/log/LogRowWrapper.js';
@@ -38,11 +39,19 @@ function signatureOf(row: Row, open: ReadonlySet<string>, delivery: ReadonlyMap<
   return row.entry.kind === 'user-prompt' && row.entry.webReply !== undefined ? [row.entry, delivery.get(row.entry.webReply.messageId)] : row.entry;
 }
 
-/** The rows of the log, then the messages sent from here that are still waiting for their echo. */
+/** The rows of the log with the messages sent from here that are still waiting for their echo, each placed by the time it was sent. */
 export function LogRowList({ rows, models, pending, open, onToggle, context, now, delivery, hot, focusRowKey, focusPulse, locatePulse, gap, onThread }: LogRowListProps) {
+  const slots = pendingSlots(rows, pending);
+  const pendingAt = (slot: number) =>
+    (slots.get(slot) ?? []).map((message) => (
+      <VerticalStack key={`pending:${message.messageId}`} gap="gap-0" data-pending="true">
+        <RowFrame model={describePending(message, now)} sig={[message, Math.floor(now / 30_000)]} open={true} onToggle={onToggle} context={context} now={now} highlighted={false} />
+      </VerticalStack>
+    ));
   return (
     <LogRowListWrapper gap={gap}>
-      {rows.map((row, index) => (
+      {rows.map((row, index) => [
+        ...pendingAt(index),
         // A new key at each "shown" event restarts the pulse animation on the same row.
         <LogRowWrapper
           key={hot.has(row.key) ? `${row.key}:${locatePulse}:${focusPulse}` : row.key}
@@ -62,13 +71,9 @@ export function LogRowList({ rows, models, pending, open, onToggle, context, now
             highlighted={hot.has(row.key)}
             {...(onThread === undefined ? {} : { onThread })}
           />
-        </LogRowWrapper>
-      ))}
-      {pending.map((message) => (
-        <VerticalStack key={`pending:${message.messageId}`} gap="gap-0" data-pending="true">
-          <RowFrame model={describePending(message, now)} sig={[message, Math.floor(now / 30_000)]} open={true} onToggle={onToggle} context={context} now={now} highlighted={false} />
-        </VerticalStack>
-      ))}
+        </LogRowWrapper>,
+      ])}
+      {pendingAt(rows.length)}
     </LogRowListWrapper>
   );
 }
