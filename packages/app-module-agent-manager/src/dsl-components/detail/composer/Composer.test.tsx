@@ -92,6 +92,26 @@ describe('Composer keyboard', () => {
   });
 });
 
+// AGENT-102: a Claude Code command typed in the composer is sent as plain text, never run: said before the send.
+describe('Composer slash commands', () => {
+  it('a message starting with /resume says it is sent as text and not run; it is still sent as typed', async () => {
+    const user = userEvent.setup();
+    const box = await ready();
+    await user.type(box, '/resume');
+    expect(await screen.findByText(/\/resume is a Claude Code command: sent from here it reaches the agent as plain text and is not run/)).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).toMatchObject({ text: '/resume' });
+  });
+
+  it('a path or an ordinary message says nothing', async () => {
+    const user = userEvent.setup();
+    const box = await ready();
+    await user.type(box, '/etc/hosts and /resumeX');
+    expect(screen.queryByText(/is a Claude Code command/)).toBeNull();
+  });
+});
+
 describe('Composer drafts', () => {
   it('keeps the text per session when switching', async () => {
     const user = userEvent.setup();

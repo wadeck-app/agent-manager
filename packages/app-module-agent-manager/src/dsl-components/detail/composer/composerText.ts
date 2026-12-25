@@ -62,3 +62,18 @@ export function sendTip(input: { waiting: boolean; attaching: boolean; interrupt
   }
   return `${input.interruptArmed ? 'Interrupts the running tool call right away, no further question. Enter or Ctrl+Enter.' : 'Enter or Ctrl+Enter.'}${input.markerTip === '' ? '' : ` ${input.markerTip}`}`;
 }
+
+// The built-in commands of the Claude Code prompt: typed in a message they are NOT run, the agent receives them as text (AGENT-102). A fixed list, so that a path such as /etc/hosts is never taken for a command.
+const SLASH_COMMANDS = new Set(['resume', 'clear', 'compact', 'model', 'config', 'help', 'init', 'review', 'cost', 'status', 'exit', 'quit', 'login', 'logout', 'agents', 'memory', 'permissions', 'mcp', 'hooks', 'ide', 'vim', 'doctor', 'bug', 'rewind', 'export', 'context', 'usage', 'terminal-setup']);
+
+/** The Claude Code command a message starts with (without the slash), '' when it starts with none. */
+export function slashCommandOf(text: string): string {
+  const match = /^\s*\/([a-z][a-z-]*)(?=\s|$)/i.exec(text);
+  const name = match?.[1]?.toLowerCase() ?? '';
+  return SLASH_COMMANDS.has(name) ? name : '';
+}
+
+/** What the composer says before such a message is sent: it is sent as text, the command is not run. */
+export function slashCommandNote(name: string): string {
+  return `/${name} is a Claude Code command: sent from here it reaches the agent as plain text and is not run. Type it in the terminal of the session.`;
+}

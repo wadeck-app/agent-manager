@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react';
 import { Banner, HorizontalStack, Icon, Text, OWNED_ACTION_TEXT, StackedBanner, type OwnedAction } from '../deps.js';
 import type { ComposerBlock } from './composerBlock.js';
+import { slashCommandNote } from './composerText.js';
 
 interface ComposerBannersProps {
   block: ComposerBlock | undefined;
@@ -10,10 +11,12 @@ interface ComposerBannersProps {
   notes: readonly string[];
   /** The action of the header in flight (hand-over, resume, stop, interrupt). */
   action: OwnedAction | undefined;
+  /** The Claude Code command the draft starts with ('' for none): said before the send that it is sent as text and not run. */
+  slashCommand?: string;
 }
 
 /** Everything said above the field: why sending is blocked, what went wrong, what to know about the last send, the action in flight. */
-export function ComposerBanners({ block, onRetry, problems, notes, action }: ComposerBannersProps) {
+export function ComposerBanners({ block, onRetry, problems, notes, action, slashCommand = '' }: ComposerBannersProps) {
   return (
     <>
       {/* 'checking' is transient and ends well most of the time: Send stays disabled meanwhile, a banner would only flash. Only a real block is said. */}
@@ -30,6 +33,11 @@ export function ComposerBanners({ block, onRetry, problems, notes, action }: Com
           {note}
         </Banner>
       ))}
+      {slashCommand === '' ? null : (
+        <Banner variant="warning" data={{ 'slash-command-note': '' }}>
+          {slashCommandNote(slashCommand)}
+        </Banner>
+      )}
       {action === undefined ? null : (
         <Banner variant="info" data={{ "owned-action-banner": "" }}>
           <HorizontalStack gap="gap-2" align="items-start">
