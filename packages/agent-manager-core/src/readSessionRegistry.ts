@@ -1,6 +1,6 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { getErrorMessage } from './errors.js';
+import { getErrorMessage } from './util/errors.js';
 import { isPidAlive } from './pidAlive.js';
 import { applyIdentity } from './processIdentity.js';
 import type { ProcessInspector } from './processIdentity.js';

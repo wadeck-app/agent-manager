@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
-import { getErrorMessage } from '../errors.js';
+import { getErrorMessage } from '../util/errors.js';
 import { LIST_COMMAND, MANIFEST_TTL, MANIFEST_WHY, PayloadError, buildManifest, manifestCommandLine, parseReplyPayload, parseSessionsList, replyCommand } from './protocol.js';
 import type { RemoteReplyPayload, SessionsListPayload } from './protocol.js';
 import { RemoteError } from './remoteTransport.js';

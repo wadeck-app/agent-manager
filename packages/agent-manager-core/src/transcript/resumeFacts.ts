@@ -1,5 +1,5 @@
 import { open } from 'node:fs/promises';
-import { getErrorMessage } from '../errors.js';
+import { getErrorMessage } from '../util/errors.js';
 import { isRecord } from './text.js';
 
 /*

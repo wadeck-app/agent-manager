@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { getErrorMessage } from '../../errors.js';
+import { getErrorMessage } from '../../util/errors.js';
 import { removeDir } from '../../testFixtures.js';
 import { LaunchError } from '../errors.js';
 import { STATE_FILE_VERSION, ownedStatePath, readOwnedState, writeOwnedState } from './stateFile.js';

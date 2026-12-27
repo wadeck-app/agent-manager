@@ -1,4 +1,4 @@
-import { getErrorMessage } from '../../errors.js';
+import { getErrorMessage } from '../../util/errors.js';
 import { LaunchError } from '../errors.js';
 import { toolName } from '../toolArgs.js';
 import type { OtherTool } from '../toolArgs.js';

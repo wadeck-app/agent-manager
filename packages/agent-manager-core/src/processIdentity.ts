@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { getErrorMessage } from './errors.js';
+import { getErrorMessage } from './util/errors.js';
 import { isPidAlive } from './pidAlive.js';
 import type { Session } from './session.js';
 

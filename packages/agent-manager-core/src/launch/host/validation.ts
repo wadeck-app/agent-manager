@@ -1,6 +1,6 @@
 import { stat } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
-import { getErrorMessage } from '../../errors.js';
+import { getErrorMessage } from '../../util/errors.js';
 import { MAX_TEXT_CHARS } from '../../reply/compose.js';
 import { MAX_UPLOAD_BYTES, detectImageExt } from '../../reply/uploads.js';
 import { LaunchError } from '../errors.js';

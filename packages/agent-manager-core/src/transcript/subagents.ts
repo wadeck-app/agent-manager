@@ -1,6 +1,6 @@
 import { open, readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { getErrorMessage } from '../errors.js';
+import { getErrorMessage } from '../util/errors.js';
 import { isRecord, asNumber, asString } from './text.js';
 import { TranscriptTailer, type TailerOptions } from './tailer.js';
 import type { Entry, ReadNewResult, ReadOptions, SubagentInfo, SubagentNode, TailerState } from './types.js';

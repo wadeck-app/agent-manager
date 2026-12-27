@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import * as realFs from 'node:fs/promises';
-import { getErrorMessage } from '../errors.js';
+import { getErrorMessage } from '../util/errors.js';
 import { readSessionRegistry } from '../readSessionRegistry.js';
 import type { ProcessInspector } from '../processIdentity.js';
 import type { RegistryResult, Session } from '../session.js';

@@ -3,7 +3,7 @@ import { connect } from 'node:net';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import * as realFs from 'node:fs/promises';
-import { getErrorMessage } from '../errors.js';
+import { getErrorMessage } from '../util/errors.js';
 import { isPidAlive } from '../pidAlive.js';
 import type { Session } from '../session.js';
 import { resolveSessionsDir } from '../sessionsDir.js';

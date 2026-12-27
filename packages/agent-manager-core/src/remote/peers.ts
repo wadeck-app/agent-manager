@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { getErrorMessage } from '../errors.js';
+import { getErrorMessage } from '../util/errors.js';
 import { RemoteError } from './remoteTransport.js';
 
 /** The file that lists the peers to show (names as `machine list` prints them). Nothing is discovered: the list is the user's, and a missing one says so. */

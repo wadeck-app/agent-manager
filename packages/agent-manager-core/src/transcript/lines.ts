@@ -1,7 +1,7 @@
 import type { FileHandle } from 'node:fs/promises';
 import { countSkipped, handleLine, SKIPPED_LINE_TYPES, type Sink } from './normalize.js';
 import type { ReadError, TailerState } from './types.js';
-import { getErrorMessage } from '../errors.js';
+import { getErrorMessage } from '../util/errors.js';
 import { isRecord } from './text.js';
 
 /** A line longer than this (bytes, newline excluded) is skipped with an oversize marker. Real transcripts hold lines up to about 1 MB. */

@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { getErrorMessage } from '../../errors.js';
+import { getErrorMessage } from '../../util/errors.js';
 import { LaunchError } from '../errors.js';
 import { DEFAULT_CLAUDE_COMMAND } from '../StreamJsonSession.js';
 

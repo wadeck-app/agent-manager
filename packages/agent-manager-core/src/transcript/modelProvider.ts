@@ -1,7 +1,7 @@
 import { open, readdir, readFile, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { getErrorMessage } from '../errors.js';
+import { getErrorMessage } from '../util/errors.js';
 import { LAUNCHABLE, MODEL_TABLE, parseModelId } from './models.js';
 import type { LaunchModelChoice } from './models.js';
 import { resolveProjectsDir } from './transcriptPath.js';

@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { getErrorMessage } from '../../errors.js';
+import { getErrorMessage } from '../../util/errors.js';
 import { LaunchError } from '../errors.js';
 import { HOST_KINDS } from './types.js';
 import { MAX_QUOTE_CHARS } from './validation.js';

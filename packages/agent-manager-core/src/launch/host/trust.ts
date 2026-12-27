@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { getErrorMessage } from '../../errors.js';
+import { getErrorMessage } from '../../util/errors.js';
 
 /*
  * Is a folder trusted by Claude Code? An interactive `claude` (the hc host) in a folder that is not trusted stops on the trust dialog (cursor on "No, exit"):

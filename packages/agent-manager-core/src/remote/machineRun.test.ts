@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getErrorMessage } from '../errors.js';
+import { getErrorMessage } from '../util/errors.js';
 import { LIST_TIMEOUT_MS, createMachineRunTransport, listArgv, prepareStdinText, replyArgv, resolveMachineCommand } from './machineRun.js';
 import type { MachineRun, MachineRunner } from './machineRun.js';
 import { RemoteError } from './remoteTransport.js';

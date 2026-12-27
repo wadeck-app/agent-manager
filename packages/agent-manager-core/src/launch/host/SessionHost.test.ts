@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { getErrorMessage } from '../../errors.js';
+import { getErrorMessage } from '../../util/errors.js';
 import { isPidAlive } from '../../pidAlive.js';
 import { removeDir } from '../../testFixtures.js';
 import { LaunchError } from '../errors.js';

@@ -27,5 +27,7 @@ Dictionary concept -> path. Verified entries only; the rest is to be completed b
 | Update notice shown at command time | `packages/agent-manager-cli/src/notice/` |
 | CLI test harness (excluded from the tsc build) | `packages/agent-manager-cli/src/testing/` |
 | Other CLI root files ( version, app-core registration, notices) | to be completed by AGENT-107 |
-| Core model (registry, liveness) | to be completed by AGENT-107 |
+| Core: errors, duration, folder helpers | `packages/agent-manager-core/src/util/` |
+| Core: folders, launch, reply, remote, transcript | `packages/agent-manager-core/src/{folders,launch,reply,remote,transcript}/` (see `src/README.md`) |
+| Core: registry, liveness (rest of the root) | to be completed by AGENT-107 |
 | Module routes, pages, UI | to be completed by AGENT-107 |

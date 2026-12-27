@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import type { ChildProcessWithoutNullStreams, SpawnOptionsWithStdioTuple } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { stat } from 'node:fs/promises';
-import { getErrorMessage } from '../errors.js';
+import { getErrorMessage } from '../util/errors.js';
 import { LaunchError } from './errors.js';
 import { DEFAULT_MAX_LINE_CHARS, NdjsonFramer } from './ndjsonFramer.js';
 import type { Frame } from './ndjsonFramer.js';

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type * as fsPromises from 'node:fs/promises';
-import { getErrorMessage } from './errors.js';
+import { getErrorMessage } from './util/errors.js';
 
 /** The part of node:fs/promises the atomic replacement uses (callers may give a fake one). */
 export type AtomicFs = Pick<typeof fsPromises, 'writeFile' | 'rename' | 'unlink'>;

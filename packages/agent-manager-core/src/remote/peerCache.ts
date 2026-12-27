@@ -1,4 +1,4 @@
-import { getErrorMessage } from '../errors.js';
+import { getErrorMessage } from '../util/errors.js';
 import type { RemoteSessionRow } from './protocol.js';
 import { RemoteError } from './remoteTransport.js';
 import type { RemoteErrorCode, RemoteTransport } from './remoteTransport.js';

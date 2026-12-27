@@ -1,15 +1,15 @@
 // violations-suppress: ts/no-barrel-index package entry point (package.json main/types): its exports are the package's public API consumed by app-module-agent-manager
 // Public barrel for @wadeck-app/agent-manager-core. The reply and transcript APIs are subpath exports (package.json exports): @wadeck-app/agent-manager-core/reply and /transcript.
-export { getErrorMessage } from './errors.js';
+export { getErrorMessage } from './util/errors.js';
 export { isPidAlive } from './pidAlive.js';
-export { lastDirectory } from './folder.js';
+export { lastDirectory } from './util/folder.js';
 export { readSessionRegistry, sortByStatusUpdatedDesc } from './readSessionRegistry.js';
 export type { ReadOptions } from './readSessionRegistry.js';
 export { applyIdentity, createProcessInspector, isClaudeProcessName, judgeIdentity, proveKillTarget, terminateProcess } from './processIdentity.js';
 export type { CommandRunner, IdentityVerdict, KillProof, ProcessFacts, ProcessInspector } from './processIdentity.js';
 export { SESSIONS_DIR_ENV, resolveSessionsDir } from './sessionsDir.js';
 export type { LivenessCheck, RegistryError, RegistryErrorCode, RegistryResult, Session, StatusGroup, UnreadableFile } from './session.js';
-export { DurationError, parseDuration } from './duration.js';
+export { DurationError, parseDuration } from './util/duration.js';
 export { CONFIG_DIR_ENV, defaultConfigDir } from './configDir.js';
 export { CLI_BUNDLE_FILE, CLI_BUNDLE_NAME, CliBundleError, cliBundlePath, readCliBundle, writeCliBundle } from './cliBundle.js';
 export type { CliBundleRecord } from './cliBundle.js';

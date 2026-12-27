@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
-import { getErrorMessage } from '../../errors.js';
+import { getErrorMessage } from '../../util/errors.js';
 import { isPidAlive } from '../../pidAlive.js';
 import { createProcessInspector, judgeIdentity, proveKillTarget, terminateProcess } from '../../processIdentity.js';
 import type { ProcessInspector } from '../../processIdentity.js';

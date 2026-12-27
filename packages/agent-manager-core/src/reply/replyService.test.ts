@@ -1,6 +1,6 @@
 import * as realFsPromises from 'node:fs/promises';
 import { afterEach, describe, expect, it } from 'vitest';
-import { getErrorMessage } from '../errors.js';
+import { getErrorMessage } from '../util/errors.js';
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

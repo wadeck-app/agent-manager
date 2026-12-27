@@ -1,7 +1,7 @@
 import { open, readdir, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { getErrorMessage } from '../errors.js';
+import { getErrorMessage } from '../util/errors.js';
 import { LaunchError } from './errors.js';
 import { asRecord } from '../reply/hcRunner.js';
 import type { OtherTool } from './toolArgs.js';
