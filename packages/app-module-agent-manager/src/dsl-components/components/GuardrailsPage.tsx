@@ -9,7 +9,7 @@ import { RulesSection } from '../guardrails/sections/RulesSection.js';
 import { ScanSection } from '../guardrails/sections/ScanSection.js';
 import type { DenialReads } from '../guardrails/useGuardrails.js';
 import type { ActionRunner } from '../detail/permissions/GuardrailsFeedContext.js';
-import { DaemonNotRunning } from '../launch/DaemonNotRunning.js';
+import { DaemonNotRunning } from '../launch/daemon/DaemonNotRunning.js';
 import type { GuardrailsOverviewDto } from '../shared.js';
 
 export interface GuardrailsPageProps {

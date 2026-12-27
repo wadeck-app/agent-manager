@@ -67,3 +67,4 @@ Dictionary concept -> path. Package paths: `cli` = `packages/agent-manager-cli/s
 |---|---|
 | Folder picker of the New session dialog (variants tree, columns, smart list, explorer, palette) | `mod/dsl-components/folders/` (`tree/`, `smartlist/`, `lines/`) |
 | Guardrails page: sections, table cells, chip of a list row | `mod/dsl-components/guardrails/` (`sections/`, `cells/`) |
+| Launch dialogs (New session, Fork, Thread), their fields, daemon-not-running notice | `mod/dsl-components/launch/` (`fields/`, `daemon/`) |

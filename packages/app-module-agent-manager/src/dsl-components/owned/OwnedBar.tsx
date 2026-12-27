@@ -10,7 +10,7 @@ import { OwnedBarDialogs } from './OwnedBarDialogs.js';
 import { OwnedModeSelect } from './OwnedModeSelect.js';
 import { OwnedNotices } from './OwnedNotices.js';
 import { OwnedStateChip } from './OwnedStateChip.js';
-import { StartDaemon } from '../launch/StartDaemon.js';
+import { StartDaemon } from '../launch/daemon/StartDaemon.js';
 import { DAEMON_DOWN_REASON, useDaemonDown } from './DaemonState.js';
 import { SwitchAction } from './SwitchAction.js';
 import { useOwnedRequests } from './useOwnedRequests.js';

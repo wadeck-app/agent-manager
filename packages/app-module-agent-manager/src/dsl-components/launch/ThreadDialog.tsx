@@ -8,8 +8,8 @@ import { THREAD_MEANING, quoteIsLong, quotePreview, shortMessage, threadBody, th
 import { useDaemonDown } from '../owned/DaemonState.js';
 import { useLiveThreads } from '../owned/LiveThreads.js';
 import { useOwnedSession } from '../owned/useOwnedSession.js';
-import { DaemonNotRunning } from './DaemonNotRunning.js';
-import { ModelModeOptions } from './ModelModeOptions.js';
+import { DaemonNotRunning } from './daemon/DaemonNotRunning.js';
+import { ModelModeOptions } from './fields/ModelModeOptions.js';
 import { threadNameOf } from '../shared.js';
 import type { OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
 import { Banner, ButtonAction, FetchSpinner, FieldText, FormScope, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';

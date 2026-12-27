@@ -7,7 +7,7 @@ import { MOVE_DAEMON_DOWN, moveTipRows, SETTLING_FIX, switchViewOf } from '../lo
 import type { SwitchView } from '../logic/adoptSwitch.js';
 import type { OwnedSessionDto, OwnedSwitchResponse } from '../shared.js';
 import { prose } from '../logic/prose.js';
-import { StartDaemon } from '../launch/StartDaemon.js';
+import { StartDaemon } from '../launch/daemon/StartDaemon.js';
 import { useDaemonDown } from './DaemonState.js';
 import { HandOverIcon } from './HandOverIcon.js';
 import { useReportOwnedAction } from './OwnedAction.js';

@@ -1,5 +1,5 @@
 import { Banner, HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import type { ActionRunner } from '../detail/permissions/GuardrailsFeedContext.js';
+import type { ActionRunner } from '@/dsl-components/detail/permissions/GuardrailsFeedContext.js';
 import { StartDaemon } from './StartDaemon.js';
 
 export { DAEMON_START_COMMAND } from './StartDaemon.js';

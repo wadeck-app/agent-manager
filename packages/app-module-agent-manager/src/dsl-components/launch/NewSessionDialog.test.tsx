@@ -8,7 +8,7 @@ import { ownedDto } from '@/commons/situations/sessions.js';
 import { renderWithActions as renderWithFeed, stubFetch } from '../owned/testActions.js';
 import type { ApiError } from '../shared.js';
 import { UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
-import { DAEMON_START_COMMAND } from './DaemonNotRunning.js';
+import { DAEMON_START_COMMAND } from './daemon/DaemonNotRunning.js';
 import { NewSessionDialog } from './NewSessionDialog.js';
 import { render as renderBare } from '../detail/permissions/renderWithFeed.js';
 

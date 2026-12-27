@@ -2,10 +2,10 @@ import { TOOL_CHOICES } from '../logic/launchForm.js';
 import type { ApiError, OwnedSessionDto } from '../shared.js';
 import { Banner, ButtonAction, FieldText, FieldWrapper, FormScope, HorizontalStack, Icon, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { AppDialog } from '../ui/AppDialog.js';
-import { DaemonNotRunning } from './DaemonNotRunning.js';
-import { HostChoices } from './HostChoices.js';
-import { ToolFields } from './ToolFields.js';
-import { useLaunchForm } from './useLaunchForm.js';
+import { DaemonNotRunning } from './daemon/DaemonNotRunning.js';
+import { HostChoices } from './fields/HostChoices.js';
+import { ToolFields } from './fields/ToolFields.js';
+import { useLaunchForm } from './fields/useLaunchForm.js';
 import { FolderPicker } from '../folders/FolderPicker.js';
 
 export interface NewSessionDialogProps {

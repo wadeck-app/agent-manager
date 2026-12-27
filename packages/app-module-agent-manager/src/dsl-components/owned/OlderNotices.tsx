@@ -1,6 +1,6 @@
 import { Banner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { failureText } from '../data/http.js';
-import { StartDaemon } from '../launch/StartDaemon.js';
+import { StartDaemon } from '../launch/daemon/StartDaemon.js';
 import type { OlderSessionsOk } from '../shared.js';
 
 /** The warnings above the rows: the daemon (down, or not asked), the registry and the folders that could not be read. The rows are always kept. */

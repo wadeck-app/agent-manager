@@ -1,8 +1,8 @@
 import { Banner, ButtonAction, CodeBlock, HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
-import { runAction } from '../data/http.js';
-import { useFeedActions, type ActionRunner } from '../detail/permissions/GuardrailsFeedContext.js';
-import type { DaemonStartOk } from '../shared.js';
+import { runAction } from '@/dsl-components/data/http.js';
+import { useFeedActions, type ActionRunner } from '@/dsl-components/detail/permissions/GuardrailsFeedContext.js';
+import type { DaemonStartOk } from '@/dsl-components/shared.js';
 
 /** The command of the manual start: shown only when the button failed (the fallback), never as the first instruction. */
 export const DAEMON_START_COMMAND = 'agent-manager start --detach';
