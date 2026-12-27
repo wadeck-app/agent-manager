@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { readSessionRegistry, sortByStatusUpdatedDesc } from './readSessionRegistry.js';
 import type { RegistryResult, Session } from './session.js';
-import { deadPid, makeRegistryDir, registryEntry, removeDir } from './testFixtures.js';
+import { deadPid, makeRegistryDir, registryEntry, removeDir } from '../testFixtures.js';
 
 const dirs: string[] = [];
 function registry(files: Record<string, string | Record<string, unknown>>): string {

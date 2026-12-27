@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { join } from 'node:path';
-import { lastDirectory } from './util/folder.js';
-import { isPidAlive } from './pidAlive.js';
+import { lastDirectory } from '../util/folder.js';
+import { isPidAlive } from '../pidAlive.js';
 import { SESSIONS_DIR_ENV, resolveSessionsDir } from './sessionsDir.js';
 
 describe('resolveSessionsDir', () => {

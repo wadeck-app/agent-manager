@@ -1,4 +1,4 @@
-import { lastDirectory } from './util/folder.js';
+import { lastDirectory } from '../util/folder.js';
 import type { Session, StatusGroup } from './session.js';
 
 type Fields = Record<string, unknown>;

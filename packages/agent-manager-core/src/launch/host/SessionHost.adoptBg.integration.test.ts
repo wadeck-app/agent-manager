@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { BgLauncher, parseBackgroundedId } from '../BgLauncher.js';
-import { SESSIONS_DIR_ENV } from '../../sessionsDir.js';
+import { SESSIONS_DIR_ENV } from '../../registry/sessionsDir.js';
 import { SessionHost } from './SessionHost.js';
 
 /*

@@ -4,8 +4,8 @@ import { createServer } from 'node:net';
 import type { Server, Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { readSessionRegistry } from '../readSessionRegistry.js';
-import type { Session } from '../session.js';
+import { readSessionRegistry } from '../registry/readSessionRegistry.js';
+import type { Session } from '../registry/session.js';
 import { registryEntry } from '../testFixtures.js';
 import { tokenFileName } from './socketTransport.js';
 

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { applyIdentity, createProcessInspector, fileTimeToIso, isClaudeProcessName, judgeIdentity, parseWindowsOutput, proveKillTarget, terminateProcess } from './processIdentity.js';
 import type { CommandResult, CommandRunner, ProcessFacts } from './processIdentity.js';
-import { readSessionRegistry } from './readSessionRegistry.js';
-import type { Session } from './session.js';
+import { readSessionRegistry } from './registry/readSessionRegistry.js';
+import type { Session } from './registry/session.js';
 import { makeRegistryDir, registryEntry, removeDir } from './testFixtures.js';
 
 /*

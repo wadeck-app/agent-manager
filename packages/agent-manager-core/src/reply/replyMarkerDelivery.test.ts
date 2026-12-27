@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { removeDir } from '../testFixtures.js';
-import type { Session } from '../session.js';
+import type { Session } from '../registry/session.js';
 import { readAudit } from './audit.js';
 import { composeMessageText } from './compose.js';
 import { DEFAULT_REPLY_CONFIG } from './config.js';

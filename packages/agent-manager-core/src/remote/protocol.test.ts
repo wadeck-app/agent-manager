@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LIST_COMMAND, PayloadError, buildManifest, manifestCommandLine, originLabel, parseSessionsList, toRemoteRow } from './protocol.js';
-import type { Session } from '../session.js';
+import type { Session } from '../registry/session.js';
 
 const session: Session = {
   file: '1.json',

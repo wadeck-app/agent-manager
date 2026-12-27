@@ -1,4 +1,4 @@
-import type { Session } from '../session.js';
+import type { Session } from '../registry/session.js';
 import { NotImplementedError } from './errors.js';
 import type { DeliveredAs, ProbeResult, ReplyMessage, ReplyTransport, SendResult, TransportKind } from './types.js';
 

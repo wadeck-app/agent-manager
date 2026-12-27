@@ -6,9 +6,9 @@ import { asRecord, asText, createHcRunner, excerpt, failureOf, parseJson } from 
 import type { HcRun, HcRunner, HcRunnerOptions } from '../reply/hcRunner.js';
 import { createProcessInspector } from '../processIdentity.js';
 import type { ProcessInspector } from '../processIdentity.js';
-import { readSessionRegistry } from '../readSessionRegistry.js';
-import type { RegistryResult, Session } from '../session.js';
-import { resolveSessionsDir } from '../sessionsDir.js';
+import { readSessionRegistry } from '../registry/readSessionRegistry.js';
+import type { RegistryResult, Session } from '../registry/session.js';
+import { resolveSessionsDir } from '../registry/sessionsDir.js';
 import { LaunchError } from './errors.js';
 import { buildToolCommand, parseTool, toolName } from './toolArgs.js';
 import type { LaunchTool, OtherTool, ToolLaunchOptions } from './toolArgs.js';

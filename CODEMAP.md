@@ -29,5 +29,6 @@ Dictionary concept -> path. Verified entries only; the rest is to be completed b
 | Other CLI root files ( version, app-core registration, notices) | to be completed by AGENT-107 |
 | Core: errors, duration, folder helpers | `packages/agent-manager-core/src/util/` |
 | Core: folders, launch, reply, remote, transcript | `packages/agent-manager-core/src/{folders,launch,reply,remote,transcript}/` (see `src/README.md`) |
-| Core: registry, liveness (rest of the root) | to be completed by AGENT-107 |
+| Core: Claude Code session registry (read, parse, types, sessions dir) | `packages/agent-manager-core/src/registry/` |
+| Core: liveness and the rest of the root | to be completed by AGENT-107 |
 | Module routes, pages, UI | to be completed by AGENT-107 |

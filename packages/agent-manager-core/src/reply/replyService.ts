@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import * as realFs from 'node:fs/promises';
 import { getErrorMessage } from '../util/errors.js';
-import { readSessionRegistry } from '../readSessionRegistry.js';
+import { readSessionRegistry } from '../registry/readSessionRegistry.js';
 import type { ProcessInspector } from '../processIdentity.js';
-import type { RegistryResult, Session } from '../session.js';
+import type { RegistryResult, Session } from '../registry/session.js';
 import { appendAudit, findMaybeSentInAudit, findSentInAudit } from './audit.js';
 import { assertTextLength, composeMessageText } from './compose.js';
 import { DEFAULT_REPLY_CONFIG, readTransportsConfig } from './config.js';

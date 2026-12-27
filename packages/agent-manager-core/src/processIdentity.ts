@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { getErrorMessage } from './util/errors.js';
 import { isPidAlive } from './pidAlive.js';
-import type { Session } from './session.js';
+import type { Session } from './registry/session.js';
 
 /*
  * Proof that the pid of a registry file is still the process that wrote it (decision 30, `procStart`; research/proc-start.md).

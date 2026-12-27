@@ -1,4 +1,4 @@
-import type { LivenessCheck, Session, StatusGroup } from '../session.js';
+import type { LivenessCheck, Session, StatusGroup } from '../registry/session.js';
 
 /*
  * What the two CLI verbs `sessions list --json` and `reply --json` print and what the client of another machine reads (AGENT-87,

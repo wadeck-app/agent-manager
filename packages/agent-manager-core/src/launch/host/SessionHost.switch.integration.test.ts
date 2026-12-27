@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpath
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { SESSIONS_DIR_ENV, resolveSessionsDir } from '../../sessionsDir.js';
+import { SESSIONS_DIR_ENV, resolveSessionsDir } from '../../registry/sessionsDir.js';
 import { projectSlug, resolveProjectsDir } from '../../transcript/transcriptPath.js';
 import { LaunchError } from '../errors.js';
 import { HcControl } from '../HcControl.js';

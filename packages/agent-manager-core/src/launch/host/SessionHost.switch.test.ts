@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isPidAlive } from '../../pidAlive.js';
-import type { Session } from '../../session.js';
+import type { Session } from '../../registry/session.js';
 import { removeDir } from '../../testFixtures.js';
 import { assistantLine, humanPrompt, jsonl, textBlock, toolUseBlock } from '../../transcript/testFixtures.js';
 import type { Obj } from '../../transcript/testFixtures.js';

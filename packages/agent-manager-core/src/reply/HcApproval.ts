@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { getErrorMessage } from '../util/errors.js';
-import type { Session } from '../session.js';
+import type { Session } from '../registry/session.js';
 import { auditDay } from './audit.js';
 import { ReplyError } from './errors.js';
 import { asRecord, createHcRunner, excerpt, failureOf } from './hcRunner.js';

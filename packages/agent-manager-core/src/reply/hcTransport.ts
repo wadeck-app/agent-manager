@@ -1,4 +1,4 @@
-import type { Session } from '../session.js';
+import type { Session } from '../registry/session.js';
 import { ReplyError } from './errors.js';
 import { DEFAULT_HC_COMMAND, asRecord, asText, childEnvironment, createHcRunner, excerpt, failureOf, parseJson } from './hcRunner.js';
 import type { HcRun } from './hcRunner.js';
