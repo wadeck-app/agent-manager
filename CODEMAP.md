@@ -41,7 +41,9 @@ Dictionary concept -> path. Package paths: `cli` = `packages/agent-manager-cli/s
 | Config dir resolution, atomic file replacement | `core/config/` |
 | CLI bundle record (`cli-bundle.json`), daemon staleness | `core/install/` |
 | Errors (`getErrorMessage`), durations, folder helpers | `core/util/` |
-| Launch: stream-json (X1), hc (X3), bg (X2), OpenCode and Codex tools | `core/launch/` |
+| Launch: stream-json session X1 | `core/launch/streamjson/` |
+| Launch: hc terminal X3 and `claude --bg` X2 | `core/launch/external/` |
+| Launch: OpenCode and Codex allow-list and stores | `core/launch/tools/` |
 | Session host (`SessionHost`), `owned-sessions.json`, event log, host audit | `core/launch/host/` |
 | Reply service, errors | `core/reply/` |
 | Reply transports: contract, socket, hook stubs | `core/reply/transports/` |

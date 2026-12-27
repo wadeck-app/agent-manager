@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { BgLauncher, parseBackgroundedId } from '../BgLauncher.js';
+import { BgLauncher, parseBackgroundedId } from '../external/BgLauncher.js';
 import { SESSIONS_DIR_ENV } from '../../registry/sessionsDir.js';
 import { SessionHost } from './SessionHost.js';
 

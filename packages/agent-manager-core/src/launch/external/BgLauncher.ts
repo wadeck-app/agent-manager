@@ -1,9 +1,9 @@
 import { spawn } from 'node:child_process';
 import { stat } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
-import { getErrorMessage } from '../util/errors.js';
-import { LaunchError } from './errors.js';
-import { assertModel, assertPermissionMode } from './streamJsonArgs.js';
+import { getErrorMessage } from '#util/errors.js';
+import { LaunchError } from '../errors.js';
+import { assertModel, assertPermissionMode } from '../streamjson/streamJsonArgs.js';
 
 /*
  * The X2 launcher: `claude --bg` (a background session hosted by the Claude Code supervisor) and the documented commands around it. Nothing here is owned:

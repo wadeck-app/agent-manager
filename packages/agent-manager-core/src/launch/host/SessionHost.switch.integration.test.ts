@@ -6,8 +6,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { SESSIONS_DIR_ENV, resolveSessionsDir } from '../../registry/sessionsDir.js';
 import { projectSlug, resolveProjectsDir } from '../../transcript/read/transcriptPath.js';
 import { LaunchError } from '../errors.js';
-import { HcControl } from '../HcControl.js';
-import { HcLauncher } from '../HcLauncher.js';
+import { HcControl } from '../external/HcControl.js';
+import { HcLauncher } from '../external/HcLauncher.js';
 import { SessionHost } from './SessionHost.js';
 
 /*

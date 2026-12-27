@@ -1,5 +1,5 @@
-import type { OtherTool } from '../toolArgs.js';
-import type { ExitCause } from '../types.js';
+import type { OtherTool } from '../tools/toolArgs.js';
+import type { ExitCause } from '../streamjson/types.js';
 
 /**
  * How an owned session is hosted: `stream-json` (X1: a child process of the daemon), `hc` (X3: a herdr-core terminal, not owned) or `bg` (X2: a Claude Code

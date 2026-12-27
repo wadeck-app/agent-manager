@@ -1,4 +1,4 @@
-import { LaunchError } from './errors.js';
+import { LaunchError } from '../errors.js';
 
 /*
  * The tools the New session dialog can launch (#189, D58, threat model T-29): an ENUM, never a program path. OpenCode and Codex are started in a

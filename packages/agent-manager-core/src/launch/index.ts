@@ -1,21 +1,21 @@
 // violations-suppress: ts/no-barrel-index public API of the launch side; subpath export ./launch of the package
 export { LaunchError } from './errors.js';
-export { DEFAULT_MAX_LINE_CHARS, NdjsonFramer } from './ndjsonFramer.js';
-export type { Frame } from './ndjsonFramer.js';
-export { assertResumeSessionAt, buildStreamJsonArgs } from './streamJsonArgs.js';
-export type { StreamJsonArgsOptions } from './streamJsonArgs.js';
-export { DEFAULT_CLAUDE_COMMAND, DEFAULT_CLOSE_TIMEOUT_MS, DEFAULT_CONTROL_TIMEOUT_MS, DEFAULT_STDERR_TAIL_CHARS, StreamJsonSession } from './StreamJsonSession.js';
-export type { StreamJsonSessionOptions } from './StreamJsonSession.js';
-export { DEFAULT_POLL_INTERVAL_MS, DEFAULT_REGISTRY_TIMEOUT_MS, DEFAULT_RUN_TIMEOUT_MS, HcLauncher, buildRunArgs, buildToolRunArgs } from './HcLauncher.js';
-export type { HcLaunchRequest, HcLaunchResult, HcLauncherOptions, HcToolLaunchRequest, HcToolLaunchResult } from './HcLauncher.js';
-export { LAUNCH_TOOLS, assertToolArgv, buildToolCommand, parseTool, toolName, toolPermissionModes } from './toolArgs.js';
-export type { LaunchTool, OtherTool, ToolCommand, ToolLaunchOptions } from './toolArgs.js';
-export { defaultCodexSessionsRoot, defaultOpenCodeDbPath, findCodexSessions, findOpenCodeSessions, normalizeFolder, pickLinkedSession } from './toolSessionStores.js';
-export type { CodexQuery, OpenCodeQuery, StoreQuery, ToolSessionFacts } from './toolSessionStores.js';
-export { HcControl, buildKeysArgs, promptDraft } from './HcControl.js';
-export type { HcControlLike, HcControlOptions, HcTerminalInfo, HcTerminalSearch } from './HcControl.js';
-export { BgLauncher, DEFAULT_BG_POLL_INTERVAL_MS, assertBgId, buildBgArgs, parseAgentsJson, parseAgentsReport, parseBackgroundedId } from './BgLauncher.js';
-export type { AgentsReport, BgAgent, BgCommandOptions, BgLaunchRequest, BgLaunchResult, BgLauncherOptions } from './BgLauncher.js';
+export { DEFAULT_MAX_LINE_CHARS, NdjsonFramer } from './streamjson/ndjsonFramer.js';
+export type { Frame } from './streamjson/ndjsonFramer.js';
+export { assertResumeSessionAt, buildStreamJsonArgs } from './streamjson/streamJsonArgs.js';
+export type { StreamJsonArgsOptions } from './streamjson/streamJsonArgs.js';
+export { DEFAULT_CLAUDE_COMMAND, DEFAULT_CLOSE_TIMEOUT_MS, DEFAULT_CONTROL_TIMEOUT_MS, DEFAULT_STDERR_TAIL_CHARS, StreamJsonSession } from './streamjson/StreamJsonSession.js';
+export type { StreamJsonSessionOptions } from './streamjson/StreamJsonSession.js';
+export { DEFAULT_POLL_INTERVAL_MS, DEFAULT_REGISTRY_TIMEOUT_MS, DEFAULT_RUN_TIMEOUT_MS, HcLauncher, buildRunArgs, buildToolRunArgs } from './external/HcLauncher.js';
+export type { HcLaunchRequest, HcLaunchResult, HcLauncherOptions, HcToolLaunchRequest, HcToolLaunchResult } from './external/HcLauncher.js';
+export { LAUNCH_TOOLS, assertToolArgv, buildToolCommand, parseTool, toolName, toolPermissionModes } from './tools/toolArgs.js';
+export type { LaunchTool, OtherTool, ToolCommand, ToolLaunchOptions } from './tools/toolArgs.js';
+export { defaultCodexSessionsRoot, defaultOpenCodeDbPath, findCodexSessions, findOpenCodeSessions, normalizeFolder, pickLinkedSession } from './tools/toolSessionStores.js';
+export type { CodexQuery, OpenCodeQuery, StoreQuery, ToolSessionFacts } from './tools/toolSessionStores.js';
+export { HcControl, buildKeysArgs, promptDraft } from './external/HcControl.js';
+export type { HcControlLike, HcControlOptions, HcTerminalInfo, HcTerminalSearch } from './external/HcControl.js';
+export { BgLauncher, DEFAULT_BG_POLL_INTERVAL_MS, assertBgId, buildBgArgs, parseAgentsJson, parseAgentsReport, parseBackgroundedId } from './external/BgLauncher.js';
+export type { AgentsReport, BgAgent, BgCommandOptions, BgLaunchRequest, BgLaunchResult, BgLauncherOptions } from './external/BgLauncher.js';
 export type {
   DeliveryOutcome,
   ExitCause,
@@ -28,7 +28,7 @@ export type {
   SessionEvent,
   SessionState,
   ToolUse,
-} from './types.js';
+} from './streamjson/types.js';
 export { DEFAULT_VERSION_TIMEOUT_MS, readClaudeVersion } from './host/claudeVersion.js';
 export type { ClaudeVersionOptions } from './host/claudeVersion.js';
 export { DEFAULT_EVENT_CAPACITY, EventLog } from './host/EventLog.js';

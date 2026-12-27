@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { getErrorMessage } from '../../util/errors.js';
 import { LaunchError } from '../errors.js';
-import { DEFAULT_CLAUDE_COMMAND } from '../StreamJsonSession.js';
+import { DEFAULT_CLAUDE_COMMAND } from '../streamjson/StreamJsonSession.js';
 
 export const DEFAULT_VERSION_TIMEOUT_MS = 15_000;
 

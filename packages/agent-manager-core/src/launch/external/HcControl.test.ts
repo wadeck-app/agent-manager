@@ -3,11 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { removeDir } from '../testing/testFixtures.js';
+import { removeDir } from '#testing/testFixtures.js';
 import { HcControl, buildKeysArgs, promptDraft } from './HcControl.js';
-import { LaunchError } from './errors.js';
+import { LaunchError } from '../errors.js';
 
-const FAKE_HC = fileURLToPath(new URL('./testSupport/fakeHcRun.mjs', import.meta.url));
+const FAKE_HC = fileURLToPath(new URL('../testSupport/fakeHcRun.mjs', import.meta.url));
 const dirs: string[] = [];
 afterEach(() => {
   for (const dir of dirs.splice(0)) {

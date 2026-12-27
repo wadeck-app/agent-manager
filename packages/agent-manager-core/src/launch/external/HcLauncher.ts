@@ -1,18 +1,18 @@
 import { stat } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
-import { getErrorMessage } from '../util/errors.js';
-import { ReplyError } from '../reply/errors.js';
-import { asRecord, asText, createHcRunner, excerpt, failureOf, parseJson } from '../reply/hc/hcRunner.js';
-import type { HcRun, HcRunner, HcRunnerOptions } from '../reply/hc/hcRunner.js';
-import { createProcessInspector } from '../process/processIdentity.js';
-import type { ProcessInspector } from '../process/processIdentity.js';
-import { readSessionRegistry } from '../registry/readSessionRegistry.js';
-import type { RegistryResult, Session } from '../registry/session.js';
-import { resolveSessionsDir } from '../registry/sessionsDir.js';
-import { LaunchError } from './errors.js';
-import { buildToolCommand, parseTool, toolName } from './toolArgs.js';
-import type { LaunchTool, OtherTool, ToolLaunchOptions } from './toolArgs.js';
-import { assertModel, assertNewSessionId, assertPermissionMode, assertResumeId } from './streamJsonArgs.js';
+import { getErrorMessage } from '#util/errors.js';
+import { ReplyError } from '#reply/errors.js';
+import { asRecord, asText, createHcRunner, excerpt, failureOf, parseJson } from '#reply/hc/hcRunner.js';
+import type { HcRun, HcRunner, HcRunnerOptions } from '#reply/hc/hcRunner.js';
+import { createProcessInspector } from '#process/processIdentity.js';
+import type { ProcessInspector } from '#process/processIdentity.js';
+import { readSessionRegistry } from '#registry/readSessionRegistry.js';
+import type { RegistryResult, Session } from '#registry/session.js';
+import { resolveSessionsDir } from '#registry/sessionsDir.js';
+import { LaunchError } from '../errors.js';
+import { buildToolCommand, parseTool, toolName } from '../tools/toolArgs.js';
+import type { LaunchTool, OtherTool, ToolLaunchOptions } from '../tools/toolArgs.js';
+import { assertModel, assertNewSessionId, assertPermissionMode, assertResumeId } from '../streamjson/streamJsonArgs.js';
 
 /*
  * The X3 launcher: starts `claude` in a herdr-core terminal with `hc run --bg` (measured in research/session-launch-options.md round 3: hc run returns

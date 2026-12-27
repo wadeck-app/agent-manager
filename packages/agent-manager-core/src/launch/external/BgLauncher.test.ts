@@ -3,12 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { removeDir } from '../testing/testFixtures.js';
+import { removeDir } from '#testing/testFixtures.js';
 import { BgLauncher, buildBgArgs, parseAgentsJson, parseAgentsReport, parseBackgroundedId } from './BgLauncher.js';
 import type { BgLauncherOptions } from './BgLauncher.js';
-import { LaunchError } from './errors.js';
+import { LaunchError } from '../errors.js';
 
-const FAKE = fileURLToPath(new URL('./testSupport/fakeBgClaude.mjs', import.meta.url));
+const FAKE = fileURLToPath(new URL('../testSupport/fakeBgClaude.mjs', import.meta.url));
 const dirs: string[] = [];
 
 afterEach(() => {

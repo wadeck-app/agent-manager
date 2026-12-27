@@ -1,9 +1,9 @@
-import { ReplyError } from '../reply/errors.js';
-import { asRecord, asText, createHcRunner, excerpt, failureOf, parseJson } from '../reply/hc/hcRunner.js';
-import type { HcRun, HcRunner, HcRunnerOptions } from '../reply/hc/hcRunner.js';
-import { createHcTerminals } from '../reply/hc/hcTerminals.js';
-import type { HcTerminals } from '../reply/hc/hcTerminals.js';
-import { LaunchError } from './errors.js';
+import { ReplyError } from '#reply/errors.js';
+import { asRecord, asText, createHcRunner, excerpt, failureOf, parseJson } from '#reply/hc/hcRunner.js';
+import type { HcRun, HcRunner, HcRunnerOptions } from '#reply/hc/hcRunner.js';
+import { createHcTerminals } from '#reply/hc/hcTerminals.js';
+import type { HcTerminals } from '#reply/hc/hcTerminals.js';
+import { LaunchError } from '../errors.js';
 
 /*
  * What the host switch (#71) needs of herdr-core besides launching: read one terminal, type keys into it, end it, remove it once finished. One `hc` call each,

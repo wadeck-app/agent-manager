@@ -6,7 +6,7 @@ import { basename, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { TranscriptTailer } from '../../transcript/read/tailer.js';
 import { projectSlug, resolveProjectsDir, transcriptPath } from '../../transcript/read/transcriptPath.js';
-import { StreamJsonSession } from '../StreamJsonSession.js';
+import { StreamJsonSession } from '../streamjson/StreamJsonSession.js';
 import { SessionHost } from './SessionHost.js';
 
 /*

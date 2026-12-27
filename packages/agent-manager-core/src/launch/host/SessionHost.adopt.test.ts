@@ -10,8 +10,8 @@ import { removeDir } from '../../testing/testFixtures.js';
 import { assistantLine, humanPrompt, jsonl, textBlock, toolUseBlock } from '../../transcript/testFixtures.js';
 import type { Obj } from '../../transcript/testFixtures.js';
 import { LaunchError } from '../errors.js';
-import type { HcControlLike, HcTerminalInfo } from '../HcControl.js';
-import type { StreamJsonSession, StreamJsonSessionOptions } from '../StreamJsonSession.js';
+import type { HcControlLike, HcTerminalInfo } from '../external/HcControl.js';
+import type { StreamJsonSession, StreamJsonSessionOptions } from '../streamjson/StreamJsonSession.js';
 import { hostAuditFile } from './hostAudit.js';
 import { SessionHost } from './SessionHost.js';
 import type { SessionHostOptions } from './SessionHost.js';
@@ -233,7 +233,7 @@ async function setup(options: Partial<SessionHostOptions> = {}, maxLive?: number
       if (world.startError !== undefined) {
         throw world.startError;
       }
-      const { StreamJsonSession: Real } = await import('../StreamJsonSession.js');
+      const { StreamJsonSession: Real } = await import('../streamjson/StreamJsonSession.js');
       return Real.start(sessionOptions) as Promise<StreamJsonSession>;
     },
     ...(maxLive === undefined ? {} : { maxLiveSessions: maxLive }),

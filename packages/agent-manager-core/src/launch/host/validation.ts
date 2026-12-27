@@ -4,10 +4,10 @@ import { getErrorMessage } from '../../util/errors.js';
 import { MAX_TEXT_CHARS } from '../../reply/message/compose.js';
 import { MAX_UPLOAD_BYTES, detectImageExt } from '../../reply/store/uploads.js';
 import { LaunchError } from '../errors.js';
-import { buildToolCommand, parseTool, toolName } from '../toolArgs.js';
-import type { OtherTool } from '../toolArgs.js';
-import { assertForkSourceId, assertModel, assertPermissionMode, assertResumeSessionAt } from '../streamJsonArgs.js';
-import type { ImageInput } from '../types.js';
+import { buildToolCommand, parseTool, toolName } from '../tools/toolArgs.js';
+import type { OtherTool } from '../tools/toolArgs.js';
+import { assertForkSourceId, assertModel, assertPermissionMode, assertResumeSessionAt } from '../streamjson/streamJsonArgs.js';
+import type { ImageInput } from '../streamjson/types.js';
 import { HOST_KINDS } from './types.js';
 import type { HostKind } from './types.js';
 

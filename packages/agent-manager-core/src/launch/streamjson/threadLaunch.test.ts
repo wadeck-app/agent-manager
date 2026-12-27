@@ -4,11 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { removeDir } from '../testing/testFixtures.js';
-import { LaunchError } from './errors.js';
-import { parseLaunchBody } from './host/validation.js';
-import { STATE_FILE_VERSION, ownedStatePath, readOwnedState, writeOwnedState } from './host/stateFile.js';
-import type { OwnedSessionRecord } from './host/types.js';
+import { removeDir } from '#testing/testFixtures.js';
+import { LaunchError } from '../errors.js';
+import { parseLaunchBody } from '../host/validation.js';
+import { STATE_FILE_VERSION, ownedStatePath, readOwnedState, writeOwnedState } from '../host/stateFile.js';
+import type { OwnedSessionRecord } from '../host/types.js';
 import { buildStreamJsonArgs } from './streamJsonArgs.js';
 
 // Thread = a fork that stops at a message (#65, research/session-fork.md "Mini-fork / side thread", option A): `--resume-session-at <uuid>`.
@@ -16,7 +16,7 @@ import { buildStreamJsonArgs } from './streamJsonArgs.js';
 const SOURCE = '11111111-2222-4333-8444-555555555555';
 const FORK = '7b0f6378-600e-4596-bc3c-cfef5f4c6508';
 const ANCHOR = '27bf9648-39df-453b-bd04-99816f5c1819';
-const FAKE_CLAUDE = fileURLToPath(new URL('./testSupport/fakeClaude.mjs', import.meta.url));
+const FAKE_CLAUDE = fileURLToPath(new URL('../testSupport/fakeClaude.mjs', import.meta.url));
 
 const dirs: string[] = [];
 afterEach(() => {

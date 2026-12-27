@@ -1,4 +1,4 @@
-import { LaunchError } from './errors.js';
+import { LaunchError } from '../errors.js';
 
 export interface StreamJsonArgsOptions {
   /** `--permission-mode`: default, acceptEdits, plan, auto, ... (any single token that starts with a letter). Omitted: Claude Code decides. */

@@ -1,9 +1,9 @@
 import { getErrorMessage } from '../../util/errors.js';
 import { LaunchError } from '../errors.js';
-import { toolName } from '../toolArgs.js';
-import type { OtherTool } from '../toolArgs.js';
-import { findCodexSessions, findOpenCodeSessions, normalizeFolder, pickLinkedSession as pickLinked } from '../toolSessionStores.js';
-import type { StoreQuery, ToolSessionFacts } from '../toolSessionStores.js';
+import { toolName } from '../tools/toolArgs.js';
+import type { OtherTool } from '../tools/toolArgs.js';
+import { findCodexSessions, findOpenCodeSessions, normalizeFolder, pickLinkedSession as pickLinked } from '../tools/toolSessionStores.js';
+import type { StoreQuery, ToolSessionFacts } from '../tools/toolSessionStores.js';
 import type { OwnedSessionRecord, ToolLinkError } from './types.js';
 
 /*

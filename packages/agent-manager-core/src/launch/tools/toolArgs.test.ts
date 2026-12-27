@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LaunchError } from './errors.js';
+import { LaunchError } from '../errors.js';
 import { LAUNCH_TOOLS, assertToolArgv, buildToolCommand, parseTool, toolPermissionModes } from './toolArgs.js';
 
 function refusal(run: () => unknown): LaunchError {

@@ -6,15 +6,15 @@ import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { isPidAlive } from '../process/pidAlive.js';
-import { removeDir } from '../testing/testFixtures.js';
-import { LaunchError } from './errors.js';
+import { isPidAlive } from '#process/pidAlive.js';
+import { removeDir } from '#testing/testFixtures.js';
+import { LaunchError } from '../errors.js';
 import { StreamJsonSession } from './StreamJsonSession.js';
 import type { StreamJsonSessionOptions } from './StreamJsonSession.js';
 import { buildStreamJsonArgs } from './streamJsonArgs.js';
 import type { SessionEvent } from './types.js';
 
-const FAKE_CLAUDE = fileURLToPath(new URL('./testSupport/fakeClaude.mjs', import.meta.url));
+const FAKE_CLAUDE = fileURLToPath(new URL('../testSupport/fakeClaude.mjs', import.meta.url));
 
 const sessions: StreamJsonSession[] = [];
 const dirs: string[] = [];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AUTO_COMPACT_BUFFER, compactAtOf, contextWindowOf, describeModel, describeModelName, launchModelChoices, MODEL_TABLE, modelFamilyOf, parseModelId, resumeModelArg, sameModel } from './models.js';
-import { assertModel } from '#launch/streamJsonArgs.js';
+import { assertModel } from '#launch/streamjson/streamJsonArgs.js';
 
 // Every id spelling below was observed on real transcripts (research/statusline-data-in-transcripts.md).
 describe('parseModelId', () => {
