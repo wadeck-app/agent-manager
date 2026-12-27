@@ -25,6 +25,7 @@ Dictionary concept -> path. Verified entries only; the rest is to be completed b
 | App-module manifest lookup (stays at src root, depth-sensitive) | `packages/agent-manager-cli/src/appModuleManifest.ts` |
 | Own bundle path, bundle record, leftover platform packages, self-checks | `packages/agent-manager-cli/src/install/` |
 | Update notice shown at command time | `packages/agent-manager-cli/src/notice/` |
+| CLI test harness (excluded from the tsc build) | `packages/agent-manager-cli/src/testing/` |
 | Other CLI root files ( version, app-core registration, notices) | to be completed by AGENT-107 |
 | Core model (registry, liveness) | to be completed by AGENT-107 |
 | Module routes, pages, UI | to be completed by AGENT-107 |

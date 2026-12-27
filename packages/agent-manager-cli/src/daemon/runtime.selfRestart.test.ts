@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { removeTempDir } from '../testHelpers.js';
+import { removeTempDir } from '../testing/testHelpers.js';
 import { cleanupDaemons, startTestDaemon } from './daemonTestKit.js';
 import { createControlClient } from './daemonClient.js';
 import { fileRestartHistory } from './selfUpdate.js';

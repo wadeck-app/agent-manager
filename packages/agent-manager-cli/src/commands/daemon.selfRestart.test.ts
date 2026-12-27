@@ -9,7 +9,7 @@ import { cleanupDaemons, startTestDaemon } from '../daemon/daemonTestKit.js';
 import { installedVersionOnDisk } from '../daemon/installedVersionOnDisk.js';
 import type { DaemonRuntime, DaemonRuntimeOptions } from '../daemon/runtime.js';
 import { EXIT } from '../framework/exitCodes.js';
-import { type Harness, makeHarness, removeTempDir } from '../testHelpers.js';
+import { type Harness, makeHarness, removeTempDir } from '../testing/testHelpers.js';
 import { DEFAULT_DAEMON_DEPS, REPLACES_PID_ENV, createDaemonCommands, statusLines } from './daemon.js';
 import type { DaemonCommandDeps } from './daemon.js';
 

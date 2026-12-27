@@ -9,7 +9,7 @@ import { createControlClient } from '../daemon/daemonClient.js';
 import { startDaemon } from '../daemon/runtime.js';
 import { writePortFile } from '@wadeck-app/singleton-daemon-kit';
 import { COMMAND_EXIT_CODES, EXIT, exitCodesOf } from '../framework/exitCodes.js';
-import { type Harness, makeHarness } from '../testHelpers.js';
+import { type Harness, makeHarness } from '../testing/testHelpers.js';
 import { DEFAULT_DAEMON_DEPS, createDaemonCommands, formatUptime, spawnDetachedProcess } from './daemon.js';
 import type { SpawnSystem } from './daemon.js';
 import type { DaemonCommandDeps } from './daemon.js';

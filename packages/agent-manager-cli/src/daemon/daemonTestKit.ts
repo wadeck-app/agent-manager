@@ -4,7 +4,7 @@ import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { removeTempDir } from '../testHelpers.js';
+import { removeTempDir } from '../testing/testHelpers.js';
 import { startDaemon } from './runtime.js';
 import type { DaemonRuntime, DaemonRuntimeOptions } from './runtime.js';
 

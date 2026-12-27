@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { currentVersion, readVersion } from './version.js';
-import { removeTempDir } from './testHelpers.js';
+import { removeTempDir } from './testing/testHelpers.js';
 
 describe('readVersion', () => {
   let dir: string;

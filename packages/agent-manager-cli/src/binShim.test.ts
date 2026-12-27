@@ -4,7 +4,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { removeTempDir } from './testHelpers.js';
+import { removeTempDir } from './testing/testHelpers.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const ENV_NAME = 'AGENT_MANAGER_CI_TEMPLATES';

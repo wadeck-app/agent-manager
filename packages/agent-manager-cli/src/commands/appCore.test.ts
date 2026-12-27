@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type Harness, makeHarness } from '../testHelpers.js';
+import { type Harness, makeHarness } from '../testing/testHelpers.js';
 
 const registration = vi.hoisted(() => ({
   attemptStagedRegistration: vi.fn(),

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { join } from 'node:path';
 import { defaultConfigDir } from '../shared/configDir.js';
-import { type Harness, makeHarness } from '../testHelpers.js';
+import { type Harness, makeHarness } from '../testing/testHelpers.js';
 
 describe('run', () => {
   let h: Harness;

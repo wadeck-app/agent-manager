@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReplyTransport } from '@wadeck-app/agent-manager-core/reply';
 import { useProcessInspector } from '../shared/processInspector.js';
-import { type Harness, makeHarness } from '../testHelpers.js';
+import { type Harness, makeHarness } from '../testing/testHelpers.js';
 
 // Nothing real is ever sent: the only transport is this fake, which records the calls.
 const fakes = vi.hoisted(() => {
