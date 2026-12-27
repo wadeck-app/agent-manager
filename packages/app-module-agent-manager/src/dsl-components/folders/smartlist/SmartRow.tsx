@@ -1,8 +1,8 @@
 import { HorizontalStack, IconButton, ListRow, Text, Tooltip } from '@wadeck-app/dsl-ui';
-import { pickOf, type FolderPick } from '../logic/folderPicker.js';
-import { Highlight } from '../lists/Highlight.js';
-import { BranchBadge } from './BranchBadge.js';
-import { FolderGlyph } from './FolderGlyph.js';
+import { pickOf, type FolderPick } from '@/dsl-components/logic/folderPicker.js';
+import { Highlight } from '@/dsl-components/lists/Highlight.js';
+import { BranchBadge } from '../lines/BranchBadge.js';
+import { FolderGlyph } from '../lines/FolderGlyph.js';
 import { parentText, type SmartItem } from './smartListModel.js';
 
 interface SmartRowProps {

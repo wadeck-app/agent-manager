@@ -4,13 +4,13 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useFolderLists, useFolderRoots, type Loadable } from '../data/useFolders.js';
 import { pickOf, type FolderPick } from '../logic/folderPicker.js';
 import type { FolderEntryDto, FolderListOk } from '../shared.js';
-import { BranchBadge } from './BranchBadge.js';
-import { EmptyLine } from './EmptyLine.js';
-import { FailedLine } from './FailedLine.js';
-import { FolderGlyph } from './FolderGlyph.js';
-import { LoadingLine } from './LoadingLine.js';
-import { RootsNote } from './RootsNote.js';
-import { TruncatedLine } from './TruncatedLine.js';
+import { BranchBadge } from './lines/BranchBadge.js';
+import { EmptyLine } from './lines/EmptyLine.js';
+import { FailedLine } from './lines/FailedLine.js';
+import { FolderGlyph } from './lines/FolderGlyph.js';
+import { LoadingLine } from './lines/LoadingLine.js';
+import { RootsNote } from './lines/RootsNote.js';
+import { TruncatedLine } from './lines/TruncatedLine.js';
 import { ColumnsPickerRow } from '@/dsl-forks/ColumnsPickerRow.js';
 import { ColumnsPickerList } from '@/dsl-forks/ColumnsPickerList.js';
 

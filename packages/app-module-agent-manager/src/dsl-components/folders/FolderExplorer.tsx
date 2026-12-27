@@ -3,13 +3,13 @@ import { useFolderLists, useFolderRoots } from '../data/useFolders.js';
 import { folderName, pickOf, samePath, type FolderPick } from '../logic/folderPicker.js';
 import type { FolderEntryDto } from '../shared.js';
 import { Icon, IconButton, Tooltip, HorizontalStack, VerticalStack, CompactSelect, Text, ListRow, ButtonAction } from '@wadeck-app/dsl-ui';
-import { BranchBadge } from './BranchBadge.js';
-import { EmptyLine } from './EmptyLine.js';
-import { FailedLine } from './FailedLine.js';
-import { FolderGlyph } from './FolderGlyph.js';
-import { LoadingLine } from './LoadingLine.js';
-import { RootsNote } from './RootsNote.js';
-import { TruncatedLine } from './TruncatedLine.js';
+import { BranchBadge } from './lines/BranchBadge.js';
+import { EmptyLine } from './lines/EmptyLine.js';
+import { FailedLine } from './lines/FailedLine.js';
+import { FolderGlyph } from './lines/FolderGlyph.js';
+import { LoadingLine } from './lines/LoadingLine.js';
+import { RootsNote } from './lines/RootsNote.js';
+import { TruncatedLine } from './lines/TruncatedLine.js';
 
 export interface ExplorerProps {
   value: string;

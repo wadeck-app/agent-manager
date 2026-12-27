@@ -1,6 +1,6 @@
 # CODEMAP
 
-Dictionary concept -> path. Package paths: `cli` = `packages/agent-manager-cli/src`, `core` = `packages/agent-manager-core/src`. The module package `packages/app-module-agent-manager` is not mapped yet (to be completed by AGENT-107). Each folder has a README with one line per file.
+Dictionary concept -> path. Package paths: `cli` = `packages/agent-manager-cli/src`, `core` = `packages/agent-manager-core/src`. `mod` = `packages/app-module-agent-manager/src`, mapped in section Module: only the folders reorganised so far are listed, the rest is to be completed by AGENT-107. Each folder has a README with one line per file.
 
 ## Entry points
 
@@ -60,3 +60,9 @@ Dictionary concept -> path. Package paths: `cli` = `packages/agent-manager-cli/s
 | Transcript: model ids, usage, provider, prices (`./models` export) | `core/transcript/models/` |
 | Launch roots and folder path checks | `core/folders/` |
 | Registry test fixtures, excluded from the build (the reply and transcript ones stay in their folders) | `core/testing/` |
+
+## Module
+
+| Concept | Path |
+|---|---|
+| Folder picker of the New session dialog (variants tree, columns, smart list, explorer, palette) | `mod/dsl-components/folders/` (`tree/`, `smartlist/`, `lines/`) |

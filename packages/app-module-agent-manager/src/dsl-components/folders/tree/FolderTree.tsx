@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { useFolderLists, useFolderRoots } from '../data/useFolders.js';
-import { pickOf, type FolderPick } from '../logic/folderPicker.js';
-import type { FolderEntryDto } from '../shared.js';
-import { EmptyLine } from './EmptyLine.js';
-import { FailedLine } from './FailedLine.js';
-import { LoadingLine } from './LoadingLine.js';
-import { RootsNote } from './RootsNote.js';
+import { useFolderLists, useFolderRoots } from '@/dsl-components/data/useFolders.js';
+import { pickOf, type FolderPick } from '@/dsl-components/logic/folderPicker.js';
+import type { FolderEntryDto } from '@/dsl-components/shared.js';
+import { EmptyLine } from '../lines/EmptyLine.js';
+import { FailedLine } from '../lines/FailedLine.js';
+import { LoadingLine } from '../lines/LoadingLine.js';
+import { RootsNote } from '../lines/RootsNote.js';
 import { TreeRowView } from './TreeRowView.js';
 import { buildRows, keyActions, rootEntriesOf, type FolderRow } from './treeModel.js';
 import { FieldText, Icon, VerticalStack } from '@wadeck-app/dsl-ui';

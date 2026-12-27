@@ -5,8 +5,8 @@ import type { FolderPick } from '../logic/folderPicker.js';
 import { FolderColumns } from './FolderColumns.js';
 import { FolderExplorer } from './FolderExplorer.js';
 import { FolderPalette } from './FolderPalette.js';
-import { FolderSmartList } from './FolderSmartList.js';
-import { FolderTree } from './FolderTree.js';
+import { FolderSmartList } from './smartlist/FolderSmartList.js';
+import { FolderTree } from './tree/FolderTree.js';
 
 export interface FolderPickerProps {
   /** The id of the Folder input (the label of the field points at it). */

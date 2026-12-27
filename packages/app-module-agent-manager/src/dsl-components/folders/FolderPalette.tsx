@@ -3,12 +3,12 @@ import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { useFolderLists, useFolderRecent, useFolderRoots, useFolderSearch } from '../data/useFolders.js';
 import { completed, pickOf, samePath, splitTyped, startingWith, type FolderPick } from '../logic/folderPicker.js';
 import { Highlight } from '../lists/Highlight.js';
-import { BranchBadge } from './BranchBadge.js';
-import { EmptyLine } from './EmptyLine.js';
-import { FailedLine } from './FailedLine.js';
-import { FolderGlyph } from './FolderGlyph.js';
-import { ListCaption } from './ListCaption.js';
-import { LoadingLine } from './LoadingLine.js';
+import { BranchBadge } from './lines/BranchBadge.js';
+import { EmptyLine } from './lines/EmptyLine.js';
+import { FailedLine } from './lines/FailedLine.js';
+import { FolderGlyph } from './lines/FolderGlyph.js';
+import { ListCaption } from './lines/ListCaption.js';
+import { LoadingLine } from './lines/LoadingLine.js';
 import { PalettePanelFork } from '@/dsl-forks/PalettePanelFork.js';
 import { PaletteOptionRow } from '@/dsl-forks/PaletteOptionRow.js';
 
