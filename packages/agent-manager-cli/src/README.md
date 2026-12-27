@@ -5,15 +5,12 @@ Source of the agent-manager CLI: two entry points at the root, the rest grouped 
 - `main.ts` - CLI entry point.
 - `agent-manager-updater-entry.ts` - updater entry point.
 - `appModuleManifest.ts` - finds the packaged app-module manifest (`resolveAppModuleManifest`); test beside it.
-- `cliBundleRecord.ts` - `recordCliBundle`, records the bundle path in the config dir.
-- `ownBundle.ts` - names and paths of the CLI's own bundles.
-- `selfChecks.ts` - `selfChecks`, installation self-checks.
-- `leftoverPlatformPackage.ts` - warns about leftover platform packages of old installs.
 - `noticeGlue.ts` - shows the update notice at command time.
 - `updateNotice.ts` - update notice texts.
 - `version.ts` - `currentVersion`, `readVersion`.
 - `testHelpers.ts` - shared test harness.
-- `binShim.test.ts` - test of the generated bin shim.
+- `binShim.test.ts` - test of the generated bin shim; stays at the root because its `REPO_ROOT` is relative to its location.
+- `install/` - own bundle path and record, leftover packages, self-checks.
 - `appmodule/` - app-core registration and module staging.
 - `commands/` - CLI commands.
 - `daemon/` - daemon.

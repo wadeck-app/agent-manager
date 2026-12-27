@@ -15,7 +15,7 @@ import type { Command, CommandOutput, Context } from '../framework/command.js';
 import { daemonStaleness } from '@wadeck-app/agent-manager-core';
 import { CliError, DaemonUnreachableError, getErrorMessage } from '../shared/errors.js';
 import { exitCodesOf } from '../framework/exitCodes.js';
-import { ownBundlePath } from '../ownBundle.js';
+import { ownBundlePath } from '../install/ownBundle.js';
 import { isPidAlive } from '../shared/pidAlive.js';
 import { currentVersion } from '../version.js';
 

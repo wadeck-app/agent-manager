@@ -3,7 +3,7 @@ import { UpdateManager } from '@wadeck-app/shared-cli';
 import { defaultConfigDir } from './shared/configDir.js';
 import { CliError, getErrorMessage } from './shared/errors.js';
 import { showUpdateNotice } from './noticeGlue.js';
-import { PACKAGE_NAME, UPDATER_BUNDLE_NAME, ownBundlePath } from './ownBundle.js';
+import { PACKAGE_NAME, UPDATER_BUNDLE_NAME, ownBundlePath } from './install/ownBundle.js';
 import { run } from './framework/run.js';
 import { currentVersion } from './version.js';
 

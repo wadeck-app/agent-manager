@@ -23,6 +23,7 @@ Dictionary concept -> path. Verified entries only; the rest is to be completed b
 | Errors, durations, config dir, pid liveness, process inspector | `packages/agent-manager-cli/src/shared/` |
 | App-core registration, module staging, re-registration after update | `packages/agent-manager-cli/src/appmodule/` |
 | App-module manifest lookup (stays at src root, depth-sensitive) | `packages/agent-manager-cli/src/appModuleManifest.ts` |
+| Own bundle path, bundle record, leftover platform packages, self-checks | `packages/agent-manager-cli/src/install/` |
 | Other CLI root files ( version, app-core registration, notices) | to be completed by AGENT-107 |
 | Core model (registry, liveness) | to be completed by AGENT-107 |
 | Module routes, pages, UI | to be completed by AGENT-107 |

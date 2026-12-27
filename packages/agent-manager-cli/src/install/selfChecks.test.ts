@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { selfChecks } from './selfChecks.js';
-import { removeTempDir } from './testHelpers.js';
+import { removeTempDir } from '../testHelpers.js';
 
 let root: string;
 let previous: string | undefined;

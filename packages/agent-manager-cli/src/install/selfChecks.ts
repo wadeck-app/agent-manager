@@ -1,11 +1,11 @@
-import { getErrorMessage } from './shared/errors.js';
+import { getErrorMessage } from '../shared/errors.js';
 import type { SelfCheckResult } from '@wadeck-app/shared-cli';
-import { APP_CORE_MODULE_ID } from './appmodule/AppCoreRegistration.js';
-import { checkStagedModules } from './appmodule/appModuleStaging.js';
-import { defaultConfigDir } from './shared/configDir.js';
-import { parseDuration } from './shared/duration.js';
+import { APP_CORE_MODULE_ID } from '../appmodule/AppCoreRegistration.js';
+import { checkStagedModules } from '../appmodule/appModuleStaging.js';
+import { defaultConfigDir } from '../shared/configDir.js';
+import { parseDuration } from '../shared/duration.js';
 import { leftoverWarnings, ownScopeDir } from './leftoverPlatformPackage.js';
-import { currentVersion } from './version.js';
+import { currentVersion } from '../version.js';
 
 type Check = () => Promise<SelfCheckResult>;
 
