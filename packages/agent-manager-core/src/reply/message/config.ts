@@ -1,11 +1,11 @@
 import { join } from 'node:path';
 import * as realFs from 'node:fs/promises';
-import { DurationError, parseDuration } from '../util/duration.js';
-import { getErrorMessage } from '../util/errors.js';
-import { AtomicWriteError, replaceFileAtomic } from '../config/fsAtomic.js';
-import { ReplyError, assertSafeId } from './errors.js';
-import { errorCode } from './fsTypes.js';
-import type { ReplyFs } from './fsTypes.js';
+import { DurationError, parseDuration } from '#util/duration.js';
+import { getErrorMessage } from '#util/errors.js';
+import { AtomicWriteError, replaceFileAtomic } from '#config/fsAtomic.js';
+import { ReplyError, assertSafeId } from '../errors.js';
+import { errorCode } from '../store/fsTypes.js';
+import type { ReplyFs } from '../store/fsTypes.js';
 
 /** Delivery settings, in milliseconds. In `<configDir>/config.yml` they are written as durations (`30s`, `15m`, `5h`, `1d`, `1h5m30s`). */
 export interface ReplyConfig {

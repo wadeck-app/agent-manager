@@ -8,19 +8,19 @@ import { readSessionRegistry } from '../registry/readSessionRegistry.js';
 import type { ProcessFacts, ProcessInspector } from '../process/processIdentity.js';
 import type { Session } from '../registry/session.js';
 import { removeDir } from '../testing/testFixtures.js';
-import { readAudit } from './audit.js';
+import { readAudit } from './store/audit.js';
 import * as realFs from 'node:fs/promises';
-import { wireMsgId } from './messageIds.js';
-import { DEFAULT_REPLY_CONFIG, parseReplyConfig, readTransportsConfig, writeTransportsConfig } from './config.js';
-import type { ReplyFs } from './fsTypes.js';
-import { deliveryState } from './deliveryState.js';
-import type { DeliveryRecord, ReplyTranscriptEntry } from './deliveryState.js';
+import { wireMsgId } from './message/messageIds.js';
+import { DEFAULT_REPLY_CONFIG, parseReplyConfig, readTransportsConfig, writeTransportsConfig } from './message/config.js';
+import type { ReplyFs } from './store/fsTypes.js';
+import { deliveryState } from './message/deliveryState.js';
+import type { DeliveryRecord, ReplyTranscriptEntry } from './message/deliveryState.js';
 import { NotImplementedError, OutcomeUnknownError, ReplyError } from './errors.js';
-import { asyncRewakeTransport, herdrTransport, hotWaitTransport, queueModTransport } from './hookTransports.js';
+import { asyncRewakeTransport, herdrTransport, hotWaitTransport, queueModTransport } from './transports/hookTransports.js';
 import { createReplyService, DEFAULT_RATE_LIMIT, withDeliveredAs } from './replyService.js';
-import { createSocketTransport } from './socketTransport.js';
+import { createSocketTransport } from './transports/socketTransport.js';
 import { FAKE_TOKEN, fakePng, makeFixture, startFakePipe } from './testSupport.js';
-import type { ProbeResult, ReplyMessage, ReplyTransport, TransportKind } from './types.js';
+import type { ProbeResult, ReplyMessage, ReplyTransport, TransportKind } from './transports/types.js';
 
 const cleanups: (() => Promise<void> | void)[] = [];
 afterEach(async () => {

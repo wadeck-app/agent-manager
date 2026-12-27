@@ -1,8 +1,8 @@
 import { stat } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import { getErrorMessage } from '../../util/errors.js';
-import { MAX_TEXT_CHARS } from '../../reply/compose.js';
-import { MAX_UPLOAD_BYTES, detectImageExt } from '../../reply/uploads.js';
+import { MAX_TEXT_CHARS } from '../../reply/message/compose.js';
+import { MAX_UPLOAD_BYTES, detectImageExt } from '../../reply/store/uploads.js';
 import { LaunchError } from '../errors.js';
 import { buildToolCommand, parseTool, toolName } from '../toolArgs.js';
 import type { OtherTool } from '../toolArgs.js';

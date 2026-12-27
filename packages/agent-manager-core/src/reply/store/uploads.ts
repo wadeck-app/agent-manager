@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import * as realFs from 'node:fs/promises';
-import { ReplyError, assertSafeId } from './errors.js';
+import { ReplyError, assertSafeId } from '../errors.js';
 import type { ReplyFs } from './fsTypes.js';
 
 /** Decoded size cap of one upload request (decision 32: app-core body limit 1 MiB, base64 adds a third). */

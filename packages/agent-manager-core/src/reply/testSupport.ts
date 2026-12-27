@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { readSessionRegistry } from '../registry/readSessionRegistry.js';
 import type { Session } from '../registry/session.js';
 import { registryEntry } from '../testing/testFixtures.js';
-import { tokenFileName } from './socketTransport.js';
+import { tokenFileName } from './transports/socketTransport.js';
 
 /**
  * Test-only (excluded from the build). SAFETY: everything here is fake. The pipe is a server of THIS test process on a unique name in the OS temp

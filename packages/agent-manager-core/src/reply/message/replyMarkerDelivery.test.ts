@@ -3,17 +3,17 @@ import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { removeDir } from '../testing/testFixtures.js';
-import type { Session } from '../registry/session.js';
-import { readAudit } from './audit.js';
+import { removeDir } from '#testing/testFixtures.js';
+import type { Session } from '#registry/session.js';
+import { readAudit } from '../store/audit.js';
 import { composeMessageText } from './compose.js';
 import { DEFAULT_REPLY_CONFIG } from './config.js';
 import { deliveryState } from './deliveryState.js';
 import type { DeliveryContext, DeliveryRecord, ReplyTranscriptEntry } from './deliveryState.js';
 import { wireMsgId } from './messageIds.js';
-import { createReplyService } from './replyService.js';
-import { fakePng, makeFixture } from './testSupport.js';
-import type { ReplyMessage, ReplyTransport } from './types.js';
+import { createReplyService } from '../replyService.js';
+import { fakePng, makeFixture } from '../testSupport.js';
+import type { ReplyMessage, ReplyTransport } from '../transports/types.js';
 
 const cleanups: (() => Promise<void> | void)[] = [];
 afterEach(async () => {

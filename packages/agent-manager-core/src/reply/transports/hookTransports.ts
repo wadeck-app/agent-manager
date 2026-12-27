@@ -1,5 +1,5 @@
-import type { Session } from '../registry/session.js';
-import { NotImplementedError } from './errors.js';
+import type { Session } from '#registry/session.js';
+import { NotImplementedError } from '../errors.js';
 import type { DeliveredAs, ProbeResult, ReplyMessage, ReplyTransport, SendResult, TransportKind } from './types.js';
 
 const PLAN = '.claude/plans/2026-11-14_agent-manager-v1.md';

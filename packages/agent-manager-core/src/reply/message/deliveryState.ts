@@ -2,7 +2,7 @@ import { composeMessageText, originMarkerFor, shortMarkerFor } from './compose.j
 import { wireMsgId } from './messageIds.js';
 import { REPLY_MARKER_MODES } from './replyMarker.js';
 import type { ReplyConfig } from './config.js';
-import type { DeliveredAs, ReplyPriority, TransportKind } from './types.js';
+import type { DeliveredAs, ReplyPriority, TransportKind } from '../transports/types.js';
 
 /**
  * queued: a mailbox transport holds it, no session picked it up yet.

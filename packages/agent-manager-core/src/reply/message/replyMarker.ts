@@ -1,10 +1,10 @@
 import { join } from 'node:path';
 import * as realFs from 'node:fs/promises';
-import { getErrorMessage } from '../util/errors.js';
-import { AtomicWriteError, replaceFileAtomic } from '../config/fsAtomic.js';
-import { ReplyError } from './errors.js';
-import { errorCode } from './fsTypes.js';
-import type { ReplyFs } from './fsTypes.js';
+import { getErrorMessage } from '#util/errors.js';
+import { AtomicWriteError, replaceFileAtomic } from '#config/fsAtomic.js';
+import { ReplyError } from '../errors.js';
+import { errorCode } from '../store/fsTypes.js';
+import type { ReplyFs } from '../store/fsTypes.js';
 
 /**
  * What the origin marker line of a web reply looks like (D-2026-11-19-a, replaces spec decision 11):

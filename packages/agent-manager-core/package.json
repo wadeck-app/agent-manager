@@ -15,6 +15,18 @@
       "source": "./src/launch/*.ts",
       "default": "./dist/launch/*.js"
     },
+    "#registry/*.js": {
+      "source": "./src/registry/*.ts",
+      "default": "./dist/registry/*.js"
+    },
+    "#process/*.js": {
+      "source": "./src/process/*.ts",
+      "default": "./dist/process/*.js"
+    },
+    "#config/*.js": {
+      "source": "./src/config/*.ts",
+      "default": "./dist/config/*.js"
+    },
     "#testing/*.js": {
       "source": "./src/testing/*.ts",
       "default": "./dist/testing/*.js"

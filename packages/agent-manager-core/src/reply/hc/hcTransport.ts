@@ -1,10 +1,10 @@
-import type { Session } from '../registry/session.js';
-import { ReplyError } from './errors.js';
+import type { Session } from '#registry/session.js';
+import { ReplyError } from '../errors.js';
 import { DEFAULT_HC_COMMAND, asRecord, asText, childEnvironment, createHcRunner, excerpt, failureOf, parseJson } from './hcRunner.js';
 import type { HcRun } from './hcRunner.js';
 import { DEFAULT_QUERY_TIMEOUT_MS, DEFAULT_SNAPSHOT_TTL_MS, createHcTerminals } from './hcTerminals.js';
 import type { Resolved, TerminalFacts } from './hcTerminals.js';
-import type { ProbeCheck, ProbeResult, ReplyMessage, ReplyTransport, SendResult } from './types.js';
+import type { ProbeCheck, ProbeResult, ReplyMessage, ReplyTransport, SendResult } from '../transports/types.js';
 
 /*
  * The `hc` transport: types the reply into the terminal of the session with herdr-core's `hc send` (hc 0.1.21). Measured (research/reply-wrapper-and-user-origin.md):

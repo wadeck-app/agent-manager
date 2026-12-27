@@ -43,7 +43,11 @@ Dictionary concept -> path. Package paths: `cli` = `packages/agent-manager-cli/s
 | Errors (`getErrorMessage`), durations, folder helpers | `core/util/` |
 | Launch: stream-json (X1), hc (X3), bg (X2), OpenCode and Codex tools | `core/launch/` |
 | Session host (`SessionHost`), `owned-sessions.json`, event log, host audit | `core/launch/host/` |
-| Reply service and transports (socket, hc), delivery state, audit, uploads | `core/reply/` |
+| Reply service, errors | `core/reply/` |
+| Reply transports: contract, socket, hook stubs | `core/reply/transports/` |
+| Reply through herdr-core `hc`: transport, runner, terminals, approvals | `core/reply/hc/` |
+| Reply message: text, marker, ids, delivery state, settings | `core/reply/message/` |
+| Reply storage: audit, uploads, retention | `core/reply/store/` |
 | Remote (other machines): protocol, peers, `machine run` | `core/remote/` |
 | Transcript: locate and tail files (`TranscriptTailer`) | `core/transcript/read/` |
 | Transcript: normalised entries, text, harness tags, web replies | `core/transcript/entries/` |

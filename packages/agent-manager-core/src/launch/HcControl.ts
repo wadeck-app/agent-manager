@@ -1,8 +1,8 @@
 import { ReplyError } from '../reply/errors.js';
-import { asRecord, asText, createHcRunner, excerpt, failureOf, parseJson } from '../reply/hcRunner.js';
-import type { HcRun, HcRunner, HcRunnerOptions } from '../reply/hcRunner.js';
-import { createHcTerminals } from '../reply/hcTerminals.js';
-import type { HcTerminals } from '../reply/hcTerminals.js';
+import { asRecord, asText, createHcRunner, excerpt, failureOf, parseJson } from '../reply/hc/hcRunner.js';
+import type { HcRun, HcRunner, HcRunnerOptions } from '../reply/hc/hcRunner.js';
+import { createHcTerminals } from '../reply/hc/hcTerminals.js';
+import type { HcTerminals } from '../reply/hc/hcTerminals.js';
 import { LaunchError } from './errors.js';
 
 /*

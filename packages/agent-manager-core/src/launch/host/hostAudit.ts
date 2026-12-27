@@ -1,6 +1,6 @@
 import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { auditDay } from '../../reply/audit.js';
+import { auditDay } from '../../reply/store/audit.js';
 
 /*
  * The audit of the actions on owned sessions: `<config dir>/audit/owned-<YYYY-MM-DD>.ndjson`, append-only, METADATA ONLY (no message text, no tool

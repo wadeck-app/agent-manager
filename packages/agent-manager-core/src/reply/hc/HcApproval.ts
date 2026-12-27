@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
 import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { getErrorMessage } from '../util/errors.js';
-import type { Session } from '../registry/session.js';
-import { auditDay } from './audit.js';
-import { ReplyError } from './errors.js';
+import { getErrorMessage } from '#util/errors.js';
+import type { Session } from '#registry/session.js';
+import { auditDay } from '../store/audit.js';
+import { ReplyError } from '../errors.js';
 import { asRecord, createHcRunner, excerpt, failureOf } from './hcRunner.js';
 import type { HcRunnerOptions } from './hcRunner.js';
 import { DEFAULT_QUERY_TIMEOUT_MS, DEFAULT_SNAPSHOT_TTL_MS, createHcTerminals } from './hcTerminals.js';

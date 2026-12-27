@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { StringDecoder } from 'node:string_decoder';
-import { getErrorMessage } from '../util/errors.js';
-import { ReplyError } from './errors.js';
+import { getErrorMessage } from '#util/errors.js';
+import { ReplyError } from '../errors.js';
 
 /*
  * The process runner of herdr-core's `hc`, shared by the hc reply transport and the hc launcher: argument array (never a shell), no stdin,

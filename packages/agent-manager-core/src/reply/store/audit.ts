@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import * as realFs from 'node:fs/promises';
 import { errorCode } from './fsTypes.js';
 import type { ReplyFs } from './fsTypes.js';
-import type { ReplyPriority } from './types.js';
+import type { ReplyPriority } from '../transports/types.js';
 
 /** One web reply, as recorded (decision 11). The text is stored unmasked and kept for the retention period (T-11). */
 export interface AuditRecord {

@@ -1,9 +1,9 @@
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { ReplyError } from './errors.js';
+import { ReplyError } from '../errors.js';
 import { createHcRunner } from './hcRunner.js';
 
-const FAKE_OUTPUT = fileURLToPath(new URL('../launch/testSupport/fakeOutput.mjs', import.meta.url));
+const FAKE_OUTPUT = fileURLToPath(new URL('../../launch/testSupport/fakeOutput.mjs', import.meta.url));
 const runner = createHcRunner({ command: process.execPath, commandArgs: [FAKE_OUTPUT] });
 
 async function failure(promise: Promise<unknown>): Promise<ReplyError> {

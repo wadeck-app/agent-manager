@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { getErrorMessage } from '../util/errors.js';
+import { getErrorMessage } from '#util/errors.js';
 import { randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { removeDir } from '../testing/testFixtures.js';
-import { ReplyError } from './errors.js';
-import { wireMsgId } from './messageIds.js';
+import { removeDir } from '#testing/testFixtures.js';
+import { ReplyError } from '../errors.js';
+import { wireMsgId } from '../message/messageIds.js';
 import { buildSocketFrame, createSocketTransport, tokenFileName } from './socketTransport.js';
-import { FAKE_TOKEN, makeFixture, startFakePipe } from './testSupport.js';
-import type { FakePipe } from './testSupport.js';
+import { FAKE_TOKEN, makeFixture, startFakePipe } from '../testSupport.js';
+import type { FakePipe } from '../testSupport.js';
 import type { ReplyMessage } from './types.js';
 
 const cleanups: (() => Promise<void> | void)[] = [];

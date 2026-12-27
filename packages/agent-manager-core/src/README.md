@@ -11,6 +11,6 @@ Pure model of agent-manager (no console, no exit): the Claude Code session regis
 - `testing/` - test-only registry fixtures (excluded from the build).
 - `folders/` - folder picker paths and launch roots.
 - `launch/` - launching and hosting sessions (stream-json, hc, bg), `launch/host/` the session host.
-- `reply/` - replies to sessions and their transports.
+- `reply/` - replies to sessions, in sub-folders `transports/`, `hc/`, `message/`, `store/`.
 - `remote/` - cross-machine protocol.
 - `transcript/` - transcript reader, in sub-folders `read/`, `entries/`, `facts/`, `models/`.

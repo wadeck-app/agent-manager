@@ -1,5 +1,5 @@
 import { isAbsolute } from 'node:path';
-import { ReplyError, assertSafeId } from './errors.js';
+import { ReplyError, assertSafeId } from '../errors.js';
 import { DEFAULT_REPLY_MARKER, parseReplyMarker } from './replyMarker.js';
 import type { ReplyMarkerMode } from './replyMarker.js';
 

@@ -1,5 +1,5 @@
-import type { Session } from '../registry/session.js';
-import { ReplyError } from './errors.js';
+import type { Session } from '#registry/session.js';
+import { ReplyError } from '../errors.js';
 import { asRecord, asText, excerpt, failureOf, parseJson } from './hcRunner.js';
 import type { HcRunner } from './hcRunner.js';
 

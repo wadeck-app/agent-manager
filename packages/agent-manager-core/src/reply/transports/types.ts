@@ -1,4 +1,4 @@
-import type { Session } from '../registry/session.js';
+import type { Session } from '#registry/session.js';
 
 export type ReplyPriority = 'now' | 'next' | 'later';
 export const REPLY_PRIORITIES: readonly ReplyPriority[] = ['now', 'next', 'later'];

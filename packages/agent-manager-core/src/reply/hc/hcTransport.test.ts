@@ -3,10 +3,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { parseSession } from '../registry/parseSession.js';
-import type { Session } from '../registry/session.js';
-import { registryEntry } from '../testing/testFixtures.js';
-import { ReplyError } from './errors.js';
+import { parseSession } from '#registry/parseSession.js';
+import type { Session } from '#registry/session.js';
+import { registryEntry } from '#testing/testFixtures.js';
+import { ReplyError } from '../errors.js';
 import { buildSendArgs, childEnvironment, createHcTransport } from './hcTransport.js';
 import type { HcTransportOptions } from './hcTransport.js';
 
