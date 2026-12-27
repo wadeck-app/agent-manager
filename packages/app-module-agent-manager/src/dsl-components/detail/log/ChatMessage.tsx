@@ -8,8 +8,8 @@ import { SendMeta } from './SendMeta.js';
 import { ThreadButton } from './ThreadButton.js';
 import { TimeLabel } from './TimeLabel.js';
 import type { RowModel } from './rowModel.js';
-import { ChatMessageRow } from '@/dsl-forks/ChatMessageRow.js';
-import { ChatMessageToolbar } from '@/dsl-forks/ChatMessageToolbar.js';
+import { ChatMessageRow } from '#dsl-forks/ChatMessageRow.js';
+import { ChatMessageToolbar } from '#dsl-forks/ChatMessageToolbar.js';
 
 export interface ChatMessageProps {
   model: RowModel & { role: 'user' | 'assistant' };

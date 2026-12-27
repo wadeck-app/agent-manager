@@ -3,7 +3,7 @@ import { render } from '../detail/permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CardsDock } from '../detail/CardsDock.js';
-import { ownedRow } from '@/commons/situations/sessions.js';
+import { ownedRow } from '#commons/situations/sessions.js';
 import { PermissionCard } from './PermissionCard.js';
 import { PermissionInput } from './PermissionInput.js';
 import { stubFetch } from './testFetch.js';

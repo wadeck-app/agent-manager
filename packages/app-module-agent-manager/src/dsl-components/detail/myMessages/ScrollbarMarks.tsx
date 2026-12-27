@@ -1,4 +1,4 @@
-import { ScrollbarCorner } from '@/dsl-forks/ScrollbarCorner.js';
+import { ScrollbarCorner } from '#dsl-forks/ScrollbarCorner.js';
 import { useLogMarkPrefs } from '../log/useLogMarkPrefs.js';
 import { NarrowState, narrowStateOf } from './NarrowState.js';
 import { useMyMessages } from './myMessagesStore.js';

@@ -2,8 +2,8 @@ import { DataTable, HorizontalStack, Section, Text, VerticalStack, type TableCol
 import { useState } from 'react';
 import { CategoryList } from '../cells/CategoryList.js';
 import { PAGE_ROWS, ShowMoreToggle } from '../ShowMoreToggle.js';
-import { folderName } from '@/dsl-components/logic/folderPicker.js';
-import type { SessionBlocksDto } from '@/dsl-components/shared.js';
+import { folderName } from '#dsl-components/logic/folderPicker.js';
+import type { SessionBlocksDto } from '#dsl-components/shared.js';
 import { Empty } from '../Empty.js';
 import { RefusedCell } from '../cells/RefusedCell.js';
 import { SessionCell } from '../cells/SessionCell.js';

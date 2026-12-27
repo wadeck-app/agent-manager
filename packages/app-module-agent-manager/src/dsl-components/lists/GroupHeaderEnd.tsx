@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { AgentState } from '../logic/states.js';
 import { StatusColumn } from '../ui/StatusColumn.js';
-import { GroupHeaderEndFork } from '@/dsl-forks/GroupHeaderEndFork.js';
+import { GroupHeaderEndFork } from '#dsl-forks/GroupHeaderEndFork.js';
 import { RollupLight } from './RollupLight.js';
 
 /**

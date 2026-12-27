@@ -1,11 +1,11 @@
 import { act, screen, waitFor } from '@testing-library/react';
-import { render } from '@/dsl-components/detail/permissions/renderWithFeed.js';
+import { render } from '#dsl-components/detail/permissions/renderWithFeed.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { row } from '../deps.js';
 import { DetailHeader } from '../DetailHeader.js';
 import { LogViewer } from '../log/LogViewer.js';
 import { resetPending } from '../pending.js';
-import { answer, assistantText } from '@/commons/situations/logEntries.js';
+import { answer, assistantText } from '#commons/situations/logEntries.js';
 import { resetPublishedStatus } from './model/useSessionStatus.js';
 
 const session = row({ displayName: 'billing-owner' });

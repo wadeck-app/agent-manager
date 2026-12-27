@@ -1,8 +1,8 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { REMOTE_API, REMOTE_SHOP, remoteList, remotePeer, remoteRow } from '@/commons/situations/remote.js';
-import type { RemotePeersOk } from '@/commons/remote.js';
+import { REMOTE_API, REMOTE_SHOP, remoteList, remotePeer, remoteRow } from '#commons/situations/remote.js';
+import type { RemotePeersOk } from '#commons/remote.js';
 import type { FeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { render } from '../detail/permissions/renderWithFeed.js';
 import { RemotePeersPanel } from './RemotePeersPanel.js';

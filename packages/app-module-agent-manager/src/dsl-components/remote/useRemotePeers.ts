@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { RemotePeersOk, RemotePeersResponse } from '@/commons/remote.js';
+import type { RemotePeersOk, RemotePeersResponse } from '#commons/remote.js';
 import { failureText, runAction } from '../data/http.js';
 import { useFeedActions, type FeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { pollDelay } from './remoteModel.js';

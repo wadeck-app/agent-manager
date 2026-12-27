@@ -6,6 +6,14 @@
   "files": [
     "dist-module"
   ],
+  "imports": {
+    "#commons/*.js": { "source": "./src/commons/*.ts", "default": "./dist/commons/*.js" },
+    "#backend/*.js": { "source": "./src/backend/*.ts", "default": "./dist/backend/*.js" },
+    "#dsl-scenarios/*.js": { "source": "./src/dsl-scenarios/*.ts", "default": "./dist/dsl-scenarios/*.js" },
+    "#dsl-components/*.js": { "source": "./src/dsl-components/*.js", "default": "./dist/dsl-components/*.js" },
+    "#dsl-forks/*.js": { "source": "./src/dsl-forks/*.js", "default": "./dist/dsl-forks/*.js" },
+    "#dsl-views/*": { "source": "./src/dsl-views/*", "default": "./dist/dsl-views/*" }
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",
     "check": "app-core-cli check .",

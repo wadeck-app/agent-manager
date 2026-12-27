@@ -1,9 +1,9 @@
 import type { GuardrailBlocksDto } from '../shared.js';
-import { RECENT_BLOCK_WINDOW_MS } from '@/commons/guardrails.js';
+import { RECENT_BLOCK_WINDOW_MS } from '#commons/guardrails.js';
 
 /** Pure text helpers of the Guardrails page and of the "blocked" chip of the session rows. */
 
-export { remainingText } from '@/commons/remainingText.js';
+export { remainingText } from '#commons/remainingText.js';
 
 /** The slash command the user runs in the session to grant a bypass himself (the module never grants one). */
 export function bypassCommand(category: string, mode: string = 'once'): string {

@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { chatClassesOf } from '@/commons/chatLayoutClasses.js';
-import { assistantText, userPrompt } from '@/commons/situations/logEntries.js';
-import { DEFAULT_CHAT_LAYOUT } from '@/dsl-components/logic/chatLayoutPref.js';
-import { ChatLayoutProvider } from '@/dsl-components/ui/ChatLayoutContext.js';
+import { chatClassesOf } from '#commons/chatLayoutClasses.js';
+import { assistantText, userPrompt } from '#commons/situations/logEntries.js';
+import { DEFAULT_CHAT_LAYOUT } from '#dsl-components/logic/chatLayoutPref.js';
+import { ChatLayoutProvider } from '#dsl-components/ui/ChatLayoutContext.js';
 import { ChatFrame } from './ChatFrame.js';
 import { describeEntry } from './rowModel.js';
 

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { ButtonAction, FieldTextarea, HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import type { RemoteReplyOk, RemoteRowDto } from '@/commons/remote.js';
+import type { RemoteReplyOk, RemoteRowDto } from '#commons/remote.js';
 import { failureText, runAction } from '../data/http.js';
 import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { newRemoteMessageId } from './remoteModel.js';

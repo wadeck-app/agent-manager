@@ -1,11 +1,11 @@
 import { descriptionOf, focusByKeyboard, hoverTip, liveTooltip } from '../status/liveTooltip.js';
 import { fireEvent, screen, within } from '@testing-library/react';
-import { render } from '@/dsl-components/detail/permissions/renderWithFeed.js';
+import { render } from '#dsl-components/detail/permissions/renderWithFeed.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LogEntry, LogResponse } from '../deps.js';
 import { row } from '../deps.js';
 import { resetPending } from '../pending.js';
-import { answer, assistantText, toolCall, userPrompt } from '@/commons/situations/logEntries.js';
+import { answer, assistantText, toolCall, userPrompt } from '#commons/situations/logEntries.js';
 import { FILTER_PREFS_KEY, type LogCategory } from './logFilters.js';
 import { filterToggle } from './filterTestKit.js';
 import { LogViewer } from './LogViewer.js';

@@ -1,5 +1,5 @@
 import type { Session, StatusGroup } from '@wadeck-app/agent-manager-core';
-import type { ApiError } from '@/commons/api.js';
+import type { ApiError } from '#commons/api.js';
 import type { OwnedView } from './daemonApi.js';
 import type { OwnedSource } from './ownedSource.js';
 

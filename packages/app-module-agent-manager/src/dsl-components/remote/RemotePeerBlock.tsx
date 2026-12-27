@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Banner, ButtonAction, CodeBlock, Collapsible, HorizontalStack, ListRowGroup, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import type { RemoteAskOk, RemotePeerDto } from '@/commons/remote.js';
+import type { RemoteAskOk, RemotePeerDto } from '#commons/remote.js';
 import { failureText, runAction } from '../data/http.js';
 import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { Chip } from '../ui/Chip.js';

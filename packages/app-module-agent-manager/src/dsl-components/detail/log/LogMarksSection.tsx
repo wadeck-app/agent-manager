@@ -1,5 +1,5 @@
 import { Banner, ButtonAction, ColorPicker, HorizontalStack, Switch, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import { MARK_COLORS, MARK_KINDS, MARK_LOOK, MARK_NAME } from '@/dsl-components/logic/logMarkPrefs.js';
+import { MARK_COLORS, MARK_KINDS, MARK_LOOK, MARK_NAME } from '#dsl-components/logic/logMarkPrefs.js';
 import { useLogMarkPrefs } from './useLogMarkPrefs.js';
 
 const SWATCHES = MARK_COLORS.map((color) => ({ value: color, label: MARK_LOOK[color].label, color: MARK_LOOK[color].swatch }));

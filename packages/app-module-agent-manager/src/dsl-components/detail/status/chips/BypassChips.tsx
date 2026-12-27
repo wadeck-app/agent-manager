@@ -1,6 +1,6 @@
 import { Badge, HorizontalStack, Icon, Text, Tooltip } from '@wadeck-app/dsl-ui';
-import type { BypassDto } from '@/dsl-components/detail/deps.js';
-import { useNow } from '@/dsl-components/detail/deps.js';
+import type { BypassDto } from '#dsl-components/detail/deps.js';
+import { useNow } from '#dsl-components/detail/deps.js';
 import { clockTime } from '../model/format.js';
 
 /** The expiry of a bypass counted in time, as a clock time of today; a bypass counted in uses has none. */

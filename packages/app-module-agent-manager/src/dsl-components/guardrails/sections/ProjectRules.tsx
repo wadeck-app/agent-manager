@@ -1,5 +1,5 @@
 import { Badge, Banner, HorizontalStack, Section, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import type { ProjectConfigDto } from '@/dsl-components/shared.js';
+import type { ProjectConfigDto } from '#dsl-components/shared.js';
 
 /** One project's rules file: its state (a malformed file is an error), the warnings, the category decisions, the protected files and the counts. */
 export function ProjectRules({ config }: { config: ProjectConfigDto }) {

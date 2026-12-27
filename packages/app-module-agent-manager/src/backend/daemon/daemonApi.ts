@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { defaultConfigDir, getErrorMessage } from '@wadeck-app/agent-manager-core';
 import type { InterruptReceipt, MessageStatus, OwnedSessionView, OwnedState, PendingPermission } from '@wadeck-app/agent-manager-core/launch';
-import type { AdoptCheckDto, DaemonStatusDto, ModelChoiceDto, ModelProviderDto } from '@/commons/api.js';
+import type { AdoptCheckDto, DaemonStatusDto, ModelChoiceDto, ModelProviderDto } from '#commons/api.js';
 
 /*
  * The client of the agent-manager daemon, for the module backend. It finds the daemon the way the CLI does (the same config folder resolution, the control port

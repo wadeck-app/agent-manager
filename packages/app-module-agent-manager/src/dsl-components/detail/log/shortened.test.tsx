@@ -1,17 +1,17 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { render } from '@/dsl-components/detail/permissions/renderWithFeed.js';
+import { render } from '#dsl-components/detail/permissions/renderWithFeed.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EntryResponse, LogEntry, LogResponse } from '../deps.js';
 import { row } from '../deps.js';
-import { ChatLayoutProvider } from '@/dsl-components/ui/ChatLayoutContext.js';
+import { ChatLayoutProvider } from '#dsl-components/ui/ChatLayoutContext.js';
 import { resetPending } from '../pending.js';
 import { ChatFrame } from './ChatFrame.js';
-import { answer, assistantText, toolCall, userPrompt } from '@/commons/situations/logEntries.js';
+import { answer, assistantText, toolCall, userPrompt } from '#commons/situations/logEntries.js';
 import { LogSessionContext } from './LogSessionContext.js';
 import { LogViewer } from './LogViewer.js';
 import { describeEntry } from './rowModel.js';
 import { ShortenedText, type TextEntry } from './ShortenedText.js';
-import { LIMITS_OF_ENTRY } from '@/commons/situations/shortenedLog.js';
+import { LIMITS_OF_ENTRY } from '#commons/situations/shortenedLog.js';
 
 const ELLIPSIS = '...';
 const session = row({ displayName: 'shop-owner' });

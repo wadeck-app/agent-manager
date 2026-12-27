@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REMOTE_API, REMOTE_SHOP, remoteList, remotePeer, remoteRow } from '@/commons/situations/remote.js';
+import { REMOTE_API, REMOTE_SHOP, remoteList, remotePeer, remoteRow } from '#commons/situations/remote.js';
 import { isRemoteId, lastAnswerText, remoteAgentRows, remoteDetailLine } from './remoteRows.js';
 
 const NOW = 1_000_000_000;

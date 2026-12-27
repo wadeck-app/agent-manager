@@ -1,5 +1,5 @@
 import type { AdoptCheck, HostKind, HostStatus, MessageStatus, OwnedExit, OwnedSessionView, OwnedState, PersistedStatus } from '@wadeck-app/agent-manager-core/launch';
-import type { AdoptCheckDto, DaemonStatusDto, OwnedExitDto, OwnedHostKind, OwnedMessageDto, OwnedSessionDto, OwnedStateDto } from '@/commons/api.js';
+import type { AdoptCheckDto, DaemonStatusDto, OwnedExitDto, OwnedHostKind, OwnedMessageDto, OwnedSessionDto, OwnedStateDto } from '#commons/api.js';
 
 /*
  * Compile-time checks that the DTOs of commons/api.ts stay the daemon's types: a field added, renamed or retyped in core makes this file fail to compile

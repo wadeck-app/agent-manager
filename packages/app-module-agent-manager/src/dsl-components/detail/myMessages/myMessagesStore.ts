@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import type { LogMark } from '@/dsl-components/logic/logMarks.js';
-import type { MyMessages } from '@/dsl-components/logic/myMessages.js';
+import type { LogMark } from '#dsl-components/logic/logMarks.js';
+import type { MyMessages } from '#dsl-components/logic/myMessages.js';
 
 /** What the marks on the scrollbar can show: the log is still loading, it failed, or here are the messages. */
 export type MyMessagesView =

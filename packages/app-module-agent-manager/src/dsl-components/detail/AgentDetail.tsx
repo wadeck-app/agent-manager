@@ -8,8 +8,8 @@ import { PermissionCard } from '../owned/PermissionCard.js';
 import { BannerStackProvider } from '../ui/BannerStack.js';
 import { BannerStackSlot } from '../ui/BannerStackSlot.js';
 import { LogViewer } from './log/LogViewer.js';
-import { DetailLogAreaFork } from '@/dsl-forks/DetailLogAreaFork.js';
-import { BannerStackSlotFork } from '@/dsl-forks/BannerStackSlotFork.js';
+import { DetailLogAreaFork } from '#dsl-forks/DetailLogAreaFork.js';
+import { BannerStackSlotFork } from '#dsl-forks/BannerStackSlotFork.js';
 
 /**
  * What the detail pane shows under the header: the log of the session (scrolls inside, with the sub-agent panel beside it), the permission requests of a Web session

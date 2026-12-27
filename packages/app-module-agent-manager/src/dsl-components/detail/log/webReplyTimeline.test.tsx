@@ -1,10 +1,10 @@
 import { act, fireEvent, screen } from '@testing-library/react';
-import { render } from '@/dsl-components/detail/permissions/renderWithFeed.js';
+import { render } from '#dsl-components/detail/permissions/renderWithFeed.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LogEntry, ReplyMessageDto } from '../deps.js';
 import { row } from '../deps.js';
 import { addPending, getPending, PENDING_EXPIRY_MS, resetPending, settlePending, syncDelivery, UNCONFIRMED_AFTER_MS } from '../pending.js';
-import { answer, userPrompt } from '@/commons/situations/logEntries.js';
+import { answer, userPrompt } from '#commons/situations/logEntries.js';
 import { LogViewer } from './LogViewer.js';
 
 const session = row({ displayName: 'test-agent-manager-setup' });

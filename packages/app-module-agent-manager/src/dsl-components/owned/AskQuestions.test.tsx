@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ownedRow } from '@/commons/situations/sessions.js';
+import { ownedRow } from '#commons/situations/sessions.js';
 import { render } from '../detail/permissions/renderWithFeed.js';
 import { PermissionCard } from './PermissionCard.js';
 import { ASK_LIMIT_TEXT } from './AskQuestions.js';

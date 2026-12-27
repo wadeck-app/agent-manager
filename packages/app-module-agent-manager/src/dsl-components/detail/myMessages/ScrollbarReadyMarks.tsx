@@ -1,12 +1,12 @@
 import { ButtonAction, Text, Tooltip, type TooltipRow } from '@wadeck-app/dsl-ui';
 import { useEffect, useMemo, useRef } from 'react';
 import { useLogMarkPrefs } from '../log/useLogMarkPrefs.js';
-import { MarkDot } from '@/dsl-forks/MarkDot.js';
-import { MarkSlot } from '@/dsl-forks/MarkSlot.js';
-import { ScrollbarStrip } from '@/dsl-forks/ScrollbarStrip.js';
-import { ScrollbarCorner } from '@/dsl-forks/ScrollbarCorner.js';
-import { kindsOf, mergeMarks, type MarkGroup, type PlacedMark } from '@/dsl-components/logic/logMarks.js';
-import { MARK_LOOK, MARK_NAME, type MarkKind, type MarkPrefs } from '@/dsl-components/logic/logMarkPrefs.js';
+import { MarkDot } from '#dsl-forks/MarkDot.js';
+import { MarkSlot } from '#dsl-forks/MarkSlot.js';
+import { ScrollbarStrip } from '#dsl-forks/ScrollbarStrip.js';
+import { ScrollbarCorner } from '#dsl-forks/ScrollbarCorner.js';
+import { kindsOf, mergeMarks, type MarkGroup, type PlacedMark } from '#dsl-components/logic/logMarks.js';
+import { MARK_LOOK, MARK_NAME, type MarkKind, type MarkPrefs } from '#dsl-components/logic/logMarkPrefs.js';
 import { clockTime } from '../status/model/format.js';
 import { useJump } from './jumpToMessage.js';
 import type { MyMessagesView } from './myMessagesStore.js';

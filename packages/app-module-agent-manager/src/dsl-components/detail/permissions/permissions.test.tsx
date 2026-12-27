@@ -3,10 +3,10 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { render } from './renderWithFeed.js';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { overview } from '@/commons/situations/permissions.js';
+import { overview } from '#commons/situations/permissions.js';
 import { permissionsOf, row } from '../deps.js';
 import type { CliGrantDto, GrantDto, SessionGrantsDto } from '../deps.js';
-import { stubFetch } from '@/dsl-components/owned/testFetch.js';
+import { stubFetch } from '#dsl-components/owned/testFetch.js';
 import { SubagentAside, type RailTab } from '../log/SubagentAside.js';
 import { PermissionsPanel } from './PermissionsPanel.js';
 import type { CliGrantsState, SessionGrantsFeed } from './useSessionGrants.js';

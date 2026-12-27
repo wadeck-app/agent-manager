@@ -1,7 +1,7 @@
 import { Banner, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useNow } from '../ui/hooks.js';
-import { ResponsiveGrid } from '@/dsl-forks/ResponsiveGrid.js';
-import { PageFontRoot } from '@/dsl-forks/PageFontRoot.js';
+import { ResponsiveGrid } from '#dsl-forks/ResponsiveGrid.js';
+import { PageFontRoot } from '#dsl-forks/PageFontRoot.js';
 import { BlockedSessionsSection } from '../guardrails/sections/BlockedSessionsSection.js';
 import { DenialsSection } from '../guardrails/sections/DenialsSection.js';
 import { GrantsSection } from '../guardrails/sections/GrantsSection.js';

@@ -5,14 +5,14 @@ import type { GroupSection } from '../logic/customGroups.js';
 import { GROUP_LOOK } from '../ui/groupLook.js';
 import { GroupHeaderName, groupHeaderBox } from '../ui/groupHeaderLook.js';
 import { useUiVariant } from '../ui/UiVariants.js';
-import { DropBar } from '@/dsl-forks/DropBar.js';
+import { DropBar } from '#dsl-forks/DropBar.js';
 import { GroupHeaderEnd } from './GroupHeaderEnd.js';
 import { GroupDot } from './GroupDot.js';
 import { GroupSelectBox } from './GroupSelectBox.js';
 import type { GroupDnd } from './useGroupDnd.js';
 import { toggleKey } from './useGroupKeys.js';
 import { RowIconButton } from './RowIconButton.js';
-import { CustomGroupSectionFork } from '@/dsl-forks/CustomGroupSectionFork.js';
+import { CustomGroupSectionFork } from '#dsl-forks/CustomGroupSectionFork.js';
 
 export interface CustomGroupSectionProps {
   section: GroupSection;

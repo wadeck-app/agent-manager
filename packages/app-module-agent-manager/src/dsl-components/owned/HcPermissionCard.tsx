@@ -7,7 +7,7 @@ import type { HcPermissionDecisionResponse, HcPermissionPromptDto } from '../sha
 import { StackedBanner } from '../ui/StackedBanner.js';
 import { HcPermissionPrompt } from './HcPermissionPrompt.js';
 import { useHcPermission } from './useHcPermission.js';
-import { HcPermissionCardHost } from '@/dsl-forks/HcPermissionCardHost.js';
+import { HcPermissionCardHost } from '#dsl-forks/HcPermissionCardHost.js';
 import { HorizontalStack, Icon, Text } from '@wadeck-app/dsl-ui';
 
 /** How long the answer of the last decision stays on screen. */

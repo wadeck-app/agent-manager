@@ -1,8 +1,8 @@
 /// <reference types="vite/client" />
 import { load } from 'js-yaml';
-import sessionsPageYaml from '@/dsl-views/sessions-page.yaml?raw';
-import guardrailsPageYaml from '@/dsl-views/guardrails-page.yaml?raw';
-import { markMessage } from '@/commons/errorMarks.js';
+import sessionsPageYaml from '#dsl-views/sessions-page.yaml?raw';
+import guardrailsPageYaml from '#dsl-views/guardrails-page.yaml?raw';
+import { markMessage } from '#commons/errorMarks.js';
 /** The runners of page `$actions` (`$ctx.<name>`): what the page hands to the workspace. */
 export type PageReads = Record<string, (payload?: unknown) => Promise<unknown>>;
 

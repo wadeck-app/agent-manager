@@ -2,14 +2,14 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { render } from '../permissions/renderWithFeed.js';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { overview } from '@/commons/situations/permissions.js';
+import { overview } from '#commons/situations/permissions.js';
 import { permissionsOf, row } from '../deps.js';
 import type { GrantDto, SessionGrantsDto } from '../deps.js';
-import type { GuardrailBlocksDto } from '@/dsl-components/shared.js';
+import type { GuardrailBlocksDto } from '#dsl-components/shared.js';
 import { hoverTip, liveTooltip } from '../status/liveTooltip.js';
 import type { CliGrantsState, SessionGrantsFeed } from '../permissions/useSessionGrants.js';
 import { SubagentAside, type RailTab } from './SubagentAside.js';
-import { subagent } from '@/commons/situations/logEntries.js';
+import { subagent } from '#commons/situations/logEntries.js';
 import { flattenSubagents } from './subagentModel.js';
 
 afterEach(() => {

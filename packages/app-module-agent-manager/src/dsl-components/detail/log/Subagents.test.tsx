@@ -1,11 +1,11 @@
 import { focusByKeyboard, liveTooltip } from '../status/liveTooltip.js';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { render } from '@/dsl-components/detail/permissions/renderWithFeed.js';
+import { render } from '#dsl-components/detail/permissions/renderWithFeed.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LocateResponse, LogResponse, SubagentDto } from '../deps.js';
 import { row } from '../deps.js';
 import { resetPending } from '../pending.js';
-import { answer, assistantText, subagent, toolCall } from '@/commons/situations/logEntries.js';
+import { answer, assistantText, subagent, toolCall } from '#commons/situations/logEntries.js';
 import { LogViewer } from './LogViewer.js';
 import { SUBAGENT_PREFS_KEY } from './subagentPrefs.js';
 

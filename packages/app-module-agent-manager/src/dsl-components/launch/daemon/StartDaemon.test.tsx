@@ -1,8 +1,8 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render } from '@/dsl-components/detail/permissions/renderWithFeed.js';
-import { stubFetch } from '@/dsl-components/owned/testFetch.js';
+import { render } from '#dsl-components/detail/permissions/renderWithFeed.js';
+import { stubFetch } from '#dsl-components/owned/testFetch.js';
 import { StartDaemon } from './StartDaemon.js';
 
 afterEach(() => vi.unstubAllGlobals());

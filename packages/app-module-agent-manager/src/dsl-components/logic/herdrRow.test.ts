@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rowLookVars } from '@/commons/rowLookVars.js';
+import { rowLookVars } from '#commons/rowLookVars.js';
 import { DEFAULT_ROW_LOOK } from './rowLook.js';
 import { herdrLight, herdrLook, herdrTint, stateRing, stateTint } from './herdrRow.js';
 

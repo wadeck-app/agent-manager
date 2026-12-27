@@ -3,13 +3,10 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 const coreSrc = fileURLToPath(new URL('../agent-manager-core/src/', import.meta.url));
-const moduleSrc = fileURLToPath(new URL('./src/', import.meta.url));
 
 // The tests read the core package from its SOURCES, so `npm test` inside this package works on a fresh checkout, without a prior build of core
 // (its package exports point to dist/). Exact subpaths only: they mirror the "exports" of the core package.json.
 const alias = [
-  // The `@/` imports of the module (tsconfig paths "@/*" -> "./src/*"): the layers import each other through it, never through `../../`.
-  { find: /^@\//, replacement: moduleSrc },
   { find: /^@wadeck-app\/agent-manager-core$/, replacement: `${coreSrc}index.ts` },
   { find: /^@wadeck-app\/agent-manager-core\/folders$/, replacement: `${coreSrc}folders/index.ts` },
   { find: /^@wadeck-app\/agent-manager-core\/launch$/, replacement: `${coreSrc}launch/index.ts` },
@@ -33,7 +30,7 @@ export default defineConfig({
     maxWorkers: 4,
     projects: [
       {
-        // LAYOUT-6: core's `#` subpath imports resolve to its sources under the `source` condition (both settings are needed, else they resolve to dist).
+        // LAYOUT-6: the `#` subpath imports (this module's own and core's) resolve to sources under the `source` condition (both settings are needed, else they resolve to dist).
         resolve: { alias, conditions: ['source'] },
         ssr: { resolve: { conditions: ['source'] } },
         test: {
@@ -54,7 +51,7 @@ export default defineConfig({
       },
       {
         plugins: [react()],
-        // LAYOUT-6: core's `#` subpath imports resolve to its sources under the `source` condition (both settings are needed, else they resolve to dist).
+        // LAYOUT-6: the `#` subpath imports (this module's own and core's) resolve to sources under the `source` condition (both settings are needed, else they resolve to dist).
         resolve: { alias, conditions: ['source'] },
         ssr: { resolve: { conditions: ['source'] } },
         test: {

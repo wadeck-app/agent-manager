@@ -1,5 +1,5 @@
 import { SplitPane, useFillContentArea, useUrlParam, VerticalStack } from '@wadeck-app/dsl-ui';
-import { PageFontRoot } from '@/dsl-forks/PageFontRoot.js';
+import { PageFontRoot } from '#dsl-forks/PageFontRoot.js';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { wireActions, type BackgroundTasksSourceValue, type GrantsSourceValue, type GuardrailsSourceValue, type ModelsSourceValue, type OwnedSourceValue, type PageActions, type RulesSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
 import { LaunchUrlDialog } from '../launch/LaunchUrlDialog.js';

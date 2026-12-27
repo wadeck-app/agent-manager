@@ -4,8 +4,8 @@ import { RowFrame } from './frames.js';
 import type { Row } from './grouping.js';
 import { pendingSlots } from './placePending.js';
 import { describePending, type OpenContext, type RowModel } from './rowModel.js';
-import { LogRowListWrapper } from '@/dsl-forks/detail/log/LogRowListWrappers.js';
-import { LogRowWrapper } from '@/dsl-forks/detail/log/LogRowWrapper.js';
+import { LogRowListWrapper } from '#dsl-forks/detail/log/LogRowListWrappers.js';
+import { LogRowWrapper } from '#dsl-forks/detail/log/LogRowWrapper.js';
 import { VerticalStack } from '@wadeck-app/dsl-ui';
 
 interface LogRowListProps {

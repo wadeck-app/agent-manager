@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BitmapCanvas } from '@/dsl-forks/detail/BitmapCanvas.js';
+import { BitmapCanvas } from '#dsl-forks/detail/BitmapCanvas.js';
 import { HorizontalStack, IconButton, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { AppDialog } from '../deps.js';
 import type { LoadedImage } from './useLogImages.js';

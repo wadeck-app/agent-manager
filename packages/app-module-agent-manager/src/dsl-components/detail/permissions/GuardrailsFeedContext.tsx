@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { ActionNotWiredError } from '@/dsl-components/data/http.js';
-import type { GroupColor, GroupSort, OwnedAdoptKillRequest, OwnedAdoptRequest, OwnedDecisionRequest, OwnedForkRequest, OwnedLaunchRequest, OwnedSwitchRequest } from '@/dsl-components/shared.js';
+import { ActionNotWiredError } from '#dsl-components/data/http.js';
+import type { GroupColor, GroupSort, OwnedAdoptKillRequest, OwnedAdoptRequest, OwnedDecisionRequest, OwnedForkRequest, OwnedLaunchRequest, OwnedSwitchRequest } from '#dsl-components/shared.js';
 import type { BackgroundTasksOk, GuardrailsOverviewDto, ModelsOk, OwnedListOk, ReplyRequest, SessionGrantsDto, SessionRulesDto } from '../deps.js';
 
 /** What the page source `guardrails` (GET /guardrails/overview, polled by the view) says, read by the Permissions feed of the detail pane. */

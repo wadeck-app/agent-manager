@@ -6,7 +6,7 @@
  */
 
 import { forwardRef, type ReactNode, type UIEvent } from 'react';
-import { FOCUS_RING } from '@/commons/uiUtils.js';
+import { FOCUS_RING } from '#commons/uiUtils.js';
 
 export interface ScrollLogProps {
   children: ReactNode;

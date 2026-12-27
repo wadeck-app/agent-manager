@@ -4,7 +4,7 @@ import { FeedHost, render as renderBase } from '../detail/permissions/renderWith
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DetailHeader } from '../detail/DetailHeader.js';
-import { ownedDto, ownedRow } from '@/commons/situations/sessions.js';
+import { ownedDto, ownedRow } from '#commons/situations/sessions.js';
 import { applyOwnedDto, ownedStateChip, rowFromOwned } from '../logic/owned.js';
 import { OwnedStateChip } from './OwnedStateChip.js';
 import { stubFetch } from './testFetch.js';

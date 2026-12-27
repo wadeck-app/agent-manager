@@ -3,11 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { answer, userPrompt } from '@/commons/situations/logEntries.js';
+import { answer, userPrompt } from '#commons/situations/logEntries.js';
 import { resetPending } from '../detail/pending.js';
-import { ownedRow, row } from '@/commons/situations/sessions.js';
+import { ownedRow, row } from '#commons/situations/sessions.js';
 import { stubFetch } from '../owned/testFetch.js';
-import { fetchBackedReads } from '@/commons/testPageReads.js';
+import { fetchBackedReads } from '#commons/testPageReads.js';
 import { Workspace } from './Workspace.js';
 
 // The on-demand reads of the page (`$ctx.readLog`...), answered by the stubbed fetch.

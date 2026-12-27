@@ -1,6 +1,6 @@
-import { Text } from '@/dsl-components/detail/deps.js';
-import type { SessionCostDto } from '@/dsl-components/detail/deps.js';
-import { StatusTokenCounts } from '@/dsl-forks/StatusTokenCounts.js';
+import { Text } from '#dsl-components/detail/deps.js';
+import type { SessionCostDto } from '#dsl-components/detail/deps.js';
+import { StatusTokenCounts } from '#dsl-forks/StatusTokenCounts.js';
 import { costEstimateNote, sessionCostLines } from '../model/costText.js';
 import { formatTokens, groupDigits } from '../model/format.js';
 

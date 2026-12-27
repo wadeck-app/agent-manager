@@ -5,7 +5,7 @@ import path from 'node:path';
 import postcss, { type AtRule, type Container, type Rule } from 'postcss';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildCss } from './build-css.js';
-import { staticVariables } from '@/commons/amVars.js';
+import { staticVariables } from '#commons/amVars.js';
 
 /**
  * The module has no CSS scope: the shell layers the sheet of every module, so the stylesheet holds plain utilities. What the old wrapper carried (the density scale, the row tints,

@@ -1,5 +1,5 @@
 import { Banner, Section, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import type { ProjectConfigDto } from '@/dsl-components/shared.js';
+import type { ProjectConfigDto } from '#dsl-components/shared.js';
 import { Empty } from '../Empty.js';
 import { ProjectRules } from './ProjectRules.js';
 

@@ -1,6 +1,6 @@
 import { Text, Tooltip } from '@wadeck-app/dsl-ui';
 import type { AgentRow } from '../data/types.js';
-import { TimeColumnFork } from '@/dsl-forks/TimeColumnFork.js';
+import { TimeColumnFork } from '#dsl-forks/TimeColumnFork.js';
 import { describeTimeInState, timeInState } from '../logic/time.js';
 
 /** Time in state ("3m") with the sentence in a tooltip, in the fixed width age column (ROW_TIME_COLUMN: the text changing never moves the columns). */

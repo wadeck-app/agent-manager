@@ -1,5 +1,5 @@
 import { HorizontalStack, ListRow, Text } from '@wadeck-app/dsl-ui';
-import type { RemoteRowDto } from '@/commons/remote.js';
+import type { RemoteRowDto } from '#commons/remote.js';
 import { StateChip } from '../ui/StateChip.js';
 
 /**

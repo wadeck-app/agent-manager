@@ -1,6 +1,6 @@
 import { HorizontalStack, Icon, IconButton, Text } from '@wadeck-app/dsl-ui';
 import type { AgentRow } from '../data/types.js';
-import { ROW_END_GAP } from '@/commons/herdrRowClasses.js';
+import { ROW_END_GAP } from '#commons/herdrRowClasses.js';
 import { detailLine } from './common.js';
 import { Highlight } from './Highlight.js';
 import { RowTip } from './RowTip.js';

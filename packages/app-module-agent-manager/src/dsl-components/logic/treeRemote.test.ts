@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { row } from '@/commons/situations/sessions.js';
-import { REMOTE_SHOP, remoteList, remotePeer, remoteRow } from '@/commons/situations/remote.js';
+import { row } from '#commons/situations/sessions.js';
+import { REMOTE_SHOP, remoteList, remotePeer, remoteRow } from '#commons/situations/remote.js';
 import { remoteAgentRows } from '../remote/remoteRows.js';
 import { buildTree } from './tree.js';
 

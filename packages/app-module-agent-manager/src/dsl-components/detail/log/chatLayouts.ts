@@ -1,5 +1,5 @@
 import type { ChatLayoutVariant } from '../deps.js';
-import { chatClassesOf, type ChatLayoutId } from '@/commons/chatLayoutClasses.js';
+import { chatClassesOf, type ChatLayoutId } from '#commons/chatLayoutClasses.js';
 
 /**
  * How the messages of the conversation (yours and the agent ones) are drawn: ONE descriptor per layout, read by ChatMessage (one renderer for the content and

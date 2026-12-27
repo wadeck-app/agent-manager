@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { row } from '@/commons/situations/sessions.js';
+import { row } from '#commons/situations/sessions.js';
 import type { PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { pageActionRunners } from '../owned/testActions.js';
 import { stubFetch as stubRoutes } from '../owned/testFetch.js';

@@ -1,5 +1,5 @@
-import { HOST_CHOICES } from '@/dsl-components/logic/launchForm.js';
-import type { OwnedHostKind } from '@/dsl-components/shared.js';
+import { HOST_CHOICES } from '#dsl-components/logic/launchForm.js';
+import type { OwnedHostKind } from '#dsl-components/shared.js';
 import { RadioGroup } from '@wadeck-app/dsl-ui';
 
 const HOST_ICON: Record<OwnedHostKind, string> = { 'stream-json': 'globe', hc: 'square-terminal', bg: 'server-cog' };

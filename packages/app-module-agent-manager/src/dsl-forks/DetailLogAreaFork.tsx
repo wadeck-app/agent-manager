@@ -5,7 +5,7 @@
  * @considered VerticalStack
  */
 
-import { setBatchSlot } from '@/commons/batchSlot.js';
+import { setBatchSlot } from '#commons/batchSlot.js';
 
 interface DetailLogAreaForkProps {
   children: React.ReactNode;

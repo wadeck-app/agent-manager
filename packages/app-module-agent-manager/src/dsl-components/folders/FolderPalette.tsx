@@ -9,8 +9,8 @@ import { FailedLine } from './lines/FailedLine.js';
 import { FolderGlyph } from './lines/FolderGlyph.js';
 import { ListCaption } from './lines/ListCaption.js';
 import { LoadingLine } from './lines/LoadingLine.js';
-import { PalettePanelFork } from '@/dsl-forks/PalettePanelFork.js';
-import { PaletteOptionRow } from '@/dsl-forks/PaletteOptionRow.js';
+import { PalettePanelFork } from '#dsl-forks/PalettePanelFork.js';
+import { PaletteOptionRow } from '#dsl-forks/PaletteOptionRow.js';
 
 export interface PaletteProps {
   inputId: string;

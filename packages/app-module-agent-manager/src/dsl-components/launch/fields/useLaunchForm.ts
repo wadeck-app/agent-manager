@@ -1,12 +1,12 @@
 import { useContext, useEffect, useId, useRef, useState } from 'react';
-import { failureText, runAction } from '@/dsl-components/data/http.js';
-import { useFeedActions } from '@/dsl-components/detail/permissions/GuardrailsFeedContext.js';
-import { useFolderCheck, type FolderCheck } from '@/dsl-components/data/useFolders.js';
-import { useModels } from '@/dsl-components/data/useModels.js';
-import { cwdProblem, launchBody, nameProblem, readLaunchPrefs, saveLaunchPrefs, selectedTool, type LaunchPrefs, type LaunchToolId } from '@/dsl-components/logic/launchForm.js';
-import { readLaunchUrl, syncLaunchUrl } from '@/dsl-components/logic/launchUrl.js';
-import { pendingModelOptions, modelOptionsFor, settleModel } from '@/dsl-components/logic/modelChoices.js';
-import type { ApiError, OwnedSessionDto, OwnedSessionResponse } from '@/dsl-components/shared.js';
+import { failureText, runAction } from '#dsl-components/data/http.js';
+import { useFeedActions } from '#dsl-components/detail/permissions/GuardrailsFeedContext.js';
+import { useFolderCheck, type FolderCheck } from '#dsl-components/data/useFolders.js';
+import { useModels } from '#dsl-components/data/useModels.js';
+import { cwdProblem, launchBody, nameProblem, readLaunchPrefs, saveLaunchPrefs, selectedTool, type LaunchPrefs, type LaunchToolId } from '#dsl-components/logic/launchForm.js';
+import { readLaunchUrl, syncLaunchUrl } from '#dsl-components/logic/launchUrl.js';
+import { pendingModelOptions, modelOptionsFor, settleModel } from '#dsl-components/logic/modelChoices.js';
+import type { ApiError, OwnedSessionDto, OwnedSessionResponse } from '#dsl-components/shared.js';
 import { UrlParamContext } from '@wadeck-app/dsl-ui';
 
 /** The text of a folder check that says no (empty for every other answer). */

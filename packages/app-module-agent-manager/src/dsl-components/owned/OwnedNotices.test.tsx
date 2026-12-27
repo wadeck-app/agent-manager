@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ownedDto, ownedRow } from '@/commons/situations/sessions.js';
+import { ownedDto, ownedRow } from '#commons/situations/sessions.js';
 import { OwnedNotices } from './OwnedNotices.js';
 
 const STDERR = 'Error: out of memory\n    at heap (a.js:1)\n\n    at very-long-frame-without-any-space-that-must-wrap-instead-of-widening-the-banner';

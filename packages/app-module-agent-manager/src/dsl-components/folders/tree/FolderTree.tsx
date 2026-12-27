@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { useFolderLists, useFolderRoots } from '@/dsl-components/data/useFolders.js';
-import { pickOf, type FolderPick } from '@/dsl-components/logic/folderPicker.js';
-import type { FolderEntryDto } from '@/dsl-components/shared.js';
+import { useFolderLists, useFolderRoots } from '#dsl-components/data/useFolders.js';
+import { pickOf, type FolderPick } from '#dsl-components/logic/folderPicker.js';
+import type { FolderEntryDto } from '#dsl-components/shared.js';
 import { EmptyLine } from '../lines/EmptyLine.js';
 import { FailedLine } from '../lines/FailedLine.js';
 import { LoadingLine } from '../lines/LoadingLine.js';
@@ -9,8 +9,8 @@ import { RootsNote } from '../lines/RootsNote.js';
 import { TreeRowView } from './TreeRowView.js';
 import { buildRows, keyActions, rootEntriesOf, type FolderRow } from './treeModel.js';
 import { FieldText, Icon, VerticalStack } from '@wadeck-app/dsl-ui';
-import { PickerPanelWrapper } from '@/dsl-forks/PickerPanelWrapper.js';
-import { TreeKeyboardList } from '@/dsl-forks/TreeKeyboardList.js';
+import { PickerPanelWrapper } from '#dsl-forks/PickerPanelWrapper.js';
+import { TreeKeyboardList } from '#dsl-forks/TreeKeyboardList.js';
 
 export interface TreeProps {
   /** The text of the Folder field: the row of that folder is highlighted. */

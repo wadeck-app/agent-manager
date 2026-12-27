@@ -1,8 +1,5 @@
 import type { StorybookConfig } from '@storybook/react-vite';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const here = path.dirname(fileURLToPath(import.meta.url));
+import { defaultClientConditions } from 'vite';
 
 const config: StorybookConfig = {
   stories: ['../src/**/*.stories.@(ts|tsx)'],
@@ -10,8 +7,8 @@ const config: StorybookConfig = {
   framework: { name: '@storybook/react-vite', options: {} },
   viteFinal(viteConfig) {
     viteConfig.resolve = viteConfig.resolve ?? {};
-    // Same alias as tsconfig `paths` and vitest.config.ts.
-    viteConfig.resolve.alias = [...(Array.isArray(viteConfig.resolve.alias) ? viteConfig.resolve.alias : []), { find: '@', replacement: path.resolve(here, '../src') }];
+    // LAYOUT-6: the `#` imports of package.json resolve to the sources under the `source` condition (the vite defaults are kept: setting the option replaces them).
+    viteConfig.resolve.conditions = [...defaultClientConditions, 'source'];
     return viteConfig;
   },
 };

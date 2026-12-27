@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { STATUS_LOOK } from '@/commons/subagentStatusLook.js';
+import { STATUS_LOOK } from '#commons/subagentStatusLook.js';
 import { StatusChip } from './StatusChip.js';
 
 const meta = { title: 'dsl-forks/StatusChip', component: StatusChip } satisfies Meta<typeof StatusChip>;

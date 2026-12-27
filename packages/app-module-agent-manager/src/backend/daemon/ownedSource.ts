@@ -1,6 +1,6 @@
 import { getErrorMessage } from '@wadeck-app/agent-manager-core';
 import type { HostKind } from '@wadeck-app/agent-manager-core/launch';
-import type { ApiError } from '@/commons/api.js';
+import type { ApiError } from '#commons/api.js';
 import { DaemonError } from './daemonApi.js';
 import type { OwnedView } from './daemonApi.js';
 import type { DaemonApi } from './daemonApi.js';

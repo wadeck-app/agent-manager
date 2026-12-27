@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { toolCall } from '@/commons/situations/logEntries.js';
+import { toolCall } from '#commons/situations/logEntries.js';
 import { callModel } from './toolModels.js';
 
 // A tool row is one line (user 2026-12-19): the time keeps its room. On a narrow row "2.4 s" broke into "2.4" over "s" because its text could wrap.

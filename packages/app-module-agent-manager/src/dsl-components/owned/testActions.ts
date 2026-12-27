@@ -1,9 +1,9 @@
 /// <reference types="vite/client" />
 import { load } from 'js-yaml';
-import sessionsPageYaml from '@/dsl-views/sessions-page.yaml?raw';
+import sessionsPageYaml from '#dsl-views/sessions-page.yaml?raw';
 import type { PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { render as renderWithFeed } from '../detail/permissions/renderWithFeed.js';
-import { thrownMessage } from '@/commons/testPageReads.js';
+import { thrownMessage } from '#commons/testPageReads.js';
 import { EMPTY_FOLDER_ROUTES, stubFetch as stubRoutes, type Call, type FakeAnswer } from './testFetch.js';
 
 type Route = FakeAnswer | ((call: Call) => FakeAnswer | Promise<FakeAnswer>);

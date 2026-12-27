@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { row } from '@/commons/situations/sessions.js';
+import { row } from '#commons/situations/sessions.js';
 import { GroupHeaderEnd } from './GroupHeaderEnd.js';
 import { TimeInState } from './TimeInState.js';
 

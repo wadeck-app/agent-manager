@@ -1,6 +1,6 @@
 import { Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
-import { subagentOf } from '@/dsl-components/logic/guardrails.js';
-import type { DenialDto } from '@/dsl-components/shared.js';
+import { subagentOf } from '#dsl-components/logic/guardrails.js';
+import type { DenialDto } from '#dsl-components/shared.js';
 
 export function SessionIdCell({ denial }: { denial: DenialDto }) {
   const sub = subagentOf(denial.session);

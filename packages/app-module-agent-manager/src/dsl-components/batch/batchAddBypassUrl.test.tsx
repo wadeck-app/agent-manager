@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { render as renderWithFeed } from '../detail/permissions/renderWithFeed.js';
 import { stubFetch as stubRoutes, type FakeAnswer } from '../owned/testFetch.js';
-import { row } from '@/commons/situations/sessions.js';
+import { row } from '#commons/situations/sessions.js';
 import type { RuleCategoryDto, SessionRulesDto } from '../shared.js';
 import { BatchAddBypassUrlDialog } from './BatchAddBypassUrlDialog.js';
 import { clearRulesCache } from './useBatchReads.js';

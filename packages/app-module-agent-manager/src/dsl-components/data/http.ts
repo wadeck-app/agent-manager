@@ -1,5 +1,5 @@
 import { getErrorMessage } from '../logic/errorText.js';
-import { unmarkMessage } from '@/commons/errorMarks.js';
+import { unmarkMessage } from '#commons/errorMarks.js';
 import { markModuleStale } from './staleModule.js';
 
 /** Where the pages of this module live in the shell (a link to `/agents` alone is "Page not found": the shell serves a module under /modules/<id>/). */

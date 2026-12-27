@@ -1,14 +1,14 @@
 import { Icon } from '@wadeck-app/dsl-ui';
-import { samePath } from '@/dsl-components/logic/folderPicker.js';
+import { samePath } from '#dsl-components/logic/folderPicker.js';
 import { BranchBadge } from '../lines/BranchBadge.js';
 import { EmptyLine } from '../lines/EmptyLine.js';
 import { FailedLine } from '../lines/FailedLine.js';
 import { FolderGlyph } from '../lines/FolderGlyph.js';
 import { LoadingLine } from '../lines/LoadingLine.js';
 import { TruncatedLine } from '../lines/TruncatedLine.js';
-import { TreeRow } from '@/dsl-forks/TreeRow.js';
-import { TreeRowStatusLine } from '@/dsl-forks/TreeRowStatusLine.js';
-import { TruncatedName } from '@/dsl-forks/TruncatedName.js';
+import { TreeRow } from '#dsl-forks/TreeRow.js';
+import { TreeRowStatusLine } from '#dsl-forks/TreeRowStatusLine.js';
+import { TruncatedName } from '#dsl-forks/TruncatedName.js';
 import type { FolderRow, TreeRow as TreeRowModel } from './treeModel.js';
 
 interface TreeRowViewProps {

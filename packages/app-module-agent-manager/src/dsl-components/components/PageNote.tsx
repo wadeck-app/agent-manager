@@ -1,5 +1,5 @@
 import { Text } from '@wadeck-app/dsl-ui';
-import { PageFontCard } from '@/dsl-forks/PageFontCard.js';
+import { PageFontCard } from '#dsl-forks/PageFontCard.js';
 
 export interface PageNoteProps {
   /** The note, one short paragraph of plain text. */

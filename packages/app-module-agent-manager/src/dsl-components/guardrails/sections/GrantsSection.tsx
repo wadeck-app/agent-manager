@@ -1,7 +1,7 @@
 import { DataTable, Section, Text, VerticalStack, type TableColumn } from '@wadeck-app/dsl-ui';
-import { folderName } from '@/dsl-components/logic/folderPicker.js';
-import { clockText, remainingText } from '@/dsl-components/logic/guardrails.js';
-import type { GrantDto } from '@/dsl-components/shared.js';
+import { folderName } from '#dsl-components/logic/folderPicker.js';
+import { clockText, remainingText } from '#dsl-components/logic/guardrails.js';
+import type { GrantDto } from '#dsl-components/shared.js';
 import { Empty } from '../Empty.js';
 import { SessionCell } from '../cells/SessionCell.js';
 

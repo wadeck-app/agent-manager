@@ -5,18 +5,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AgentWorkspace } from '../components/AgentWorkspace.js';
 import { GuardrailsPage } from '../components/GuardrailsPage.js';
 import { PageNote } from '../components/PageNote.js';
-import { row } from '@/commons/situations/sessions.js';
+import { row } from '#commons/situations/sessions.js';
 import { TrailSlot } from './TrailSlot.js';
 
 // The two forks that carry the module font are replaced by a marked element: this file checks WHICH element is the root of each page (the font itself is the fork's, tested in dsl-forks).
-vi.mock('@/dsl-forks/PageFontRoot.js', () => ({
+vi.mock('#dsl-forks/PageFontRoot.js', () => ({
   PageFontRoot: ({ children, elementRef, fill: _fill, spaced: _spaced, ...rest }: { children: ReactNode; elementRef?: { current: HTMLDivElement | null }; fill?: boolean; spaced?: boolean }) => (
     <div data-font-root="" ref={elementRef} {...rest}>
       {children}
     </div>
   ),
 }));
-vi.mock('@/dsl-forks/PageFontCard.js', () => ({ PageFontCard: ({ children }: { children: ReactNode }) => <div data-font-root="">{children}</div> }));
+vi.mock('#dsl-forks/PageFontCard.js', () => ({ PageFontCard: ({ children }: { children: ReactNode }) => <div data-font-root="">{children}</div> }));
 
 const NO_PARAMS: UrlParamService = { get: () => null, set: () => undefined };
 

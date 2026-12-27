@@ -1,4 +1,4 @@
-import type { RemoteAgentInfo, RemotePeersOk, RemoteRowDto } from '@/commons/remote.js';
+import type { RemoteAgentInfo, RemotePeersOk, RemoteRowDto } from '#commons/remote.js';
 import type { SessionRowDto } from '../shared.js';
 import { ageLabel } from './remoteModel.js';
 

@@ -1,5 +1,5 @@
 import { Collapsible, HorizontalStack, Section, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import type { GuardrailsOverviewDto } from '@/dsl-components/shared.js';
+import type { GuardrailsOverviewDto } from '#dsl-components/shared.js';
 
 /** What was looked at: the sources of the folder list and every folder, so an empty page can be told from a page that looked in the wrong place. */
 export function ScanSection({ overview }: { overview: GuardrailsOverviewDto }) {

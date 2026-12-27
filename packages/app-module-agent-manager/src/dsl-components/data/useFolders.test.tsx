@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { markMessage } from '@/commons/errorMarks.js';
+import { markMessage } from '#commons/errorMarks.js';
 import type { PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { FeedHost } from '../detail/permissions/renderWithFeed.js';
 import type { FolderCheckOk, FolderListOk, FolderRecentOk, FolderRootsOk, FolderSearchOk } from '../shared.js';

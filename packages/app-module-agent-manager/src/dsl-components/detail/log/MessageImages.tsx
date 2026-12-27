@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ImageStrip, type StripItem } from '@/dsl-forks/detail/ImageStrip.js';
+import { ImageStrip, type StripItem } from '#dsl-forks/detail/ImageStrip.js';
 import type { LogEntry } from '../deps.js';
 import { ImageViewer } from './ImageViewer.js';
 import { useLogImages } from './useLogImages.js';

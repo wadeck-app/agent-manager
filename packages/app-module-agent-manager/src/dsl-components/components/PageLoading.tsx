@@ -1,5 +1,5 @@
 import { Spinner } from '@wadeck-app/dsl-ui';
-import { PageFontRoot } from '@/dsl-forks/PageFontRoot.js';
+import { PageFontRoot } from '#dsl-forks/PageFontRoot.js';
 
 export interface PageLoadingProps {
   /** The answer of the page source (`$sources.sessions`): undefined until the first answer, then ok or an error answer. Any answer hides the spinner. */

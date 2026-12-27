@@ -1,6 +1,6 @@
 import { ButtonAction, Icon, HorizontalStack, VerticalStack, Text } from '@wadeck-app/dsl-ui';
 import { useChatLayout, useMediaQuery, useMinWidth, useNow } from '../deps.js';
-import { ScrollLog } from '@/dsl-forks/detail/log/ScrollLog.js';
+import { ScrollLog } from '#dsl-forks/detail/log/ScrollLog.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ThreadLink } from './ThreadLink.js';
 import { useThreadParam } from './useThreadParam.js';

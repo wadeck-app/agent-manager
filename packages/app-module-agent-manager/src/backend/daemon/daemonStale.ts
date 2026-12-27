@@ -1,6 +1,6 @@
 import { daemonStaleness, getErrorMessage, isDevVersion, RESTART_ADVICE } from '@wadeck-app/agent-manager-core';
 import type { DaemonApi } from './daemonApi.js';
-import type { DaemonStatusDto } from '@/commons/api.js';
+import type { DaemonStatusDto } from '#commons/api.js';
 
 /**
  * The sentence of the "daemon older than the installed build" notice (decision D62: `cli update` leaves a running daemon in place, so it keeps the old code;

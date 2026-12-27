@@ -1,10 +1,10 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { render } from '@/dsl-components/detail/permissions/renderWithFeed.js';
+import { render } from '#dsl-components/detail/permissions/renderWithFeed.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LogEntry } from '../deps.js';
 import { row } from '../deps.js';
 import { resetPending } from '../pending.js';
-import { answer, assistantText, userPrompt } from '@/commons/situations/logEntries.js';
+import { answer, assistantText, userPrompt } from '#commons/situations/logEntries.js';
 import { buildRows, mergeSystemRows } from './grouping.js';
 import { describeRow } from './rowModel.js';
 import { LogViewer } from './LogViewer.js';

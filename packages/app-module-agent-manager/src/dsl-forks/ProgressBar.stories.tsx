@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { STATUS_LOOK } from '@/commons/subagentStatusLook.js';
+import { STATUS_LOOK } from '#commons/subagentStatusLook.js';
 import { ProgressBar } from './ProgressBar.js';
 
 const meta = { title: 'dsl-forks/ProgressBar', component: ProgressBar } satisfies Meta<typeof ProgressBar>;

@@ -1,18 +1,18 @@
 /// <reference types="vite/client" />
 import { PageContent, UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
 import { createRegistry, GenericPageRunner, renderChildren, type ComponentRegistryEntry } from '@wadeck-app/dsl-renderer';
-import { createTestActionTypes } from '@/dsl-scenarios/testHttpActionTypes.js';
-import { createTestHttpSourceType, type Fetcher } from '@/dsl-scenarios/testHttpSourceType.js';
+import { createTestActionTypes } from '#dsl-scenarios/testHttpActionTypes.js';
+import { createTestHttpSourceType, type Fetcher } from '#dsl-scenarios/testHttpSourceType.js';
 import { compileRoutes, matchScenarioRoute, type ScenarioHandler, type ScenarioInstance } from '@wadeck-app/app-core-sdk/scenarios';
 import { render, type RenderResult } from '@testing-library/react';
 import { createElement, useMemo, useRef, type ReactElement } from 'react';
 import { MemoryRouter, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { vi } from 'vitest';
-import sessionsPageYaml from '@/dsl-views/sessions-page.yaml?raw';
-import { thrownMessage } from '@/commons/testPageReads.js';
-import { TrailSlot } from '@/dsl-components/ui/TrailSlot.js';
-import moduleEntries from '@/dsl-components/index.js';
-import scenarios from '@/dsl-scenarios/index.js';
+import sessionsPageYaml from '#dsl-views/sessions-page.yaml?raw';
+import { thrownMessage } from '#commons/testPageReads.js';
+import { TrailSlot } from '#dsl-components/ui/TrailSlot.js';
+import moduleEntries from '#dsl-components/index.js';
+import scenarios from '#dsl-scenarios/index.js';
 
 /** The route of the Agents page in the manifest (`nav /agents`). */
 const PAGE_ROUTE = '/agents';
