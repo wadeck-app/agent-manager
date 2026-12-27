@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import type { ReplyTransport } from '@wadeck-app/agent-manager-core/reply';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProcessFacts, ProcessInspector } from '@wadeck-app/agent-manager-core';
-import { useProcessInspector } from '../shared/processInspector.js';
-import { type Harness, makeHarness } from '../testing/testHelpers.js';
+import { useProcessInspector } from '#shared/processInspector.js';
+import { type Harness, makeHarness } from '#testing/testHelpers.js';
 
 // A fake inspector: no PowerShell is spawned in these tests. `answers` gives the OS facts by pid; a pid without an answer is `absent`.
 function fakeInspector(answers: Record<number, ProcessFacts>): ProcessInspector {

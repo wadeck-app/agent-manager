@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type Harness, makeHarness } from '../testing/testHelpers.js';
+import { type Harness, makeHarness } from '#testing/testHelpers.js';
 
 const registration = vi.hoisted(() => ({
   attemptStagedRegistration: vi.fn(),
   attemptUnregistration: vi.fn(),
 }));
-vi.mock('../appmodule/AppCoreRegistration.js', () => registration);
+vi.mock('#appmodule/AppCoreRegistration.js', () => registration);
 
 const manifest = vi.hoisted(() => ({ resolveAppModuleManifest: vi.fn() }));
-vi.mock('../appModuleManifest.js', () => manifest);
+vi.mock('#appModuleManifest.js', () => manifest);
 
 describe('agent-manager cli register | unregister', () => {
   let h: Harness;

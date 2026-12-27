@@ -3,7 +3,7 @@ import { SESSIONS_LIST_SCHEMA, toRemoteRow, type SessionsListPayload } from '@wa
 import type { Command, CommandOutput } from '../framework/command.js';
 import { CliError } from '../shared/errors.js';
 import { currentVersion } from '../version.js';
-import { readRegistry } from './transport.js';
+import { readRegistry } from './reply/transport.js';
 
 const listCommand: Command = {
   name: 'sessions list',

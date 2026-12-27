@@ -9,6 +9,30 @@
       "source": "./src/shared/*.ts",
       "default": "./dist/shared/*.js"
     },
+    "#framework/*.js": {
+      "source": "./src/framework/*.ts",
+      "default": "./dist/framework/*.js"
+    },
+    "#daemon/*.js": {
+      "source": "./src/daemon/*.ts",
+      "default": "./dist/daemon/*.js"
+    },
+    "#install/*.js": {
+      "source": "./src/install/*.ts",
+      "default": "./dist/install/*.js"
+    },
+    "#appmodule/*.js": {
+      "source": "./src/appmodule/*.ts",
+      "default": "./dist/appmodule/*.js"
+    },
+    "#version.js": {
+      "source": "./src/version.ts",
+      "default": "./dist/version.js"
+    },
+    "#appModuleManifest.js": {
+      "source": "./src/appModuleManifest.ts",
+      "default": "./dist/appModuleManifest.js"
+    },
     "#testing/*.js": {
       "source": "./src/testing/*.ts",
       "default": "./dist/testing/*.js"

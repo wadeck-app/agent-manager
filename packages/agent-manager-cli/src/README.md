@@ -10,7 +10,7 @@ Source of the agent-manager CLI: two entry points at the root, the rest grouped 
 - `binShim.test.ts` - test of the generated bin shim; stays at the root because its `REPO_ROOT` is relative to its location.
 - `install/` - own bundle path and record, leftover packages, self-checks.
 - `appmodule/` - app-core registration and module staging.
-- `commands/` - CLI commands.
+- `commands/` - CLI commands; `daemon/`, `cli/` and `reply/` group them, `commands.ts` lists them.
 - `daemon/` - the daemon process, control client and port; `api/` is its session host API, `selfupdate/` its self restart.
 - `framework/` - argument parsing, dispatch, help, run loop.
 - `testing/` - shared test harness.

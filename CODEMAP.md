@@ -17,10 +17,11 @@ Dictionary concept -> path. Package paths: `cli` = `packages/agent-manager-cli/s
 | Concept | Path |
 |---|---|
 | Argument parsing, `Command` contract, dispatch, help, exit codes, run loop (`run`) | `cli/framework/` |
-| Commands: `start`, `stop`, `status` | `cli/commands/daemon.ts` |
-| Commands: `cli version`, `update`, `rollback`, `self-check`, `logs` | `cli/commands/cli.ts` |
-| Commands: `cli register`, `cli unregister` | `cli/commands/appCore.ts` |
-| Commands: `sessions list`, `reply`, `reply-marker`, `transport`, `launch-roots`, `remote manifest` | `cli/commands/` (one file per group; list in `commands.ts`) |
+| Commands: `start`, `stop`, `status` | `cli/commands/daemon/daemon.ts` |
+| Commands: `cli version`, `update`, `rollback`, `self-check`, `logs` | `cli/commands/cli/cli.ts` |
+| Commands: `cli register`, `cli unregister` | `cli/commands/cli/appCore.ts` |
+| Commands: `reply`, `reply-marker`, `transport` | `cli/commands/reply/` |
+| Commands: `sessions list`, `launch-roots`, `remote manifest` | `cli/commands/` (`sessions.ts`, `launchRoots.ts`, `remote.ts`; list in `commands.ts`) |
 | Daemon process, control client, control port | `cli/daemon/` |
 | Session host API of the daemon | `cli/daemon/api/` |
 | Daemon self restart after an update (D65) | `cli/daemon/selfupdate/` |

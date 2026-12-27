@@ -11,9 +11,9 @@ import {
   setSessionTransport,
   type TransportsConfig,
 } from '@wadeck-app/agent-manager-core/reply';
-import type { Command, CommandOutput, Context } from '../framework/command.js';
-import { CliError, UsageError, getErrorMessage } from '../shared/errors.js';
-import { processInspector } from '../shared/processInspector.js';
+import type { Command, CommandOutput, Context } from '#framework/command.js';
+import { CliError, UsageError, getErrorMessage } from '#shared/errors.js';
+import { processInspector } from '#shared/processInspector.js';
 
 const SESSION_OPTION = { session: { type: 'string', valueName: 'id', description: 'The session (its id, or the start of it when that is unambiguous); see the Agents page, or ~/.claude/sessions' } } as const;
 

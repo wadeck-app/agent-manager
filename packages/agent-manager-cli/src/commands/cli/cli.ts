@@ -4,11 +4,11 @@ import { runSelfCheck } from '@wadeck-app/shared-cli';
 import { devBuildRefusalMessage, isReleaseVersion } from '@wadeck-app/shared-cli/ReleaseVersion';
 import { readChannelFromConfig } from '@wadeck-app/shared-cli/ChannelConfig';
 import { cliLogsCommand, cliRollbackCommand, cliUpdateCommand, cliVersionCommand } from '@wadeck-app/shared-cli/CliMetaCommands';
-import type { Command, CommandOutput } from '../framework/command.js';
-import { CliError, getErrorMessage } from '../shared/errors.js';
-import { PACKAGE_NAME, UPDATER_BUNDLE_NAME, ownBundlePath } from '../install/ownBundle.js';
-import { selfChecks } from '../install/selfChecks.js';
-import { currentVersion } from '../version.js';
+import type { Command, CommandOutput } from '#framework/command.js';
+import { CliError, getErrorMessage } from '#shared/errors.js';
+import { PACKAGE_NAME, UPDATER_BUNDLE_NAME, ownBundlePath } from '#install/ownBundle.js';
+import { selfChecks } from '#install/selfChecks.js';
+import { currentVersion } from '#version.js';
 import { registerCommand, unregisterCommand } from './appCore.js';
 
 /** A repo-built CLI (a version CI did not stamp) must never replace or roll back the global install. */
