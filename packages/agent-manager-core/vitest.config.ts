@@ -1,6 +1,9 @@
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  // LAYOUT-6: the `#` subpath imports of package.json resolve to the sources under the `source` condition (both settings are needed, else they resolve to dist).
+  resolve: { conditions: ['source'] },
+  ssr: { resolve: { conditions: ['source'] } },
   test: {
     // Capped: the machine is a working desktop and 20 workers of ~94 MB slowed it (claude-owner, 2026-12-11); the timeouts below make a slower run harmless.
     maxWorkers: 4,

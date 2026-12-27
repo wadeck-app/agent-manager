@@ -4,8 +4,8 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node
 import { homedir, tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { TranscriptTailer } from '../../transcript/tailer.js';
-import { projectSlug, resolveProjectsDir, transcriptPath } from '../../transcript/transcriptPath.js';
+import { TranscriptTailer } from '../../transcript/read/tailer.js';
+import { projectSlug, resolveProjectsDir, transcriptPath } from '../../transcript/read/transcriptPath.js';
 import { StreamJsonSession } from '../StreamJsonSession.js';
 import { SessionHost } from './SessionHost.js';
 

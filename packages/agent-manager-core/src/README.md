@@ -13,4 +13,4 @@ Pure model of agent-manager (no console, no exit): the Claude Code session regis
 - `launch/` - launching and hosting sessions (stream-json, hc, bg), `launch/host/` the session host.
 - `reply/` - replies to sessions and their transports.
 - `remote/` - cross-machine protocol.
-- `transcript/` - transcript reader.
+- `transcript/` - transcript reader, in sub-folders `read/`, `entries/`, `facts/`, `models/`.

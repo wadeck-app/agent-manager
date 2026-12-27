@@ -45,6 +45,9 @@ Dictionary concept -> path. Package paths: `cli` = `packages/agent-manager-cli/s
 | Session host (`SessionHost`), `owned-sessions.json`, event log, host audit | `core/launch/host/` |
 | Reply service and transports (socket, hc), delivery state, audit, uploads | `core/reply/` |
 | Remote (other machines): protocol, peers, `machine run` | `core/remote/` |
-| Transcript reader (`TranscriptTailer`), models and prices, adopt readiness | `core/transcript/` |
+| Transcript: locate and tail files (`TranscriptTailer`) | `core/transcript/read/` |
+| Transcript: normalised entries, text, harness tags, web replies | `core/transcript/entries/` |
+| Transcript: activity, in-flight work, adopt readiness, resume facts | `core/transcript/facts/` |
+| Transcript: model ids, usage, provider, prices (`./models` export) | `core/transcript/models/` |
 | Launch roots and folder path checks | `core/folders/` |
 | Registry test fixtures, excluded from the build (the reply and transcript ones stay in their folders) | `core/testing/` |

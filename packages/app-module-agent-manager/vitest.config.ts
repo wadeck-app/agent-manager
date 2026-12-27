@@ -33,7 +33,9 @@ export default defineConfig({
     maxWorkers: 4,
     projects: [
       {
-        resolve: { alias },
+        // LAYOUT-6: core's `#` subpath imports resolve to its sources under the `source` condition (both settings are needed, else they resolve to dist).
+        resolve: { alias, conditions: ['source'] },
+        ssr: { resolve: { conditions: ['source'] } },
         test: {
           name: 'backend',
           // Same cap as the root: a project must never fall back to one worker per core.
@@ -52,7 +54,9 @@ export default defineConfig({
       },
       {
         plugins: [react()],
-        resolve: { alias },
+        // LAYOUT-6: core's `#` subpath imports resolve to its sources under the `source` condition (both settings are needed, else they resolve to dist).
+        resolve: { alias, conditions: ['source'] },
+        ssr: { resolve: { conditions: ['source'] } },
         test: {
           name: 'ui',
           // Same cap as the root: a project must never fall back to one worker per core.

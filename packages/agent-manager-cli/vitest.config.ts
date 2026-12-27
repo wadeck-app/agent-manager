@@ -6,7 +6,10 @@ const coreSrc = fileURLToPath(new URL('../agent-manager-core/src/', import.meta.
 export default defineConfig({
   // The tests read the core package from its SOURCES, so `npm test` inside this package works on a fresh checkout, without a prior build of core
   // (its package exports point to dist/). Exact subpaths only: they mirror the "exports" of the core package.json.
+  // LAYOUT-6: core's `#` subpath imports resolve to its sources under the `source` condition (both settings are needed, else they resolve to dist).
+  ssr: { resolve: { conditions: ['source'] } },
   resolve: {
+    conditions: ['source'],
     alias: [
       { find: /^@wadeck-app\/agent-manager-core$/, replacement: `${coreSrc}index.ts` },
       { find: /^@wadeck-app\/agent-manager-core\/folders$/, replacement: `${coreSrc}folders/index.ts` },

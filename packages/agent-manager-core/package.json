@@ -6,6 +6,20 @@
   "private": true,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "imports": {
+    "#util/*.js": {
+      "source": "./src/util/*.ts",
+      "default": "./dist/util/*.js"
+    },
+    "#launch/*.js": {
+      "source": "./src/launch/*.ts",
+      "default": "./dist/launch/*.js"
+    },
+    "#testing/*.js": {
+      "source": "./src/testing/*.ts",
+      "default": "./dist/testing/*.js"
+    }
+  },
   "scripts": {
     "build": "tsc --build tsconfig.json",
     "test": "vitest run --bail=1",
@@ -35,8 +49,8 @@
       "default": "./dist/launch/index.js"
     },
     "./models": {
-      "types": "./dist/transcript/models.d.ts",
-      "default": "./dist/transcript/models.js"
+      "types": "./dist/transcript/models/models.d.ts",
+      "default": "./dist/transcript/models/models.js"
     },
     "./reply": {
       "types": "./dist/reply/index.d.ts",
