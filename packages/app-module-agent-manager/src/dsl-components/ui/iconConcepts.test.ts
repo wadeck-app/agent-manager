@@ -44,6 +44,6 @@ describe('one icon per concept', () => {
   });
 
   it('the active bypass chip draws the same ShieldCheck as the rail', () => {
-    expect(usesOf('ShieldCheck')).toEqual(expect.arrayContaining(['detail/status/BypassChips.tsx', 'detail/log/SubagentAside.tsx']));
+    expect(usesOf('ShieldCheck')).toEqual(expect.arrayContaining(['detail/status/chips/BypassChips.tsx', 'detail/log/SubagentAside.tsx']));
   });
 });
