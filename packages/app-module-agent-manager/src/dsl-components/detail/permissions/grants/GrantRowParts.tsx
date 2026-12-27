@@ -1,6 +1,6 @@
 import { Banner, ButtonAction, HorizontalStack, IconButton } from '@wadeck-app/dsl-ui';
 import { useState, type ReactNode } from 'react';
-import { GUARDRAILS_REVOKE_ENABLED, type CliGrantDto } from '../deps.js';
+import { GUARDRAILS_REVOKE_ENABLED, type CliGrantDto } from '#dsl-components/detail/deps.js';
 import { leftOf, type GrantRowData } from './grantModel.js';
 
 /** What a bypass row receives: one bypass, the clock, and the revoke of the panel. */

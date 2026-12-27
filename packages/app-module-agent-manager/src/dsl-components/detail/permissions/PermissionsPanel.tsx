@@ -2,13 +2,13 @@ import { Banner, ButtonAction, HorizontalStack, IconButton, Section, Text, Verti
 import { useState } from 'react';
 import { useFeedActions, useGuardrailsFeed } from './GuardrailsFeedContext.js';
 import { failureText, grantProblemLines, grantWarnings, MODE_CHOICES, PAGE_BASE, PageLink, runAction, useNow, type AgentRow, type CliGrantDto, type GrantRevokedDto, type GrantsAddedDto } from '../deps.js';
-import { BlockedSection } from './BlockedSection.js';
-import { CliGrantList } from './CliGrantList.js';
-import { AddBypassDialog } from './AddBypassDialog.js';
-import { GrantList } from './GrantList.js';
-import { RulesSection } from './RulesSection.js';
-import type { SessionGrantsFeed } from './useSessionGrants.js';
-import { useSessionRules } from './useSessionRules.js';
+import { BlockedSection } from './rules/BlockedSection.js';
+import { CliGrantList } from './grants/CliGrantList.js';
+import { AddBypassDialog } from './rules/AddBypassDialog.js';
+import { GrantList } from './grants/GrantList.js';
+import { RulesSection } from './rules/RulesSection.js';
+import type { SessionGrantsFeed } from './grants/useSessionGrants.js';
+import { useSessionRules } from './rules/useSessionRules.js';
 
 /**
  * The Permissions tab of the right rail: the bypasses of this session as the plugin's own admin CLI lists them (GET /guardrails/sessions/:id/grants), each with a

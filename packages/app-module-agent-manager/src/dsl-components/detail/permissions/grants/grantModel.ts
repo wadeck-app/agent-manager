@@ -1,4 +1,4 @@
-import { clockText, remainingText, type CliGrantDto, type GrantDto } from '../deps.js';
+import { clockText, remainingText, type CliGrantDto, type GrantDto } from '#dsl-components/detail/deps.js';
 
 /** What every look of a bypass row shows, whichever source it comes from (the admin CLI for this session, the plugin files for the others). */
 export interface GrantRowData {

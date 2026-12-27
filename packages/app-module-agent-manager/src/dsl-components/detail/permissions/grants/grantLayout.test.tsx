@@ -1,12 +1,12 @@
 import { fireEvent, screen, within } from '@testing-library/react';
-import { render } from './renderWithFeed.js';
+import { render } from '../renderWithFeed.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { overview } from '#commons/situations/permissions.js';
 
-import { permissionsOf, row } from '../deps.js';
-import type { CliGrantDto, SessionGrantsDto } from '../deps.js';
-import type { PageActions } from './GuardrailsFeedContext.js';
-import { PermissionsPanel } from './PermissionsPanel.js';
+import { permissionsOf, row } from '#dsl-components/detail/deps.js';
+import type { CliGrantDto, SessionGrantsDto } from '#dsl-components/detail/deps.js';
+import type { PageActions } from '../GuardrailsFeedContext.js';
+import { PermissionsPanel } from '../PermissionsPanel.js';
 
 // The clock is frozen: EXPIRY is read once when the file loads, and in a long full run the "10 min left" text became "9 min left" and failed this file (seen twice, 2026-12-24).
 beforeEach(() => {

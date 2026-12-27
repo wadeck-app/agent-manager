@@ -6,7 +6,7 @@ import { permissionsOf, row, type BackgroundTasksOk } from '../deps.js';
 import { GuardrailsFeedProvider, type BackgroundTasksSourceValue } from '../permissions/GuardrailsFeedContext.js';
 import { useBackgroundTasks, type BackgroundTasksState } from './useBackgroundTasks.js';
 import { hoverTip, liveTooltip } from '../status/liveTooltip.js';
-import type { SessionGrantsFeed } from '../permissions/useSessionGrants.js';
+import type { SessionGrantsFeed } from '../permissions/grants/useSessionGrants.js';
 import { BackgroundTasks } from './BackgroundTasks.js';
 import { NOT_SEEN_FINISHED_TIP, startedText } from './BackgroundTaskRow.js';
 import { SubagentAside, type RailTab } from './SubagentAside.js';

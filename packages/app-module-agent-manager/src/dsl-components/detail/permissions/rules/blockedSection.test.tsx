@@ -1,12 +1,12 @@
 import { fireEvent, screen, within } from '@testing-library/react';
-import { render } from './renderWithFeed.js';
+import { render } from '../renderWithFeed.js';
 import { RouterContext } from '@wadeck-app/dsl-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { overview } from '#commons/situations/permissions.js';
-import { BLOCKED_RANKING_KEY, permissionsOf, row, type AgentRow } from '../deps.js';
+import { BLOCKED_RANKING_KEY, permissionsOf, row, type AgentRow } from '#dsl-components/detail/deps.js';
 
 type GuardrailBlocksDto = NonNullable<AgentRow['guardrailBlocks']>;
-import { PermissionsPanel } from './PermissionsPanel.js';
+import { PermissionsPanel } from '../PermissionsPanel.js';
 
 const SID = '00000000-0000-4000-8000-000000000001';
 

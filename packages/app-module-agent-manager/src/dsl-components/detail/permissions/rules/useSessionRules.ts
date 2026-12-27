@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import type { SessionRulesDto } from '../deps.js';
-import { useGuardrailsFeed, type RulesSourceValue } from './GuardrailsFeedContext.js';
+import type { SessionRulesDto } from '#dsl-components/detail/deps.js';
+import { useGuardrailsFeed, type RulesSourceValue } from '../GuardrailsFeedContext.js';
 
 /** What GET /guardrails/sessions/:sessionId/rules (the plugin's admin CLI) said. */
 export type RulesState =

@@ -1,5 +1,5 @@
 import { Section, Text } from '@wadeck-app/dsl-ui';
-import { useNow, type CliGrantDto } from '../deps.js';
+import { useNow, type CliGrantDto } from '#dsl-components/detail/deps.js';
 import { fromCli } from './grantModel.js';
 import { GrantRows } from './GrantRows.js';
 

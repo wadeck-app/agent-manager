@@ -7,7 +7,7 @@ import { permissionsOf, row } from '../deps.js';
 import type { GrantDto, SessionGrantsDto } from '../deps.js';
 import type { GuardrailBlocksDto } from '#dsl-components/shared.js';
 import { hoverTip, liveTooltip } from '../status/liveTooltip.js';
-import type { CliGrantsState, SessionGrantsFeed } from '../permissions/useSessionGrants.js';
+import type { CliGrantsState, SessionGrantsFeed } from '../permissions/grants/useSessionGrants.js';
 import { SubagentAside, type RailTab } from './SubagentAside.js';
 import { subagent } from '#commons/situations/logEntries.js';
 import { flattenSubagents } from './subagentModel.js';

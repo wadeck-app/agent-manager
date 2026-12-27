@@ -9,7 +9,7 @@ import type { CliGrantDto, GrantDto, SessionGrantsDto } from '../deps.js';
 import { stubFetch } from '#dsl-components/owned/testFetch.js';
 import { SubagentAside, type RailTab } from '../log/SubagentAside.js';
 import { PermissionsPanel } from './PermissionsPanel.js';
-import type { CliGrantsState, SessionGrantsFeed } from './useSessionGrants.js';
+import type { CliGrantsState, SessionGrantsFeed } from './grants/useSessionGrants.js';
 
 afterEach(() => {
   vi.useRealTimers();

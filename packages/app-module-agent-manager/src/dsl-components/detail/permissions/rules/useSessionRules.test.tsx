@@ -1,9 +1,9 @@
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import type { SessionRulesDto } from '../deps.js';
+import type { SessionRulesDto } from '#dsl-components/detail/deps.js';
 import { overview } from '#commons/situations/permissions.js';
-import { GuardrailsFeedProvider, type RulesSourceValue } from './GuardrailsFeedContext.js';
+import { GuardrailsFeedProvider, type RulesSourceValue } from '../GuardrailsFeedContext.js';
 import { useSessionRules } from './useSessionRules.js';
 
 const SID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';

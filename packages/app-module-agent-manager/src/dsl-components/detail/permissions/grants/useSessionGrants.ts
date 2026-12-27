@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
-import { useGuardrailsFeed, type GrantsSourceValue } from './GuardrailsFeedContext.js';
-import { permissionsOf, type AgentRow, type GuardrailsOverviewDto, type PermissionsView, type SessionGrantsDto } from '../deps.js';
+import { useGuardrailsFeed, type GrantsSourceValue } from '../GuardrailsFeedContext.js';
+import { permissionsOf, type AgentRow, type GuardrailsOverviewDto, type PermissionsView, type SessionGrantsDto } from '#dsl-components/detail/deps.js';
 
 /** What GET /guardrails/sessions/:sessionId/grants (the plugin's admin CLI) said, kept apart from the files because it does not fail the same way. */
 export type CliGrantsState =

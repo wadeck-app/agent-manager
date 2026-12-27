@@ -24,7 +24,7 @@ import { LogSessionContext } from './LogSessionContext.js';
 import { publishLogStatus } from '../status/model/useSessionStatus.js';
 import { SubagentAside, type RailTab } from './SubagentAside.js';
 import { useBackgroundTasks } from './useBackgroundTasks.js';
-import { useSessionGrants } from '../permissions/useSessionGrants.js';
+import { useSessionGrants } from '../permissions/grants/useSessionGrants.js';
 import { PANEL_COLLAPSE_BELOW_PX, PANEL_OPEN_MIN_PX, useSubagentPrefs } from './subagentPrefs.js';
 import { flattenSubagents } from './subagentModel.js';
 import { callStarted, rowMatches } from './rowMatches.js';

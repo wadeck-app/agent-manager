@@ -1,5 +1,5 @@
 import { VerticalStack } from '@wadeck-app/dsl-ui';
-import type { CliGrantDto } from '../deps.js';
+import type { CliGrantDto } from '#dsl-components/detail/deps.js';
 import type { GrantRowData } from './grantModel.js';
 import { TableRow } from './TableRow.js';
 

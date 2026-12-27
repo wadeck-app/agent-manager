@@ -1,14 +1,14 @@
-import { hoverTip, liveTooltip } from '../status/liveTooltip.js';
+import { hoverTip, liveTooltip } from '#dsl-components/detail/status/liveTooltip.js';
 import { fireEvent, render as renderBase, screen, waitFor, within, type RenderResult } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { overview } from '#commons/situations/permissions.js';
 import { stubFetch } from '#dsl-components/owned/testFetch.js';
-import { DEFAULT_RATIONALE, permissionsOf, row } from '../deps.js';
-import type { CliGrantDto, RuleCategoryDto, SessionGrantsDto, SessionRulesDto } from '../deps.js';
-import { GuardrailsFeedProvider, type PageActions, type RulesSourceValue } from './GuardrailsFeedContext.js';
-import { PermissionsPanel } from './PermissionsPanel.js';
-import type { CliGrantsState, SessionGrantsFeed } from './useSessionGrants.js';
+import { DEFAULT_RATIONALE, permissionsOf, row } from '#dsl-components/detail/deps.js';
+import type { CliGrantDto, RuleCategoryDto, SessionGrantsDto, SessionRulesDto } from '#dsl-components/detail/deps.js';
+import { GuardrailsFeedProvider, type PageActions, type RulesSourceValue } from '../GuardrailsFeedContext.js';
+import { PermissionsPanel } from '../PermissionsPanel.js';
+import type { CliGrantsState, SessionGrantsFeed } from '../grants/useSessionGrants.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();

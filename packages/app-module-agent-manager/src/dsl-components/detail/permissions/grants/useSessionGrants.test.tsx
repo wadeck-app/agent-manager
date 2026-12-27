@@ -1,10 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { row } from '../deps.js';
-import type { SessionGrantsDto } from '../deps.js';
+import { row } from '#dsl-components/detail/deps.js';
+import type { SessionGrantsDto } from '#dsl-components/detail/deps.js';
 import { overview } from '#commons/situations/permissions.js';
-import { GuardrailsFeedProvider, type GrantsSourceValue } from './GuardrailsFeedContext.js';
+import { GuardrailsFeedProvider, type GrantsSourceValue } from '../GuardrailsFeedContext.js';
 import { useSessionGrants } from './useSessionGrants.js';
 
 const SID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';

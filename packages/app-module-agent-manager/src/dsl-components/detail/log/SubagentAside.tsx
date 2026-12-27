@@ -2,7 +2,7 @@ import { Banner, Divider, HorizontalStack, Icon, IconButton, ScrollArea, Text, T
 import { recentChipLabel, recentChipRows, recentChipTooltip, useMediaQuery, useMinWidth, useNow, type AgentRow } from '../deps.js';
 import type { BackgroundTasksState } from './useBackgroundTasks.js';
 import { PermissionsPanel } from '../permissions/PermissionsPanel.js';
-import { activeBypassesOf, type SessionGrantsFeed } from '../permissions/useSessionGrants.js';
+import { activeBypassesOf, type SessionGrantsFeed } from '../permissions/grants/useSessionGrants.js';
 import { AsidePanelShell } from '#dsl-forks/AsidePanelShell.js';
 import { CollapsedAsideRail } from '#dsl-forks/CollapsedAsideRail.js';
 import { IconCounter } from '#dsl-forks/IconCounter.js';

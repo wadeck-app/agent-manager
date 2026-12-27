@@ -1,7 +1,7 @@
 import { Banner, CompactSelect, CopyButton, HorizontalStack, Section, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
-import { blockedCountsText, BLOCKED_RANKINGS, BLOCKED_RANKING_LABEL, bypassCommand, isBlockedRanking, rankBlocks, readBlockedRanking, RECENT_WINDOW_TEXT, saveBlockedRanking, type AgentRow, type BlockedRanking } from '../deps.js';
-import type { SessionGrantsFeed } from './useSessionGrants.js';
+import { blockedCountsText, BLOCKED_RANKINGS, BLOCKED_RANKING_LABEL, bypassCommand, isBlockedRanking, rankBlocks, readBlockedRanking, RECENT_WINDOW_TEXT, saveBlockedRanking, type AgentRow, type BlockedRanking } from '#dsl-components/detail/deps.js';
+import type { SessionGrantsFeed } from '../grants/useSessionGrants.js';
 
 const NO_BREAK_SPACE = String.fromCharCode(160);
 

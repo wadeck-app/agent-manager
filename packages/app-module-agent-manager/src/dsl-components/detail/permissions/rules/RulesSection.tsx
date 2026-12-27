@@ -1,6 +1,6 @@
 import { Banner, Collapsible, DataTable, HorizontalStack, Icon, Text, VerticalStack, type TableColumn } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
-import { decisionWords, sourceWords, type RuleCategoryDto } from '../deps.js';
+import { decisionWords, sourceWords, type RuleCategoryDto } from '#dsl-components/detail/deps.js';
 import type { RulesState } from './useSessionRules.js';
 
 type RuleRow = { key: string; rule: RuleCategoryDto };

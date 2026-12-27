@@ -1,7 +1,7 @@
 import { Banner, ButtonAction, FieldText, FormScope, SegmentedControl, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useId, useMemo, useState } from 'react';
-import { addableCategories, AppDialog, CategoryField, confirmLine, failureText, GrantSummary, grantProblemLines, MODE_CHOICES, modeWords, rationaleOf, rationaleProblem, runAction, stillOffered, type AgentRow, type GrantModeDto, type GrantsAddedDto } from '../deps.js';
-import { useFeedActions } from './GuardrailsFeedContext.js';
+import { addableCategories, AppDialog, CategoryField, confirmLine, failureText, GrantSummary, grantProblemLines, MODE_CHOICES, modeWords, rationaleOf, rationaleProblem, runAction, stillOffered, type AgentRow, type GrantModeDto, type GrantsAddedDto } from '#dsl-components/detail/deps.js';
+import { useFeedActions } from '../GuardrailsFeedContext.js';
 import type { RulesState } from './useSessionRules.js';
 
 export interface AddBypassDialogProps {
