@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { ConfirmDialog } from '@wadeck-app/dsl-ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { groupReasons, visibleReasonGroups } from '../logic/adoptSwitch.js';
-import { ReasonList, VISIBLE_REASONS } from '../owned/ReasonList.js';
+import { ReasonList, VISIBLE_REASONS } from '../owned/handover/ReasonList.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();

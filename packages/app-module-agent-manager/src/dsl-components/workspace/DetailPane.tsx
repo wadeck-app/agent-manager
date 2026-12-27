@@ -1,8 +1,8 @@
 import { Banner, ButtonAction, HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { AgentDetail } from '../detail/AgentDetail.js';
 import { DetailHeader } from '../detail/header/DetailHeader.js';
-import { NotListedAdopt } from '../owned/NotListedAdopt.js';
-import { OwnedActionProvider } from '../owned/OwnedAction.js';
+import { NotListedAdopt } from '../owned/handover/NotListedAdopt.js';
+import { OwnedActionProvider } from '../owned/session/OwnedAction.js';
 import { RemoteDetail } from '../remote/RemoteDetail.js';
 import { isRemoteId } from '../remote/remoteRows.js';
 import type { OwnedChange } from './useOwnedRows.js';

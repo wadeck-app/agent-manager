@@ -1,8 +1,8 @@
 import { Icon } from '@wadeck-app/dsl-ui';
 import type { AgentRow } from '../data/types.js';
 import { GuardrailChip } from '../guardrails/GuardrailChip.js';
-import { HostBadge } from '../owned/OwnedChips.js';
-import { OwnedStateChip } from '../owned/OwnedStateChip.js';
+import { HostBadge } from '../owned/bar/OwnedChips.js';
+import { OwnedStateChip } from '../owned/bar/OwnedStateChip.js';
 import { RemoteMark } from './RemoteMark.js';
 
 /**

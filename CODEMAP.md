@@ -72,3 +72,4 @@ Dictionary concept -> path. Package paths: `cli` = `packages/agent-manager-cli/s
 | Permissions panel of the detail pane: bypasses, rules, blocked commands, feed context | `mod/dsl-components/detail/permissions/` (`grants/`, `rules/`) |
 | Detail pane header: name, state, actions, liveness and blocked chips | `mod/dsl-components/detail/header/` |
 | Batch actions on a selection: popup and selection mode, Add / Remove bypass, send | `mod/dsl-components/batch/` (`bar/`, `bypass/`, `send/`) |
+| Owned sessions: header bar, hand-over and adoption, past sessions, permission requests | `mod/dsl-components/owned/` (`bar/`, `handover/`, `older/`, `permission/`, `session/`) |

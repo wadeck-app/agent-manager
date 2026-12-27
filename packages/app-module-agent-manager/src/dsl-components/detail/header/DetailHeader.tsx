@@ -8,8 +8,8 @@ import { ButtonAction, HorizontalStack, Icon, IconButton, Text, Tooltip, Vertica
 import { BlockedChip } from './BlockedChip.js';
 import { LivenessChip } from './LivenessChip.js';
 import { LogFilterMenu } from '../log/LogFilterMenu.js';
-import { AdoptAction } from '#dsl-components/owned/AdoptAction.js';
-import { OwnedBar } from '#dsl-components/owned/OwnedBar.js';
+import { AdoptAction } from '#dsl-components/owned/handover/AdoptAction.js';
+import { OwnedBar } from '#dsl-components/owned/bar/OwnedBar.js';
 import type { OwnedChange } from '#dsl-components/workspace/useOwnedRows.js';
 import { HeaderActions } from './HeaderActions.js';
 import { HeaderLine } from './HeaderLine.js';

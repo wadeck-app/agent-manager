@@ -6,7 +6,7 @@ import { FORK_MEANING, forkBody, forkBusyWarning, forkNameDefault, modelAliasOf 
 import { MAX_NAME_CHARS } from '../logic/launchForm.js';
 import { isOwned } from '../logic/owned.js';
 import { useDaemonDown } from '../owned/DaemonState.js';
-import { useOwnedSession } from '../owned/useOwnedSession.js';
+import { useOwnedSession } from '../owned/session/useOwnedSession.js';
 import { DaemonNotRunning } from './daemon/DaemonNotRunning.js';
 import { ModelModeOptions } from './fields/ModelModeOptions.js';
 import type { OwnedSessionDto, OwnedSessionResponse } from '../shared.js';

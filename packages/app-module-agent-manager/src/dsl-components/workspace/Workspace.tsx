@@ -3,7 +3,7 @@ import { PageFontRoot } from '#dsl-forks/PageFontRoot.js';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { wireActions, type BackgroundTasksSourceValue, type GrantsSourceValue, type GuardrailsSourceValue, type ModelsSourceValue, type OwnedSourceValue, type PageActions, type RulesSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
 import { LaunchUrlDialog } from '../launch/LaunchUrlDialog.js';
-import { OlderSessionsDialog } from '../owned/OlderSessionsDialog.js';
+import { OlderSessionsDialog } from '../owned/older/OlderSessionsDialog.js';
 import { useSessionParam } from './useSessionParam.js';
 import { BatchAddBypassUrlDialog } from '../batch/bypass/BatchAddBypassUrlDialog.js';
 import { filterSessions, parseQuery } from '../logic/fuzzy.js';
