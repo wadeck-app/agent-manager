@@ -3,7 +3,7 @@ import { getErrorMessage } from '../util/errors.js';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { removeDir } from '../testFixtures.js';
+import { removeDir } from '../testing/testFixtures.js';
 import { appendAudit, findSentInAudit, readAudit } from './audit.js';
 import type { AuditRecord } from './audit.js';
 import { MAX_TEXT_CHARS, composeMessageText } from './compose.js';

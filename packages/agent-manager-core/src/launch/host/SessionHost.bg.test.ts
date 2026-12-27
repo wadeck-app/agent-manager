@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { removeDir } from '../../testFixtures.js';
+import { removeDir } from '../../testing/testFixtures.js';
 import { BgLauncher } from '../BgLauncher.js';
 import { LaunchError } from '../errors.js';
 import { hostAuditFile } from './hostAudit.js';

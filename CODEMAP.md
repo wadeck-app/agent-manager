@@ -33,5 +33,5 @@ Dictionary concept -> path. Verified entries only; the rest is to be completed b
 | Core: pid liveness, process identity and kill proof | `packages/agent-manager-core/src/process/` |
 | Core: config dir, atomic file replacement | `packages/agent-manager-core/src/config/` |
 | Core: CLI bundle record, daemon staleness | `packages/agent-manager-core/src/install/` |
-| Core: rest of the root | to be completed by AGENT-107 |
+| Core: registry test fixtures (excluded from the build) | `packages/agent-manager-core/src/testing/` |
 | Module routes, pages, UI | to be completed by AGENT-107 |

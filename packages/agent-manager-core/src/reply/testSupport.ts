@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readSessionRegistry } from '../registry/readSessionRegistry.js';
 import type { Session } from '../registry/session.js';
-import { registryEntry } from '../testFixtures.js';
+import { registryEntry } from '../testing/testFixtures.js';
 import { tokenFileName } from './socketTransport.js';
 
 /**

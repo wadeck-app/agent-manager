@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { removeDir } from '../testFixtures.js';
+import { removeDir } from '../testing/testFixtures.js';
 import type { Session } from '../registry/session.js';
 import { readAudit } from './audit.js';
 import { composeMessageText } from './compose.js';

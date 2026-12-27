@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { removeDir } from '../testFixtures.js';
+import { removeDir } from '../testing/testFixtures.js';
 import { LaunchError } from './errors.js';
 import { findCodexSessions, findOpenCodeSessions, normalizeFolder, pickLinkedSession } from './toolSessionStores.js';
 

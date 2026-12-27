@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { removeDir } from '../testFixtures.js';
+import { removeDir } from '../testing/testFixtures.js';
 import { LaunchError } from './errors.js';
 import { parseLaunchBody } from './host/validation.js';
 import { STATE_FILE_VERSION, ownedStatePath, readOwnedState, writeOwnedState } from './host/stateFile.js';

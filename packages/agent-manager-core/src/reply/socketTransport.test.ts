@@ -3,7 +3,7 @@ import { getErrorMessage } from '../util/errors.js';
 import { randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { removeDir } from '../testFixtures.js';
+import { removeDir } from '../testing/testFixtures.js';
 import { ReplyError } from './errors.js';
 import { wireMsgId } from './messageIds.js';
 import { buildSocketFrame, createSocketTransport, tokenFileName } from './socketTransport.js';

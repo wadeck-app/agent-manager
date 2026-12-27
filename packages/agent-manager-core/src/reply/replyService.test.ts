@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { readSessionRegistry } from '../registry/readSessionRegistry.js';
 import type { ProcessFacts, ProcessInspector } from '../process/processIdentity.js';
 import type { Session } from '../registry/session.js';
-import { removeDir } from '../testFixtures.js';
+import { removeDir } from '../testing/testFixtures.js';
 import { readAudit } from './audit.js';
 import * as realFs from 'node:fs/promises';
 import { wireMsgId } from './messageIds.js';

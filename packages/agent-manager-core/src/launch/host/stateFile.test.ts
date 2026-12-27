@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { getErrorMessage } from '../../util/errors.js';
-import { removeDir } from '../../testFixtures.js';
+import { removeDir } from '../../testing/testFixtures.js';
 import { LaunchError } from '../errors.js';
 import { STATE_FILE_VERSION, ownedStatePath, readOwnedState, writeOwnedState } from './stateFile.js';
 import type { OwnedSessionRecord } from './types.js';

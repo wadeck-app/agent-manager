@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { removeDir } from '../testFixtures.js';
+import { removeDir } from '../testing/testFixtures.js';
 import { readResumeFacts, RESUME_TAIL_BYTES } from './resumeFacts.js';
 import { assistantLine, humanPrompt, jsonl, textBlock } from './testFixtures.js';
 import type { Obj } from './testFixtures.js';

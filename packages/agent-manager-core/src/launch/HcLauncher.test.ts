@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { removeDir, registryEntry } from '../testFixtures.js';
+import { removeDir, registryEntry } from '../testing/testFixtures.js';
 import { LaunchError } from './errors.js';
 import { HcLauncher, buildRunArgs, buildToolRunArgs, launchInspector } from './HcLauncher.js';
 import type { ProcessFacts, ProcessInspector } from '../process/processIdentity.js';

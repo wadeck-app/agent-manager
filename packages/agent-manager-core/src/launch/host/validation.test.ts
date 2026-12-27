@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MAX_TEXT_CHARS } from '../../reply/compose.js';
 import { MAX_UPLOAD_BYTES } from '../../reply/uploads.js';
-import { removeDir } from '../../testFixtures.js';
+import { removeDir } from '../../testing/testFixtures.js';
 import { LaunchError } from '../errors.js';
 import { DEFAULT_DENY_MESSAGE, MAX_IMAGES, parseAdoptBody, parseAdoptKillBody, parseDecisionBody, parseLaunchBody, parsePermissionModeBody, parseSendBody, parseSwitchBody } from './validation.js';
 

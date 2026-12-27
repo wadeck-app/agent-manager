@@ -3,7 +3,7 @@ import { applyIdentity, createProcessInspector, fileTimeToIso, isClaudeProcessNa
 import type { CommandResult, CommandRunner, ProcessFacts } from './processIdentity.js';
 import { readSessionRegistry } from '../registry/readSessionRegistry.js';
 import type { Session } from '../registry/session.js';
-import { makeRegistryDir, registryEntry, removeDir } from '../testFixtures.js';
+import { makeRegistryDir, registryEntry, removeDir } from '../testing/testFixtures.js';
 
 /*
  * Mock tests of the pid-reuse check (decision 30, research/proc-start.md). No process is inspected or ended: every OS question goes through a fake runner or a

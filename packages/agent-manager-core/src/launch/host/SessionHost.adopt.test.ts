@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { isPidAlive } from '../../process/pidAlive.js';
 import type { ProcessFacts } from '../../process/processIdentity.js';
 import type { Session } from '../../registry/session.js';
-import { removeDir } from '../../testFixtures.js';
+import { removeDir } from '../../testing/testFixtures.js';
 import { assistantLine, humanPrompt, jsonl, textBlock, toolUseBlock } from '../../transcript/testFixtures.js';
 import type { Obj } from '../../transcript/testFixtures.js';
 import { LaunchError } from '../errors.js';

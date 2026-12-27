@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as realFs from 'node:fs/promises';
 import { afterEach, describe, expect, it } from 'vitest';
-import { removeDir } from '../testFixtures.js';
+import { removeDir } from '../testing/testFixtures.js';
 import { ReplyError } from './errors.js';
 import type { ReplyFs } from './fsTypes.js';
 import { DEFAULT_REPLY_MARKER, REPLY_MARKER_MODES, parseReplyMarker, readReplyMarker, setReplyMarker } from './replyMarker.js';

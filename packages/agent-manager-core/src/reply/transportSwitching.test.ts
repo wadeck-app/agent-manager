@@ -2,7 +2,7 @@ import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { removeDir } from '../testFixtures.js';
+import { removeDir } from '../testing/testFixtures.js';
 import { originMarkerFor } from './compose.js';
 import { DEFAULT_REPLY_CONFIG, readTransportsConfig, setDefaultTransport, setSessionTransport } from './config.js';
 import { deliveryState } from './deliveryState.js';
