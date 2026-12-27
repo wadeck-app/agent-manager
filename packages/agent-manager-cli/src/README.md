@@ -5,8 +5,7 @@ Source of the agent-manager CLI: two entry points at the root, the rest grouped 
 - `main.ts` - CLI entry point.
 - `agent-manager-updater-entry.ts` - updater entry point.
 - `appModuleManifest.ts` - finds the packaged app-module manifest (`resolveAppModuleManifest`); test beside it.
-- `noticeGlue.ts` - shows the update notice at command time.
-- `updateNotice.ts` - update notice texts.
+- `notice/` - update notice texts and their display at command time.
 - `version.ts` - `currentVersion`, `readVersion`.
 - `testHelpers.ts` - shared test harness.
 - `binShim.test.ts` - test of the generated bin shim; stays at the root because its `REPO_ROOT` is relative to its location.
