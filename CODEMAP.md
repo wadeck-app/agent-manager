@@ -32,5 +32,6 @@ Dictionary concept -> path. Verified entries only; the rest is to be completed b
 | Core: Claude Code session registry (read, parse, types, sessions dir) | `packages/agent-manager-core/src/registry/` |
 | Core: pid liveness, process identity and kill proof | `packages/agent-manager-core/src/process/` |
 | Core: config dir, atomic file replacement | `packages/agent-manager-core/src/config/` |
+| Core: CLI bundle record, daemon staleness | `packages/agent-manager-core/src/install/` |
 | Core: rest of the root | to be completed by AGENT-107 |
 | Module routes, pages, UI | to be completed by AGENT-107 |
