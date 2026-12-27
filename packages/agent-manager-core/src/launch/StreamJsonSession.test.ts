@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { isPidAlive } from '../pidAlive.js';
+import { isPidAlive } from '../process/pidAlive.js';
 import { removeDir } from '../testFixtures.js';
 import { LaunchError } from './errors.js';
 import { StreamJsonSession } from './StreamJsonSession.js';

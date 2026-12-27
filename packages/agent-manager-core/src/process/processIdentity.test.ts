@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { applyIdentity, createProcessInspector, fileTimeToIso, isClaudeProcessName, judgeIdentity, parseWindowsOutput, proveKillTarget, terminateProcess } from './processIdentity.js';
 import type { CommandResult, CommandRunner, ProcessFacts } from './processIdentity.js';
-import { readSessionRegistry } from './registry/readSessionRegistry.js';
-import type { Session } from './registry/session.js';
-import { makeRegistryDir, registryEntry, removeDir } from './testFixtures.js';
+import { readSessionRegistry } from '../registry/readSessionRegistry.js';
+import type { Session } from '../registry/session.js';
+import { makeRegistryDir, registryEntry, removeDir } from '../testFixtures.js';
 
 /*
  * Mock tests of the pid-reuse check (decision 30, research/proc-start.md). No process is inspected or ended: every OS question goes through a fake runner or a

@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import * as realFs from 'node:fs/promises';
 import { getErrorMessage } from '../util/errors.js';
-import { isPidAlive } from '../pidAlive.js';
+import { isPidAlive } from '../process/pidAlive.js';
 import type { Session } from '../registry/session.js';
 import { resolveSessionsDir } from '../registry/sessionsDir.js';
 import { ReplyError, assertSafeId } from './errors.js';

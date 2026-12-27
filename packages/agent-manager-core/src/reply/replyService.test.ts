@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readSessionRegistry } from '../registry/readSessionRegistry.js';
-import type { ProcessFacts, ProcessInspector } from '../processIdentity.js';
+import type { ProcessFacts, ProcessInspector } from '../process/processIdentity.js';
 import type { Session } from '../registry/session.js';
 import { removeDir } from '../testFixtures.js';
 import { readAudit } from './audit.js';

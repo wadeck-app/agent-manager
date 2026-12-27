@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { removeDir, registryEntry } from '../testFixtures.js';
 import { LaunchError } from './errors.js';
 import { HcLauncher, buildRunArgs, buildToolRunArgs, launchInspector } from './HcLauncher.js';
-import type { ProcessFacts, ProcessInspector } from '../processIdentity.js';
+import type { ProcessFacts, ProcessInspector } from '../process/processIdentity.js';
 import type { HcLauncherOptions } from './HcLauncher.js';
 
 const FAKE_HC = fileURLToPath(new URL('./testSupport/fakeHcRun.mjs', import.meta.url));

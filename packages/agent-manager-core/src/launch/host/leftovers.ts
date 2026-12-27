@@ -1,4 +1,4 @@
-import { isPidAlive } from '../../pidAlive.js';
+import { isPidAlive } from '../../process/pidAlive.js';
 import type { OwnedSessionRecord } from './types.js';
 
 export interface Leftover {

@@ -1,9 +1,9 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { getErrorMessage } from '../util/errors.js';
-import { isPidAlive } from '../pidAlive.js';
-import { applyIdentity } from '../processIdentity.js';
-import type { ProcessInspector } from '../processIdentity.js';
+import { isPidAlive } from '../process/pidAlive.js';
+import { applyIdentity } from '../process/processIdentity.js';
+import type { ProcessInspector } from '../process/processIdentity.js';
 import { SessionFormatError, parseSession } from './parseSession.js';
 import type { RegistryError, RegistryResult, Session, UnreadableFile } from './session.js';
 

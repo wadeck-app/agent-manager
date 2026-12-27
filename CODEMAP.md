@@ -30,5 +30,6 @@ Dictionary concept -> path. Verified entries only; the rest is to be completed b
 | Core: errors, duration, folder helpers | `packages/agent-manager-core/src/util/` |
 | Core: folders, launch, reply, remote, transcript | `packages/agent-manager-core/src/{folders,launch,reply,remote,transcript}/` (see `src/README.md`) |
 | Core: Claude Code session registry (read, parse, types, sessions dir) | `packages/agent-manager-core/src/registry/` |
-| Core: liveness and the rest of the root | to be completed by AGENT-107 |
+| Core: pid liveness, process identity and kill proof | `packages/agent-manager-core/src/process/` |
+| Core: rest of the root | to be completed by AGENT-107 |
 | Module routes, pages, UI | to be completed by AGENT-107 |
