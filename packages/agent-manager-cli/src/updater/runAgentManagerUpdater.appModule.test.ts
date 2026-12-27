@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import type { AppModuleVersion } from '../registerAfterUpdate.js';
+import type { AppModuleVersion } from '../appmodule/registerAfterUpdate.js';
 import { type UpdaterDeps, runAgentManagerUpdater } from './runAgentManagerUpdater.js';
 
 const MANIFEST = join('/npm/root', '@wadeck-app/agent-manager-cli', 'app-module', 'manifest.json');

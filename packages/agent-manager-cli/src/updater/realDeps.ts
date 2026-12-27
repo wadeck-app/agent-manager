@@ -1,8 +1,8 @@
 import { appendLog, cacheFilePath, execNpm, readCache, readState, runUpdater, stateFilePath, writeState } from '@wadeck-app/shared-updater';
-import { registerWithAppCore } from '../AppCoreRegistration.js';
-import { hasStagedModule } from '../appModuleStaging.js';
+import { registerWithAppCore } from '../appmodule/AppCoreRegistration.js';
+import { hasStagedModule } from '../appmodule/appModuleStaging.js';
 import { defaultConfigDir } from '../shared/configDir.js';
-import { readAppModuleVersion } from '../registerAfterUpdate.js';
+import { readAppModuleVersion } from '../appmodule/registerAfterUpdate.js';
 import type { UpdaterDeps } from './runAgentManagerUpdater.js';
 
 // Imported by the updater bundle (500 KB guard): the real wiring, nothing of the CLI runtime.

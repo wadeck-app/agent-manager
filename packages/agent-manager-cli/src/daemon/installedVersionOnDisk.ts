@@ -1,5 +1,5 @@
 import { resolveAppModuleManifest } from '../appModuleManifest.js';
-import { readAppModuleVersion } from '../registerAfterUpdate.js';
+import { readAppModuleVersion } from '../appmodule/registerAfterUpdate.js';
 
 /**
  * The version of the INSTALLED build, read from disk (no network): the packaged app-module manifest next to agent-manager.cjs, which the bundle stamps with the same

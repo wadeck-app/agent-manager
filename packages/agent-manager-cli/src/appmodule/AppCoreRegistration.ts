@@ -1,8 +1,8 @@
 import { describeRegistration, registerModule, unregisterModule } from '@wadeck-app/app-core-sdk/register';
 import type { RegistrationOutcome, UnregistrationOutcome } from '@wadeck-app/app-core-sdk/register';
-import { recordCliBundle } from './cliBundleRecord.js';
-import { defaultConfigDir } from './shared/configDir.js';
-import { getErrorMessage } from './shared/errors.js';
+import { recordCliBundle } from '../cliBundleRecord.js';
+import { defaultConfigDir } from '../shared/configDir.js';
+import { getErrorMessage } from '../shared/errors.js';
 import { isPackagedInstall, pruneStagedModules, removeStagedModules, stageAppModule } from './appModuleStaging.js';
 import type { StagedModule } from './appModuleStaging.js';
 

@@ -5,7 +5,7 @@ const registration = vi.hoisted(() => ({
   attemptStagedRegistration: vi.fn(),
   attemptUnregistration: vi.fn(),
 }));
-vi.mock('../AppCoreRegistration.js', () => registration);
+vi.mock('../appmodule/AppCoreRegistration.js', () => registration);
 
 const manifest = vi.hoisted(() => ({ resolveAppModuleManifest: vi.fn() }));
 vi.mock('../appModuleManifest.js', () => manifest);
