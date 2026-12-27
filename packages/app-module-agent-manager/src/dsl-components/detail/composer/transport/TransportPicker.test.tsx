@@ -1,16 +1,16 @@
-import { descriptionOf, focusByKeyboard, hoverTip, liveTooltip } from '../status/liveTooltip.js';
+import { descriptionOf, focusByKeyboard, hoverTip, liveTooltip } from '#dsl-components/detail/status/liveTooltip.js';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ReplyRequest, ReplyStatusOk } from '../deps.js';
-import { row } from '../deps.js';
-import { resetPending } from '../pending.js';
-import { Composer } from './Composer.js';
-import { resetDrafts } from './draftStore.js';
+import type { ReplyRequest, ReplyStatusOk } from '#dsl-components/detail/deps.js';
+import { row } from '#dsl-components/detail/deps.js';
+import { resetPending } from '#dsl-components/detail/pending.js';
+import { Composer } from '../Composer.js';
+import { resetDrafts } from '../draft/draftStore.js';
 import { statusFixture } from '#commons/situations/replyStatus.js';
-import { render as renderWithFeed } from '../permissions/renderWithFeed.js';
-import type { FeedActions, SetDefaultTransport } from '../permissions/GuardrailsFeedContext.js';
+import { render as renderWithFeed } from '#dsl-components/detail/permissions/renderWithFeed.js';
+import type { FeedActions, SetDefaultTransport } from '#dsl-components/detail/permissions/GuardrailsFeedContext.js';
 
 type Put = { sessionId: string; transportId: string | null };
 let puts: Put[];

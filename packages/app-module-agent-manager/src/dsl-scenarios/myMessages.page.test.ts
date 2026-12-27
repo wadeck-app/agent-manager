@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetDrafts } from '../dsl-components/detail/composer/draftStore.js';
+import { resetDrafts } from '../dsl-components/detail/composer/draft/draftStore.js';
 import { LOG_MARKS_STORAGE_KEY } from '../dsl-components/logic/logMarkPrefs.js';
 import { MANY_COUNT } from './myMessagesData.js';
 import { mountPage } from './pageHarness.js';

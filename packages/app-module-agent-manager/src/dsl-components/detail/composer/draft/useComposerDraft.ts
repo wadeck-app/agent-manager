@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { clearInFlight, getDraft, setDraft } from './draftStore.js';
-import type { AttachedImage } from './types.js';
-import { useAttachImages } from './useAttachImages.js';
+import type { AttachedImage } from '../images/types.js';
+import { useAttachImages } from '../images/useAttachImages.js';
 
 type AttachInput = Parameters<typeof useAttachImages>[0];
 

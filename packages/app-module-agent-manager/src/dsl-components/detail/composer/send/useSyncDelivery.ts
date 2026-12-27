@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import type { ReplyMessageDto } from '../deps.js';
-import { getPending, syncDelivery, updatePending } from '../pending.js';
+import type { ReplyMessageDto } from '#dsl-components/detail/deps.js';
+import { getPending, syncDelivery, updatePending } from '#dsl-components/detail/pending.js';
 
 /**
  * The server knows the real state of a message (the agent took it, or it failed): the local copy shown in the log follows it. The audited messages are also

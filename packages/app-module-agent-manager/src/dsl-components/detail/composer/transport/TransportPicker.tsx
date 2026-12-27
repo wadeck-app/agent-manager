@@ -1,9 +1,9 @@
 import { ButtonAction, HorizontalStack, IconButton, Notice, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useEffect, useRef, useState } from 'react';
-import { actionFailureText, failureText, runAction } from '../deps.js';
-import { useFeedActions } from '../permissions/GuardrailsFeedContext.js';
-import type { ReplyDefaultTransportSetResponse, ReplyStatusOk, ReplyTransportSetResponse } from '../deps.js';
-import { PanelPopover } from '../deps.js';
+import { actionFailureText, failureText, runAction } from '#dsl-components/detail/deps.js';
+import { useFeedActions } from '#dsl-components/detail/permissions/GuardrailsFeedContext.js';
+import type { ReplyDefaultTransportSetResponse, ReplyStatusOk, ReplyTransportSetResponse } from '#dsl-components/detail/deps.js';
+import { PanelPopover } from '#dsl-components/detail/deps.js';
 import { TransportRow } from './TransportRow.js';
 
 export interface TransportPickerProps {

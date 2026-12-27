@@ -1,5 +1,5 @@
 import { IconButton, HorizontalStack, VerticalStack, Text } from '@wadeck-app/dsl-ui';
-import { Tooltip } from '../deps.js';
+import { Tooltip } from '#dsl-components/detail/deps.js';
 import { formatBytes } from './limits.js';
 import { Thumb } from './Thumb.js';
 import type { AttachedImage } from './types.js';

@@ -1,6 +1,6 @@
 import { ButtonAction, HorizontalStack, Text } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
-import { retryPending } from '../composer/retryPending.js';
+import { retryPending } from '../composer/send/retryPending.js';
 import { Tooltip } from '../deps.js';
 import { useFeedActions } from '../permissions/GuardrailsFeedContext.js';
 import { canRetry, dismissPending, type PendingMessage } from '../pending.js';

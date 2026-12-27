@@ -1,8 +1,8 @@
 import { type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react';
 import { composerPlaceholder, markerSentence, sendTip } from './composerText.js';
-import { AttachButton } from './AttachButton.js';
-import { TransportPicker } from './TransportPicker.js';
-import { BoltToggle } from './BoltToggle.js';
+import { AttachButton } from './images/AttachButton.js';
+import { TransportPicker } from './transport/TransportPicker.js';
+import { BoltToggle } from './send/BoltToggle.js';
 import { IconButton, HorizontalStack, FieldTextarea } from '@wadeck-app/dsl-ui';
 import { ComposerDropZone } from '#dsl-forks/ComposerTextarea.js';
 

@@ -1,6 +1,6 @@
 import { ButtonAction, CopyButton, HorizontalStack, Icon, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import { Tooltip } from '../deps.js';
-import type { TransportStatusDto } from '../deps.js';
+import { Tooltip } from '#dsl-components/detail/deps.js';
+import type { TransportStatusDto } from '#dsl-components/detail/deps.js';
 import { firstCommand, shortText } from './transportText.js';
 
 /** What a typed delivery means for the agent, said in the tooltip of the transport name only (never a line of the row). */

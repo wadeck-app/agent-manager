@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
-import { useFeedActions } from '../permissions/GuardrailsFeedContext.js';
-import { addPending, getPending, removePending, rememberImages, updatePending } from '../pending.js';
-import { clearInFlight, getInFlight, setInFlight } from './draftStore.js';
+import { useFeedActions } from '#dsl-components/detail/permissions/GuardrailsFeedContext.js';
+import { addPending, getPending, removePending, rememberImages, updatePending } from '#dsl-components/detail/pending.js';
+import { clearInFlight, getInFlight, setInFlight } from '../draft/draftStore.js';
 import { newMessageId, postReply, type SendInput, type SendOutcome } from './postReply.js';
 
 export type { SendInput, SendOutcome } from './postReply.js';

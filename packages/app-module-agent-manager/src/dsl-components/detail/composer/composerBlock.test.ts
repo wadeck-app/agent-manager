@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { composerBlock } from './composerBlock.js';
-import { needsPolling } from './deliveryItems.js';
+import { needsPolling } from './send/deliveryItems.js';
 import { statusFixture } from '#commons/situations/replyStatus.js';
 
 describe('composerBlock', () => {

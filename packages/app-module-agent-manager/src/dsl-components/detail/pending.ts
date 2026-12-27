@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { AttachedImage } from './composer/types.js';
+import type { AttachedImage } from './composer/images/types.js';
 import type { ReplyMessageDto } from './deps.js';
 import { getErrorMessage } from '../logic/errorText.js';
 import type { PendingMessage } from '#commons/pendingMessageTypes.js';

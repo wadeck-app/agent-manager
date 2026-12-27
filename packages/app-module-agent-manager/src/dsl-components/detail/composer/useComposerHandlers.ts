@@ -1,6 +1,6 @@
 import { type ClipboardEvent, type DragEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { sendProblem } from './limits.js';
-import type { AttachedImage } from './types.js';
+import { sendProblem } from './images/limits.js';
+import type { AttachedImage } from './images/types.js';
 
 interface UseComposerHandlersParams {
   text: string;

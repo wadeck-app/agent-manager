@@ -1,5 +1,5 @@
 import { ButtonFile } from '@wadeck-app/dsl-ui';
-import { attachCopy } from './composerText.js';
+import { attachCopy } from '../composerText.js';
 import { ACCEPTED_MIMES } from './imagePipeline.js';
 
 interface AttachButtonProps {

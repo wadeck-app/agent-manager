@@ -7,7 +7,7 @@ import { OwnedActionProvider, OWNED_ACTION_TEXT, row, useReportOwnedAction } fro
 import type { OwnedAction, ReplyRequest } from '../deps.js';
 import { resetPending } from '../pending.js';
 import { Composer } from './Composer.js';
-import { resetDrafts } from './draftStore.js';
+import { resetDrafts } from './draft/draftStore.js';
 import { statusFixture } from '#commons/situations/replyStatus.js';
 import type { FeedActions } from '../permissions/GuardrailsFeedContext.js';
 import { render as renderWithFeed } from '../permissions/renderWithFeed.js';

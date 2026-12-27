@@ -1,5 +1,5 @@
-import type { ReplyMessageDto } from '../deps.js';
-import type { PendingMessage } from '../pending.js';
+import type { ReplyMessageDto } from '#dsl-components/detail/deps.js';
+import type { PendingMessage } from '#dsl-components/detail/pending.js';
 
 /** How long after a send the status keeps being polled for a message that is not final yet (delivered but not seen). */
 export const FOLLOW_MS = 2 * 60_000;

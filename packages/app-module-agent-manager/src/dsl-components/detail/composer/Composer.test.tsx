@@ -7,7 +7,7 @@ import { row } from '../deps.js';
 import type { ReplyRequest } from '../deps.js';
 import { getPending, resetPending } from '../pending.js';
 import { Composer } from './Composer.js';
-import { resetDrafts } from './draftStore.js';
+import { resetDrafts } from './draft/draftStore.js';
 import { statusFixture } from '#commons/situations/replyStatus.js';
 import type { FeedActions } from '../permissions/GuardrailsFeedContext.js';
 import { render as renderWithFeed } from '../permissions/renderWithFeed.js';

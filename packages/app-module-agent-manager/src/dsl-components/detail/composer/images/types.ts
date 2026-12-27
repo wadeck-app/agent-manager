@@ -1,4 +1,4 @@
-import type { SessionRowDto } from '../deps.js';
+import type { SessionRowDto } from '#dsl-components/detail/deps.js';
 import type { Reencode } from '#commons/canvasReencode.js';
 
 /** An image attached to the message being written. `dataBase64` is what POST /reply gets; `bytes` is the decoded size. */

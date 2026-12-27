@@ -1,5 +1,5 @@
-import type { ReplyMarkerMode } from '../deps.js';
-import { formatBytes } from './limits.js';
+import type { ReplyMarkerMode } from '#dsl-components/detail/deps.js';
+import { formatBytes } from './images/limits.js';
 
 // The field is disabled while a resume runs: the placeholder says when it comes back (the banner above says what happens).
 const RESUMING_PLACEHOLDER = 'Resuming: you can type again when it is done';

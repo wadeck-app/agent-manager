@@ -1,7 +1,7 @@
-import { failureText, runAction } from '../deps.js';
-import type { ReplyOk, ReplyRequest, ReplyResponse } from '../deps.js';
-import type { FeedActions } from '../permissions/GuardrailsFeedContext.js';
-import type { AttachedImage } from './types.js';
+import { failureText, runAction } from '#dsl-components/detail/deps.js';
+import type { ReplyOk, ReplyRequest, ReplyResponse } from '#dsl-components/detail/deps.js';
+import type { FeedActions } from '#dsl-components/detail/permissions/GuardrailsFeedContext.js';
+import type { AttachedImage } from '../images/types.js';
 
 export interface SendInput {
   text: string;

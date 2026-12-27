@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ActionResult } from '../deps.js';
-import { runAction } from '../deps.js';
-import { useFeedActions } from '../permissions/GuardrailsFeedContext.js';
-import type { ReplyStatusOk, ReplyStatusResponse } from '../deps.js';
+import type { ActionResult } from '#dsl-components/detail/deps.js';
+import { runAction } from '#dsl-components/detail/deps.js';
+import { useFeedActions } from '#dsl-components/detail/permissions/GuardrailsFeedContext.js';
+import type { ReplyStatusOk, ReplyStatusResponse } from '#dsl-components/detail/deps.js';
 
 export const STATUS_POLL_MS = 2000;
 

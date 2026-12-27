@@ -1,4 +1,4 @@
-import { addPending, canRetry, dismissPending, getImages, rememberImages, updatePending, type PendingMessage } from '../pending.js';
+import { addPending, canRetry, dismissPending, getImages, rememberImages, updatePending, type PendingMessage } from '#dsl-components/detail/pending.js';
 import { newMessageId, postReply, type SendReplyRunner } from './postReply.js';
 
 /**

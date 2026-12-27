@@ -1,4 +1,4 @@
-import type { AttachedImage } from './types.js';
+import type { AttachedImage } from '../images/types.js';
 
 /** What the user was writing to one session. Text survives a reload (sessionStorage); images stay in memory (too big for storage). */
 export interface Draft {
