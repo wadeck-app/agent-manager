@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SessionIdChip } from './SessionIdChip.js';
+import { SessionIdChip } from './chips/SessionIdChip.js';
 
 const ID = '12345678-aaaa-4bbb-8ccc-1234567890ab';
 

@@ -21,7 +21,7 @@ import { LocateBanner, locateAnnouncement } from './LocateBanner.js';
 import { LogRowList } from './LogRowList.js';
 import { LogScrollNotes } from './LogScrollNotes.js';
 import { LogSessionContext } from './LogSessionContext.js';
-import { publishLogStatus } from '../status/useSessionStatus.js';
+import { publishLogStatus } from '../status/model/useSessionStatus.js';
 import { SubagentAside, type RailTab } from './SubagentAside.js';
 import { useBackgroundTasks } from './useBackgroundTasks.js';
 import { useSessionGrants } from '../permissions/useSessionGrants.js';

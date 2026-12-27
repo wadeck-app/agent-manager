@@ -1,8 +1,8 @@
-import { Text } from '../deps.js';
-import type { SessionCostDto } from '../deps.js';
+import { Text } from '@/dsl-components/detail/deps.js';
+import type { SessionCostDto } from '@/dsl-components/detail/deps.js';
 import { StatusTokenCounts } from '@/dsl-forks/StatusTokenCounts.js';
-import { costEstimateNote, sessionCostLines } from './costText.js';
-import { formatTokens, groupDigits } from './format.js';
+import { costEstimateNote, sessionCostLines } from '../model/costText.js';
+import { formatTokens, groupDigits } from '../model/format.js';
 
 /**
  * Tokens of the last API call as the status line shows them: the prompt size going up, the answer coming down. Either one alone is shown when only one is known.

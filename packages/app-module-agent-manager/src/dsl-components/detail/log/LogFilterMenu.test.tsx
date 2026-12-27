@@ -6,7 +6,7 @@ import type { LogEntry, LogResponse } from '../deps.js';
 import { row } from '../deps.js';
 import { DetailHeader } from '../DetailHeader.js';
 import { resetPending } from '../pending.js';
-import { resetPublishedStatus } from '../status/useSessionStatus.js';
+import { resetPublishedStatus } from '../status/model/useSessionStatus.js';
 import { answer, assistantText, toolCall, userPrompt } from '@/commons/situations/logEntries.js';
 import { resetFilterSummaries } from './filterSummary.js';
 import { filterBar, filterToggle } from './filterTestKit.js';

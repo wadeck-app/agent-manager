@@ -1,6 +1,6 @@
-import { Tooltip } from '../deps.js';
-import type { SessionStatusDto } from '../deps.js';
-import { contextTone, formatTokens } from './format.js';
+import { Tooltip } from '@/dsl-components/detail/deps.js';
+import type { SessionStatusDto } from '@/dsl-components/detail/deps.js';
+import { contextTone, formatTokens } from '../model/format.js';
 import { ContextMeterDisplay } from '@/dsl-forks/ContextMeterDisplay.js';
 
 /**

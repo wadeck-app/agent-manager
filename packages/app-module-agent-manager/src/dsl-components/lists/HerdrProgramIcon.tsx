@@ -1,6 +1,6 @@
 import type { AgentRow } from '../data/types.js';
 import { HerdrProgramIconFork } from '@/dsl-forks/HerdrProgramIconFork.js';
-import { harnessChip } from '../detail/status/harness.js';
+import { harnessChip } from '../detail/status/model/harness.js';
 import { HOST_LABEL } from '../logic/owned.js';
 
 /** The program of the session as an icon: the Claude mark (an asterisk) in orange for Claude Code, a terminal for any other program; the words are the tooltip.

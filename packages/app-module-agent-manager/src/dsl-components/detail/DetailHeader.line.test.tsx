@@ -8,7 +8,7 @@ import { stubFetch } from '../owned/testFetch.js';
 import { UiVariantsContext } from '../ui/UiVariants.js';
 import type { SessionStatusDto } from './deps.js';
 import { DetailHeader } from './DetailHeader.js';
-import { publishLogStatus, resetPublishedStatus } from './status/useSessionStatus.js';
+import { publishLogStatus, resetPublishedStatus } from './status/model/useSessionStatus.js';
 import { focusByKeyboard, hoverTip, liveTooltip } from './status/liveTooltip.js';
 
 afterEach(() => {

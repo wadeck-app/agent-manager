@@ -1,5 +1,5 @@
-import { costValue } from '../status/costText.js';
-import { contextTone, formatTokens } from '../status/format.js';
+import { costValue } from '../status/model/costText.js';
+import { contextTone, formatTokens } from '../status/model/format.js';
 import { elapsedMs, formatElapsed, STATUS_LOOK, type SubagentItem } from './subagentModel.js';
 
 /** One labelled row of the card of a sub-agent. `missing` rows say why the value is not there (never left out, never invented). */

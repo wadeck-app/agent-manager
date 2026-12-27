@@ -1,4 +1,4 @@
-import type { CostDto, SessionCostDto } from '../deps.js';
+import type { CostDto, SessionCostDto } from '@/dsl-components/detail/deps.js';
 import { formatUsd } from './format.js';
 
 /** The models without a price of a cost, as "Name (3 messages)" pieces joined for a sentence. */

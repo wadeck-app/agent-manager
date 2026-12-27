@@ -1,5 +1,5 @@
 import { Badge } from '@wadeck-app/dsl-ui';
-import type { ModelDto } from '../deps.js';
+import type { ModelDto } from '@/dsl-components/detail/deps.js';
 
 /** The current model. An id that is not in the table is shown raw, with a warning look and a tooltip that says so. Earlier models are in the tooltip. */
 export function ModelChip({ model, previous }: { model: ModelDto; previous: readonly ModelDto[] | undefined }) {

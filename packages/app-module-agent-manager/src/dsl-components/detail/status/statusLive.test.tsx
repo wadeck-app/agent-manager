@@ -6,7 +6,7 @@ import { DetailHeader } from '../DetailHeader.js';
 import { LogViewer } from '../log/LogViewer.js';
 import { resetPending } from '../pending.js';
 import { answer, assistantText } from '@/commons/situations/logEntries.js';
-import { resetPublishedStatus } from './useSessionStatus.js';
+import { resetPublishedStatus } from './model/useSessionStatus.js';
 
 const session = row({ displayName: 'billing-owner' });
 

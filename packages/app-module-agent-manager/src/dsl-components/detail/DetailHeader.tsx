@@ -13,7 +13,7 @@ import { OwnedBar } from '../owned/OwnedBar.js';
 import type { OwnedChange } from '../workspace/useOwnedRows.js';
 import { HeaderActions } from './HeaderActions.js';
 import { HeaderLine } from './HeaderLine.js';
-import { useSessionStatus } from './status/useSessionStatus.js';
+import { useSessionStatus } from './status/model/useSessionStatus.js';
 
 export interface DetailHeaderProps {
   session: AgentRow;

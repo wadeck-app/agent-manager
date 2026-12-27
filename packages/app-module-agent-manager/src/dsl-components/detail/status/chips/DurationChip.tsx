@@ -1,5 +1,5 @@
 import { Badge } from '@wadeck-app/dsl-ui';
-import { formatSpan } from './format.js';
+import { formatSpan } from '../model/format.js';
 
 /** How long the session process has been running, since the start recorded in the registry. */
 export function DurationChip({ durationMs }: { durationMs: number }) {

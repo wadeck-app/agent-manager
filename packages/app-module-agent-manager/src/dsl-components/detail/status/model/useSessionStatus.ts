@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { AgentRow, SessionStatusDto } from '../deps.js';
+import type { AgentRow, SessionStatusDto } from '@/dsl-components/detail/deps.js';
 
 /**
  * ONE source of truth for the status line data of the open session. The log poll (GET /log `status`, every 2 s) is the live one: LogViewerBody publishes

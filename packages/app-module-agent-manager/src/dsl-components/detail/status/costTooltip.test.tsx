@@ -2,9 +2,9 @@ import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CostDto, SessionCostDto } from '../deps.js';
 import { liveTooltip, focusByKeyboard } from './liveTooltip.js';
-import { costValue, sessionCostLines } from './costText.js';
-import { formatUsd } from './format.js';
-import { TokenCounts } from './TokenCounts.js';
+import { costValue, sessionCostLines } from './model/costText.js';
+import { formatUsd } from './model/format.js';
+import { TokenCounts } from './chips/TokenCounts.js';
 
 afterEach(() => vi.restoreAllMocks());
 

@@ -7,8 +7,8 @@ import { row } from '../deps.js';
 import { DetailHeader } from '../DetailHeader.js';
 import { DEFAULT_UI_VARIANTS } from '@/dsl-components/logic/uiVariants.js';
 import { UiVariantsContext } from '@/dsl-components/ui/UiVariants.js';
-import { formatSpan, formatTokens } from './format.js';
-import { publishLogStatus, resetPublishedStatus } from './useSessionStatus.js';
+import { formatSpan, formatTokens } from './model/format.js';
+import { publishLogStatus, resetPublishedStatus } from './model/useSessionStatus.js';
 
 // The chips of the status live in the one-line header; every query of this file reads that line only.
 const screen = new Proxy({} as typeof pageScreen, {

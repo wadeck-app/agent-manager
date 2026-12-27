@@ -7,7 +7,7 @@ import { ScrollbarStrip } from '@/dsl-forks/ScrollbarStrip.js';
 import { ScrollbarCorner } from '@/dsl-forks/ScrollbarCorner.js';
 import { kindsOf, mergeMarks, type MarkGroup, type PlacedMark } from '@/dsl-components/logic/logMarks.js';
 import { MARK_LOOK, MARK_NAME, type MarkKind, type MarkPrefs } from '@/dsl-components/logic/logMarkPrefs.js';
-import { clockTime } from '../status/format.js';
+import { clockTime } from '../status/model/format.js';
 import { useJump } from './jumpToMessage.js';
 import type { MyMessagesView } from './myMessagesStore.js';
 import { useRowGeometry } from './useRowGeometry.js';

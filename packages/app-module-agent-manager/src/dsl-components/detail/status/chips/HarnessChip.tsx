@@ -1,5 +1,5 @@
 import { Badge } from '@wadeck-app/dsl-ui';
-import { harnessChip } from './harness.js';
+import { harnessChip } from '../model/harness.js';
 
 /** The program and its version in a few characters ("CCv2.1.325"); the full name is in the tooltip. */
 export function HarnessChip({ harness }: { harness: string }) {
