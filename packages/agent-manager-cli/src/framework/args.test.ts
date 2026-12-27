@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseArgs } from './args.js';
-import { UsageError } from '../errors.js';
+import { UsageError } from '../shared/errors.js';
 
 const specs = {
   name: { type: 'string' as const, description: 'the name' },

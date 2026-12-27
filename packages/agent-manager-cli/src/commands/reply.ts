@@ -2,7 +2,7 @@
 import { DEFAULT_RATE_LIMIT, MAX_TEXT_CHARS, createReplyService, findSentInAudit, implementedTransports, readAudit } from '@wadeck-app/agent-manager-core/reply';
 import { randomUUID } from 'node:crypto';
 import type { Command, CommandOutput } from '../framework/command.js';
-import { CliError, UsageError } from '../errors.js';
+import { CliError, UsageError } from '../shared/errors.js';
 import { findSession, guarded, readRegistry } from './transport.js';
 
 const ORIGIN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;

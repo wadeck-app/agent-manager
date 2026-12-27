@@ -1,7 +1,7 @@
 import type { UpdateCache, UpdateState, UpdaterConfig } from '@wadeck-app/shared-updater';
 import { devBuildRefusalMessage, isReleaseVersion } from '@wadeck-app/shared-cli/ReleaseVersion';
 import { join } from 'node:path';
-import { getErrorMessage } from '../errors.js';
+import { getErrorMessage } from '../shared/errors.js';
 import { type AppModuleVersion, registerAfterUpdate } from '../registerAfterUpdate.js';
 import { describeOutcome } from './outcome.js';
 import { selfCheckCommand } from './selfCheckCommand.js';

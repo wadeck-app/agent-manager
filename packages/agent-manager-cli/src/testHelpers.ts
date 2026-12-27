@@ -1,4 +1,4 @@
-import { getErrorMessage } from './errors.js';
+import { getErrorMessage } from './shared/errors.js';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

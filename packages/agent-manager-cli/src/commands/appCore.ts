@@ -2,7 +2,7 @@
 import { type AppCoreAttempt, attemptStagedRegistration, attemptUnregistration } from '../AppCoreRegistration.js';
 import { resolveAppModuleManifest } from '../appModuleManifest.js';
 import type { Command, CommandOutput } from '../framework/command.js';
-import { CliError, getErrorMessage } from '../errors.js';
+import { CliError, getErrorMessage } from '../shared/errors.js';
 
 /**
  * Exit 0 when app-core took it, or is absent / not running (`deferred`, `skipped`: nothing to fix, said clearly). `unconfirmed`

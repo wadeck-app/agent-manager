@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { getErrorMessage } from './errors.js';
+import { getErrorMessage } from './shared/errors.js';
 import { readAppModuleVersion } from './registerAfterUpdate.js';
 
 // Imported by the updater bundle (500 KB guard): fs and path only, nothing of the agent-manager runtime.

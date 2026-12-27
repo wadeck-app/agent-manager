@@ -1,4 +1,4 @@
-import { getErrorMessage } from '../errors.js';
+import { getErrorMessage } from '../shared/errors.js';
 import { logCliInvocation } from '@wadeck-app/shared-cli/CliLogger';
 import { appendLog } from '@wadeck-app/shared-updater';
 

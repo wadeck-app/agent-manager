@@ -1,7 +1,7 @@
 // agent-manager launch-roots show | add <path> | remove <path> -- the folders the web UI may browse to choose where a new session starts (key `launchRoots` of <config folder>/config.yml). No daemon.
 import { FolderError, LAUNCH_ROOTS_KEY, addLaunchRoot, readLaunchRoots, removeLaunchRoot } from '@wadeck-app/agent-manager-core/folders';
 import type { Command, CommandOutput } from '../framework/command.js';
-import { CliError, getErrorMessage } from '../errors.js';
+import { CliError, getErrorMessage } from '../shared/errors.js';
 
 /** A failure of the folder side already says what happened and what to do. */
 async function guarded<T>(work: () => Promise<T>): Promise<T> {

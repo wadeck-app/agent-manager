@@ -5,7 +5,7 @@ import { LaunchError, parseAdoptBody, parseAdoptKillBody, parseDecisionBody, par
 import type { SessionHost } from '@wadeck-app/agent-manager-core/launch';
 import type { ModelProviderReport } from '@wadeck-app/agent-manager-core/transcript';
 import { SAFE_ID } from '@wadeck-app/agent-manager-core/reply';
-import { getErrorMessage } from '../errors.js';
+import { getErrorMessage } from '../shared/errors.js';
 
 /*
  * The session-host API: JSON over loopback, one bearer token (the `health_token` of the daemon) on every route. This server is separate from the

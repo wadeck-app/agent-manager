@@ -1,4 +1,4 @@
-import { UsageError } from '../errors.js';
+import { UsageError } from '../shared/errors.js';
 
 export interface OptionSpec {
   type: 'boolean' | 'string' | 'list';

@@ -4,7 +4,7 @@ import { SessionHost } from '@wadeck-app/agent-manager-core/launch';
 import type { HcLauncherLike, HostStatus, InitResult, SessionHostOptions } from '@wadeck-app/agent-manager-core/launch';
 import { createDaemon } from '@wadeck-app/singleton-daemon-kit';
 import type { ShutdownReason } from '@wadeck-app/singleton-daemon-kit';
-import { getErrorMessage } from '../errors.js';
+import { getErrorMessage } from '../shared/errors.js';
 import { modelProviderReport } from '@wadeck-app/agent-manager-core/transcript';
 import type { ModelProviderReport } from '@wadeck-app/agent-manager-core/transcript';
 import { cachedReport, createApiServer } from './apiServer.js';

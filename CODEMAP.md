@@ -20,6 +20,7 @@ Dictionary concept -> path. Verified entries only; the rest is to be completed b
 | CLI commands | `packages/agent-manager-cli/src/commands/` |
 | Daemon | `packages/agent-manager-cli/src/daemon/` |
 | Self update | `packages/agent-manager-cli/src/updater/` |
-| Other CLI root files (config dir, version, app-core registration, notices) | to be completed by AGENT-107 |
+| Errors, durations, config dir, pid liveness, process inspector | `packages/agent-manager-cli/src/shared/` |
+| Other CLI root files ( version, app-core registration, notices) | to be completed by AGENT-107 |
 | Core model (registry, liveness) | to be completed by AGENT-107 |
 | Module routes, pages, UI | to be completed by AGENT-107 |

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { UpdateManager } from '@wadeck-app/shared-cli';
-import { defaultConfigDir } from './configDir.js';
-import { CliError, getErrorMessage } from './errors.js';
+import { defaultConfigDir } from './shared/configDir.js';
+import { CliError, getErrorMessage } from './shared/errors.js';
 import { showUpdateNotice } from './noticeGlue.js';
 import { PACKAGE_NAME, UPDATER_BUNDLE_NAME, ownBundlePath } from './ownBundle.js';
 import { run } from './framework/run.js';

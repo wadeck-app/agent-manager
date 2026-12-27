@@ -1,6 +1,6 @@
 import { DaemonAuthError, DaemonNotRunningError, DaemonPortExhaustedError, DaemonVersionError, createDaemonClient } from '@wadeck-app/singleton-daemon-kit';
 import type { DaemonClient } from '@wadeck-app/singleton-daemon-kit';
-import { CliError, DaemonUnreachableError, getErrorMessage } from '../errors.js';
+import { CliError, DaemonUnreachableError, getErrorMessage } from '../shared/errors.js';
 import type { DaemonStatusPayload } from './runtime.js';
 
 /** The commands the control server answers (see runtime.ts): the shape of what the CLI sends and gets back. */

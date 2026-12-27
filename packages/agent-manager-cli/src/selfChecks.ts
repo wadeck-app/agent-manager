@@ -1,9 +1,9 @@
-import { getErrorMessage } from './errors.js';
+import { getErrorMessage } from './shared/errors.js';
 import type { SelfCheckResult } from '@wadeck-app/shared-cli';
 import { APP_CORE_MODULE_ID } from './AppCoreRegistration.js';
 import { checkStagedModules } from './appModuleStaging.js';
-import { defaultConfigDir } from './configDir.js';
-import { parseDuration } from './duration.js';
+import { defaultConfigDir } from './shared/configDir.js';
+import { parseDuration } from './shared/duration.js';
 import { leftoverWarnings, ownScopeDir } from './leftoverPlatformPackage.js';
 import { currentVersion } from './version.js';
 

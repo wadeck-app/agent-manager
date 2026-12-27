@@ -1,10 +1,10 @@
-import { getErrorMessage } from './errors.js';
+import { getErrorMessage } from './shared/errors.js';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { UpdateManager, UpdateState } from '@wadeck-app/shared-cli';
 import { COMMANDS } from './commands/commands.js';
 import { splitCommand } from './framework/dispatch.js';
-import { isPidAlive as defaultIsPidAlive } from './pidAlive.js';
+import { isPidAlive as defaultIsPidAlive } from './shared/pidAlive.js';
 import { interruptedUpdateLine, updateNoticeLines } from './updateNotice.js';
 
 /** An update that has been 'applying' for longer than this was interrupted, whatever the pid says (pids are reused). */

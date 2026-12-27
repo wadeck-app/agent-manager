@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { CLI_BUNDLE_FILE, writeCliBundle } from '@wadeck-app/agent-manager-core';
-import { getErrorMessage } from './errors.js';
+import { getErrorMessage } from './shared/errors.js';
 import { AGENT_MANAGER_BUNDLE_NAME, UPDATER_BUNDLE_NAME, ownBundlePath } from './ownBundle.js';
 import { currentVersion } from './version.js';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CliError } from '../errors.js';
+import { CliError } from '../shared/errors.js';
 import { DAEMON_PORT_ENV, DEFAULT_DAEMON_PORT, resolveDaemonPort } from './daemonPort.js';
 
 describe('resolveDaemonPort', () => {

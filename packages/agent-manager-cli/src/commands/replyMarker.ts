@@ -1,7 +1,7 @@
 // agent-manager reply-marker show | set <none|short|full> -- the origin marker line of the replies sent from the web UI (setting `replyMarker` of <config folder>/config.yml). No daemon.
 import { DEFAULT_REPLY_MARKER, REPLY_MARKER_MODES, ReplyError, readReplyMarker, setReplyMarker, type ReplyMarkerMode } from '@wadeck-app/agent-manager-core/reply';
 import type { Command, CommandOutput } from '../framework/command.js';
-import { CliError, getErrorMessage } from '../errors.js';
+import { CliError, getErrorMessage } from '../shared/errors.js';
 
 const EXAMPLE: Record<ReplyMarkerMode, string> = {
   none: 'no marker line: the session receives the text exactly as typed',

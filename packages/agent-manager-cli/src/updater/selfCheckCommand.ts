@@ -1,4 +1,4 @@
-import { getErrorMessage } from '../errors.js';
+import { getErrorMessage } from '../shared/errors.js';
 import { join } from 'node:path';
 
 /** The updater cannot set itself up: reported to the user, never skipped. */

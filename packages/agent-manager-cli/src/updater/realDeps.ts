@@ -1,7 +1,7 @@
 import { appendLog, cacheFilePath, execNpm, readCache, readState, runUpdater, stateFilePath, writeState } from '@wadeck-app/shared-updater';
 import { registerWithAppCore } from '../AppCoreRegistration.js';
 import { hasStagedModule } from '../appModuleStaging.js';
-import { defaultConfigDir } from '../configDir.js';
+import { defaultConfigDir } from '../shared/configDir.js';
 import { readAppModuleVersion } from '../registerAfterUpdate.js';
 import type { UpdaterDeps } from './runAgentManagerUpdater.js';
 

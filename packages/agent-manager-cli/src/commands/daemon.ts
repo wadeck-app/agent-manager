@@ -13,10 +13,10 @@ import { startDaemon } from '../daemon/runtime.js';
 import type { DaemonRuntime, DaemonRuntimeOptions, DaemonStatusPayload } from '../daemon/runtime.js';
 import type { Command, CommandOutput, Context } from '../framework/command.js';
 import { daemonStaleness } from '@wadeck-app/agent-manager-core';
-import { CliError, DaemonUnreachableError, getErrorMessage } from '../errors.js';
+import { CliError, DaemonUnreachableError, getErrorMessage } from '../shared/errors.js';
 import { exitCodesOf } from '../framework/exitCodes.js';
 import { ownBundlePath } from '../ownBundle.js';
-import { isPidAlive } from '../pidAlive.js';
+import { isPidAlive } from '../shared/pidAlive.js';
 import { currentVersion } from '../version.js';
 
 const RESTART_STEPS = 'agent-manager stop then agent-manager start --detach';

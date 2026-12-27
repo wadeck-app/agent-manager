@@ -1,4 +1,4 @@
-import { CliError } from '../errors.js';
+import { CliError } from '../shared/errors.js';
 
 /** Decision 40: siblings use 47823, 47900, 47910-11, 47920-21. */
 export const DEFAULT_DAEMON_PORT = 47930;

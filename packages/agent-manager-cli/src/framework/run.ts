@@ -1,10 +1,10 @@
 import { parseArgs } from './args.js';
 import type { Command, CommandOutput, Context, Io } from './command.js';
 import { COMMANDS } from '../commands/commands.js';
-import { defaultConfigDir } from '../configDir.js';
+import { defaultConfigDir } from '../shared/configDir.js';
 import { type Dispatch, splitCommand } from './dispatch.js';
 import { EXIT } from './exitCodes.js';
-import { CliError, UsageError, getErrorMessage } from '../errors.js';
+import { CliError, UsageError, getErrorMessage } from '../shared/errors.js';
 import { argsSyntax, commandHelp, groupHelp, topHelp } from './help.js';
 import { type InvocationLog, openInvocationLog } from './invocationLog.js';
 import { optionsOf } from './options.js';
