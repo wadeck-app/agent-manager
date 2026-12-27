@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { runAction } from '../data/http.js';
-import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
-import type { AgentRow } from '../data/types.js';
-import type { RuleCategoryDto, SessionGrantsDto, SessionRulesDto } from '../shared.js';
+import { runAction } from '#dsl-components/data/http.js';
+import { useFeedActions } from '#dsl-components/detail/permissions/GuardrailsFeedContext.js';
+import type { AgentRow } from '#dsl-components/data/types.js';
+import type { RuleCategoryDto, SessionGrantsDto, SessionRulesDto } from '#dsl-components/shared.js';
 import { commonCategories, MAX_BATCH_GRANT_SESSIONS, notSharedCategories, type GrantEntry } from './batchBypass.js';
 
 /** Grant reads in flight at once: each one starts the plugin's script on the server, so 20 at the same time would be a burst. */

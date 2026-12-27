@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { runAction } from '../data/http.js';
-import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
-import type { AgentRow } from '../data/types.js';
-import type { ReplyStatusResponse } from '../shared.js';
-import { agentId } from '../logic/states.js';
+import { runAction } from '#dsl-components/data/http.js';
+import { useFeedActions } from '#dsl-components/detail/permissions/GuardrailsFeedContext.js';
+import type { AgentRow } from '#dsl-components/data/types.js';
+import type { ReplyStatusResponse } from '#dsl-components/shared.js';
+import { agentId } from '#dsl-components/logic/states.js';
 import { eligibilityOf, type Eligibility } from './batchModel.js';
 
 /** Status requests in flight at once: a status probes the selected transport (a terminal for hc), 20 at the same time would be a burst. */

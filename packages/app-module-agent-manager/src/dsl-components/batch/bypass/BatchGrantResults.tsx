@@ -1,5 +1,5 @@
 import { Banner, Collapsible, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import type { BatchGrantResult, BatchGrantStatus } from '../shared.js';
+import type { BatchGrantResult, BatchGrantStatus } from '#dsl-components/shared.js';
 import { grantedBySession, groupGrantProblems, grantSummaryText } from './batchBypass.js';
 
 const PROBLEM_TONE: Record<BatchGrantStatus, 'success' | 'danger' | 'warning'> = { granted: 'success', refused: 'danger', failed: 'danger', 'not-attempted': 'warning' };

@@ -1,13 +1,13 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
-import { render as renderWithFeed } from '../detail/permissions/renderWithFeed.js';
-import { stubFetch as stubRoutes, type FakeAnswer } from '../owned/testFetch.js';
+import type { PageActions } from '#dsl-components/detail/permissions/GuardrailsFeedContext.js';
+import { render as renderWithFeed } from '#dsl-components/detail/permissions/renderWithFeed.js';
+import { stubFetch as stubRoutes, type FakeAnswer } from '#dsl-components/owned/testFetch.js';
 import { row } from '#commons/situations/sessions.js';
-import type { RuleCategoryDto, SessionRulesDto } from '../shared.js';
+import type { RuleCategoryDto, SessionRulesDto } from '#dsl-components/shared.js';
 import { BatchAddBypassUrlDialog } from './BatchAddBypassUrlDialog.js';
 import { clearRulesCache } from './useBatchReads.js';
-import { ADDRESS_LABEL, TestAddress } from './testAddress.js';
+import { ADDRESS_LABEL, TestAddress } from '../testAddress.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();

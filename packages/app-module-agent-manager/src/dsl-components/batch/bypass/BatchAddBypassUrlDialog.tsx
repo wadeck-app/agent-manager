@@ -1,7 +1,7 @@
 import { UrlParamContext } from '@wadeck-app/dsl-ui';
 import { useCallback, useContext, useMemo } from 'react';
-import type { AgentRow } from '../data/types.js';
-import { BYPASS_PARAM, closeBypassUrl, readBypassUrl, syncBypassUrl, type BypassChoice } from '../logic/bypassUrl.js';
+import type { AgentRow } from '#dsl-components/data/types.js';
+import { BYPASS_PARAM, closeBypassUrl, readBypassUrl, syncBypassUrl, type BypassChoice } from '#dsl-components/logic/bypassUrl.js';
 import { BatchAddBypassDialog } from './BatchAddBypassDialog.js';
 
 export interface BatchAddBypassUrlDialogProps {

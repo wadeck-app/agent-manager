@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { row } from '#commons/situations/sessions.js';
-import type { BatchRecipientResult, ReplyStatusOk, TransportStatusDto } from '../shared.js';
+import type { BatchRecipientResult, ReplyStatusOk, TransportStatusDto } from '#dsl-components/shared.js';
 import { eligibilityOf, previewText, resultsText, retryableIds, sendBlockText, summaryText } from './batchModel.js';
 
 const transport = (over: Partial<TransportStatusDto> = {}): TransportStatusDto => ({ transportId: 'socket', description: '', kind: 'direct', probed: true, available: true, reason: 'on', fix: '', warnings: [], selected: true, isDefault: true, sessionOverride: false, deliveredAs: 'peer', deliveredAsText: '', marker: null, ...over });

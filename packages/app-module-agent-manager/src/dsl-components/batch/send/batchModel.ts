@@ -1,5 +1,5 @@
-import type { AgentRow } from '../data/types.js';
-import { MAX_BATCH_RECIPIENTS, type BatchRecipientResult, type BatchRecipientState, type ReplyStatusResponse } from '../shared.js';
+import type { AgentRow } from '#dsl-components/data/types.js';
+import { MAX_BATCH_RECIPIENTS, type BatchRecipientResult, type BatchRecipientState, type ReplyStatusResponse } from '#dsl-components/shared.js';
 
 /*
  * The rules of the batch send dialog: who can receive the message, whether it can be sent, how the results read. Pure.

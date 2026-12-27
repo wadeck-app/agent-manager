@@ -1,5 +1,5 @@
 import { HorizontalStack, IconButton, Tooltip } from '@wadeck-app/dsl-ui';
-import { useSelection } from '../lists/selection.js';
+import { useSelection } from '#dsl-components/lists/selection.js';
 import { SelectAllBox } from './SelectAllBox.js';
 import { SelectAllSlotFork } from '#dsl-forks/SelectAllSlotFork.js';
 

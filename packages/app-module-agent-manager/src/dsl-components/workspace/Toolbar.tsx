@@ -1,6 +1,6 @@
 import { CompactSelect, HeaderActions, HorizontalStack, Text, Tooltip } from '@wadeck-app/dsl-ui';
 import type { ReactNode } from 'react';
-import { SelectionEntry } from '../batch/SelectionEntry.js';
+import { SelectionEntry } from '../batch/bar/SelectionEntry.js';
 import { useMediaQuery } from '../ui/hooks.js';
 import { SHOW_ALIVE_LABEL, SHOW_ALL_LABEL, type ModeId } from '../shared.js';
 import type { ViewOptions } from '../logic/viewOptions.js';

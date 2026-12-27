@@ -5,7 +5,7 @@ import { wireActions, type BackgroundTasksSourceValue, type GrantsSourceValue, t
 import { LaunchUrlDialog } from '../launch/LaunchUrlDialog.js';
 import { OlderSessionsDialog } from '../owned/OlderSessionsDialog.js';
 import { useSessionParam } from './useSessionParam.js';
-import { BatchAddBypassUrlDialog } from '../batch/BatchAddBypassUrlDialog.js';
+import { BatchAddBypassUrlDialog } from '../batch/bypass/BatchAddBypassUrlDialog.js';
 import { filterSessions, parseQuery } from '../logic/fuzzy.js';
 import { agentId } from '../logic/states.js';
 import type { CustomGroupDto, ApiError, OwnedSessionDto, SessionRowDto } from '../shared.js';

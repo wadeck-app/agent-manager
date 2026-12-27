@@ -2,7 +2,7 @@ import { HorizontalStack, IconButton, Text } from '@wadeck-app/dsl-ui';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useBatchSlot } from './useBatchSlot.js';
 import { footerClearance } from './footerClearance.js';
-import { selectedText } from '../logic/selection.js';
+import { selectedText } from '#dsl-components/logic/selection.js';
 import { FloatingActionBar } from '#dsl-forks/FloatingActionBar.js';
 
 /** Space kept between the popup and the A/B dock under it. */

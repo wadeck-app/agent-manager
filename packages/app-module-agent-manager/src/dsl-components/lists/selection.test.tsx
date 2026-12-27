@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { SelectionKeys } from '../batch/SelectionKeys.js';
+import { SelectionKeys } from '../batch/bar/SelectionKeys.js';
 import type { AgentRow } from '../data/types.js';
 import { row } from '#commons/situations/sessions.js';
 import { parseQuery } from '../logic/fuzzy.js';

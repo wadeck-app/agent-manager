@@ -1,6 +1,6 @@
 import { ButtonAction, Skeleton, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { ReactNode } from 'react';
-import { SelectedBar, type SelectedBarProps } from '../batch/SelectedBar.js';
+import { SelectedBar, type SelectedBarProps } from '../batch/bar/SelectedBar.js';
 import { CustomList } from '../lists/CustomList.js';
 import { EmptyNote } from '../lists/EmptyNote.js';
 import { GroupsList } from '../lists/GroupsList.js';

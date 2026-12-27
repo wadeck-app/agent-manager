@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import type { AgentRow } from '../data/types.js';
-import type { GroupsApi } from '../lists/common.js';
-import { useSelection } from '../lists/selection.js';
-import { agentId } from '../logic/states.js';
+import type { AgentRow } from '#dsl-components/data/types.js';
+import type { GroupsApi } from '#dsl-components/lists/common.js';
+import { useSelection } from '#dsl-components/lists/selection.js';
+import { agentId } from '#dsl-components/logic/states.js';
 import { BatchBar } from './BatchBar.js';
 
 export interface SelectedBarProps {

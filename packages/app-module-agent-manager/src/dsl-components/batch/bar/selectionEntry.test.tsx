@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { SelectionProvider, useSelection } from '../lists/selection.js';
+import { SelectionProvider, useSelection } from '#dsl-components/lists/selection.js';
 import { SelectionEntry } from './SelectionEntry.js';
 
 const IDS = ['a', 'b', 'c'];

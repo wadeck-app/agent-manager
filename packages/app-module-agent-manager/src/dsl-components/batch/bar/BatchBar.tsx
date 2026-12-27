@@ -1,14 +1,14 @@
 import { ButtonAction, HorizontalStack, UrlParamContext } from '@wadeck-app/dsl-ui';
 import { useContext, useState } from 'react';
-import type { AgentRow } from '../data/types.js';
-import type { GroupsApi } from '../lists/common.js';
-import { useSelection } from '../lists/selection.js';
-import { openBypassUrl } from '../logic/bypassUrl.js';
+import type { AgentRow } from '#dsl-components/data/types.js';
+import type { GroupsApi } from '#dsl-components/lists/common.js';
+import { useSelection } from '#dsl-components/lists/selection.js';
+import { openBypassUrl } from '#dsl-components/logic/bypassUrl.js';
 import { BatchAct } from './BatchAct.js';
 import { BatchMoveDialog } from './BatchMoveDialog.js';
 import { BatchPopup } from './BatchPopup.js';
-import { BatchRemoveBypassDialog } from './BatchRemoveBypassDialog.js';
-import { BatchSendDialog } from './BatchSendDialog.js';
+import { BatchRemoveBypassDialog } from '../bypass/BatchRemoveBypassDialog.js';
+import { BatchSendDialog } from '../send/BatchSendDialog.js';
 
 export interface BatchBarProps {
   /** The selected sessions that the page still has, in the order of the list. */

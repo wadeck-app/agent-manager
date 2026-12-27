@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { useSelection } from '../lists/selection.js';
-import { isTypingTarget } from '../logic/nav.js';
+import { useSelection } from '#dsl-components/lists/selection.js';
+import { isTypingTarget } from '#dsl-components/logic/nav.js';
 
 const NON_TEXT_INPUTS = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'image', 'range', 'color', 'file']);
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { BatchGrantResult, CliGrantDto, RuleCategoryDto } from '../shared.js';
+import type { BatchGrantResult, CliGrantDto, RuleCategoryDto } from '#dsl-components/shared.js';
 import { commonCategories, notSharedCategories, grantBlockText, grantConfirmLine, grantedBySession, grantProblemText, grantResultsText, grantSummaryText, groupGrantProblems, groupGrants, mergeGrantResults, retryGroups, retryableGrants, revokeConfirmLine, revokeSummaryText, splitGrantResults, type GrantEntry } from './batchBypass.js';
 
 const rule = (name: string, over: Partial<RuleCategoryDto> = {}): RuleCategoryDto => ({ name, decision: 'deny', source: 'default', bypassable: true, hardcoded: false, ...over });

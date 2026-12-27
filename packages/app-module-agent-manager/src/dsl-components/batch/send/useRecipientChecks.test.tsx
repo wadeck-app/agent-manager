@@ -2,10 +2,10 @@ import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { statusFixture } from '#commons/situations/replyStatus.js';
-import type { FeedActions, PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
-import { FeedHost } from '../detail/permissions/renderWithFeed.js';
+import type { FeedActions, PageActions } from '#dsl-components/detail/permissions/GuardrailsFeedContext.js';
+import { FeedHost } from '#dsl-components/detail/permissions/renderWithFeed.js';
 import { row } from '#commons/situations/sessions.js';
-import { agentId } from '../logic/states.js';
+import { agentId } from '#dsl-components/logic/states.js';
 import { useRecipientChecks } from './useRecipientChecks.js';
 
 const wrapper = (actions: PageActions) =>

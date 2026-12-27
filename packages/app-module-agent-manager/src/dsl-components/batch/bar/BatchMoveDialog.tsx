@@ -1,9 +1,9 @@
 import { Icon, ListRow, ListRowGroup, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import type { AgentRow } from '../data/types.js';
-import { agentId } from '../logic/states.js';
-import type { GroupsApi } from '../lists/common.js';
-import { GroupDot } from '../lists/GroupDot.js';
-import { AppDialog } from '../ui/AppDialog.js';
+import type { AgentRow } from '#dsl-components/data/types.js';
+import { agentId } from '#dsl-components/logic/states.js';
+import type { GroupsApi } from '#dsl-components/lists/common.js';
+import { GroupDot } from '#dsl-components/lists/GroupDot.js';
+import { AppDialog } from '#dsl-components/ui/AppDialog.js';
 
 /**
  * Moves every selected session into one custom group (or out of its group). The page's own move is called once per session: each one shows at once and a

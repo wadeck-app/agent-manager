@@ -1,20 +1,20 @@
-import { hoverTip, liveTooltip } from '../detail/status/liveTooltip.js';
+import { hoverTip, liveTooltip } from '#dsl-components/detail/status/liveTooltip.js';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { statusFixture } from '#commons/situations/replyStatus.js';
-import type { FeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
-import { render as renderWithFeed } from '../detail/permissions/renderWithFeed.js';
-import type { GroupsApi } from '../lists/common.js';
-import { SelectionProvider, useSelection } from '../lists/selection.js';
+import type { FeedActions } from '#dsl-components/detail/permissions/GuardrailsFeedContext.js';
+import { render as renderWithFeed } from '#dsl-components/detail/permissions/renderWithFeed.js';
+import type { GroupsApi } from '#dsl-components/lists/common.js';
+import { SelectionProvider, useSelection } from '#dsl-components/lists/selection.js';
 import { row } from '#commons/situations/sessions.js';
-import { agentId } from '../logic/states.js';
-import type { BatchRecipientResult, CustomGroupDto } from '../shared.js';
-import { BatchAddBypassUrlDialog } from './BatchAddBypassUrlDialog.js';
+import { agentId } from '#dsl-components/logic/states.js';
+import type { BatchRecipientResult, CustomGroupDto } from '#dsl-components/shared.js';
+import { BatchAddBypassUrlDialog } from '../bypass/BatchAddBypassUrlDialog.js';
 import { SelectedBar } from './SelectedBar.js';
-import { ADDRESS_LABEL, TestAddress } from './testAddress.js';
-import type { AgentRow } from '../data/types.js';
+import { ADDRESS_LABEL, TestAddress } from '../testAddress.js';
+import type { AgentRow } from '#dsl-components/data/types.js';
 
 const json = (body: unknown, httpStatus = 200): Response => new Response(JSON.stringify(body), { status: httpStatus });
 

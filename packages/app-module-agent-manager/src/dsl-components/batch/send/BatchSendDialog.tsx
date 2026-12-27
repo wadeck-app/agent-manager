@@ -1,12 +1,12 @@
 import { Banner, ButtonAction, Card, Checkbox, CopyButton, FieldTextarea, Icon, Text, Tooltip, VerticalStack, HorizontalStack } from '@wadeck-app/dsl-ui';
 import { useMemo, useState } from 'react';
-import { runAction } from '../data/http.js';
-import type { AgentRow } from '../data/types.js';
-import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
-import { agentId } from '../logic/states.js';
-import type { BatchRecipientResult, BatchRecipientState, BatchReplyResponse } from '../shared.js';
-import { prose } from '../logic/prose.js';
-import { AppDialog } from '../ui/AppDialog.js';
+import { runAction } from '#dsl-components/data/http.js';
+import type { AgentRow } from '#dsl-components/data/types.js';
+import { useFeedActions } from '#dsl-components/detail/permissions/GuardrailsFeedContext.js';
+import { agentId } from '#dsl-components/logic/states.js';
+import type { BatchRecipientResult, BatchRecipientState, BatchReplyResponse } from '#dsl-components/shared.js';
+import { prose } from '#dsl-components/logic/prose.js';
+import { AppDialog } from '#dsl-components/ui/AppDialog.js';
 import { MAX_BATCH_RECIPIENTS, previewText, resultsText, retryableIds, sendBlockText, STATE_WORDS, summaryText } from './batchModel.js';
 import { useRecipientChecks } from './useRecipientChecks.js';
 
