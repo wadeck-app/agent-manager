@@ -26,6 +26,8 @@ const options = {
   platform: 'node',
   target: 'node22',
   external: [],
+  // LAYOUT-6: the `#` subpath imports of this package resolve to their sources.
+  conditions: ['source'],
   supported: { 'top-level-await': false },
   define: { 'import.meta.url': '__importMetaUrl', __AGENT_MANAGER_CLI_VERSION__: JSON.stringify(version) },
   banner: { js: "const __importMetaUrl = require('node:url').pathToFileURL(__filename).href;" },

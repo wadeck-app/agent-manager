@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { RESTART_ADVICE, daemonStaleness } from '@wadeck-app/agent-manager-core';
-import { getErrorMessage } from '../shared/errors.js';
+import { getErrorMessage } from '#shared/errors.js';
 
 /*
  * The daemon restarts itself after an update when it is safe (decision D65, reverses the "report only" of D62).

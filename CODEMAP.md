@@ -21,7 +21,9 @@ Dictionary concept -> path. Package paths: `cli` = `packages/agent-manager-cli/s
 | Commands: `cli version`, `update`, `rollback`, `self-check`, `logs` | `cli/commands/cli.ts` |
 | Commands: `cli register`, `cli unregister` | `cli/commands/appCore.ts` |
 | Commands: `sessions list`, `reply`, `reply-marker`, `transport`, `launch-roots`, `remote manifest` | `cli/commands/` (one file per group; list in `commands.ts`) |
-| Daemon process, control client, session host API, self restart | `cli/daemon/` |
+| Daemon process, control client, control port | `cli/daemon/` |
+| Session host API of the daemon | `cli/daemon/api/` |
+| Daemon self restart after an update (D65) | `cli/daemon/selfupdate/` |
 | Self update (updater bundle) | `cli/updater/` |
 | App-core registration, module staging, re-registration after update | `cli/appmodule/` |
 | App-module manifest lookup (stays at the src root: depth-sensitive default `baseDir`) | `cli/appModuleManifest.ts` |

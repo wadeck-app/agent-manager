@@ -7,10 +7,10 @@ import type { ShutdownReason } from '@wadeck-app/singleton-daemon-kit';
 import { getErrorMessage } from '../shared/errors.js';
 import { modelProviderReport } from '@wadeck-app/agent-manager-core/transcript';
 import type { ModelProviderReport } from '@wadeck-app/agent-manager-core/transcript';
-import { cachedReport, createApiServer } from './apiServer.js';
-import type { ApiServer } from './apiServer.js';
-import { createSelfUpdate } from './selfUpdate.js';
-import type { SelfRestartState, SelfUpdate, SelfUpdateOptions } from './selfUpdate.js';
+import { cachedReport, createApiServer } from './api/apiServer.js';
+import type { ApiServer } from './api/apiServer.js';
+import { createSelfUpdate } from './selfupdate/selfUpdate.js';
+import type { SelfRestartState, SelfUpdate, SelfUpdateOptions } from './selfupdate/selfUpdate.js';
 
 /*
  * The daemon process: the session host (owned sessions, decision L1) behind two loopback servers that share one bearer token.

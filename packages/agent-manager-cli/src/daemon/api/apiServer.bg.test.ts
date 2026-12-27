@@ -2,12 +2,12 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanupDaemons, openEvents, startTestDaemon, tempRoot } from './daemonTestKit.js';
-import type { TestDaemon } from './daemonTestKit.js';
+import { cleanupDaemons, openEvents, startTestDaemon, tempRoot } from '../daemonTestKit.js';
+import type { TestDaemon } from '../daemonTestKit.js';
 
 afterEach(cleanupDaemons);
 
-const FAKE_BG = fileURLToPath(new URL('../../../agent-manager-core/src/launch/testSupport/fakeBgClaude.mjs', import.meta.url));
+const FAKE_BG = fileURLToPath(new URL('../../../../agent-manager-core/src/launch/testSupport/fakeBgClaude.mjs', import.meta.url));
 
 interface Agent {
   id: string;

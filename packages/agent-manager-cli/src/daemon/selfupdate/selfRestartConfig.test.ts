@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { removeTempDir } from '../testing/testHelpers.js';
+import { removeTempDir } from '#testing/testHelpers.js';
 import { readDaemonSelfRestart } from './selfRestartConfig.js';
 
 const roots: string[] = [];

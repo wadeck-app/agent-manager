@@ -3,8 +3,8 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { statusOfLaunchError } from './apiServer.js';
-import { cleanupDaemons, startTestDaemon, tempRoot } from './daemonTestKit.js';
-import type { TestDaemon } from './daemonTestKit.js';
+import { cleanupDaemons, startTestDaemon, tempRoot } from '../daemonTestKit.js';
+import type { TestDaemon } from '../daemonTestKit.js';
 
 /*
  * The switch of the host of a session through the daemon API (#71): POST /sessions/:id/switch {target, force?}. The behaviour of the host is tested in

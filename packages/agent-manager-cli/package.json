@@ -4,6 +4,16 @@
   "description": "Source package of the agent-manager command. Published as the generated @wadeck-app/agent-manager-cli (see ci/)",
   "private": true,
   "type": "module",
+  "imports": {
+    "#shared/*.js": {
+      "source": "./src/shared/*.ts",
+      "default": "./dist/shared/*.js"
+    },
+    "#testing/*.js": {
+      "source": "./src/testing/*.ts",
+      "default": "./dist/testing/*.js"
+    }
+  },
   "scripts": {
     "build": "tsc --build tsconfig.json",
     "bundle": "tsx ci/scripts/bundle.ts",

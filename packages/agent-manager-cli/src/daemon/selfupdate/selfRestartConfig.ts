@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { getErrorMessage } from '../shared/errors.js';
+import { getErrorMessage } from '#shared/errors.js';
 
 /** Key of `<config folder>/config.yml`: false = the daemon only reports that it is older than the installed build (D62), never restarts itself (D65). */
 export const DAEMON_SELF_RESTART_KEY = 'daemonSelfRestart';

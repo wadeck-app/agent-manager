@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { removeTempDir } from '../testing/testHelpers.js';
 import { cleanupDaemons, startTestDaemon } from './daemonTestKit.js';
 import { createControlClient } from './daemonClient.js';
-import { fileRestartHistory } from './selfUpdate.js';
-import type { RestartAttempt, SelfUpdateOptions } from './selfUpdate.js';
+import { fileRestartHistory } from './selfupdate/selfUpdate.js';
+import type { RestartAttempt, SelfUpdateOptions } from './selfupdate/selfUpdate.js';
 
 // The daemon wiring of the self-restart (D65): a real runtime on port 0 with the fake claude; the replacement spawn is a fake (no detached process is ever started here).
 

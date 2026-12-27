@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanupDaemons, startTestDaemon } from './daemonTestKit.js';
+import { cleanupDaemons, startTestDaemon } from '../daemonTestKit.js';
 import { cachedReport } from './apiServer.js';
 
 afterEach(cleanupDaemons);

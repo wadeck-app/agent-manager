@@ -11,7 +11,7 @@ Source of the agent-manager CLI: two entry points at the root, the rest grouped 
 - `install/` - own bundle path and record, leftover packages, self-checks.
 - `appmodule/` - app-core registration and module staging.
 - `commands/` - CLI commands.
-- `daemon/` - daemon.
+- `daemon/` - the daemon process, control client and port; `api/` is its session host API, `selfupdate/` its self restart.
 - `framework/` - argument parsing, dispatch, help, run loop.
 - `testing/` - shared test harness.
 - `shared/` - errors, durations, config dir, pid liveness, process inspector.

@@ -7,8 +7,8 @@ import { START_HINT, createControlClient, daemonCallError } from '../daemon/daem
 import type { DaemonCommands } from '../daemon/daemonClient.js';
 import { resolveDaemonPort } from '../daemon/daemonPort.js';
 import { installedVersionOnDisk } from '../daemon/installedVersionOnDisk.js';
-import { readDaemonSelfRestart } from '../daemon/selfRestartConfig.js';
-import { fileRestartHistory } from '../daemon/selfUpdate.js';
+import { readDaemonSelfRestart } from '../daemon/selfupdate/selfRestartConfig.js';
+import { fileRestartHistory } from '../daemon/selfupdate/selfUpdate.js';
 import { startDaemon } from '../daemon/runtime.js';
 import type { DaemonRuntime, DaemonRuntimeOptions, DaemonStatusPayload } from '../daemon/runtime.js';
 import type { Command, CommandOutput, Context } from '../framework/command.js';

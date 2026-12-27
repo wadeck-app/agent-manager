@@ -2,8 +2,8 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { statusOfLaunchError } from './apiServer.js';
-import { cleanupDaemons, startTestDaemon, tempRoot } from './daemonTestKit.js';
-import type { TestDaemon } from './daemonTestKit.js';
+import { cleanupDaemons, startTestDaemon, tempRoot } from '../daemonTestKit.js';
+import type { TestDaemon } from '../daemonTestKit.js';
 
 /*
  * The adoption of an external session through the daemon API (#71 slice A): GET /sessions/:id/adopt-check and POST /sessions/:id/adopt {force?}. The behaviour
