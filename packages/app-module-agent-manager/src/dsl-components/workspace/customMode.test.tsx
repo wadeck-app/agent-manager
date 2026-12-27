@@ -8,7 +8,7 @@ import type { PageActions } from '../detail/permissions/GuardrailsFeedContext.js
 import { pageActionRunners } from '../owned/testActions.js';
 import { stubFetch as stubRoutes } from '../owned/testFetch.js';
 import type { CustomGroupDto, SessionRowDto } from '../shared.js';
-import { applyPatch, reflected } from './useOptimisticRows.js';
+import { applyPatch, reflected } from './state/useOptimisticRows.js';
 import { TrailSlot } from '../ui/TrailSlot.js';
 import { Workspace } from './Workspace.js';
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { runAction } from '../data/http.js';
-import type { FeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
-import type { SessionRowDto } from '../shared.js';
+import { runAction } from '#dsl-components/data/http.js';
+import type { FeedActions } from '#dsl-components/detail/permissions/GuardrailsFeedContext.js';
+import type { SessionRowDto } from '#dsl-components/shared.js';
 import type { GroupWrite, SendGroupRequest } from './useCustomGroups.js';
 import type { OptimisticRows } from './useOptimisticRows.js';
 

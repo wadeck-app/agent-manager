@@ -13,7 +13,7 @@ import { HandOverIcon } from './HandOverIcon.js';
 import { useReportOwnedAction } from '../session/OwnedAction.js';
 import { ReasonList } from './ReasonList.js';
 
-import type { OwnedChange } from '#dsl-components/workspace/useOwnedRows.js';
+import type { OwnedChange } from '#dsl-components/workspace/state/useOwnedRows.js';
 
 const DAEMON_DOWN_TITLE = 'The agent-manager daemon is not running, so the session cannot be handed over. Use the "Start the daemon" button of the New session dialog.';
 

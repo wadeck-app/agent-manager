@@ -11,7 +11,7 @@ import { LiveThreadsProvider } from '../owned/bar/LiveThreads.js';
 import type { OwnedSessionDto } from '../shared.js';
 import { ChatLayoutProvider } from '../ui/ChatLayoutContext.js';
 import { StaleModuleNotice } from '../ui/StaleModuleNotice.js';
-import { useSelectionUntouched } from './useSelectionUntouched.js';
+import { useSelectionUntouched } from './state/useSelectionUntouched.js';
 
 interface WorkspaceProvidersProps {
   /** Every session the page has: a selected id that is not in it any more is dropped. */

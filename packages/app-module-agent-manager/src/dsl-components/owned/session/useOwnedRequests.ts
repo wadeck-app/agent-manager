@@ -3,7 +3,7 @@ import { failureText, runAction } from '#dsl-components/data/http.js';
 import { useFeedActions } from '#dsl-components/detail/permissions/GuardrailsFeedContext.js';
 import type { AgentRow } from '#dsl-components/data/types.js';
 import type { OwnedForgetResponse, OwnedInterruptResponse, OwnedPermissionModeResponse, OwnedSessionDto, OwnedSessionResponse } from '#dsl-components/shared.js';
-import type { OwnedChange } from '#dsl-components/workspace/useOwnedRows.js';
+import type { OwnedChange } from '#dsl-components/workspace/state/useOwnedRows.js';
 import { useReportOwnedAction } from './OwnedAction.js';
 
 export type OwnedPending = 'stop' | 'resume' | 'forget' | 'yolo';

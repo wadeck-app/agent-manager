@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { wireActions, type FeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
+import { wireActions, type FeedActions } from '#dsl-components/detail/permissions/GuardrailsFeedContext.js';
 import { row } from '#commons/situations/sessions.js';
 import type { OptimisticRows } from './useOptimisticRows.js';
 import { useSessionActions } from './useSessionActions.js';

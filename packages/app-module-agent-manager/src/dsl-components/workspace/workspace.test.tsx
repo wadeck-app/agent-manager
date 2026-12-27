@@ -14,8 +14,8 @@ import { SubagentRows } from '../lists/SubagentRows.js';
 import { TreeList } from '../lists/TreeList.js';
 import { ShortcutsHelp } from '../ui/ShortcutsHelp.js';
 import { useCollapsed } from '../ui/useCollapsed.js';
-import { applyPatch, PATCH_TTL_MS, reflected, useOptimisticRows } from './useOptimisticRows.js';
-import { usePageShortcuts, type PageShortcutActions } from './usePageShortcuts.js';
+import { applyPatch, PATCH_TTL_MS, reflected, useOptimisticRows } from './state/useOptimisticRows.js';
+import { usePageShortcuts, type PageShortcutActions } from './state/usePageShortcuts.js';
 
 afterEach(() => {
   window.localStorage.clear();

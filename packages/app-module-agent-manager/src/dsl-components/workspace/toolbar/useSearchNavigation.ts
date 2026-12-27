@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { navTarget } from '../logic/nav.js';
-import { orderedSessionIds } from '../logic/order.js';
-import { agentId } from '../logic/states.js';
-import type { ViewOptions } from '../logic/viewOptions.js';
-import { MODE_LABEL, type CustomGroupDto, type ModeId, type SessionRowDto } from '../shared.js';
-import { focusComposer } from '../ui/hooks.js';
+import { navTarget } from '#dsl-components/logic/nav.js';
+import { orderedSessionIds } from '#dsl-components/logic/order.js';
+import { agentId } from '#dsl-components/logic/states.js';
+import type { ViewOptions } from '#dsl-components/logic/viewOptions.js';
+import { MODE_LABEL, type CustomGroupDto, type ModeId, type SessionRowDto } from '#dsl-components/shared.js';
+import { focusComposer } from '#dsl-components/ui/hooks.js';
 
 interface SearchNavigationInput {
   mode: ModeId;

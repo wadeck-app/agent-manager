@@ -8,7 +8,7 @@ import type { PageActions } from '../detail/permissions/GuardrailsFeedContext.js
 import { pageActionRunners } from '../owned/testActions.js';
 import { stubFetch as stubRoutes } from '../owned/testFetch.js';
 import type { CustomGroupDto, SessionRowDto } from '../shared.js';
-import { useCustomGroups, type GroupWrite, type SendGroupRequest } from './useCustomGroups.js';
+import { useCustomGroups, type GroupWrite, type SendGroupRequest } from './state/useCustomGroups.js';
 import { expectNoticeDetails } from '../ui/noticeTestKit.js';
 import { TrailSlot } from '../ui/TrailSlot.js';
 import { Workspace } from './Workspace.js';

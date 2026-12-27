@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
-import type { FeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
-import { agentId } from '../logic/states.js';
-import type { ModeId, SessionRowDto } from '../shared.js';
-import { remoteAgentRows } from '../remote/remoteRows.js';
-import { useRemotePeers } from '../remote/useRemotePeers.js';
+import type { FeedActions } from '#dsl-components/detail/permissions/GuardrailsFeedContext.js';
+import { agentId } from '#dsl-components/logic/states.js';
+import type { ModeId, SessionRowDto } from '#dsl-components/shared.js';
+import { remoteAgentRows } from '#dsl-components/remote/remoteRows.js';
+import { useRemotePeers } from '#dsl-components/remote/useRemotePeers.js';
 
 /**
  * The agents of the other machines for the Agents page (AGENT-92): ONE poll feeds the lists and the "Other machines" panel. Their rows are read-only and never enter the local rows,

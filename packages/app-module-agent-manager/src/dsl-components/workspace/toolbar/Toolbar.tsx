@@ -1,10 +1,10 @@
 import { CompactSelect, HeaderActions, HorizontalStack, Text, Tooltip } from '@wadeck-app/dsl-ui';
 import type { ReactNode } from 'react';
-import { SelectionEntry } from '../batch/bar/SelectionEntry.js';
-import { useMediaQuery } from '../ui/hooks.js';
-import { SHOW_ALIVE_LABEL, SHOW_ALL_LABEL, type ModeId } from '../shared.js';
-import type { ViewOptions } from '../logic/viewOptions.js';
-import { ShortcutsHelp } from '../ui/ShortcutsHelp.js';
+import { SelectionEntry } from '#dsl-components/batch/bar/SelectionEntry.js';
+import { useMediaQuery } from '#dsl-components/ui/hooks.js';
+import { SHOW_ALIVE_LABEL, SHOW_ALL_LABEL, type ModeId } from '#dsl-components/shared.js';
+import type { ViewOptions } from '#dsl-components/logic/viewOptions.js';
+import { ShortcutsHelp } from '#dsl-components/ui/ShortcutsHelp.js';
 import { ListLayoutMenu } from './ListLayoutMenu.js';
 import { MoreMenu } from './MoreMenu.js';
 import { SearchBox, type SearchBoxProps } from './SearchBox.js';

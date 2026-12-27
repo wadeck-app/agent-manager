@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { applyOwnedDto, rowFromOwned } from '../logic/owned.js';
-import type { OwnedSessionDto, SessionRowDto } from '../shared.js';
+import { applyOwnedDto, rowFromOwned } from '#dsl-components/logic/owned.js';
+import type { OwnedSessionDto, SessionRowDto } from '#dsl-components/shared.js';
 
 /** How long a local change is trusted before the poll wins whatever it says (a failed poll must not freeze a stale state forever). */
 export const OWNED_TTL_MS = 30_000;

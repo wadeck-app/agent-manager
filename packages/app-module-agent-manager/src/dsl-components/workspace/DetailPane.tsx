@@ -5,7 +5,7 @@ import { NotListedAdopt } from '../owned/handover/NotListedAdopt.js';
 import { OwnedActionProvider } from '../owned/session/OwnedAction.js';
 import { RemoteDetail } from '../remote/RemoteDetail.js';
 import { isRemoteId } from '../remote/remoteRows.js';
-import type { OwnedChange } from './useOwnedRows.js';
+import type { OwnedChange } from './state/useOwnedRows.js';
 import type { OwnedSessionDto, SessionRowDto } from '../shared.js';
 
 interface DetailPaneProps {

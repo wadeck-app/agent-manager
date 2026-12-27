@@ -1,12 +1,12 @@
 import { useUrlParam } from '@wadeck-app/dsl-ui';
 import { useCallback, useState } from 'react';
-import { readChatLayout, saveChatLayout, type ChatLayoutVariant } from '../logic/chatLayoutPref.js';
-import { readSavedMode, resolveMode, saveMode } from '../logic/mode.js';
-import type { NoticeItem } from '../logic/notices.js';
-import { readRowLook, rowLookProblemText, saveRowLook } from '../logic/rowLook.js';
+import { readChatLayout, saveChatLayout, type ChatLayoutVariant } from '#dsl-components/logic/chatLayoutPref.js';
+import { readSavedMode, resolveMode, saveMode } from '#dsl-components/logic/mode.js';
+import type { NoticeItem } from '#dsl-components/logic/notices.js';
+import { readRowLook, rowLookProblemText, saveRowLook } from '#dsl-components/logic/rowLook.js';
 import { type RowLook } from '#commons/rowLookVars.js';
-import { readViewOptions, saveViewOptions, type ViewOptions } from '../logic/viewOptions.js';
-import type { ModeId } from '../shared.js';
+import { readViewOptions, saveViewOptions, type ViewOptions } from '#dsl-components/logic/viewOptions.js';
+import type { ModeId } from '#dsl-components/shared.js';
 
 /**
  * What the user chose for this page and the browser keeps: the listing mode, the view options, the look of the rows and the layout of the chat messages. A storage that

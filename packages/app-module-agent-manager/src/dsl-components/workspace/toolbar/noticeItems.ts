@@ -1,4 +1,4 @@
-import { workspaceNotices, actionSummary, type NoticeItem } from '../logic/notices.js';
+import { workspaceNotices, actionSummary, type NoticeItem } from '#dsl-components/logic/notices.js';
 
 type Texts = Parameters<typeof workspaceNotices>[0];
 

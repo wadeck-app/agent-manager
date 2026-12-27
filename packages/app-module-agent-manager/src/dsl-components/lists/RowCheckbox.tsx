@@ -1,5 +1,5 @@
 import { Checkbox, Tooltip } from '@wadeck-app/dsl-ui';
-import { visibleSessionIds } from '../workspace/usePageShortcuts.js';
+import { visibleSessionIds } from '../workspace/state/usePageShortcuts.js';
 import { useSelection } from './selection.js';
 
 /**

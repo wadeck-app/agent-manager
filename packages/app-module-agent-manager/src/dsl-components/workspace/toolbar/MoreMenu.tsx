@@ -1,6 +1,6 @@
 import { CompactSelect, Divider, IconButton, ButtonAction, VerticalStack, Text } from '@wadeck-app/dsl-ui';
-import { ShortcutsHelp } from '../ui/ShortcutsHelp.js';
-import { PanelPopover } from '../ui/PanelPopover.js';
+import { ShortcutsHelp } from '#dsl-components/ui/ShortcutsHelp.js';
+import { PanelPopover } from '#dsl-components/ui/PanelPopover.js';
 import { MoreMenuStructure } from '#dsl-forks/MoreMenuStructure.js';
 import { useState } from 'react';
 

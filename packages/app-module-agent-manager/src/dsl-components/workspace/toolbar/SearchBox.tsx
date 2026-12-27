@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Banner, IconButton, SearchBar, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
-import { OPEN_SEARCH_EVENT, type OpenSearchEvent } from '../ui/hooks.js';
+import { OPEN_SEARCH_EVENT, type OpenSearchEvent } from '#dsl-components/ui/hooks.js';
 
 export interface SearchBoxProps {
   text: string;

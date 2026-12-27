@@ -2,11 +2,11 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { NoticeItem } from '../logic/notices.js';
-import { DEFAULT_VIEW_OPTIONS } from '../logic/viewOptions.js';
-import { focusSearch } from '../ui/hooks.js';
-import { NoticesButton } from '../ui/Notices.js';
-import { TrailSlot } from '../ui/TrailSlot.js';
+import type { NoticeItem } from '#dsl-components/logic/notices.js';
+import { DEFAULT_VIEW_OPTIONS } from '#dsl-components/logic/viewOptions.js';
+import { focusSearch } from '#dsl-components/ui/hooks.js';
+import { NoticesButton } from '#dsl-components/ui/Notices.js';
+import { TrailSlot } from '#dsl-components/ui/TrailSlot.js';
 import { Toolbar, type ToolbarProps } from './Toolbar.js';
 
 const service: UrlParamService = { get: () => null, set: () => undefined };

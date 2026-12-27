@@ -1,4 +1,4 @@
-import type { SessionRowDto } from '../shared.js';
+import type { SessionRowDto } from '#dsl-components/shared.js';
 
 /** The number of live threads of each source session, by lower-cased session id (the dialog of a thread shows the cap before the daemon refuses). */
 export function liveThreadCounter(rows: readonly SessionRowDto[]): (sessionId: string) => number {

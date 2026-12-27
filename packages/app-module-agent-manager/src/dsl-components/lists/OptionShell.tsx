@@ -2,7 +2,7 @@ import type { HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode } from 'react
 import type { AgentRow } from '../data/types.js';
 import { stateTint } from '../logic/herdrRow.js';
 import { agentId } from '../logic/states.js';
-import { visibleSessionIds } from '../workspace/usePageShortcuts.js';
+import { visibleSessionIds } from '../workspace/state/usePageShortcuts.js';
 import { useRowLook } from './RowLookContext.js';
 import { useSelection } from './selection.js';
 import { OptionShellRow } from '#dsl-forks/OptionShellRow.js';

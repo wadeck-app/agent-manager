@@ -1,13 +1,13 @@
 import { ButtonAction, Skeleton, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { ReactNode } from 'react';
-import { SelectedBar, type SelectedBarProps } from '../batch/bar/SelectedBar.js';
-import { CustomList } from '../lists/CustomList.js';
-import { EmptyNote } from '../lists/EmptyNote.js';
-import { GroupsList } from '../lists/GroupsList.js';
-import { InboxList } from '../lists/InboxList.js';
-import { TreeList } from '../lists/TreeList.js';
-import type { ListProps } from '../lists/common.js';
-import { SHOW_ALL_LABEL, type ModeId, type SessionRowDto } from '../shared.js';
+import { SelectedBar, type SelectedBarProps } from '#dsl-components/batch/bar/SelectedBar.js';
+import { CustomList } from '#dsl-components/lists/CustomList.js';
+import { EmptyNote } from '#dsl-components/lists/EmptyNote.js';
+import { GroupsList } from '#dsl-components/lists/GroupsList.js';
+import { InboxList } from '#dsl-components/lists/InboxList.js';
+import { TreeList } from '#dsl-components/lists/TreeList.js';
+import type { ListProps } from '#dsl-components/lists/common.js';
+import { SHOW_ALL_LABEL, type ModeId, type SessionRowDto } from '#dsl-components/shared.js';
 
 const LISTS: Record<ModeId, (props: ListProps) => ReactNode> = {
   tree: TreeList,

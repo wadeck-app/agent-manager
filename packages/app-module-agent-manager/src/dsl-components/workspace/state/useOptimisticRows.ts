@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { SessionRowDto } from '../shared.js';
+import type { SessionRowDto } from '#dsl-components/shared.js';
 
 /** How long a local change is trusted before the server data wins whatever it says (a failed poll must not freeze a stale pin forever). */
 export const PATCH_TTL_MS = 20_000;

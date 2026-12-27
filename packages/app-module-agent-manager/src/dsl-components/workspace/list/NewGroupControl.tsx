@@ -1,6 +1,6 @@
 import { ButtonAction, Dialog, FieldText, FormScope, HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useId, useState } from 'react';
-import { checkGroupName } from '../shared.js';
+import { checkGroupName } from '#dsl-components/shared.js';
 
 /**
  * The "New group" button of the list footer. It opens a small popup ABOVE the footer (an overlay anchored to the footer, so it never pushes the list and fits the

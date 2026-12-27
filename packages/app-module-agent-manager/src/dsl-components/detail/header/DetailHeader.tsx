@@ -10,7 +10,7 @@ import { LivenessChip } from './LivenessChip.js';
 import { LogFilterMenu } from '../log/LogFilterMenu.js';
 import { AdoptAction } from '#dsl-components/owned/handover/AdoptAction.js';
 import { OwnedBar } from '#dsl-components/owned/bar/OwnedBar.js';
-import type { OwnedChange } from '#dsl-components/workspace/useOwnedRows.js';
+import type { OwnedChange } from '#dsl-components/workspace/state/useOwnedRows.js';
 import { HeaderActions } from './HeaderActions.js';
 import { HeaderLine } from './HeaderLine.js';
 import { useSessionStatus } from '../status/model/useSessionStatus.js';

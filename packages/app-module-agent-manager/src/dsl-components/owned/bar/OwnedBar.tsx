@@ -15,7 +15,7 @@ import { DAEMON_DOWN_REASON, useDaemonDown } from '../DaemonState.js';
 import { SwitchAction } from '../handover/SwitchAction.js';
 import { useOwnedRequests } from '../session/useOwnedRequests.js';
 import { useOwnedSession } from '../session/useOwnedSession.js';
-import type { OwnedChange } from '#dsl-components/workspace/useOwnedRows.js';
+import type { OwnedChange } from '#dsl-components/workspace/state/useOwnedRows.js';
 
 export interface OwnedBarProps {
   session: AgentRow;
