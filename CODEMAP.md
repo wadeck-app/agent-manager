@@ -1,0 +1,25 @@
+# CODEMAP
+
+Dictionary concept -> path. Verified entries only; the rest is to be completed by AGENT-107.
+
+## Entry points
+
+| Entry | Path |
+|---|---|
+| CLI | `packages/agent-manager-cli/src/main.ts` |
+| Updater | `packages/agent-manager-cli/src/agent-manager-updater-entry.ts` |
+| Bundle build | `packages/agent-manager-cli/ci/scripts/bundle.ts` |
+| Core (model) | `packages/agent-manager-core/src/index.ts` |
+| app-core module | `packages/app-module-agent-manager` |
+
+## Dictionary
+
+| Concept | Path |
+|---|---|
+| Arg parsing, command contract, dispatch, help, exit codes, run loop | `packages/agent-manager-cli/src/framework/` |
+| CLI commands | `packages/agent-manager-cli/src/commands/` |
+| Daemon | `packages/agent-manager-cli/src/daemon/` |
+| Self update | `packages/agent-manager-cli/src/updater/` |
+| Other CLI root files (config dir, version, app-core registration, notices) | to be completed by AGENT-107 |
+| Core model (registry, liveness) | to be completed by AGENT-107 |
+| Module routes, pages, UI | to be completed by AGENT-107 |

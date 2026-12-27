@@ -4,7 +4,7 @@ import { defaultConfigDir } from './configDir.js';
 import { CliError, getErrorMessage } from './errors.js';
 import { showUpdateNotice } from './noticeGlue.js';
 import { PACKAGE_NAME, UPDATER_BUNDLE_NAME, ownBundlePath } from './ownBundle.js';
-import { run } from './run.js';
+import { run } from './framework/run.js';
 import { currentVersion } from './version.js';
 
 /** The whole standard input. A terminal is refused: a command that needs text there must be piped, never wait on a keyboard. */

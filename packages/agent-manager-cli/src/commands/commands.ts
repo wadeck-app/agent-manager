@@ -1,4 +1,4 @@
-import type { Command } from '../command.js';
+import type { Command } from '../framework/command.js';
 import { CLI_COMMANDS } from './cli.js';
 import { startCommand, statusCommand, stopCommand } from './daemon.js';
 import { LAUNCH_ROOTS_COMMANDS } from './launchRoots.js';

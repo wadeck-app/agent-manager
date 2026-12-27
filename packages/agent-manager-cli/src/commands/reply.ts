@@ -1,7 +1,7 @@
 // agent-manager reply --session <id> [--id <id>] [--origin <label>] -- sends the text read on STDIN to a session of THIS machine through the same reply service as the web route (transports, dedupe by id, rate limit, audit). Run on this machine by another one through `machine run` (AGENT-87, T-37).
 import { DEFAULT_RATE_LIMIT, MAX_TEXT_CHARS, createReplyService, findSentInAudit, implementedTransports, readAudit } from '@wadeck-app/agent-manager-core/reply';
 import { randomUUID } from 'node:crypto';
-import type { Command, CommandOutput } from '../command.js';
+import type { Command, CommandOutput } from '../framework/command.js';
 import { CliError, UsageError } from '../errors.js';
 import { findSession, guarded, readRegistry } from './transport.js';
 

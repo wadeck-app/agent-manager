@@ -1,7 +1,7 @@
 // agent-manager cli register | unregister -- tell app-core where the agent-manager app-module lives, or remove it.
 import { type AppCoreAttempt, attemptStagedRegistration, attemptUnregistration } from '../AppCoreRegistration.js';
 import { resolveAppModuleManifest } from '../appModuleManifest.js';
-import type { Command, CommandOutput } from '../command.js';
+import type { Command, CommandOutput } from '../framework/command.js';
 import { CliError, getErrorMessage } from '../errors.js';
 
 /**

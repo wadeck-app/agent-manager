@@ -4,7 +4,7 @@ import { runSelfCheck } from '@wadeck-app/shared-cli';
 import { devBuildRefusalMessage, isReleaseVersion } from '@wadeck-app/shared-cli/ReleaseVersion';
 import { readChannelFromConfig } from '@wadeck-app/shared-cli/ChannelConfig';
 import { cliLogsCommand, cliRollbackCommand, cliUpdateCommand, cliVersionCommand } from '@wadeck-app/shared-cli/CliMetaCommands';
-import type { Command, CommandOutput } from '../command.js';
+import type { Command, CommandOutput } from '../framework/command.js';
 import { CliError, getErrorMessage } from '../errors.js';
 import { PACKAGE_NAME, UPDATER_BUNDLE_NAME, ownBundlePath } from '../ownBundle.js';
 import { selfChecks } from '../selfChecks.js';

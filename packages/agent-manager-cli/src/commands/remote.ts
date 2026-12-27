@@ -1,6 +1,6 @@
 // agent-manager remote manifest -- prints the ONE allow manifest another machine asks this one for (AGENT-87): pipe it to `machine batch-allow <peer> --manifest -`. Prints and sends nothing.
 import { buildManifest } from '@wadeck-app/agent-manager-core/remote';
-import type { Command, CommandOutput } from '../command.js';
+import type { Command, CommandOutput } from '../framework/command.js';
 
 const manifestCommand: Command = {
   name: 'remote manifest',

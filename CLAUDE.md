@@ -29,6 +29,8 @@ Spec folder: `.claude/specs/2026-11-14_agent-fleet-manager/`.
 | `test-support/` | test isolation: redirects HOME, XDG, `AGENT_MANAGER_CONFIG_DIR`, app-core; guard fails a run that changes the real config folder |
 | `poc/` | M0 measurement scripts (throwaway) |
 
+Where new code goes (LAYOUT-5, `_coordinator/.claude/docs/code-layout.md`): in the right category folder, updating that folder's `README.md` and `CODEMAP.md` in the same commit.
+
 Config dir: `$AGENT_MANAGER_CONFIG_DIR`, else `$XDG_CONFIG_HOME/agent-manager`, else `~/.config/agent-manager`. Version constant injected by esbuild: `__AGENT_MANAGER_CLI_VERSION__`.
 
 ## CLI Development Workflow

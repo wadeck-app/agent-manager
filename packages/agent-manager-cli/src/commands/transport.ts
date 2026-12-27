@@ -11,7 +11,7 @@ import {
   setSessionTransport,
   type TransportsConfig,
 } from '@wadeck-app/agent-manager-core/reply';
-import type { Command, CommandOutput, Context } from '../command.js';
+import type { Command, CommandOutput, Context } from '../framework/command.js';
 import { CliError, UsageError, getErrorMessage } from '../errors.js';
 import { processInspector } from '../processInspector.js';
 

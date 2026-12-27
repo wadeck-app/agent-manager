@@ -2,7 +2,7 @@ import { getErrorMessage } from './errors.js';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { run } from './run.js';
+import { run } from './framework/run.js';
 
 export interface Outcome {
   code: number;

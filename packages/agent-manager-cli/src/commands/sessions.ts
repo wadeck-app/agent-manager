@@ -1,6 +1,6 @@
 // agent-manager sessions list [--json] -- the sessions of the Claude Code registry of THIS machine, the table fields only. Read-only, no daemon. `--json` is what another machine reads through `machine run` (AGENT-87, T-37).
 import { SESSIONS_LIST_SCHEMA, toRemoteRow, type SessionsListPayload } from '@wadeck-app/agent-manager-core/remote';
-import type { Command, CommandOutput } from '../command.js';
+import type { Command, CommandOutput } from '../framework/command.js';
 import { CliError } from '../errors.js';
 import { currentVersion } from '../version.js';
 import { readRegistry } from './transport.js';
