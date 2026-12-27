@@ -4,8 +4,8 @@ import { UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ownedDto, ownedRow, row } from '#commons/situations/sessions.js';
-import { currentActions, renderWithActions as render, stubFetch } from '../owned/testActions.js';
-import { Workspace } from '../workspace/Workspace.js';
+import { currentActions, renderWithActions as render, stubFetch } from '#dsl-components/owned/testActions.js';
+import { Workspace } from '#dsl-components/workspace/Workspace.js';
 import { DetailHeader } from './DetailHeader.js';
 
 afterEach(() => vi.unstubAllGlobals());

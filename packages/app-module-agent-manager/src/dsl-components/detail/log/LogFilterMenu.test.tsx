@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LogEntry, LogResponse } from '../deps.js';
 import { row } from '../deps.js';
-import { DetailHeader } from '../DetailHeader.js';
+import { DetailHeader } from '../header/DetailHeader.js';
 import { resetPending } from '../pending.js';
 import { resetPublishedStatus } from '../status/model/useSessionStatus.js';
 import { answer, assistantText, toolCall, userPrompt } from '#commons/situations/logEntries.js';

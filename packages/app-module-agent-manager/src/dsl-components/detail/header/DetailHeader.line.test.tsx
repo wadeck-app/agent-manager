@@ -1,15 +1,15 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { render } from './permissions/renderWithFeed.js';
+import { render } from '../permissions/renderWithFeed.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_UI_VARIANTS, type UiVariantValues } from '../logic/uiVariants.js';
+import { DEFAULT_UI_VARIANTS, type UiVariantValues } from '#dsl-components/logic/uiVariants.js';
 import { ownedDto, ownedRow, row } from '#commons/situations/sessions.js';
-import { DaemonStateProvider } from '../owned/DaemonState.js';
-import { stubFetch } from '../owned/testFetch.js';
-import { UiVariantsContext } from '../ui/UiVariants.js';
-import type { SessionStatusDto } from './deps.js';
+import { DaemonStateProvider } from '#dsl-components/owned/DaemonState.js';
+import { stubFetch } from '#dsl-components/owned/testFetch.js';
+import { UiVariantsContext } from '#dsl-components/ui/UiVariants.js';
+import type { SessionStatusDto } from '../deps.js';
 import { DetailHeader } from './DetailHeader.js';
-import { publishLogStatus, resetPublishedStatus } from './status/model/useSessionStatus.js';
-import { focusByKeyboard, hoverTip, liveTooltip } from './status/liveTooltip.js';
+import { publishLogStatus, resetPublishedStatus } from '../status/model/useSessionStatus.js';
+import { focusByKeyboard, hoverTip, liveTooltip } from '../status/liveTooltip.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();

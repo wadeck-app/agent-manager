@@ -2,7 +2,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import { render } from '#dsl-components/detail/permissions/renderWithFeed.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { row } from '../deps.js';
-import { DetailHeader } from '../DetailHeader.js';
+import { DetailHeader } from '../header/DetailHeader.js';
 import { LogViewer } from '../log/LogViewer.js';
 import { resetPending } from '../pending.js';
 import { answer, assistantText } from '#commons/situations/logEntries.js';

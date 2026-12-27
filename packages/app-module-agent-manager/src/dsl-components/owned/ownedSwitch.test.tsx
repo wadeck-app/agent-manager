@@ -3,7 +3,7 @@ import { renderHook, screen, waitFor, within } from '@testing-library/react';
 import { FeedHost, render as renderBase } from '../detail/permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DetailHeader } from '../detail/DetailHeader.js';
+import { DetailHeader } from '../detail/header/DetailHeader.js';
 import { ownedDto, ownedRow } from '#commons/situations/sessions.js';
 import { applyOwnedDto, ownedStateChip, rowFromOwned } from '../logic/owned.js';
 import { OwnedStateChip } from './OwnedStateChip.js';

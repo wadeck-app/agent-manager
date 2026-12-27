@@ -4,7 +4,7 @@ import { render } from '../permissions/renderWithFeed.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionStatusDto } from '../deps.js';
 import { row } from '../deps.js';
-import { DetailHeader } from '../DetailHeader.js';
+import { DetailHeader } from '../header/DetailHeader.js';
 import { DEFAULT_UI_VARIANTS } from '#dsl-components/logic/uiVariants.js';
 import { UiVariantsContext } from '#dsl-components/ui/UiVariants.js';
 import { formatSpan, formatTokens } from './model/format.js';

@@ -70,3 +70,4 @@ Dictionary concept -> path. Package paths: `cli` = `packages/agent-manager-cli/s
 | Launch dialogs (New session, Fork, Thread), their fields, daemon-not-running notice | `mod/dsl-components/launch/` (`fields/`, `daemon/`) |
 | Header status line of the open session: chips, formats, fit, live status | `mod/dsl-components/detail/status/` (`chips/`, `model/`) |
 | Permissions panel of the detail pane: bypasses, rules, blocked commands, feed context | `mod/dsl-components/detail/permissions/` (`grants/`, `rules/`) |
+| Detail pane header: name, state, actions, liveness and blocked chips | `mod/dsl-components/detail/header/` |

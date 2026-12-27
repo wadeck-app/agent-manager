@@ -1,6 +1,6 @@
 import { Icon, Tooltip } from '@wadeck-app/dsl-ui';
-import type { AgentRow } from './deps.js';
-import { Chip } from '../ui/Chip.js';
+import type { AgentRow } from '../deps.js';
+import { Chip } from '#dsl-components/ui/Chip.js';
 
 /** The text of the chip and of its tooltip: words, never the colour alone. */
 const CHIP_TEXT = 'Not proved running';

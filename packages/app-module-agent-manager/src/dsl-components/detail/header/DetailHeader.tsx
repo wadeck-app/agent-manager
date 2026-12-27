@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react';
-import type { AgentRow } from '../data/types.js';
-import { ForkDialog } from '../launch/ForkDialog.js';
-import { FORK_MEANING, forkBlockedReason } from '../logic/forkForm.js';
-import { threadChipText } from '../logic/threadForm.js';
-import type { OwnedSessionDto } from '../shared.js';
+import type { AgentRow } from '#dsl-components/data/types.js';
+import { ForkDialog } from '#dsl-components/launch/ForkDialog.js';
+import { FORK_MEANING, forkBlockedReason } from '#dsl-components/logic/forkForm.js';
+import { threadChipText } from '#dsl-components/logic/threadForm.js';
+import type { OwnedSessionDto } from '#dsl-components/shared.js';
 import { ButtonAction, HorizontalStack, Icon, IconButton, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { BlockedChip } from './BlockedChip.js';
 import { LivenessChip } from './LivenessChip.js';
-import { LogFilterMenu } from './log/LogFilterMenu.js';
-import { AdoptAction } from '../owned/AdoptAction.js';
-import { OwnedBar } from '../owned/OwnedBar.js';
-import type { OwnedChange } from '../workspace/useOwnedRows.js';
+import { LogFilterMenu } from '../log/LogFilterMenu.js';
+import { AdoptAction } from '#dsl-components/owned/AdoptAction.js';
+import { OwnedBar } from '#dsl-components/owned/OwnedBar.js';
+import type { OwnedChange } from '#dsl-components/workspace/useOwnedRows.js';
 import { HeaderActions } from './HeaderActions.js';
 import { HeaderLine } from './HeaderLine.js';
-import { useSessionStatus } from './status/model/useSessionStatus.js';
+import { useSessionStatus } from '../status/model/useSessionStatus.js';
 
 export interface DetailHeaderProps {
   session: AgentRow;

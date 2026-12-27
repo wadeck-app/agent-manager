@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DetailHeader } from '../detail/DetailHeader.js';
+import { DetailHeader } from '../detail/header/DetailHeader.js';
 import { ADOPT_POLL_MS } from '../logic/adoptExternal.js';
 import { ownedDto, ownedRow, row } from '#commons/situations/sessions.js';
 import type { AdoptCheckDto, AdoptReadinessDto } from '../shared.js';

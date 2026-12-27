@@ -1,12 +1,12 @@
 import { screen } from '@testing-library/react';
-import { render } from './permissions/renderWithFeed.js';
+import { render } from '../permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { row } from '#commons/situations/sessions.js';
-import { DEFAULT_UI_VARIANTS } from '../logic/uiVariants.js';
-import { DaemonStateProvider } from '../owned/DaemonState.js';
-import { stubFetch } from '../owned/testFetch.js';
-import { UiVariantsContext } from '../ui/UiVariants.js';
+import { DEFAULT_UI_VARIANTS } from '#dsl-components/logic/uiVariants.js';
+import { DaemonStateProvider } from '#dsl-components/owned/DaemonState.js';
+import { stubFetch } from '#dsl-components/owned/testFetch.js';
+import { UiVariantsContext } from '#dsl-components/ui/UiVariants.js';
 import { DetailHeader } from './DetailHeader.js';
 import { LivenessChip, livenessUnproved } from './LivenessChip.js';
 

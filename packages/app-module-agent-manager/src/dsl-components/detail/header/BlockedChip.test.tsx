@@ -1,13 +1,13 @@
 import { screen } from '@testing-library/react';
-import { render } from './permissions/renderWithFeed.js';
+import { render } from '../permissions/renderWithFeed.js';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { row } from '#commons/situations/sessions.js';
-import { stubFetch } from '../owned/testFetch.js';
-import type { GuardrailBlocksDto } from '../shared.js';
+import { stubFetch } from '#dsl-components/owned/testFetch.js';
+import type { GuardrailBlocksDto } from '#dsl-components/shared.js';
 import { BlockedChip } from './BlockedChip.js';
 import { DetailHeader } from './DetailHeader.js';
-import { useRailRequests } from './railRequest.js';
+import { useRailRequests } from '../railRequest.js';
 
 afterEach(() => vi.unstubAllGlobals());
 

@@ -1,8 +1,8 @@
 import { ChipButton } from '@wadeck-app/dsl-ui';
-import type { GuardrailBlocksDto } from '../shared.js';
-import { recentChipLabel, recentChipRows, recentChipTooltip } from '../logic/guardrails.js';
-import { Tooltip } from './deps.js';
-import { requestRailTab } from './railRequest.js';
+import type { GuardrailBlocksDto } from '#dsl-components/shared.js';
+import { recentChipLabel, recentChipRows, recentChipTooltip } from '#dsl-components/logic/guardrails.js';
+import { Tooltip } from '../deps.js';
+import { requestRailTab } from '../railRequest.js';
 
 /**
  * ONE small counter in the header of the open agent: "3 blocked" by a guardrail in the LAST 30 MINUTES, with the categories in its tooltip. Nothing when there is
