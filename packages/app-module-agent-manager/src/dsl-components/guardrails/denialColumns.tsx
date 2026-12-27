@@ -2,9 +2,9 @@ import { Text, type TableColumn } from '@wadeck-app/dsl-ui';
 import { folderName } from '../logic/folderPicker.js';
 import { clockText } from '../logic/guardrails.js';
 import type { DenialDto } from '../shared.js';
-import { DecisionCell } from './DecisionCell.js';
-import { DetailCell } from './DetailCell.js';
-import { SessionIdCell } from './SessionIdCell.js';
+import { DecisionCell } from './cells/DecisionCell.js';
+import { DetailCell } from './cells/DetailCell.js';
+import { SessionIdCell } from './cells/SessionIdCell.js';
 
 /** One row of the denial timeline: the denial and a key that tells it from its neighbours (same second, same session). */
 export type DenialTableRow = { key: string; denial: DenialDto };

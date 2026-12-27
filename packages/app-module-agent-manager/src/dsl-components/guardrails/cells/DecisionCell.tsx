@@ -1,5 +1,5 @@
 import { Badge } from '@wadeck-app/dsl-ui';
-import type { DenialDto } from '../shared.js';
+import type { DenialDto } from '@/dsl-components/shared.js';
 
 export function DecisionCell({ denial }: { denial: DenialDto }) {
   return denial.decision === 'deny' ? (

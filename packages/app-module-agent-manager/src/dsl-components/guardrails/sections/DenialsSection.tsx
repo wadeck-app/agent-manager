@@ -1,10 +1,10 @@
 import { Banner, DataTable, FieldSelect, FieldText, HorizontalStack, RefreshButton, Section, Spinner, Text, ToggleButton, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useCallback, useMemo, useState } from 'react';
-import { denialColumns, type DenialTableRow } from './denialColumns.js';
-import { Empty } from './Empty.js';
-import { PAGE_ROWS, ShowMoreToggle } from './ShowMoreToggle.js';
-import { plural } from '../shared.js';
-import { useDenials, type DenialFilter, type DenialReads } from './useGuardrails.js';
+import { denialColumns, type DenialTableRow } from '../denialColumns.js';
+import { Empty } from '../Empty.js';
+import { PAGE_ROWS, ShowMoreToggle } from '../ShowMoreToggle.js';
+import { plural } from '@/dsl-components/shared.js';
+import { useDenials, type DenialFilter, type DenialReads } from '../useGuardrails.js';
 
 const LIMITS = [50, 100, 250, 500];
 const SESSION_OK = /^[0-9a-f]{0,8}$/i;

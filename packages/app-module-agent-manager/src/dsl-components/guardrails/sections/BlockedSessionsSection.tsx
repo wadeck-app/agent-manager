@@ -1,12 +1,12 @@
 import { DataTable, HorizontalStack, Section, Text, VerticalStack, type TableColumn } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
-import { CategoryList } from './CategoryList.js';
-import { PAGE_ROWS, ShowMoreToggle } from './ShowMoreToggle.js';
-import { folderName } from '../logic/folderPicker.js';
-import type { SessionBlocksDto } from '../shared.js';
-import { Empty } from './Empty.js';
-import { RefusedCell } from './RefusedCell.js';
-import { SessionCell } from './SessionCell.js';
+import { CategoryList } from '../cells/CategoryList.js';
+import { PAGE_ROWS, ShowMoreToggle } from '../ShowMoreToggle.js';
+import { folderName } from '@/dsl-components/logic/folderPicker.js';
+import type { SessionBlocksDto } from '@/dsl-components/shared.js';
+import { Empty } from '../Empty.js';
+import { RefusedCell } from '../cells/RefusedCell.js';
+import { SessionCell } from '../cells/SessionCell.js';
 
 type BlockedRow = { key: string; item: SessionBlocksDto; now: number };
 

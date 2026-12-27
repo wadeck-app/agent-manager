@@ -1,6 +1,6 @@
 import { ButtonAction, HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import { previewOf } from '../logic/guardrails.js';
-import type { DenialDto } from '../shared.js';
+import { previewOf } from '@/dsl-components/logic/guardrails.js';
+import type { DenialDto } from '@/dsl-components/shared.js';
 
 /** The file the tool touched, or the command (when the PIN route gave it, cut with "Show full"), or the reason there is none. */
 export function DetailCell({ denial, withCommands, full, onToggle }: { denial: DenialDto; withCommands: boolean; full: boolean; onToggle: () => void }) {

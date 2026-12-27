@@ -1,5 +1,5 @@
 import { ButtonLink, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
-import { PAGE_BASE } from '../data/http.js';
+import { PAGE_BASE } from '@/dsl-components/data/http.js';
 
 /** A session of the plugin's files: its name and a link to the Agents page when the registry knows it, else the id (full when known, else the 8 characters). */
 export function SessionCell({ sessionId, name }: { sessionId: string; name: string }) {

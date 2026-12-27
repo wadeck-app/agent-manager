@@ -1,6 +1,6 @@
 import { Text } from '@wadeck-app/dsl-ui';
-import { remainingText } from '../logic/guardrails.js';
-import type { SessionBlocksDto } from '../shared.js';
+import { remainingText } from '@/dsl-components/logic/guardrails.js';
+import type { SessionBlocksDto } from '@/dsl-components/shared.js';
 
 /** The three-way sentence of the refused bypass requests: timed out, some refused, none. */
 export function RefusedCell({ item, now }: { item: SessionBlocksDto; now: number }) {

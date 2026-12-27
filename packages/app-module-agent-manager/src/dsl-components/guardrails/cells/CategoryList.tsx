@@ -1,8 +1,8 @@
 import { ButtonAction, CopyButton, HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
-import { bypassCommand } from '../logic/guardrails.js';
-import type { SessionBlocksDto } from '../shared.js';
-import { CELL_CATEGORIES } from './ShowMoreToggle.js';
+import { bypassCommand } from '@/dsl-components/logic/guardrails.js';
+import type { SessionBlocksDto } from '@/dsl-components/shared.js';
+import { CELL_CATEGORIES } from '../ShowMoreToggle.js';
 
 /** The categories of a session: the first three, then "+K more" that opens the cell. */
 export function CategoryList({ blocks }: { blocks: SessionBlocksDto['blocks'] }) {
