@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import * as realFs from 'node:fs/promises';
 import { DurationError, parseDuration } from '../util/duration.js';
 import { getErrorMessage } from '../util/errors.js';
-import { AtomicWriteError, replaceFileAtomic } from '../fsAtomic.js';
+import { AtomicWriteError, replaceFileAtomic } from '../config/fsAtomic.js';
 import { ReplyError, assertSafeId } from './errors.js';
 import { errorCode } from './fsTypes.js';
 import type { ReplyFs } from './fsTypes.js';

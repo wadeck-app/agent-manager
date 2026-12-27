@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises';
 import { join } from 'node:path';
 import { getErrorMessage } from '../util/errors.js';
-import { AtomicWriteError, replaceFileAtomic } from '../fsAtomic.js';
+import { AtomicWriteError, replaceFileAtomic } from '../config/fsAtomic.js';
 import { FolderError } from './errors.js';
 import { checkAbsolutePath, pathKey } from './paths.js';
 

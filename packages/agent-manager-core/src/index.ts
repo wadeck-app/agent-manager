@@ -10,7 +10,7 @@ export type { CommandRunner, IdentityVerdict, KillProof, ProcessFacts, ProcessIn
 export { SESSIONS_DIR_ENV, resolveSessionsDir } from './registry/sessionsDir.js';
 export type { LivenessCheck, RegistryError, RegistryErrorCode, RegistryResult, Session, StatusGroup, UnreadableFile } from './registry/session.js';
 export { DurationError, parseDuration } from './util/duration.js';
-export { CONFIG_DIR_ENV, defaultConfigDir } from './configDir.js';
+export { CONFIG_DIR_ENV, defaultConfigDir } from './config/configDir.js';
 export { CLI_BUNDLE_FILE, CLI_BUNDLE_NAME, CliBundleError, cliBundlePath, readCliBundle, writeCliBundle } from './cliBundle.js';
 export type { CliBundleRecord } from './cliBundle.js';
 export { RESTART_ADVICE, daemonStaleness, isDevVersion, staleSentence } from './daemonVersion.js';

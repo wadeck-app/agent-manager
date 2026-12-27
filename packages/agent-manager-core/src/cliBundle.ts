@@ -2,8 +2,8 @@ import { readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { existsSync, statSync } from 'node:fs';
 import { basename, isAbsolute, join } from 'node:path';
 import { getErrorMessage } from './util/errors.js';
-import { replaceFileAtomic } from './fsAtomic.js';
-import type { AtomicFs } from './fsAtomic.js';
+import { replaceFileAtomic } from './config/fsAtomic.js';
+import type { AtomicFs } from './config/fsAtomic.js';
 
 /**
  * `<config dir>/cli-bundle.json`: where the CLI bundle is, written by the CLI when it registers the module (D78). The staged module lives in the config
