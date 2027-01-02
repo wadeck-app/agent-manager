@@ -2,7 +2,7 @@ import { ButtonAction, FieldText, RadioGroup } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import { checkGroupName, GROUP_SORTS, type CustomGroupDto } from '#dsl-components/shared.js';
 import { SORT_LABEL } from '#dsl-components/logic/customMode.js';
-import { FloatingPanel } from '#dsl-components/ui/FloatingPanel.js';
+import { FloatingPanel } from '#dsl-components/ui/popup/FloatingPanel.js';
 import type { GroupsApi } from '../common.js';
 import { GroupSwatches } from './GroupSwatches.js';
 import { GroupConfigPanelContent } from '#dsl-forks/GroupConfigPanelContent.js';

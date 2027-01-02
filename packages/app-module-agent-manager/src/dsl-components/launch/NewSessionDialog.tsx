@@ -1,7 +1,7 @@
 import { TOOL_CHOICES } from '../logic/launchForm.js';
 import type { ApiError, OwnedSessionDto } from '../shared.js';
 import { Banner, ButtonAction, FieldText, FieldWrapper, FormScope, HorizontalStack, Icon, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import { AppDialog } from '../ui/AppDialog.js';
+import { AppDialog } from '../ui/popup/AppDialog.js';
 import { DaemonNotRunning } from './daemon/DaemonNotRunning.js';
 import { HostChoices } from './fields/HostChoices.js';
 import { ToolFields } from './fields/ToolFields.js';

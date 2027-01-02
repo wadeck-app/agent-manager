@@ -7,7 +7,7 @@ import type { OlderDays } from '#dsl-components/logic/olderSessions.js';
 import type { OlderSession, OlderSessionsOk, OlderSessionsResponse } from '#dsl-components/shared.js';
 import { OlderNotices } from './OlderNotices.js';
 import { OlderRow } from './OlderRow.js';
-import { AppDialog } from '#dsl-components/ui/AppDialog.js';
+import { AppDialog } from '#dsl-components/ui/popup/AppDialog.js';
 import { useNow } from '#dsl-components/ui/hooks.js';
 import { useAdopt } from '../handover/AdoptProvider.js';
 import { DAEMON_DOWN_REASON, useDaemonDown } from '../DaemonState.js';

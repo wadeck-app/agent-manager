@@ -2,7 +2,7 @@ import { ButtonAction, Divider, FieldText, FormScope, HorizontalStack, Icon, Lis
 import { useState, useId } from 'react';
 import type { AgentRow } from '#dsl-components/data/types.js';
 import { checkGroupName } from '#dsl-components/shared.js';
-import { AppDialog } from '#dsl-components/ui/AppDialog.js';
+import { AppDialog } from '#dsl-components/ui/popup/AppDialog.js';
 import type { GroupsApi } from '../common.js';
 
 /**

@@ -11,7 +11,7 @@ import { DaemonNotRunning } from './daemon/DaemonNotRunning.js';
 import { ModelModeOptions } from './fields/ModelModeOptions.js';
 import type { OwnedSessionDto, OwnedSessionResponse } from '../shared.js';
 import { Banner, ButtonAction, FieldText, HorizontalStack, Icon, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
-import { AppDialog } from '../ui/AppDialog.js';
+import { AppDialog } from '../ui/popup/AppDialog.js';
 
 export interface ForkDialogProps {
   /** The session to fork (owned or discovered). */

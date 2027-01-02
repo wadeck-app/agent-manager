@@ -1,5 +1,5 @@
 import { Banner, Collapsible, HorizontalStack, ScrollArea, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import { Chip } from '../ui/Chip.js';
+import { Chip } from '../ui/marks/Chip.js';
 import { attentionOf } from './remoteModel.js';
 import { useNow } from '../ui/hooks.js';
 import { RemotePeerBlock } from './RemotePeerBlock.js';

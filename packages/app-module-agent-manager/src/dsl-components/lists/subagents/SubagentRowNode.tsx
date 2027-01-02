@@ -1,6 +1,6 @@
 import { HorizontalStack, Icon, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { SubagentDto } from '#dsl-components/shared.js';
-import { StatusColumn } from '#dsl-components/ui/StatusColumn.js';
+import { StatusColumn } from '#dsl-components/ui/marks/StatusColumn.js';
 import { InlineSecondary } from '../row/RowSecondary.js';
 
 const INDENT = [0, 1, 2] as const;

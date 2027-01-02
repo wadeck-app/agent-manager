@@ -1,9 +1,9 @@
 import { useContext, useEffect, useRef } from 'react';
 import { ButtonAction, type BannerVariant } from '@wadeck-app/dsl-ui';
-import type { ActionOutcome } from './actionResult.js';
+import type { ActionOutcome } from '../actions/actionResult.js';
 import { SetterContext } from './bannerStackKit.js';
 import { FoldedBanner } from './FoldedBanner.js';
-import { usePendingAction } from './usePendingAction.js';
+import { usePendingAction } from '../actions/usePendingAction.js';
 
 /**
  * A message for the stack of the page (draws nothing itself). Without a stack above it, it is a folded banner of its own, so it never goes missing.

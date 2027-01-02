@@ -3,7 +3,7 @@ import { describeTimeInState } from '../logic/time.js';
 import { STATE_MEANING } from '../logic/states.js';
 import { RemoteMark } from '../lists/row/RemoteMark.js';
 import type { SessionRowDto } from '../shared.js';
-import { StateChip } from '../ui/StateChip.js';
+import { StateChip } from '../ui/marks/StateChip.js';
 import { RemoteReplyBox } from './RemoteReplyBox.js';
 import { lastAnswerAge } from './remoteRows.js';
 

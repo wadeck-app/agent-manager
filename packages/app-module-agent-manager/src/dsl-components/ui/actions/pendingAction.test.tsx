@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { BannerStackProvider } from './BannerStack.js';
-import { BannerStackSlot } from './BannerStackSlot.js';
-import { StackedBanner } from './StackedBanner.js';
+import { BannerStackProvider } from '../banner/BannerStack.js';
+import { BannerStackSlot } from '../banner/BannerStackSlot.js';
+import { StackedBanner } from '../banner/StackedBanner.js';
 import type { ActionResult } from './actionResult.js';
 
 // User feedback 2026-12-06: Retry in the composer banner visibly did nothing. An action that returns a promise shows a busy state, then its result.

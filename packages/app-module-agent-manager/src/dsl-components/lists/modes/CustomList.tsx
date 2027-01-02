@@ -6,7 +6,7 @@ import { STATE_TINT_UNDERLAY } from '#commons/herdrRowClasses.js';
 import { isTypingTarget } from '#dsl-components/logic/nav.js';
 import { agentId } from '#dsl-components/logic/states.js';
 import { tabbableId, useListKeys } from '#dsl-components/ui/hooks.js';
-import { BODY_LOOK } from '#dsl-components/ui/groupLook.js';
+import { BODY_LOOK } from '#dsl-components/ui/marks/groupLook.js';
 import type { ListProps } from '../common.js';
 import { CustomGroupBlock } from '../custom/CustomGroupBlock.js';
 import { DropBar } from '#dsl-forks/DropBar.js';

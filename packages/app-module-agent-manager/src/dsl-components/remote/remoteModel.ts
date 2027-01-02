@@ -1,5 +1,5 @@
 import type { PeerChipKind, RemotePeerDto, RemotePeersOk } from '#commons/remote.js';
-import type { ChipVariant } from '../ui/Chip.js';
+import type { ChipVariant } from '../ui/marks/Chip.js';
 
 /** While a peer is being checked the list is asked again soon; once every peer has answered, as often as the server lets a peer be called (30 s). */
 export const FAST_POLL_MS = 4000;

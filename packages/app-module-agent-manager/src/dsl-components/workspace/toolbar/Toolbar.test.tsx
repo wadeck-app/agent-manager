@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NoticeItem } from '#dsl-components/logic/notices.js';
 import { DEFAULT_VIEW_OPTIONS } from '#dsl-components/logic/viewOptions.js';
 import { focusSearch } from '#dsl-components/ui/hooks.js';
-import { NoticesButton } from '#dsl-components/ui/Notices.js';
+import { NoticesButton } from '#dsl-components/ui/banner/Notices.js';
 import { TrailSlot } from '#dsl-components/ui/TrailSlot.js';
 import { Toolbar, type ToolbarProps } from './Toolbar.js';
 

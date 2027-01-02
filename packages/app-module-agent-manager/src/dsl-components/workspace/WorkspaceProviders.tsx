@@ -10,7 +10,7 @@ import { DaemonStateProvider } from '../owned/DaemonState.js';
 import { LiveThreadsProvider } from '../owned/bar/LiveThreads.js';
 import type { OwnedSessionDto } from '../shared.js';
 import { ChatLayoutProvider } from '../ui/ChatLayoutContext.js';
-import { StaleModuleNotice } from '../ui/StaleModuleNotice.js';
+import { StaleModuleNotice } from '../ui/banner/StaleModuleNotice.js';
 import { useSelectionUntouched } from './state/useSelectionUntouched.js';
 
 interface WorkspaceProvidersProps {

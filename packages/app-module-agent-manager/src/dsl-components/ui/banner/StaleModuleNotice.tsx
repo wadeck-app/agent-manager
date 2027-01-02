@@ -1,5 +1,5 @@
 import { Banner, ButtonAction } from '@wadeck-app/dsl-ui';
-import { useModuleStale } from '../data/staleModule.js';
+import { useModuleStale } from '#dsl-components/data/staleModule.js';
 
 /** Shown when a write was refused twice because the module restarted under the open page (`runAction`): plain words and the way out. */
 export function StaleModuleNotice() {

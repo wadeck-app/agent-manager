@@ -2,7 +2,7 @@ import { Icon, IconButton, ListRow, ListRowGroup, RadioGroup, Text, VerticalStac
 import { useState } from 'react';
 import { MODE_LABEL, MODES, type ModeId } from '#dsl-components/shared.js';
 import type { TreeExpansion, TreeGrouping, ViewOptions } from '#dsl-components/logic/viewOptions.js';
-import { PanelPopover } from '#dsl-components/ui/PanelPopover.js';
+import { PanelPopover } from '#dsl-components/ui/popup/PanelPopover.js';
 import { OptionToggle } from './OptionToggle.js';
 import { ChatLayoutChoices } from '#dsl-components/ui/ChatLayoutChoices.js';
 import { RowLookSection } from './RowLookSection.js';

@@ -14,7 +14,7 @@ import { VIEW_OPTIONS_STORAGE_KEY } from '../logic/viewOptions.js';
 import { tabbableId } from '../ui/hooks.js';
 import { fetchBackedReads } from '#commons/testPageReads.js';
 import { TrailSlot } from '../ui/TrailSlot.js';
-import { expectNoticeDetails } from '../ui/noticeTestKit.js';
+import { expectNoticeDetails } from '../ui/banner/noticeTestKit.js';
 import { AgentWorkspace } from './AgentWorkspace.js';
 
 // The writes of the page (pin, seen, marks...) are `$actions` runners, answered by the `post` of stubFetch; the `$ctx` props reach the workspace through Page.

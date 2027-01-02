@@ -6,7 +6,7 @@ import { ADOPT_POLL_MS, adoptViewOf, confirmsStop } from '#dsl-components/logic/
 import type { AdoptView } from '#dsl-components/logic/adoptExternal.js';
 import { prose } from '#dsl-components/logic/prose.js';
 import type { AdoptCheckDto, AdoptReadinessDto, OwnedAdoptCheckResponse, OwnedAdoptResponse, OwnedSessionDto } from '#dsl-components/shared.js';
-import { AppDialog } from '#dsl-components/ui/AppDialog.js';
+import { AppDialog } from '#dsl-components/ui/popup/AppDialog.js';
 import { ReasonList } from './ReasonList.js';
 
 export interface AdoptTarget {

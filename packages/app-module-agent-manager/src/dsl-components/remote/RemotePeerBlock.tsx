@@ -3,7 +3,7 @@ import { Banner, ButtonAction, CodeBlock, Collapsible, HorizontalStack, ListRowG
 import type { RemoteAskOk, RemotePeerDto } from '#commons/remote.js';
 import { failureText, runAction } from '../data/http.js';
 import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
-import { Chip } from '../ui/Chip.js';
+import { Chip } from '../ui/marks/Chip.js';
 import { CHIP_ICON, CHIP_VARIANT, chipText } from './remoteModel.js';
 import { RemoteReplyBox } from './RemoteReplyBox.js';
 import { RemoteRow } from './RemoteRow.js';

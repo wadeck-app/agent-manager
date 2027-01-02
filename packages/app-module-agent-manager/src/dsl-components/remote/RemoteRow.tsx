@@ -1,6 +1,6 @@
 import { HorizontalStack, ListRow, Text } from '@wadeck-app/dsl-ui';
 import type { RemoteRowDto } from '#commons/remote.js';
-import { StateChip } from '../ui/StateChip.js';
+import { StateChip } from '../ui/marks/StateChip.js';
 
 /**
  * One remote agent: its state, `<machine>/<agent>`, its folder (marked "last answer" when the machine did not answer the last check). The selected one gets the

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getErrorMessage } from '../logic/errorText.js';
+import { getErrorMessage } from '#dsl-components/logic/errorText.js';
 import { checkedLine, type ActionOutcome, type ActionResult } from './actionResult.js';
 
 /** How long the line of a success stays; a failure stays until the next try (it is still true). */

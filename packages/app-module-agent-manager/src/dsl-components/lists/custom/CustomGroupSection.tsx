@@ -2,8 +2,8 @@ import { HorizontalStack, Icon, Text, Tooltip, VerticalStack } from '@wadeck-app
 import type { KeyboardEvent, ReactNode } from 'react';
 import type { AgentRow } from '#dsl-components/data/types.js';
 import type { GroupSection } from '#dsl-components/logic/customGroups.js';
-import { GROUP_LOOK } from '#dsl-components/ui/groupLook.js';
-import { GroupHeaderName, groupHeaderBox } from '#dsl-components/ui/groupHeaderLook.js';
+import { GROUP_LOOK } from '#dsl-components/ui/marks/groupLook.js';
+import { GroupHeaderName, groupHeaderBox } from '#dsl-components/ui/marks/groupHeaderLook.js';
 import { useUiVariant } from '#dsl-components/ui/UiVariants.js';
 import { DropBar } from '#dsl-forks/DropBar.js';
 import { GroupHeaderEnd } from './GroupHeaderEnd.js';

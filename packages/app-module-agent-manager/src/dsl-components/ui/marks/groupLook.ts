@@ -1,4 +1,4 @@
-import { GROUP_COLORS, type GroupColor } from '../shared.js';
+import { GROUP_COLORS, type GroupColor } from '#dsl-components/shared.js';
 
 /** The look of a group color: classes written in full (a class built at run time generates no CSS rule). The colors are the hue tokens of the theme. */
 export const GROUP_LOOK: Record<GroupColor | 'none', { label: string; dot: string; text: string; edge: string }> = {

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { AgentState } from '#dsl-components/logic/states.js';
-import { StatusColumn } from '#dsl-components/ui/StatusColumn.js';
+import { StatusColumn } from '#dsl-components/ui/marks/StatusColumn.js';
 import { GroupHeaderEndFork } from '#dsl-forks/GroupHeaderEndFork.js';
 import { RollupLight } from '../row/RollupLight.js';
 

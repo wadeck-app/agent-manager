@@ -12,7 +12,7 @@ import { Highlight } from '../lists/row/Highlight.js';
 import { GroupsList } from '../lists/modes/GroupsList.js';
 import { SubagentRows } from '../lists/subagents/SubagentRows.js';
 import { TreeList } from '../lists/modes/TreeList.js';
-import { ShortcutsHelp } from '../ui/ShortcutsHelp.js';
+import { ShortcutsHelp } from '../ui/popup/ShortcutsHelp.js';
 import { useCollapsed } from '../ui/useCollapsed.js';
 import { applyPatch, PATCH_TTL_MS, reflected, useOptimisticRows } from './state/useOptimisticRows.js';
 import { usePageShortcuts, type PageShortcutActions } from './state/usePageShortcuts.js';

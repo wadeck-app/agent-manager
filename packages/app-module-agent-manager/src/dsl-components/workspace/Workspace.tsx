@@ -9,7 +9,7 @@ import { BatchAddBypassUrlDialog } from '../batch/bypass/BatchAddBypassUrlDialog
 import { filterSessions, parseQuery } from '../logic/fuzzy.js';
 import { agentId } from '../logic/states.js';
 import type { CustomGroupDto, ApiError, OwnedSessionDto, SessionRowDto } from '../shared.js';
-import { NoticesButton } from '../ui/Notices.js';
+import { NoticesButton } from '../ui/banner/Notices.js';
 import { noticeItemsOf } from './toolbar/noticeItems.js';
 import { useNow } from '../ui/hooks.js';
 import { DetailPane } from './DetailPane.js';
@@ -141,7 +141,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
   });
   const nav = useSearchNavigation({ mode, options, tab: tabParam, rows, shownRows, groups: grouped.api.groups, selectedId, selected, select });
 
-  // The problems of the page, behind the notices button of the toolbar (a short title, detail text, copy fix and dismiss per notice): see ui/Notices.tsx.
+  // The problems of the page, behind the notices button of the toolbar (a short title, detail text, copy fix and dismiss per notice): see ui/banner/Notices.tsx.
   const noticeItems = noticeItemsOf({ modeNotices: prefs.modeNotices, otherNotices: prefs.otherNotices, searchNote: nav.searchNote, clearSearchNote: nav.clearSearchNote, actionError: actions.actionError, clearActionError: () => actions.setActionError(''), texts: { ownedDownText, ownedStateErrorText, daemonStaleText, unreadableText, guardrailsErrorText, userStateError } });
   const withGroups = mode === 'tree' || mode === 'custom';
 

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
 import { describe, expect, it } from 'vitest';
 import { stubFetch } from '../owned/testFetch.js';
-import { expectNoticeDetails } from '../ui/noticeTestKit.js';
+import { expectNoticeDetails } from '../ui/banner/noticeTestKit.js';
 import { TrailSlot } from '../ui/TrailSlot.js';
 import { Workspace } from './Workspace.js';
 

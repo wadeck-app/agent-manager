@@ -4,7 +4,7 @@ import { useFeedActions } from '#dsl-components/detail/permissions/GuardrailsFee
 import type { AgentRow } from '#dsl-components/data/types.js';
 import { isBgOwned, isWebOwned } from '#dsl-components/logic/owned.js';
 import type { HcPermissionDecisionResponse, HcPermissionPromptDto } from '#dsl-components/shared.js';
-import { StackedBanner } from '#dsl-components/ui/StackedBanner.js';
+import { StackedBanner } from '#dsl-components/ui/banner/StackedBanner.js';
 import { HcPermissionPrompt } from './HcPermissionPrompt.js';
 import { useHcPermission } from './useHcPermission.js';
 import { HcPermissionCardHost } from '#dsl-forks/HcPermissionCardHost.js';
@@ -73,7 +73,7 @@ export function HcPermissionCard({ session }: { session: AgentRow }) {
   const prompt = answer?.state === 'prompt' && !answered.has(answer.prompt.promptId) ? answer.prompt : undefined;
   const unsupported = answer?.state === 'unsupported' ? answer : undefined;
   const warned = feedback !== undefined && feedback.warn;
-  // The messages go to the one banner of the detail pane (see ui/BannerStack.tsx); the card itself stays only for the dialog and the answer that went through.
+  // The messages go to the one banner of the detail pane (see ui/banner/BannerStack.tsx); the card itself stays only for the dialog and the answer that went through.
   const hasBody = prompt !== undefined || (feedback !== undefined && !feedback.warn);
   return (
     <>

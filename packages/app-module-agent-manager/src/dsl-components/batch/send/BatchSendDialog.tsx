@@ -6,7 +6,7 @@ import { useFeedActions } from '#dsl-components/detail/permissions/GuardrailsFee
 import { agentId } from '#dsl-components/logic/states.js';
 import type { BatchRecipientResult, BatchRecipientState, BatchReplyResponse } from '#dsl-components/shared.js';
 import { prose } from '#dsl-components/logic/prose.js';
-import { AppDialog } from '#dsl-components/ui/AppDialog.js';
+import { AppDialog } from '#dsl-components/ui/popup/AppDialog.js';
 import { MAX_BATCH_RECIPIENTS, previewText, resultsText, retryableIds, sendBlockText, STATE_WORDS, summaryText } from './batchModel.js';
 import { useRecipientChecks } from './useRecipientChecks.js';
 

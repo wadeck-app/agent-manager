@@ -1,6 +1,6 @@
 import { Banner, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { SubagentRowNode } from './SubagentRowNode.js';
-import { PendingButton } from '#dsl-components/ui/PendingButton.js';
+import { PendingButton } from '#dsl-components/ui/actions/PendingButton.js';
 import { useSubagents } from '#dsl-components/data/useSubagents.js';
 
 /** The sub-agents of an expanded session, loaded when the row opens. Their logs are not served: they are listed, not selectable. */

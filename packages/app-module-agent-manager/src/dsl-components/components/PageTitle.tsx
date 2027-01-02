@@ -1,7 +1,7 @@
 import { PageHeader } from '@wadeck-app/dsl-ui';
 import { guardrailsNoticesOf, registryNotices } from '../logic/notices.js';
 import type { GuardrailsOverviewDto } from '../shared.js';
-import { NoticesButton } from '../ui/Notices.js';
+import { NoticesButton } from '../ui/banner/Notices.js';
 
 export interface PageTitleProps {
   /** The one h1 of the page. */

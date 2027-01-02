@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { StaleModuleNotice } from '../ui/StaleModuleNotice.js';
+import { StaleModuleNotice } from '../ui/banner/StaleModuleNotice.js';
 import { runAction } from './http.js';
 import { resetModuleStale } from './staleModule.js';
 

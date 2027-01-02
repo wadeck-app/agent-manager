@@ -6,8 +6,8 @@ import type { HcPermissionPromptDto } from '#dsl-components/shared.js';
 import { HcPermissionCard, wantsHcCard } from './HcPermissionCard.js';
 import { renderWithActions as render, stubFetch } from '../testActions.js';
 import { render as renderBare } from '#dsl-components/detail/permissions/renderWithFeed.js';
-import { BannerStackProvider } from '#dsl-components/ui/BannerStack.js';
-import { BannerStackSlot } from '#dsl-components/ui/BannerStackSlot.js';
+import { BannerStackProvider } from '#dsl-components/ui/banner/BannerStack.js';
+import { BannerStackSlot } from '#dsl-components/ui/banner/BannerStackSlot.js';
 import type { Call } from '../testFetch.js';
 
 afterEach(() => {

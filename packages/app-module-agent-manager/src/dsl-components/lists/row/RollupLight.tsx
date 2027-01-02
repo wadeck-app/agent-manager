@@ -1,6 +1,6 @@
 import { HorizontalStack, Tooltip } from '@wadeck-app/dsl-ui';
 import { STATE_LABEL, type AgentState } from '#dsl-components/logic/states.js';
-import { StatusColumn } from '#dsl-components/ui/StatusColumn.js';
+import { StatusColumn } from '#dsl-components/ui/marks/StatusColumn.js';
 import { LightNode } from './LightNode.js';
 
 /** Fork @upstream StateLight: The most urgent state of a group, in the same column and the same marks as the rows (a group header shows it folded or not, where it says something).

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FolderCheckResponse, FolderListResponse, FolderRecentResponse, FolderRootsResponse, FolderSearchResponse } from '../shared.js';
-import type { ActionResult } from '../ui/actionResult.js';
-import { useSettlers } from '../ui/useSettlers.js';
+import type { ActionResult } from '../ui/actions/actionResult.js';
+import { useSettlers } from '../ui/actions/useSettlers.js';
 import { useFeedActions, type FeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { failureText, runAction } from './http.js';
 

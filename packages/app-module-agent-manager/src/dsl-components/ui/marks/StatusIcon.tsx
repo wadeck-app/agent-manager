@@ -1,6 +1,6 @@
 import { Icon } from '@wadeck-app/dsl-ui';
 import { STATE_LOOK, STATE_ICON_NAMES } from './stateLook.js';
-import type { AgentState } from '../logic/states.js';
+import type { AgentState } from '#dsl-components/logic/states.js';
 
 export interface StatusIconProps {
   state: AgentState;

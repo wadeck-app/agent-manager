@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LogResponse, SubagentDto } from '../shared.js';
-import type { ActionResult } from '../ui/actionResult.js';
-import { useSettlers } from '../ui/useSettlers.js';
+import type { ActionResult } from '../ui/actions/actionResult.js';
+import { useSettlers } from '../ui/actions/useSettlers.js';
 import { useFeedActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { runAction } from './http.js';
 

@@ -4,7 +4,7 @@ import { runAction } from '#dsl-components/data/http.js';
 import type { AgentRow } from '#dsl-components/data/types.js';
 import { useFeedActions } from '#dsl-components/detail/permissions/GuardrailsFeedContext.js';
 import type { BatchRevokeOk, BatchRevokeResult, BatchRevokeStatus, CliGrantDto } from '#dsl-components/shared.js';
-import { AppDialog } from '#dsl-components/ui/AppDialog.js';
+import { AppDialog } from '#dsl-components/ui/popup/AppDialog.js';
 import { bypassesOf, groupGrants, MAX_BATCH_GRANT_SESSIONS, MAX_BATCH_REVOKE_ITEMS, revokeConfirmLine, revokeResultsText, revokeSummaryText, sessionsOf, type GrantEntry } from './batchBypass.js';
 import { ReadProblems } from './ReadProblems.js';
 import { useBatchGrants } from './useBatchReads.js';

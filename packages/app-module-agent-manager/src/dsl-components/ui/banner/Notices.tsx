@@ -1,8 +1,8 @@
 import { Banner, ButtonAction, HorizontalStack, IconButton, NoticeList, NoticeRow, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useCallback, useMemo, useState } from 'react';
-import { dismissNotice, isDismissed, noticeRowProps, readDismissed, restoreNotices, worstTone, type NoticeItem, type StoreResult } from '../logic/notices.js';
-import { plural } from '../shared.js';
-import { PanelPopover } from './PanelPopover.js';
+import { dismissNotice, isDismissed, noticeRowProps, readDismissed, restoreNotices, worstTone, type NoticeItem, type StoreResult } from '#dsl-components/logic/notices.js';
+import { plural } from '#dsl-components/shared.js';
+import { PanelPopover } from '../popup/PanelPopover.js';
 
 /** One or two digits fit the 16 px badge; above 9 it reads "9+" (the button name keeps the real number). */
 const badgeText = (count: number): string => (count > 9 ? '9+' : String(count));

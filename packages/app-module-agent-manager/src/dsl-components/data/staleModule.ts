@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 /**
  * The page has lost its link with the module (the module restarted and a new token did not help): one flag for the whole page, shown by
- * `ui/StaleModuleNotice.tsx` with a Reload button. A store of its own because the writes (`runAction`) are far from where the notice sits.
+ * `ui/banner/StaleModuleNotice.tsx` with a Reload button. A store of its own because the writes (`runAction`) are far from where the notice sits.
  */
 let stale = false;
 const listeners = new Set<() => void>();

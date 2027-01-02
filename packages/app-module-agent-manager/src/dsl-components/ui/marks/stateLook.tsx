@@ -1,6 +1,6 @@
 import type { ChipVariant } from './Chip.js';
 import { STATE_EDGE } from '#commons/groupHeaderLook.js';
-import { STATE_LABEL, type AgentState, type GroupId } from '../logic/states.js';
+import { STATE_LABEL, type AgentState, type GroupId } from '#dsl-components/logic/states.js';
 
 /**
  * How a state looks. Colour only through the semantic tokens of dsl-ui (hue tokens where the colour is the meaning); the shape differs per state too

@@ -1,6 +1,6 @@
 import { Banner, ButtonAction, HorizontalStack, Icon, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { HcPermissionPromptDto } from '#dsl-components/shared.js';
-import { Chip } from '#dsl-components/ui/Chip.js';
+import { Chip } from '#dsl-components/ui/marks/Chip.js';
 import { PermissionInput } from './PermissionInput.js';
 
 /** The dialog the terminal shows: what it asks, the command in full (folded when large), the warning that a click types a key, and the two buttons. */

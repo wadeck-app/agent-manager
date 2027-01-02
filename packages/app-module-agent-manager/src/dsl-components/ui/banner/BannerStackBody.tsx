@@ -1,5 +1,5 @@
 import { ButtonAction, HorizontalStack, VerticalStack, Text } from '@wadeck-app/dsl-ui';
-import { prose } from '../logic/prose.js';
+import { prose } from '#dsl-components/logic/prose.js';
 import { Banner } from '@wadeck-app/dsl-ui';
 import { BannerDetails } from './BannerDetails.js';
 import { headlineOf, type StackedItem } from './bannerStackKit.js';

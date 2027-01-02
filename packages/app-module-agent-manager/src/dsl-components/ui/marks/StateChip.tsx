@@ -1,6 +1,6 @@
 import { Chip } from './Chip.js';
 import { STATE_LOOK, STATE_VARIANT, STATE_ICON_NAMES } from './stateLook.js';
-import type { AgentState } from '../logic/states.js';
+import type { AgentState } from '#dsl-components/logic/states.js';
 
 /**
  * The pill of a state, as the header of the Agents page draws it: icon and word, the colour of the state (never the only signal: the icon shape and the word
