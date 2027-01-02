@@ -78,4 +78,5 @@ Dictionary concept -> path. Package paths: `cli` = `packages/agent-manager-cli/s
 | Lists of agents: Tree, Groups, Inbox, Custom modes, rows, row actions, custom groups, sub-agent rows | `mod/dsl-components/lists/` (`modes/`, `custom/`, `row/`, `rowactions/`, `subagents/`) |
 | Shared UI parts: dialogs, popovers, banner, notices, chips, state marks, pending button | `mod/dsl-components/ui/` (`popup/`, `banner/`, `marks/`, `actions/`) |
 | Pure rules of the pages (no React): dialog forms, list order and grouping, log marks, address state | `mod/dsl-components/logic/` (`forms/`, `list/`, `log/`, `urls/`) |
+| Mock-data scenarios of the Agents page and their tests | `mod/dsl-scenarios/` (`data/`, `pages/`, `writes/`) |
 | Conversation log of a session: viewer, rows, sub-agents, tool calls, sent messages, threads | `mod/dsl-components/detail/log/` (`rows/`, `frame/`, `body/`, `filters/`, `tools/`, `send/`, `thread/`, `subagents/`) |

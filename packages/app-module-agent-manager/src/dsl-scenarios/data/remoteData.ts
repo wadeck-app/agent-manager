@@ -1,6 +1,6 @@
 import type { ScenarioHandler, ScenarioRequest } from '@wadeck-app/app-core-sdk/scenarios';
-import type { RemotePeersOk, RemoteReplyOk } from '../commons/remote.js';
-import { REMOTE_API, REMOTE_SHOP, remoteList, remotePeer, remoteRow } from '../commons/situations/remote.js';
+import type { RemotePeersOk, RemoteReplyOk } from '#commons/remote.js';
+import { REMOTE_API, REMOTE_SHOP, remoteList, remotePeer, remoteRow } from '#commons/situations/remote.js';
 
 /*
  * Mock backend of the agents of the other machines (AGENT-87, T-37). Nothing here talks to a machine: every state of a peer that is hard to reach in the real app

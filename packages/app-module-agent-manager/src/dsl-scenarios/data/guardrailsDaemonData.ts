@@ -1,5 +1,5 @@
 import type { ScenarioHandler } from '@wadeck-app/app-core-sdk/scenarios';
-import type { DenialDto, DenialsDto, GuardrailsOverviewDto } from '../commons/guardrails.js';
+import type { DenialDto, DenialsDto, GuardrailsOverviewDto } from '#commons/guardrails.js';
 
 const BASE = '/api/modules/agent-manager';
 const MINUTE = 60_000;

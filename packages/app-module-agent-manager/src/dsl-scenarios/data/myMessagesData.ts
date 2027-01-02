@@ -1,4 +1,4 @@
-import type { LogEntry } from '../commons/api.js';
+import type { LogEntry } from '#commons/api.js';
 import { compactionEntries } from './compactionData.js';
 
 /*

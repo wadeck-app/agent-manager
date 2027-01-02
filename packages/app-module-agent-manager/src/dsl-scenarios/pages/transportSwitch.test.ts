@@ -1,6 +1,6 @@
 import type { ScenarioRequest } from '@wadeck-app/app-core-sdk/scenarios';
 import { describe, expect, it } from 'vitest';
-import scenarios from './index.js';
+import scenarios from '../index.js';
 
 const BASE = '/api/modules/agent-manager/sessions/:id';
 

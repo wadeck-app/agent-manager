@@ -1,8 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearLogImageCache } from '../dsl-components/detail/log/body/useLogImages.js';
-import { IMAGES_ID } from './imagesData.js';
+import { clearLogImageCache } from '#dsl-components/detail/log/body/useLogImages.js';
+import { IMAGES_ID } from '../data/imagesData.js';
 import { mountPage } from './pageHarness.js';
 
 beforeEach(() => {

@@ -1,10 +1,10 @@
 import type { ScenarioRequest } from '@wadeck-app/app-core-sdk/scenarios';
 import { describe, expect, it } from 'vitest';
-import type { OwnedListOk, ReplyStatusOk, SessionsOk } from '../commons/api.js';
-import { composerBlock } from '../dsl-components/detail/composer/composerBlock.js';
-import { switchViewOf } from '../dsl-components/logic/forms/adoptSwitch.js';
-import { isLiveWeb } from '../dsl-components/logic/owned.js';
-import scenarios from './index.js';
+import type { OwnedListOk, ReplyStatusOk, SessionsOk } from '#commons/api.js';
+import { composerBlock } from '#dsl-components/detail/composer/composerBlock.js';
+import { switchViewOf } from '#dsl-components/logic/forms/adoptSwitch.js';
+import { isLiveWeb } from '#dsl-components/logic/owned.js';
+import scenarios from '../index.js';
 
 const BASE = '/api/modules/agent-manager';
 // The held POST must outlast any test or any sitting of the user: more than the 2 minutes after which the page draws other pending things as unconfirmed.

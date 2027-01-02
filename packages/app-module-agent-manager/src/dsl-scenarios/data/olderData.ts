@@ -1,5 +1,5 @@
 import type { ScenarioHandler } from '@wadeck-app/app-core-sdk/scenarios';
-import type { ApiError, OlderSession, OlderSessionsOk } from '../commons/api.js';
+import type { ApiError, OlderSession, OlderSessionsOk } from '#commons/api.js';
 
 /*
  * Mock backend of "Resume a past session" (AGENT-18): GET /sessions/older. Every state of the dialog that the real folder cannot hold on demand (a read that never

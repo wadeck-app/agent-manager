@@ -1,4 +1,4 @@
-import type { LogEntry } from '../commons/api.js';
+import type { LogEntry } from '#commons/api.js';
 
 /*
  * The transcript of the scenario `compaction`: the lines Claude Code writes for a manual /compact (boundary, summary, caveat, command, output, hook

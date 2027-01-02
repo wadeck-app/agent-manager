@@ -1,7 +1,7 @@
 import type { ScenarioRequest } from '@wadeck-app/app-core-sdk/scenarios';
 import { describe, expect, it } from 'vitest';
-import type { CustomGroupDto, SessionRowDto, SessionsOk } from '../commons/api.js';
-import scenarios from './index.js';
+import type { CustomGroupDto, SessionRowDto, SessionsOk } from '#commons/api.js';
+import scenarios from '../index.js';
 
 const BASE = '/api/modules/agent-manager';
 

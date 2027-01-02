@@ -1,6 +1,6 @@
 import type { ScenarioRequest } from '@wadeck-app/app-core-sdk/scenarios';
-import type { ImageOk, LogEntry } from '../commons/api.js';
-import { markMessage } from '../commons/errorMarks.js';
+import type { ImageOk, LogEntry } from '#commons/api.js';
+import { markMessage } from '#commons/errorMarks.js';
 
 /** The session of the scenario "log-images". */
 export const IMAGES_ID = '00000000-0000-4000-8000-000000000081';

@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { COMPACTION_ID } from './compactionData.js';
+import { COMPACTION_ID } from '../data/compactionData.js';
 import { mountPage } from './pageHarness.js';
 
 beforeEach(() => {

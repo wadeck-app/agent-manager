@@ -38,12 +38,12 @@ import type {
 import { markMessage } from '../commons/errorMarks.js';
 import { ownedDto as baseOwnedDto, row as baseRow } from '../commons/situations/sessions.js';
 import { forkNameOf } from '../commons/forkName.js';
-import { emptyEntries, MANY_COUNT, manyEntries, kindsEntries, MY_MESSAGES_IDS, olderPage, olderTail } from './myMessagesData.js';
-import { COMPACTION_ID, compactionEntries } from './compactionData.js';
-import { OLDER_DAEMON_DOWN, olderHandlers, type OlderVariant } from './olderData.js';
-import { remoteHandlers, type RemoteVariant } from './remoteData.js';
-import { IMAGES_ID, imagesEntries, imagesHandler } from './imagesData.js';
-import { guardrailsDaemonRoutes } from './guardrailsDaemonData.js';
+import { emptyEntries, MANY_COUNT, manyEntries, kindsEntries, MY_MESSAGES_IDS, olderPage, olderTail } from './data/myMessagesData.js';
+import { COMPACTION_ID, compactionEntries } from './data/compactionData.js';
+import { OLDER_DAEMON_DOWN, olderHandlers, type OlderVariant } from './data/olderData.js';
+import { remoteHandlers, type RemoteVariant } from './data/remoteData.js';
+import { IMAGES_ID, imagesEntries, imagesHandler } from './data/imagesData.js';
+import { guardrailsDaemonRoutes } from './data/guardrailsDaemonData.js';
 import { checkGroupName, GROUP_COLORS, GROUP_SORTS, isGroupColor, isGroupSort, MAX_GROUPS, placeMember } from '../commons/groups.js';
 import { MAX_BATCH_GRANT_PAIRS, MAX_CATEGORIES_PER_GRANT, type BatchGrantResult, type BatchGrantsOk, type BatchRevokeOk, type BatchRevokeResult, type CliGrantDto, type GrantsAddedDto, type GrantDto, type GrantModeDto, type GrantRevokedDto, type GuardrailBlocksDto, type GuardrailsOverviewDto, type RuleCategoryDto, type SessionGrantsDto, type SessionRulesDto } from '../commons/guardrails.js';
 

@@ -1,8 +1,8 @@
 import type { ScenarioRequest } from '@wadeck-app/app-core-sdk/scenarios';
 import { describe, expect, it } from 'vitest';
-import type { SessionsOk } from '../commons/api.js';
-import type { GrantsAddedDto, GrantRevokedDto, GuardrailsOverviewDto, SessionGrantsDto } from '../commons/guardrails.js';
-import scenarios from './index.js';
+import type { SessionsOk } from '#commons/api.js';
+import type { GrantsAddedDto, GrantRevokedDto, GuardrailsOverviewDto, SessionGrantsDto } from '#commons/guardrails.js';
+import scenarios from '../index.js';
 
 const BASE = '/api/modules/agent-manager';
 

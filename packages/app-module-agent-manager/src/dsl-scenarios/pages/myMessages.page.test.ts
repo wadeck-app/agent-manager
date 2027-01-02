@@ -1,9 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetDrafts } from '../dsl-components/detail/composer/draft/draftStore.js';
-import { LOG_MARKS_STORAGE_KEY } from '../dsl-components/logic/log/logMarkPrefs.js';
-import { MANY_COUNT } from './myMessagesData.js';
+import { resetDrafts } from '#dsl-components/detail/composer/draft/draftStore.js';
+import { LOG_MARKS_STORAGE_KEY } from '#dsl-components/logic/log/logMarkPrefs.js';
+import { MANY_COUNT } from '../data/myMessagesData.js';
 import { mountPage } from './pageHarness.js';
 
 const MANY = `My messages: ${MANY_COUNT} sent`;
