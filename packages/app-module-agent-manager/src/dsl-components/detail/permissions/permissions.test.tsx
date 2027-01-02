@@ -7,7 +7,7 @@ import { overview } from '#commons/situations/permissions.js';
 import { permissionsOf, row } from '../deps.js';
 import type { CliGrantDto, GrantDto, SessionGrantsDto } from '../deps.js';
 import { stubFetch } from '#dsl-components/owned/testFetch.js';
-import { SubagentAside, type RailTab } from '../log/SubagentAside.js';
+import { SubagentAside, type RailTab } from '../log/subagents/SubagentAside.js';
 import { PermissionsPanel } from './PermissionsPanel.js';
 import type { CliGrantsState, SessionGrantsFeed } from './grants/useSessionGrants.js';
 

@@ -1,5 +1,5 @@
 import type { LogEntry } from '../deps.js';
-import { toolLabel } from './toolChips.js';
+import { toolLabel } from './tools/toolChips.js';
 
 export type ToolCall = Extract<LogEntry, { kind: 'tool-call' }>;
 

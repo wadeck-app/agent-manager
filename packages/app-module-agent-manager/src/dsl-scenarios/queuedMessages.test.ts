@@ -2,7 +2,7 @@ import type { ScenarioRequest } from '@wadeck-app/app-core-sdk/scenarios';
 import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { LogOk, SessionsOk } from '../commons/api.js';
-import { markQueue } from '../dsl-components/detail/log/queueRows.js';
+import { markQueue } from '../dsl-components/detail/log/send/queueRows.js';
 import { describeEntry } from '../dsl-components/detail/log/rowModel.js';
 import scenarios from './index.js';
 

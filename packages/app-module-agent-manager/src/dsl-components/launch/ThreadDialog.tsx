@@ -28,7 +28,7 @@ export interface ThreadDialogProps {
 /**
  * The Thread dialog, a compact Fork on one message: a title and one short line, the message as a two-line preview (show full on demand), a name, the model and
  * permission mode folded in "Options", the folder as a small muted line. The daemon being down is one compact line with its button. The page keeps it open through
- * the address (`?thread=<message id>`, see detail/log/useThreadParam.ts), so a reload or a pasted link reopens it. Model and mode start at the ones of the source when it is an owned session (its record
+ * the address (`?thread=<message id>`, see detail/log/thread/useThreadParam.ts), so a reload or a pasted link reopens it. Model and mode start at the ones of the source when it is an owned session (its record
  * knows them; the button waits until the record is read, so nothing is sent from a guess), else Claude Code decides. The cap of live threads shows as a caption
  * from two on and as an error (the start is off) when it is reached; the refusals of the daemon (unknown message) are shown with their fix and the dialog stays open.
  */

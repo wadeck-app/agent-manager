@@ -1,7 +1,7 @@
 import { CodeBlock, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { ReactNode } from 'react';
 import type { LogEntry, ReplyMessageDto } from '../deps.js';
-import { peerText } from './reconcile.js';
+import { peerText } from './send/reconcile.js';
 import { firstLine, formatDuration } from './format.js';
 import { MessageImages } from './MessageImages.js';
 import { ShortenedText } from './ShortenedText.js';

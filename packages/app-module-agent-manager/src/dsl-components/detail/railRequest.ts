@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { RailTab } from './log/SubagentAside.js';
+import type { RailTab } from './log/subagents/SubagentAside.js';
 
 /**
  * The header asks the panel beside the log (which it does not own) to show a tab: the blocked chip opens the Permissions tab. A request is an event, not a state:

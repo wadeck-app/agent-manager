@@ -1,6 +1,6 @@
 import type { Row } from '#dsl-components/detail/log/grouping.js';
 import type { LogEntry } from '#dsl-components/shared.js';
-import { toolLabel } from '#dsl-components/detail/log/toolChips.js';
+import { toolLabel } from '#dsl-components/detail/log/tools/toolChips.js';
 import { isHumanPrompt, oneLine } from './myMessages.js';
 import type { MarkKind } from './logMarkPrefs.js';
 

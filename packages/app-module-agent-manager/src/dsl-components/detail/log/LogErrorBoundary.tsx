@@ -1,6 +1,6 @@
 import { Banner, ButtonAction, HorizontalStack, VerticalStack } from '@wadeck-app/dsl-ui';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { SUBAGENT_PREFS_KEY } from './subagentPrefs.js';
+import { SUBAGENT_PREFS_KEY } from './subagents/subagentPrefs.js';
 
 interface Props {
   children: ReactNode;

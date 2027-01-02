@@ -3,7 +3,7 @@ import { answer, assistantText, subagent, toolCall, userPrompt } from '#commons/
 import { relativeTime } from './format.js';
 import { buildRows, summariseGroup, toggleOpen } from './grouping.js';
 import { initialLogState, logReducer, mergeAfter, prependOlder } from './logReducer.js';
-import { reconcilePending } from './reconcile.js';
+import { reconcilePending } from './send/reconcile.js';
 import type { PendingMessage } from '../pending.js';
 
 const pendingOf = (text: string, patch: Partial<PendingMessage> = {}): PendingMessage => ({ messageId: 'm1', sessionId: 's', text, imageCount: 0, sentAt: 10_000, state: 'delivered', ...patch });

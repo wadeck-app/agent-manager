@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LogErrorBoundary } from './LogErrorBoundary.js';
-import { SUBAGENT_PREFS_KEY } from './subagentPrefs.js';
+import { SUBAGENT_PREFS_KEY } from './subagents/subagentPrefs.js';
 
 function Boom({ fail }: { fail: boolean }) {
   if (fail) {

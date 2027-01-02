@@ -1,5 +1,5 @@
 import { HorizontalStack, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
-import { STATUS_LOOK, type SubagentCounts } from './subagentModel.js';
+import { STATUS_LOOK, type SubagentCounts } from './subagents/subagentModel.js';
 import { StatusChip } from '#dsl-forks/StatusChip.js';
 
 /**

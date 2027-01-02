@@ -1,7 +1,7 @@
 import { Markdown, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { LogEntry } from '../deps.js';
 import { threadAnchorOf } from '../deps.js';
-import { peerText } from './reconcile.js';
+import { peerText } from './send/reconcile.js';
 import { firstLine, formatBytes, formatDuration } from './format.js';
 import type { Row } from './grouping.js';
 import { hookModel } from './hookModel.js';
@@ -10,11 +10,11 @@ import { exceeds, type DeliveryLookup, type RowModel } from './rowModelTypes.js'
 import { ShortenedText } from './ShortenedText.js';
 import { describeCompaction } from './compactionModel.js';
 import { describeSystem } from './systemModel.js';
-import { callModel, describeGroup } from './toolModels.js';
+import { callModel, describeGroup } from './tools/toolModels.js';
 
 export type { DeliveryLookup, OpenContext, RowModel } from './rowModelTypes.js';
-export { describeGroup } from './toolModels.js';
-export { describePending } from './pendingModel.js';
+export { describeGroup } from './tools/toolModels.js';
+export { describePending } from './send/pendingModel.js';
 
 export function describeEntry(entry: LogEntry, deliveryOf?: DeliveryLookup): RowModel {
   const model = describeEntryBase(entry, deliveryOf);

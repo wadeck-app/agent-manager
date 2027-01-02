@@ -8,7 +8,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HeaderActions, type HeaderActionsProps } from '../detail/header/HeaderActions.js';
 import { DetailHeader } from '../detail/header/DetailHeader.js';
-import { THREAD_TOOLTIP, ThreadButton } from '../detail/log/ThreadButton.js';
+import { THREAD_TOOLTIP, ThreadButton } from '../detail/log/thread/ThreadButton.js';
 import { parseQuery } from '../logic/forms/fuzzy.js';
 import { ownedRow, row } from '#commons/situations/sessions.js';
 import { DEFAULT_UI_VARIANTS, type UiVariantValues } from '../logic/uiVariants.js';

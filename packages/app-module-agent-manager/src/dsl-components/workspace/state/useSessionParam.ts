@@ -1,6 +1,6 @@
 import { UrlParamContext } from '@wadeck-app/dsl-ui';
 import { useCallback, useContext } from 'react';
-import { THREAD_PARAM } from '#dsl-components/detail/log/useThreadParam.js';
+import { THREAD_PARAM } from '#dsl-components/detail/log/thread/useThreadParam.js';
 
 /**
  * The selected session of the address (`?session=`) and its setter. A thread link (`?thread=<message id>`) belongs to one session: every change of the selection drops it

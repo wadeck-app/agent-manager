@@ -1,7 +1,7 @@
 import { MoreButtons } from './MoreButtons.js';
-import { SubagentRow } from './SubagentRow.js';
-import { PAGE_SIZE, type SubagentItem } from './subagentModel.js';
-import type { SubagentContentProps } from './subagentTypes.js';
+import { SubagentRow } from './subagents/SubagentRow.js';
+import { PAGE_SIZE, type SubagentItem } from './subagents/subagentModel.js';
+import type { SubagentContentProps } from './subagents/subagentTypes.js';
 import { useCapped } from './useCapped.js';
 
 export type CappedRowsProps = Omit<SubagentContentProps, 'items' | 'all'> & { items: SubagentItem[] };

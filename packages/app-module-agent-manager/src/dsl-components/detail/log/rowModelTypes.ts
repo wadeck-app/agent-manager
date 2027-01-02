@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ReplyMessageDto, ThreadAnchor } from '../deps.js';
-import type { SendStatus } from './SendStatus.js';
+import type { SendStatus } from './send/SendStatus.js';
 import type { SystemModel } from './systemModel.js';
 
 /** What a row needs from its container to open nested lines (the calls of a group). */
