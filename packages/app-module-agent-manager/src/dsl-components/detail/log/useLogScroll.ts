@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { BOTTOM_SLACK_PX, TOP_LOAD_PX } from './sizes.js';
+import { BOTTOM_SLACK_PX, TOP_LOAD_PX } from './body/sizes.js';
 import type { LogState } from './logReducer.js';
 
 interface ScrollInput {

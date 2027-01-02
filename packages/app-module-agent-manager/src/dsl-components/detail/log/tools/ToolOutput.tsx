@@ -1,6 +1,6 @@
 import { CodeBlock, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import { formatBytes } from '../format.js';
-import { OUTPUT_CAP_CHARS, OUTPUT_CAP_LINES } from '../sizes.js';
+import { formatBytes } from '../frame/format.js';
+import { OUTPUT_CAP_CHARS, OUTPUT_CAP_LINES } from '../body/sizes.js';
 
 /** The output of a tool call: a code block with its copy button, cut to the first lines and characters until "Show more". */
 export function ToolOutput({ text, bytes }: { text: string; bytes?: number }) {

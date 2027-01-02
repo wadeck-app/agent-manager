@@ -1,9 +1,9 @@
 import { VerticalStack } from '@wadeck-app/dsl-ui';
-import { formatBytes } from '../format.js';
-import type { ToolCall } from '../grouping.js';
-import { ShortenedNote } from '../ShortenedNote.js';
+import { formatBytes } from '../frame/format.js';
+import type { ToolCall } from '../rows/grouping.js';
+import { ShortenedNote } from '../body/ShortenedNote.js';
 import { ToolOutput } from './ToolOutput.js';
-import { useFullEntry } from '../useFullEntry.js';
+import { useFullEntry } from '../body/useFullEntry.js';
 
 /**
  * The output of a finished tool call. The log keeps a preview of it (`resultPreviewTruncated`): the note "Shortened: show the full output" fetches the whole

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import type { Row } from '../grouping.js';
-import { LOCATE_MAX_PAGES } from '../sizes.js';
+import type { Row } from '../rows/grouping.js';
+import { LOCATE_MAX_PAGES } from '../body/sizes.js';
 import type { useLog } from '../useLog.js';
 
 export const ANCHOR_NOT_IN_LOG =

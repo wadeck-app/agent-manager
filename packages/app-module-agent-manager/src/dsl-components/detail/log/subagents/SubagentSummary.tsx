@@ -1,6 +1,6 @@
 import { ButtonAction, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
-import { CappedRows } from '../CappedRows.js';
+import { CappedRows } from '../body/CappedRows.js';
 import { SubagentProgress } from './SubagentProgress.js';
 import { byAttention, countStatuses, describeCounts, isStale, type KeepAge, type SubagentItem } from './subagentModel.js';
 import type { SubagentContentProps } from './subagentTypes.js';

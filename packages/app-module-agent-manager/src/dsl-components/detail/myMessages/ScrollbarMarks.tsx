@@ -1,5 +1,5 @@
 import { ScrollbarCorner } from '#dsl-forks/ScrollbarCorner.js';
-import { useLogMarkPrefs } from '../log/useLogMarkPrefs.js';
+import { useLogMarkPrefs } from '../log/filters/useLogMarkPrefs.js';
 import { NarrowState, narrowStateOf } from './NarrowState.js';
 import { useMyMessages } from './myMessagesStore.js';
 import { ScrollbarReadyMarks } from './ScrollbarReadyMarks.js';

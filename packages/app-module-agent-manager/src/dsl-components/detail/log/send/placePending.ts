@@ -1,5 +1,5 @@
 import type { PendingMessage } from '#dsl-components/detail/pending.js';
-import type { Row } from '../grouping.js';
+import type { Row } from '../rows/grouping.js';
 
 /** The time of a row (the first entry it shows), undefined when the transcript line has none. */
 export function rowTime(row: Row): number | undefined {

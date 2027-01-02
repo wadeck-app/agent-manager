@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { toolCall } from '#commons/situations/logEntries.js';
 import { callChips, groupChips, groupTooltip, toolLabel, type MetaChip } from './toolChips.js';
-import type { ToolCall } from '../grouping.js';
+import type { ToolCall } from '../rows/grouping.js';
 
 const text = (chip: MetaChip): string => chip.parts.map((part) => part.text).join(' ');
 const texts = (call: ToolCall): string[] => callChips(call).map(text);

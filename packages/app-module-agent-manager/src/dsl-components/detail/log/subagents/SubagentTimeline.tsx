@@ -1,10 +1,10 @@
 import { ButtonAction, HorizontalStack, ListRow, Progress, Text, Tooltip, VerticalStack, useDateFormat } from '@wadeck-app/dsl-ui';
 import { SubagentStatusIcon } from './SubagentStatusIcon.js';
 import { SubagentTip } from './SubagentTip.js';
-import { MoreButtons } from '../MoreButtons.js';
+import { MoreButtons } from '../body/MoreButtons.js';
 import { buildTimeline, elapsedMs, formatElapsed, STATUS_LOOK, type SubagentStatus } from './subagentModel.js';
 import type { SubagentContentProps, TimelineOrder } from './subagentTypes.js';
-import { useCapped } from '../useCapped.js';
+import { useCapped } from '../body/useCapped.js';
 
 const ROWS = 150;
 

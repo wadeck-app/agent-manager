@@ -3,7 +3,7 @@ import { getErrorMessage } from '../errorText.js';
 /*
  * How the messages of the conversation (yours and the agent ones) are drawn in the log. A user setting, saved in this browser (localStorage) like the row look
  * (logic/list/rowLook.ts): the list menu (Chat section) and the log filter popup edit the same value. A stored value that is not one of the choices is NEVER replaced
- * silently: the default shows and the page says so (`problem`). The layouts themselves (classes) are in detail/log/chatLayouts.ts.
+ * silently: the default shows and the page says so (`problem`). The layouts themselves (classes) are in detail/log/frame/chatLayouts.ts.
  */
 
 /** The layouts, the default first. */

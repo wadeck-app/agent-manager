@@ -1,5 +1,5 @@
 import { Icon, Tooltip } from '@wadeck-app/dsl-ui';
-import type { ToolCall } from '../grouping.js';
+import type { ToolCall } from '../rows/grouping.js';
 
 /** The icon of a tool call status, with the words as tooltip and accessible name. */
 export function ToolStatusIcon({ call }: { call: ToolCall }) {

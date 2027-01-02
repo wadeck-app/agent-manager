@@ -4,7 +4,7 @@ import { subagent } from '#commons/situations/logEntries.js';
 import { flattenSubagents } from './subagentModel.js';
 import { SubagentRow } from './SubagentRow.js';
 import { SubagentTimeline } from './SubagentTimeline.js';
-import { TimeLabel } from '../TimeLabel.js';
+import { TimeLabel } from '../frame/TimeLabel.js';
 
 /** The delay of the dsl-ui Tooltip before the pointer opens its card (its default). */
 const SHOW_DELAY_MS = 300;

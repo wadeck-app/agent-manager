@@ -2,10 +2,10 @@ import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_UI_VARIANTS } from '#dsl-components/detail/deps.js';
 import type { PendingMessage } from '#dsl-components/detail/pending.js';
-import { ChatMessage } from '../ChatMessage.js';
-import { CHAT_LAYOUTS, type ChatLayout } from '../chatLayouts.js';
+import { ChatMessage } from '../frame/ChatMessage.js';
+import { CHAT_LAYOUTS, type ChatLayout } from '../frame/chatLayouts.js';
 import type { MarkState } from './deliveryState.js';
-import { describePending, describeRow, type RowModel } from '../rowModel.js';
+import { describePending, describeRow, type RowModel } from '../rows/rowModel.js';
 import { LABEL_WORD, PRIORITY_WORD, type SendStatus } from './SendStatus.js';
 import { PRIORITY_SLOT, STATE_SLOT } from '#commons/sendStatusClasses.js';
 

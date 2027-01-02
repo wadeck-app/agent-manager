@@ -3,7 +3,7 @@ import type { LogEntry } from '#dsl-components/detail/deps.js';
 import { runAction } from '#dsl-components/detail/deps.js';
 import { useFeedActions } from '#dsl-components/detail/permissions/GuardrailsFeedContext.js';
 import type { LocateResponse, SubagentDto } from '#dsl-components/detail/deps.js';
-import { LOCATE_MAX_PAGES } from '../sizes.js';
+import { LOCATE_MAX_PAGES } from '../body/sizes.js';
 import type { SubagentItem } from '../subagents/subagentModel.js';
 import type { OlderSearch, OlderSearchOptions } from '../useLog.js';
 

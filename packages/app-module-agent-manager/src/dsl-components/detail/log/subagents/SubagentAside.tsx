@@ -8,7 +8,7 @@ import { CollapsedAsideRail } from '#dsl-forks/CollapsedAsideRail.js';
 import { IconCounter } from '#dsl-forks/IconCounter.js';
 import { SelectedAgentRing } from '#dsl-forks/SelectedAgentRing.js';
 import { BackgroundTasks, backgroundLabel } from './BackgroundTasks.js';
-import { CountChips } from '../CountChips.js';
+import { CountChips } from '../body/CountChips.js';
 import { RailCountButton } from './RailCountButton.js';
 import { RailTabButton } from './RailTabButton.js';
 import { countNeedingEye, STATUS_LOOK } from './subagentModel.js';

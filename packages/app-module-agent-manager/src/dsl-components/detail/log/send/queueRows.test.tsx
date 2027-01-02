@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { LogEntry } from '#dsl-components/detail/deps.js';
-import { describeEntry } from '../rowModel.js';
+import { describeEntry } from '../rows/rowModel.js';
 import { markQueue } from './queueRows.js';
 
 // The person's own message typed while the agent is busy is written as "queue-operation enqueue", then "remove absorbed_mid_turn" (same text) or "dequeue"

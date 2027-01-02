@@ -1,6 +1,6 @@
 import { ButtonAction, Text, Tooltip, type TooltipRow } from '@wadeck-app/dsl-ui';
 import { useEffect, useMemo, useRef } from 'react';
-import { useLogMarkPrefs } from '../log/useLogMarkPrefs.js';
+import { useLogMarkPrefs } from '../log/filters/useLogMarkPrefs.js';
 import { MarkDot } from '#dsl-forks/MarkDot.js';
 import { MarkSlot } from '#dsl-forks/MarkSlot.js';
 import { ScrollbarStrip } from '#dsl-forks/ScrollbarStrip.js';

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { threadAnchorOf } from '#dsl-components/detail/deps.js';
 import type { LogEntry } from '#dsl-components/detail/deps.js';
-import { LOCATE_MAX_PAGES } from '../sizes.js';
+import { LOCATE_MAX_PAGES } from '../body/sizes.js';
 import type { useLog } from '../useLog.js';
 
 /** What the address's thread link resolves to: the log is still being searched, the message to open the dialog on, or why there is none (said to the user, never dropped). */

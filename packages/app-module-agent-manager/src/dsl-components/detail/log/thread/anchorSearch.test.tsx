@@ -10,7 +10,7 @@ import { LogViewer } from '../LogViewer.js';
 
 // The search of the anchor row (link back from a thread): stops at the page that holds it, and tells apart "not there", "search limit" and "error".
 // The page bound is lowered to 3 for this file only.
-vi.mock('../sizes.js', async (original) => ({ ...(await original<typeof import('../sizes.js')>()), LOCATE_MAX_PAGES: 3 }));
+vi.mock('../body/sizes.js', async (original) => ({ ...(await original<typeof import('../body/sizes.js')>()), LOCATE_MAX_PAGES: 3 }));
 
 const SOURCE = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const ANCHOR = '27bf9648-39df-453b-bd04-99816f5c1819';

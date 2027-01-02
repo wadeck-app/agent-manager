@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { answer, assistantText, subagent, toolCall, userPrompt } from '#commons/situations/logEntries.js';
-import { relativeTime } from './format.js';
-import { buildRows, summariseGroup, toggleOpen } from './grouping.js';
+import { relativeTime } from './frame/format.js';
+import { buildRows, summariseGroup, toggleOpen } from './rows/grouping.js';
 import { initialLogState, logReducer, mergeAfter, prependOlder } from './logReducer.js';
 import { reconcilePending } from './send/reconcile.js';
 import type { PendingMessage } from '../pending.js';

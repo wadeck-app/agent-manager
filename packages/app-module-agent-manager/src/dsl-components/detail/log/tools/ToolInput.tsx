@@ -1,7 +1,7 @@
 import { CodeBlock, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import type { ToolCall } from '../grouping.js';
-import { ShortenedNote } from '../ShortenedNote.js';
-import { useFullEntry } from '../useFullEntry.js';
+import type { ToolCall } from '../rows/grouping.js';
+import { ShortenedNote } from '../body/ShortenedNote.js';
+import { useFullEntry } from '../body/useFullEntry.js';
 
 /**
  * The input of a tool call. A large one reaches the page as its first 200 characters of raw JSON (`inputPreview`): shown as they are, followed by an ellipsis,

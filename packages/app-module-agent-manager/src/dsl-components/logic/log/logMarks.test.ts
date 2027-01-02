@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LogEntry } from '#dsl-components/shared.js';
-import type { Row } from '#dsl-components/detail/log/grouping.js';
+import type { Row } from '#dsl-components/detail/log/rows/grouping.js';
 import { collectLogMarks, MARK_CAP, mergeMarks, MERGE_PX } from './logMarks.js';
 
 const e = (value: Record<string, unknown>): LogEntry => ({ offset: 0, timestamp: 1000, uuid: 'u', ...value }) as unknown as LogEntry;

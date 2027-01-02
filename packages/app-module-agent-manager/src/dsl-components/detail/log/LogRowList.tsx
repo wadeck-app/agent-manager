@@ -1,9 +1,9 @@
 import type { ReplyMessageDto } from '../deps.js';
 import type { PendingMessage } from '../pending.js';
-import { RowFrame } from './frames.js';
-import type { Row } from './grouping.js';
+import { RowFrame } from './frame/frames.js';
+import type { Row } from './rows/grouping.js';
 import { pendingSlots } from './send/placePending.js';
-import { describePending, type OpenContext, type RowModel } from './rowModel.js';
+import { describePending, type OpenContext, type RowModel } from './rows/rowModel.js';
 import { LogRowListWrapper } from '#dsl-forks/detail/log/LogRowListWrappers.js';
 import { LogRowWrapper } from '#dsl-forks/detail/log/LogRowWrapper.js';
 import { VerticalStack } from '@wadeck-app/dsl-ui';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PendingMessage } from '#dsl-components/detail/pending.js';
-import type { Row } from '../grouping.js';
+import type { Row } from '../rows/grouping.js';
 import { pendingSlots } from './placePending.js';
 
 function row(key: string, timestamp: number | undefined): Row {

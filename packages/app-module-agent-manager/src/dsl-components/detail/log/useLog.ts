@@ -4,7 +4,7 @@ import { runAction } from '../deps.js';
 import type { ActionResult } from '../deps.js';
 import { useFeedActions } from '../permissions/GuardrailsFeedContext.js';
 import { initialLogState, logReducer, type LogState } from './logReducer.js';
-import { LOCATE_PAGE_LIMIT, PAGE_LIMIT, POLL_MS } from './sizes.js';
+import { LOCATE_PAGE_LIMIT, PAGE_LIMIT, POLL_MS } from './body/sizes.js';
 
 /** What went wrong, with what to do. The entries already shown stay on screen. */
 export interface LogProblem {

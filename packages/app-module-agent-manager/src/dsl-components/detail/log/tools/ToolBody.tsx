@@ -1,6 +1,6 @@
 import { Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import { formatDuration } from '../format.js';
-import type { ToolCall } from '../grouping.js';
+import { formatDuration } from '../frame/format.js';
+import type { ToolCall } from '../rows/grouping.js';
 import { ToolInput } from './ToolInput.js';
 import { ToolResult } from './ToolResult.js';
 

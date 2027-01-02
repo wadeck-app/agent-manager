@@ -7,7 +7,7 @@ import type { OwnedSessionDto } from '#dsl-components/shared.js';
 import { ButtonAction, HorizontalStack, Icon, IconButton, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { BlockedChip } from './BlockedChip.js';
 import { LivenessChip } from './LivenessChip.js';
-import { LogFilterMenu } from '../log/LogFilterMenu.js';
+import { LogFilterMenu } from '../log/filters/LogFilterMenu.js';
 import { AdoptAction } from '#dsl-components/owned/handover/AdoptAction.js';
 import { OwnedBar } from '#dsl-components/owned/bar/OwnedBar.js';
 import type { OwnedChange } from '#dsl-components/workspace/state/useOwnedRows.js';

@@ -1,6 +1,6 @@
 import { ButtonAction, HorizontalStack, Icon, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { AgentRow } from '../deps.js';
-import { emptyLogText } from './emptyLogText.js';
+import { emptyLogText } from './rows/emptyLogText.js';
 import type { LogState } from './logReducer.js';
 
 interface LogScrollNotesProps {

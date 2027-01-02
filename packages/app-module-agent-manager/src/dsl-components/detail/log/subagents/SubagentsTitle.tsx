@@ -1,5 +1,5 @@
 import { HorizontalStack, Icon, Text } from '@wadeck-app/dsl-ui';
-import { CountChips } from '../CountChips.js';
+import { CountChips } from '../body/CountChips.js';
 import type { SubagentCounts } from './subagentModel.js';
 
 /** The title of every container: the robot icon (`icon`; the open rail leaves it out, its tab button shows it), "70 sub-agents" whole, never cut, and the chips of what needs the eye. */

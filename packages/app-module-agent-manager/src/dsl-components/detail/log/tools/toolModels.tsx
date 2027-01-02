@@ -1,8 +1,8 @@
 import { Collapsible, HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import { firstLine } from '../format.js';
-import { summariseGroup, type Row, type ToolCall } from '../grouping.js';
-import { MetaChips } from '../MetaChips.js';
-import type { OpenContext, RowModel } from '../rowModelTypes.js';
+import { firstLine } from '../frame/format.js';
+import { summariseGroup, type Row, type ToolCall } from '../rows/grouping.js';
+import { MetaChips } from '../body/MetaChips.js';
+import type { OpenContext, RowModel } from '../rows/rowModelTypes.js';
 import { LOG_META } from '#commons/logRowStyles.js';
 import { ToolBody, durationText } from './ToolBody.js';
 import { ToolStatusIcon } from './ToolStatusIcon.js';

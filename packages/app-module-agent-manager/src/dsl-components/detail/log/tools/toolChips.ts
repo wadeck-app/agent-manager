@@ -1,6 +1,6 @@
 import { plural } from '#dsl-components/detail/deps.js';
-import { formatBytes, formatDuration } from '../format.js';
-import type { ToolCall } from '../grouping.js';
+import { formatBytes, formatDuration } from '../frame/format.js';
+import type { ToolCall } from '../rows/grouping.js';
 import type { ChipTone, ChipPart, MetaChip } from '#commons/metaChipTypes.js';
 
 export type { ChipTone, ChipPart, MetaChip };

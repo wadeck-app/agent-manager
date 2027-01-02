@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import type { LogEntry } from '../deps.js';
-import type { Row } from '../log/grouping.js';
+import type { Row } from '../log/rows/grouping.js';
 import { collectLogMarks } from '#dsl-components/logic/log/logMarks.js';
 import { collectMyMessages } from '#dsl-components/logic/log/myMessages.js';
 import { publishMyMessages } from './myMessagesStore.js';
