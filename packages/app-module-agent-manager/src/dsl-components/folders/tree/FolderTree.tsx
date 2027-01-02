@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useFolderLists, useFolderRoots } from '#dsl-components/data/useFolders.js';
-import { pickOf, type FolderPick } from '#dsl-components/logic/folderPicker.js';
+import { pickOf, type FolderPick } from '#dsl-components/logic/forms/folderPicker.js';
 import type { FolderEntryDto } from '#dsl-components/shared.js';
 import { EmptyLine } from '../lines/EmptyLine.js';
 import { FailedLine } from '../lines/FailedLine.js';

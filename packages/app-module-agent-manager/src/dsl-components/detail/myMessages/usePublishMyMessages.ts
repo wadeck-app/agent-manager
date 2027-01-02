@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import type { LogEntry } from '../deps.js';
 import type { Row } from '../log/grouping.js';
-import { collectLogMarks } from '#dsl-components/logic/logMarks.js';
-import { collectMyMessages } from '#dsl-components/logic/myMessages.js';
+import { collectLogMarks } from '#dsl-components/logic/log/logMarks.js';
+import { collectMyMessages } from '#dsl-components/logic/log/myMessages.js';
 import { publishMyMessages } from './myMessagesStore.js';
 
 interface Input {

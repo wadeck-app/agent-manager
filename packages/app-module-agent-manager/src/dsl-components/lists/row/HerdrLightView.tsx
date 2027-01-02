@@ -1,6 +1,6 @@
 import { HorizontalStack, Text, Tooltip } from '@wadeck-app/dsl-ui';
 import type { AgentRow } from '#dsl-components/data/types.js';
-import { herdrLight } from '#dsl-components/logic/herdrRow.js';
+import { herdrLight } from '#dsl-components/logic/list/herdrRow.js';
 import { STATE_MEANING } from '#dsl-components/logic/states.js';
 import { StatusColumn } from '#dsl-components/ui/marks/StatusColumn.js';
 import { LightNode } from './LightNode.js';

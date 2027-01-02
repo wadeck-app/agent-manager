@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { RowLookWrapper } from '#dsl-forks/RowLookWrapper.js';
-import { DEFAULT_ROW_LOOK } from '#dsl-components/logic/rowLook.js';
+import { DEFAULT_ROW_LOOK } from '#dsl-components/logic/list/rowLook.js';
 import type { RowLook } from '#commons/rowLookVars.js';
 
 interface RowLookControl {
@@ -18,7 +18,7 @@ const NO_PROVIDER: RowLookControl = {
 
 const RowLookContext = createContext<RowLookControl>(NO_PROVIDER);
 
-/** The look of the state of the rows (logic/rowLook.ts) for every list below. */
+/** The look of the state of the rows (logic/list/rowLook.ts) for every list below. */
 export function useRowLook(): RowLook {
   return useContext(RowLookContext).look;
 }

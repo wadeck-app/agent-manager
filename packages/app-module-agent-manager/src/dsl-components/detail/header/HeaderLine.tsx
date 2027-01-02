@@ -4,7 +4,7 @@ import type { AgentRow, SessionStatusDto } from '../deps.js';
 import { HeaderLineRow } from '#dsl-forks/HeaderLineRow.js';
 import { HeaderSecondRow } from '#dsl-forks/HeaderSecondRow.js';
 import { MoreChipDisplay } from '#dsl-forks/MoreChipDisplay.js';
-import { shortenPath } from '#dsl-components/logic/shortenPath.js';
+import { shortenPath } from '#dsl-components/logic/forms/shortenPath.js';
 import { STATE_MEANING } from '#dsl-components/logic/states.js';
 import { describeTimeInState, timeInState } from '#dsl-components/logic/time.js';
 import { Chip } from '#dsl-components/ui/marks/Chip.js';

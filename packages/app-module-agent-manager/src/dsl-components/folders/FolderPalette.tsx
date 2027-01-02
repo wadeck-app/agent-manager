@@ -1,7 +1,7 @@
 import { Banner, FieldText, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { useFolderLists, useFolderRecent, useFolderRoots, useFolderSearch } from '../data/useFolders.js';
-import { completed, pickOf, samePath, splitTyped, startingWith, type FolderPick } from '../logic/folderPicker.js';
+import { completed, pickOf, samePath, splitTyped, startingWith, type FolderPick } from '../logic/forms/folderPicker.js';
 import { Highlight } from '../lists/row/Highlight.js';
 import { BranchBadge } from './lines/BranchBadge.js';
 import { EmptyLine } from './lines/EmptyLine.js';

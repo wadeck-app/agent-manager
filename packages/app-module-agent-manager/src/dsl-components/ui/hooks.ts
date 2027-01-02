@@ -1,6 +1,6 @@
 import { useTickingClock } from '@wadeck-app/dsl-ui';
 import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
-import { isTypingTarget, navTarget } from '../logic/nav.js';
+import { isTypingTarget, navTarget } from '../logic/urls/nav.js';
 
 /** The current time, refreshed every `everyMs` (the "3m" of a row ages without a poll). */
 export function useNow(everyMs = 15_000): number {

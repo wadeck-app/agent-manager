@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { row } from '#commons/situations/sessions.js';
-import { filterSessions, fuzzyScore, parseQuery, resolveState } from './fuzzy.js';
-import { countByState, flatten, groupSessions } from './grouping.js';
-import { firstNonEmptyTab, nextNeedingYou, tabCounts, tabSessions } from './inbox.js';
-import { isTypingTarget, navTarget } from './nav.js';
-import { orderedSessionIds } from './order.js';
+import { filterSessions, fuzzyScore, parseQuery, resolveState } from './forms/fuzzy.js';
+import { countByState, flatten, groupSessions } from './list/grouping.js';
+import { firstNonEmptyTab, nextNeedingYou, tabCounts, tabSessions } from './list/inbox.js';
+import { isTypingTarget, navTarget } from './urls/nav.js';
+import { orderedSessionIds } from './list/order.js';
 import { agentId, worstState } from './states.js';
 import { compactDuration, describeTimeInState, timeInState } from './time.js';
-import { buildTree, parentPath, quietFolders } from './tree.js';
+import { buildTree, parentPath, quietFolders } from './list/tree.js';
 
 describe('groupSessions (decisions 44 and 46)', () => {
   const sessions = [

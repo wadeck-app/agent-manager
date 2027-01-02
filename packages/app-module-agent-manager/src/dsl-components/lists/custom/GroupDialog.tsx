@@ -1,7 +1,7 @@
 import { Banner, ButtonAction, ColorPicker, FieldText, FormScope, HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useId, useState } from 'react';
 import { checkGroupName, type CustomGroupDto, type GroupColor } from '#dsl-components/shared.js';
-import { stepGroupIds } from '#dsl-components/logic/customGroups.js';
+import { stepGroupIds } from '#dsl-components/logic/list/customGroups.js';
 import { GROUP_COLOR_OPTIONS, NO_GROUP_COLOR, pickedGroupColor } from '#dsl-components/ui/marks/groupLook.js';
 import { AppDialog } from '#dsl-components/ui/popup/AppDialog.js';
 import type { GroupsApi } from '../common.js';

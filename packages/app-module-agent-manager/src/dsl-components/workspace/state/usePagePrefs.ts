@@ -1,11 +1,11 @@
 import { useUrlParam } from '@wadeck-app/dsl-ui';
 import { useCallback, useState } from 'react';
-import { readChatLayout, saveChatLayout, type ChatLayoutVariant } from '#dsl-components/logic/chatLayoutPref.js';
-import { readSavedMode, resolveMode, saveMode } from '#dsl-components/logic/mode.js';
+import { readChatLayout, saveChatLayout, type ChatLayoutVariant } from '#dsl-components/logic/log/chatLayoutPref.js';
+import { readSavedMode, resolveMode, saveMode } from '#dsl-components/logic/forms/mode.js';
 import type { NoticeItem } from '#dsl-components/logic/notices.js';
-import { readRowLook, rowLookProblemText, saveRowLook } from '#dsl-components/logic/rowLook.js';
+import { readRowLook, rowLookProblemText, saveRowLook } from '#dsl-components/logic/list/rowLook.js';
 import { type RowLook } from '#commons/rowLookVars.js';
-import { readViewOptions, saveViewOptions, type ViewOptions } from '#dsl-components/logic/viewOptions.js';
+import { readViewOptions, saveViewOptions, type ViewOptions } from '#dsl-components/logic/list/viewOptions.js';
 import type { ModeId } from '#dsl-components/shared.js';
 
 /**

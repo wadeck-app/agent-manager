@@ -1,7 +1,7 @@
 import { Icon, Text } from '@wadeck-app/dsl-ui';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { agentId } from '#dsl-components/logic/states.js';
-import type { FolderNode } from '#dsl-components/logic/tree.js';
+import type { FolderNode } from '#dsl-components/logic/list/tree.js';
 import { GroupHeaderName, groupHeaderBox } from '#dsl-components/ui/marks/groupHeaderLook.js';
 import { GROUP_LOOK } from '#dsl-components/ui/marks/groupLook.js';
 import { GroupSelectBox } from '../custom/GroupSelectBox.js';

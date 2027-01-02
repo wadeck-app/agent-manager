@@ -1,5 +1,5 @@
 import type { Loadable } from '#dsl-components/data/useFolders.js';
-import { fuzzyScore } from '#dsl-components/logic/fuzzy.js';
+import { fuzzyScore } from '#dsl-components/logic/forms/fuzzy.js';
 import type { FolderEntryDto, FolderListResponse } from '#dsl-components/shared.js';
 
 export type FolderRow = { kind: 'folder'; path: string; entry: FolderEntryDto; depth: number; expanded: boolean };

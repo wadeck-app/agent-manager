@@ -1,7 +1,7 @@
 import { Icon, Tooltip, VerticalStack, HorizontalStack, Text, IconButton, Badge } from '@wadeck-app/dsl-ui';
 import { useId, useMemo } from 'react';
-import { flatten, groupSessions } from '#dsl-components/logic/grouping.js';
-import { herdrLook } from '#dsl-components/logic/herdrRow.js';
+import { flatten, groupSessions } from '#dsl-components/logic/list/grouping.js';
+import { herdrLook } from '#dsl-components/logic/list/herdrRow.js';
 import { agentId } from '#dsl-components/logic/states.js';
 import { groupText } from '#dsl-components/ui/marks/stateLook.js';
 import { GROUP_STATE_EDGE, GroupHeaderName } from '#dsl-components/ui/marks/groupHeaderLook.js';

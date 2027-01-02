@@ -13,7 +13,7 @@ import { TimeInState } from './TimeInState.js';
 import { RowIconButton } from '../rowactions/RowIconButton.js';
 import { RowMenuButton } from '../rowactions/RowMenuButton.js';
 import { InlineSecondary } from './RowSecondary.js';
-import { isQuietRow } from '#dsl-components/logic/rowLook.js';
+import { isQuietRow } from '#dsl-components/logic/list/rowLook.js';
 import { useRowLook } from './RowLookContext.js';
 
 /** Fork @upstream none: The product's Herdr row geometry. ListRow slots do not cover chevron slot, marks, and fixed columns.
@@ -42,7 +42,7 @@ export interface HerdrRowBodyProps {
  */
 export function HerdrRowBody({ session, hideFolder = false, selected = false, now, terms, showSlot, subagents, onMenu }: HerdrRowBodyProps) {
   const showFolder = !hideFolder && session.folder !== session.displayName;
-  // The row look (logic/rowLook.ts): a plain name for every agent by default; the Herdr look (a bold open name, a grey quiet one) is the settings boldActive and dimIdle.
+  // The row look (logic/list/rowLook.ts): a plain name for every agent by default; the Herdr look (a bold open name, a grey quiet one) is the settings boldActive and dimIdle.
   const look = useRowLook();
   // A bold name is wider than the same name in the regular weight (measured: 139.4 px against 133.5 px for "agent-manager-owner"), and the open row would cut a name
   // that fits when it is not open (QA3 R17): the box of the name takes the 6 px back from the gap on its right (the gap is 9 px), so the weight changes no word on the row.

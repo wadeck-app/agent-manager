@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ownedDto, ownedRow } from '#commons/situations/sessions.js';
-import { prose } from '#dsl-components/logic/prose.js';
+import { prose } from '#dsl-components/logic/log/prose.js';
 import type { AdoptReadinessDto, SessionRowDto } from '#dsl-components/shared.js';
 import { DaemonStateProvider } from '../DaemonState.js';
 import { OwnedBar } from '../bar/OwnedBar.js';

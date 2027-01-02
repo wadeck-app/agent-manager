@@ -1,5 +1,5 @@
 import { ConfirmDialog, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import { YOLO_WARNING } from '#dsl-components/logic/launchForm.js';
+import { YOLO_WARNING } from '#dsl-components/logic/forms/launchForm.js';
 import { TOOL_LABEL } from '#dsl-components/logic/owned.js';
 import type { AgentRow } from '#dsl-components/data/types.js';
 import { RESUME_TEXT } from './ownedTexts.js';

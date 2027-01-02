@@ -1,6 +1,6 @@
 import { FieldAutocomplete, HorizontalStack, Tag, Text, ToggleButton, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { Fragment, useMemo } from 'react';
-import { categoryCovers, categoryOptions, MAX_CATEGORIES, quickCategories, sortCategories, toggleCategory } from '../logic/grantForm.js';
+import { categoryCovers, categoryOptions, MAX_CATEGORIES, quickCategories, sortCategories, toggleCategory } from '../logic/forms/grantForm.js';
 import type { RuleCategoryDto } from '../shared.js';
 
 export interface CategoryFieldProps {

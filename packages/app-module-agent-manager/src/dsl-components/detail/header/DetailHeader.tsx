@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { AgentRow } from '#dsl-components/data/types.js';
 import { ForkDialog } from '#dsl-components/launch/ForkDialog.js';
-import { FORK_MEANING, forkBlockedReason } from '#dsl-components/logic/forkForm.js';
-import { threadChipText } from '#dsl-components/logic/threadForm.js';
+import { FORK_MEANING, forkBlockedReason } from '#dsl-components/logic/forms/forkForm.js';
+import { threadChipText } from '#dsl-components/logic/forms/threadForm.js';
 import type { OwnedSessionDto } from '#dsl-components/shared.js';
 import { ButtonAction, HorizontalStack, Icon, IconButton, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { BlockedChip } from './BlockedChip.js';

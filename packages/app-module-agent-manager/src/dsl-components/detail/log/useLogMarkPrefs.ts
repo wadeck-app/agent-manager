@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { DEFAULT_MARK_PREFS, MARK_KINDS, markProblemText, readMarkPrefs, saveMarkPrefs, type MarkKind, type MarkPref, type MarkPrefs } from '#dsl-components/logic/logMarkPrefs.js';
+import { DEFAULT_MARK_PREFS, MARK_KINDS, markProblemText, readMarkPrefs, saveMarkPrefs, type MarkKind, type MarkPref, type MarkPrefs } from '#dsl-components/logic/log/logMarkPrefs.js';
 
 export interface LogMarkPrefsFeed {
   prefs: MarkPrefs;

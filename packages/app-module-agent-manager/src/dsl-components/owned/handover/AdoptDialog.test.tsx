@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DetailHeader } from '#dsl-components/detail/header/DetailHeader.js';
-import { ADOPT_POLL_MS } from '#dsl-components/logic/adoptExternal.js';
+import { ADOPT_POLL_MS } from '#dsl-components/logic/forms/adoptExternal.js';
 import { ownedDto, ownedRow, row } from '#commons/situations/sessions.js';
 import type { AdoptCheckDto, AdoptReadinessDto } from '#dsl-components/shared.js';
 import { AdoptProvider } from './AdoptProvider.js';

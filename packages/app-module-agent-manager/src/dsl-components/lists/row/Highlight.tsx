@@ -1,4 +1,4 @@
-import { matchPositions } from '#dsl-components/logic/fuzzy.js';
+import { matchPositions } from '#dsl-components/logic/forms/fuzzy.js';
 import { HighlightFork } from '#dsl-forks/HighlightFork.js';
 
 /**

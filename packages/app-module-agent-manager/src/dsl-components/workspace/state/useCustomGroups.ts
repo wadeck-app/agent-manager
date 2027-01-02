@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FeedActions } from '#dsl-components/detail/permissions/GuardrailsFeedContext.js';
 import type { GroupsApi } from '#dsl-components/lists/common.js';
-import { applyLayout, layoutOf, layoutsEqual, moveInLayout, type GroupLayout } from '#dsl-components/logic/customGroups.js';
+import { applyLayout, layoutOf, layoutsEqual, moveInLayout, type GroupLayout } from '#dsl-components/logic/list/customGroups.js';
 import type { CustomGroupDto, SessionRowDto } from '#dsl-components/shared.js';
 
 /** How long a local change is trusted before the server data wins whatever it says (same rule as the pins: a failed poll must not freeze a stale layout). */

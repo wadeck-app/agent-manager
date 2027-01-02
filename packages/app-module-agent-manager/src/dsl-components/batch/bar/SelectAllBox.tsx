@@ -1,6 +1,6 @@
 import { Tooltip } from '@wadeck-app/dsl-ui';
 import { useSelection } from '#dsl-components/lists/selection.js';
-import { groupCheck } from '#dsl-components/logic/selection.js';
+import { groupCheck } from '#dsl-components/logic/list/selection.js';
 import { SelectAllIcon } from '#dsl-forks/SelectAllIcon.js';
 
 /**

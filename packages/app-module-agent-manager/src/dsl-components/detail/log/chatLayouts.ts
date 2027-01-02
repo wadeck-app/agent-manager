@@ -4,7 +4,7 @@ import { chatClassesOf, type ChatLayoutId } from '#commons/chatLayoutClasses.js'
 /**
  * How the messages of the conversation (yours and the agent ones) are drawn: ONE descriptor per layout, read by ChatMessage (one renderer for the content and
  * the actions of every layout). A layout is a few modes (the classes are in the forks, commons/chatLayoutClasses.ts). The user picks it in the list menu (Chat section) or in the log
- * filter popup, saved in this browser (logic/chatLayoutPref.ts). Tool calls, thinking, hooks and notices are not messages: they keep their rows and only follow
+ * filter popup, saved in this browser (logic/log/chatLayoutPref.ts). Tool calls, thinking, hooks and notices are not messages: they keep their rows and only follow
  * the `gap` of the layout.
  */
 

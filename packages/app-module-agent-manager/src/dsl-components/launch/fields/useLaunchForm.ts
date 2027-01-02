@@ -3,9 +3,9 @@ import { failureText, runAction } from '#dsl-components/data/http.js';
 import { useFeedActions } from '#dsl-components/detail/permissions/GuardrailsFeedContext.js';
 import { useFolderCheck, type FolderCheck } from '#dsl-components/data/useFolders.js';
 import { useModels } from '#dsl-components/data/useModels.js';
-import { cwdProblem, launchBody, nameProblem, readLaunchPrefs, saveLaunchPrefs, selectedTool, type LaunchPrefs, type LaunchToolId } from '#dsl-components/logic/launchForm.js';
-import { readLaunchUrl, syncLaunchUrl } from '#dsl-components/logic/launchUrl.js';
-import { pendingModelOptions, modelOptionsFor, settleModel } from '#dsl-components/logic/modelChoices.js';
+import { cwdProblem, launchBody, nameProblem, readLaunchPrefs, saveLaunchPrefs, selectedTool, type LaunchPrefs, type LaunchToolId } from '#dsl-components/logic/forms/launchForm.js';
+import { readLaunchUrl, syncLaunchUrl } from '#dsl-components/logic/urls/launchUrl.js';
+import { pendingModelOptions, modelOptionsFor, settleModel } from '#dsl-components/logic/forms/modelChoices.js';
 import type { ApiError, OwnedSessionDto, OwnedSessionResponse } from '#dsl-components/shared.js';
 import { UrlParamContext } from '@wadeck-app/dsl-ui';
 

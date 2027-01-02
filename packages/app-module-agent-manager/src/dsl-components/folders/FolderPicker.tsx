@@ -1,7 +1,7 @@
 import { FieldText, useAbTest, useRegisterAbTests, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { ReactNode } from 'react';
-import { DEFAULT_FOLDER_PICKER, FOLDER_PICKER_VARIANTS, type FolderPickerVariant } from '../logic/folderVariants.js';
-import type { FolderPick } from '../logic/folderPicker.js';
+import { DEFAULT_FOLDER_PICKER, FOLDER_PICKER_VARIANTS, type FolderPickerVariant } from '../logic/forms/folderVariants.js';
+import type { FolderPick } from '../logic/forms/folderPicker.js';
 import { FolderColumns } from './FolderColumns.js';
 import { FolderExplorer } from './FolderExplorer.js';
 import { FolderPalette } from './FolderPalette.js';
@@ -25,7 +25,7 @@ export interface FolderPickerProps {
 
 /**
  * The Folder field of the New session dialog and the helper that chooses its value. The helper is the A/B test `folder-picker` (five variants, see
- * logic/folderVariants.ts), declared in code and shown in the dock of the page with the others (the choice is kept in localStorage `ab.folder-picker`).
+ * logic/forms/folderVariants.ts), declared in code and shown in the dock of the page with the others (the choice is kept in localStorage `ab.folder-picker`).
  * Every variant writes the chosen path into the field; the field stays editable, a typed path is always valid
  * input (the daemon checks the folder at launch).
  */

@@ -2,9 +2,9 @@ import { Banner, ButtonAction, FieldText, Text, VerticalStack } from '@wadeck-ap
 import { useEffect, useRef, useState } from 'react';
 import { failureText, runAction } from '#dsl-components/data/http.js';
 import { useFeedActions } from '#dsl-components/detail/permissions/GuardrailsFeedContext.js';
-import { ADOPT_POLL_MS, adoptViewOf, confirmsStop } from '#dsl-components/logic/adoptExternal.js';
-import type { AdoptView } from '#dsl-components/logic/adoptExternal.js';
-import { prose } from '#dsl-components/logic/prose.js';
+import { ADOPT_POLL_MS, adoptViewOf, confirmsStop } from '#dsl-components/logic/forms/adoptExternal.js';
+import type { AdoptView } from '#dsl-components/logic/forms/adoptExternal.js';
+import { prose } from '#dsl-components/logic/log/prose.js';
 import type { AdoptCheckDto, AdoptReadinessDto, OwnedAdoptCheckResponse, OwnedAdoptResponse, OwnedSessionDto } from '#dsl-components/shared.js';
 import { AppDialog } from '#dsl-components/ui/popup/AppDialog.js';
 import { ReasonList } from './ReasonList.js';

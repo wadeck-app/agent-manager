@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { AgentRow } from '#dsl-components/data/types.js';
-import type { partitionByGroup } from '#dsl-components/logic/customGroups.js';
+import type { partitionByGroup } from '#dsl-components/logic/list/customGroups.js';
 import { agentId } from '#dsl-components/logic/states.js';
-import type { FolderNode } from '#dsl-components/logic/tree.js';
+import type { FolderNode } from '#dsl-components/logic/list/tree.js';
 import type { ListProps } from '../common.js';
 
 type Sections = ReturnType<typeof partitionByGroup>['sections'];

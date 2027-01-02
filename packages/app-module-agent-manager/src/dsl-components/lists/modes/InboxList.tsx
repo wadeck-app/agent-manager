@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { HorizontalStack, Tabs, Tooltip, useUrlParam, VerticalStack } from '@wadeck-app/dsl-ui';
-import { firstNonEmptyTab, INBOX_TABS, nextNeedingYou, parseTab, tabCounts, tabSessions, type InboxTab } from '#dsl-components/logic/inbox.js';
-import { herdrLook } from '#dsl-components/logic/herdrRow.js';
+import { firstNonEmptyTab, INBOX_TABS, nextNeedingYou, parseTab, tabCounts, tabSessions, type InboxTab } from '#dsl-components/logic/list/inbox.js';
+import { herdrLook } from '#dsl-components/logic/list/herdrRow.js';
 import { agentId } from '#dsl-components/logic/states.js';
 import { tabbableId, useListKeys } from '#dsl-components/ui/hooks.js';
 import { detailLine, type ListProps } from '../common.js';

@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import { prose } from '#dsl-components/logic/prose.js';
+import { prose } from '#dsl-components/logic/log/prose.js';
 import type { BannerVariant } from '@wadeck-app/dsl-ui';
 
 /** What a banner of the stack says: the variant, the text (a server text, made a sentence on display) and an optional action ("Retry"). */

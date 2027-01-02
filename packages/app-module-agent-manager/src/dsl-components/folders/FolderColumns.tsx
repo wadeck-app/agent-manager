@@ -2,7 +2,7 @@ import { HorizontalStack, Icon, VerticalStack } from '@wadeck-app/dsl-ui';
 import { HorizontalScroller } from '#dsl-forks/HorizontalScroller.js';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useFolderLists, useFolderRoots, type Loadable } from '../data/useFolders.js';
-import { pickOf, type FolderPick } from '../logic/folderPicker.js';
+import { pickOf, type FolderPick } from '../logic/forms/folderPicker.js';
 import type { FolderEntryDto, FolderListOk } from '../shared.js';
 import { BranchBadge } from './lines/BranchBadge.js';
 import { EmptyLine } from './lines/EmptyLine.js';

@@ -1,5 +1,5 @@
 import { useCallback, useState, type DragEvent, type HTMLAttributes } from 'react';
-import { resolveDrop, type DropContext, type DropOutcome, type DropTarget, type Held } from '#dsl-components/logic/customMode.js';
+import { resolveDrop, type DropContext, type DropOutcome, type DropTarget, type Held } from '#dsl-components/logic/list/customMode.js';
 import type { GroupsApi } from '../common.js';
 import { acceptDrop, dragSource } from './useGroupDnd.js';
 
@@ -32,7 +32,7 @@ export interface CustomDnd {
 const NO_HANDLERS: Handlers = {};
 
 /**
- * Native HTML5 drag and drop of the Custom mode. The decisions are `resolveDrop` (logic/customMode.ts, tested); this hook turns pointer events into them.
+ * Native HTML5 drag and drop of the Custom mode. The decisions are `resolveDrop` (logic/list/customMode.ts, tested); this hook turns pointer events into them.
  * PITFALL (found in the Herdr mod): the drop handler reads the held item FIRST, clears it, and decides with what it read: clearing it before validating the
  * target rejects every drop without a word.
  */

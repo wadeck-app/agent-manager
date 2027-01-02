@@ -1,5 +1,5 @@
 import { Badge, CompactSelect, HorizontalStack, Text } from '@wadeck-app/dsl-ui';
-import { PERMISSION_MODE_OPTIONS, isRiskyMode } from '#dsl-components/logic/launchForm.js';
+import { PERMISSION_MODE_OPTIONS, isRiskyMode } from '#dsl-components/logic/forms/launchForm.js';
 
 interface OwnedModeSelectProps {
   /** The permission mode the daemon reports ('' while unknown). */

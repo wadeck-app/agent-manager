@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import type { AgentRow } from '#dsl-components/data/types.js';
-import { customSections, UNGROUPED_ID, type DropContext } from '#dsl-components/logic/customMode.js';
-import { HOVER_ROW, herdrTint, stateRing, stateTint } from '#dsl-components/logic/herdrRow.js';
+import { customSections, UNGROUPED_ID, type DropContext } from '#dsl-components/logic/list/customMode.js';
+import { HOVER_ROW, herdrTint, stateRing, stateTint } from '#dsl-components/logic/list/herdrRow.js';
 import { STATE_TINT_UNDERLAY } from '#commons/herdrRowClasses.js';
-import { isTypingTarget } from '#dsl-components/logic/nav.js';
+import { isTypingTarget } from '#dsl-components/logic/urls/nav.js';
 import { agentId } from '#dsl-components/logic/states.js';
 import { tabbableId, useListKeys } from '#dsl-components/ui/hooks.js';
 import { BODY_LOOK } from '#dsl-components/ui/marks/groupLook.js';

@@ -1,5 +1,5 @@
 import { Text, type TableColumn } from '@wadeck-app/dsl-ui';
-import { folderName } from '../logic/folderPicker.js';
+import { folderName } from '../logic/forms/folderPicker.js';
 import { clockText } from '../logic/guardrails.js';
 import type { DenialDto } from '../shared.js';
 import { DecisionCell } from './cells/DecisionCell.js';

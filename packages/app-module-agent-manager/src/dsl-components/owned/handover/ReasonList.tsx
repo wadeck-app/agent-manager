@@ -1,7 +1,7 @@
 import { ButtonAction, HorizontalStack, Section, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
-import { groupReasons, visibleReasonGroups } from '#dsl-components/logic/adoptSwitch.js';
-import { prose } from '#dsl-components/logic/prose.js';
+import { groupReasons, visibleReasonGroups } from '#dsl-components/logic/forms/adoptSwitch.js';
+import { prose } from '#dsl-components/logic/log/prose.js';
 
 /** How many reasons are listed before "Show N more": the first ones are the ones to read, the rest is one click away. */
 export const VISIBLE_REASONS = 3;

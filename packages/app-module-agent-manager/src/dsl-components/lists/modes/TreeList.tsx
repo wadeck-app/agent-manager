@@ -1,9 +1,9 @@
 import { Fragment, useMemo, useState, type KeyboardEvent } from 'react';
-import { partitionByGroup } from '#dsl-components/logic/customGroups.js';
-import { HOVER_ROW, herdrTint } from '#dsl-components/logic/herdrRow.js';
-import { isTypingTarget } from '#dsl-components/logic/nav.js';
+import { partitionByGroup } from '#dsl-components/logic/list/customGroups.js';
+import { HOVER_ROW, herdrTint } from '#dsl-components/logic/list/herdrRow.js';
+import { isTypingTarget } from '#dsl-components/logic/urls/nav.js';
 import { agentId } from '#dsl-components/logic/states.js';
-import { buildTree, flatByUrgency, quietFolders, type FolderNode } from '#dsl-components/logic/tree.js';
+import { buildTree, flatByUrgency, quietFolders, type FolderNode } from '#dsl-components/logic/list/tree.js';
 import type { AgentRow } from '#dsl-components/data/types.js';
 import { useUiVariant } from '#dsl-components/ui/UiVariants.js';
 import { tabbableId, useListKeys } from '#dsl-components/ui/hooks.js';

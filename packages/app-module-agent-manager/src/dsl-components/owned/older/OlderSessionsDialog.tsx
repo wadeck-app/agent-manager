@@ -2,8 +2,8 @@ import { Banner, ButtonAction, HorizontalStack, ScrollArea, SearchBar, Segmented
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { failureText, runAction } from '#dsl-components/data/http.js';
 import { useFeedActions } from '#dsl-components/detail/permissions/GuardrailsFeedContext.js';
-import { filterOlder, OLDER_DAY_CHOICES, OLDER_DEFAULT_DAYS, olderBlockedText, olderName } from '#dsl-components/logic/olderSessions.js';
-import type { OlderDays } from '#dsl-components/logic/olderSessions.js';
+import { filterOlder, OLDER_DAY_CHOICES, OLDER_DEFAULT_DAYS, olderBlockedText, olderName } from '#dsl-components/logic/list/olderSessions.js';
+import type { OlderDays } from '#dsl-components/logic/list/olderSessions.js';
 import type { OlderSession, OlderSessionsOk, OlderSessionsResponse } from '#dsl-components/shared.js';
 import { OlderNotices } from './OlderNotices.js';
 import { OlderRow } from './OlderRow.js';

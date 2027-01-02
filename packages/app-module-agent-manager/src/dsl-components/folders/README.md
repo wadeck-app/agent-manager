@@ -1,6 +1,6 @@
 # folders
 
-The folder picker of the New session dialog, in the variants of `logic/folderVariants.ts` (tree, columns, smart list, explorer, palette).
+The folder picker of the New session dialog, in the variants of `logic/forms/folderVariants.ts` (tree, columns, smart list, explorer, palette).
 
 - `FolderPicker.tsx` - the picker: chooses the variant and renders it.
 - `FolderColumns.tsx` - variant V2, Miller columns.

@@ -1,5 +1,5 @@
 import { Badge } from '@wadeck-app/dsl-ui';
-import { TOOL_GUARDRAILS_NOTE } from '#dsl-components/logic/launchForm.js';
+import { TOOL_GUARDRAILS_NOTE } from '#dsl-components/logic/forms/launchForm.js';
 import { TOOL_LABEL } from '#dsl-components/logic/owned.js';
 import type { SessionRowDto } from '#dsl-components/shared.js';
 

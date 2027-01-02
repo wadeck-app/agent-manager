@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useFolderLists, useFolderRoots } from '../data/useFolders.js';
-import { folderName, pickOf, samePath, type FolderPick } from '../logic/folderPicker.js';
+import { folderName, pickOf, samePath, type FolderPick } from '../logic/forms/folderPicker.js';
 import type { FolderEntryDto } from '../shared.js';
 import { Icon, IconButton, Tooltip, HorizontalStack, VerticalStack, CompactSelect, Text, ListRow, ButtonAction } from '@wadeck-app/dsl-ui';
 import { BranchBadge } from './lines/BranchBadge.js';

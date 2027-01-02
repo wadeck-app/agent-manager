@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { pruneSelection, rangeBetween } from '../logic/selection.js';
+import { pruneSelection, rangeBetween } from '../logic/list/selection.js';
 
 /** What a row, a group header and the toolbar need to select sessions. All ids are agentId (the lowercase session id). */
 export interface SelectionApi {

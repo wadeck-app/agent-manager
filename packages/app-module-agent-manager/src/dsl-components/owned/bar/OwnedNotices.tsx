@@ -1,8 +1,8 @@
 import { Banner, NoticeList, NoticeRow, ScrollArea, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import type { AgentRow } from '#dsl-components/data/types.js';
-import { endedBannerText } from '#dsl-components/logic/exitText.js';
-import { lastResultNotice } from '#dsl-components/logic/lastResultNotice.js';
+import { endedBannerText } from '#dsl-components/logic/log/exitText.js';
+import { lastResultNotice } from '#dsl-components/logic/log/lastResultNotice.js';
 import { noticeRowProps } from '#dsl-components/logic/notices.js';
 import type { OwnedSessionDto } from '#dsl-components/shared.js';
 import { RESUME_TEXT } from './ownedTexts.js';

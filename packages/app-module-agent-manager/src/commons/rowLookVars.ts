@@ -1,4 +1,4 @@
-/** Pure data and CSS of the row look (types, hues, the CSS custom properties): shared by the business parsing/storage (dsl-components/logic/rowLook.ts) and the fork that draws it. */
+/** Pure data and CSS of the row look (types, hues, the CSS custom properties): shared by the business parsing/storage (dsl-components/logic/list/rowLook.ts) and the fork that draws it. */
 
 /** The hues a state background can take (the theme's hue tokens, readable in light and dark), plus the theme accent. */
 export const STATE_HUES = ['red', 'orange', 'yellow', 'green', 'cyan', 'blue', 'purple', 'accent'] as const;
@@ -104,7 +104,7 @@ export function activeImage(look: RowLook): string {
  */
 export const MUTED_ON_TINT = 'color-mix(in srgb, var(--color-muted) 50%, var(--color-content))';
 
-/** The CSS custom properties the list reads (the classes of logic/herdrRow.ts point at them): set once on a wrapper of the list. */
+/** The CSS custom properties the list reads (the classes of logic/list/herdrRow.ts point at them): set once on a wrapper of the list. */
 export function rowLookVars(look: RowLook): Record<string, string> {
   const vars: Record<string, string> = {
     '--am-muted-on-tint': MUTED_ON_TINT,

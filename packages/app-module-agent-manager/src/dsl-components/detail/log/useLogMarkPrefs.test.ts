@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_MARK_PREFS, LOG_MARKS_STORAGE_KEY } from '#dsl-components/logic/logMarkPrefs.js';
+import { DEFAULT_MARK_PREFS, LOG_MARKS_STORAGE_KEY } from '#dsl-components/logic/log/logMarkPrefs.js';
 import { useLogMarkPrefs } from './useLogMarkPrefs.js';
 
 afterEach(() => {

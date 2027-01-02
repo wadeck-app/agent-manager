@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { DEFAULT_CHAT_LAYOUT, type ChatLayoutVariant } from '../logic/chatLayoutPref.js';
+import { DEFAULT_CHAT_LAYOUT, type ChatLayoutVariant } from '../logic/log/chatLayoutPref.js';
 
 interface ChatLayoutControl {
   layout: ChatLayoutVariant;
@@ -16,7 +16,7 @@ const NO_PROVIDER: ChatLayoutControl = {
 
 const Context = createContext<ChatLayoutControl>(NO_PROVIDER);
 
-/** The layout of the messages of the log (logic/chatLayoutPref.ts): what the list menu and the log filter popup edit, and what the log reads. */
+/** The layout of the messages of the log (logic/log/chatLayoutPref.ts): what the list menu and the log filter popup edit, and what the log reads. */
 export function useChatLayout(): ChatLayoutVariant {
   return useContext(Context).layout;
 }

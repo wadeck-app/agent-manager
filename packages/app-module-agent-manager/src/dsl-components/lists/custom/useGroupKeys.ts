@@ -1,5 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent, type MutableRefObject } from 'react';
-import { stepGroupIds } from '#dsl-components/logic/customGroups.js';
+import { stepGroupIds } from '#dsl-components/logic/list/customGroups.js';
 import type { GroupsApi } from '../common.js';
 
 /** The element to focus once the list was redrawn after a keyboard move (the row or header moved in the DOM and the browser drops its focus). */

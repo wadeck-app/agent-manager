@@ -1,5 +1,5 @@
 import { Checkbox } from '@wadeck-app/dsl-ui';
-import { groupCheck } from '#dsl-components/logic/selection.js';
+import { groupCheck } from '#dsl-components/logic/list/selection.js';
 import { useSelection } from '../selection.js';
 
 /**

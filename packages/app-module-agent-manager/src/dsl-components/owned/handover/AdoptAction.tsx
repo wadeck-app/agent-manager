@@ -1,6 +1,6 @@
 import { IconButton } from '@wadeck-app/dsl-ui';
 import type { AgentRow } from '#dsl-components/data/types.js';
-import { canAdopt } from '#dsl-components/logic/adoptExternal.js';
+import { canAdopt } from '#dsl-components/logic/forms/adoptExternal.js';
 import { DAEMON_DOWN_REASON, useDaemonDown } from '../DaemonState.js';
 import { useAdopt } from './AdoptProvider.js';
 

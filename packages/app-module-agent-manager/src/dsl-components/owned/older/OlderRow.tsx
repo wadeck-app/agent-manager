@@ -1,5 +1,5 @@
 import { Badge, ButtonAction, HorizontalStack, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import { olderAge, olderBlockedText, olderName } from '#dsl-components/logic/olderSessions.js';
+import { olderAge, olderBlockedText, olderName } from '#dsl-components/logic/list/olderSessions.js';
 import type { OlderSession } from '#dsl-components/shared.js';
 
 /** One past session: what names it, where and when it ran, and its Resume button (off, with the reason as its tooltip, when it cannot work). */

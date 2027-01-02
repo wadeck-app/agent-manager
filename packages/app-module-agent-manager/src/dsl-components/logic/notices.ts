@@ -1,6 +1,6 @@
 import type { NoticeRowProps } from '@wadeck-app/dsl-ui';
 import { getErrorMessage } from './errorText.js';
-import { prose } from './prose.js';
+import { prose } from './log/prose.js';
 import { plural } from '../shared.js';
 
 export type NoticeTone = 'error' | 'warning' | 'info';

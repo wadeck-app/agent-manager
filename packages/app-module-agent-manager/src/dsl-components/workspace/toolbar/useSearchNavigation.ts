@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { navTarget } from '#dsl-components/logic/nav.js';
-import { orderedSessionIds } from '#dsl-components/logic/order.js';
+import { navTarget } from '#dsl-components/logic/urls/nav.js';
+import { orderedSessionIds } from '#dsl-components/logic/list/order.js';
 import { agentId } from '#dsl-components/logic/states.js';
-import type { ViewOptions } from '#dsl-components/logic/viewOptions.js';
+import type { ViewOptions } from '#dsl-components/logic/list/viewOptions.js';
 import { MODE_LABEL, type CustomGroupDto, type ModeId, type SessionRowDto } from '#dsl-components/shared.js';
 import { focusComposer } from '#dsl-components/ui/hooks.js';
 

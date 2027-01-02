@@ -1,7 +1,7 @@
 import { HorizontalStack, Icon, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { KeyboardEvent, ReactNode } from 'react';
 import type { AgentRow } from '#dsl-components/data/types.js';
-import type { GroupSection } from '#dsl-components/logic/customGroups.js';
+import type { GroupSection } from '#dsl-components/logic/list/customGroups.js';
 import { GROUP_LOOK } from '#dsl-components/ui/marks/groupLook.js';
 import { GroupHeaderName, groupHeaderBox } from '#dsl-components/ui/marks/groupHeaderLook.js';
 import { useUiVariant } from '#dsl-components/ui/UiVariants.js';

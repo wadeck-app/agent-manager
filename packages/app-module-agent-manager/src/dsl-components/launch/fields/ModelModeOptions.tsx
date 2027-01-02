@@ -1,9 +1,9 @@
 import { Collapsible, FieldSelect, HorizontalStack, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { useModels } from '#dsl-components/data/useModels.js';
-import { PERMISSION_MODE_OPTIONS, isRiskyMode, type ChoiceOption } from '#dsl-components/logic/launchForm.js';
-import { joinHint, modelNote, modelOptionsFor } from '#dsl-components/logic/modelChoices.js';
+import { PERMISSION_MODE_OPTIONS, isRiskyMode, type ChoiceOption } from '#dsl-components/logic/forms/launchForm.js';
+import { joinHint, modelNote, modelOptionsFor } from '#dsl-components/logic/forms/modelChoices.js';
 import { YoloWarning } from './YoloWarning.js';
-import { modelModeSummary } from '#dsl-components/logic/modelMode.js';
+import { modelModeSummary } from '#dsl-components/logic/forms/modelMode.js';
 
 export interface ModelModeOptionsProps {
   model: string;

@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import type { LogEntry } from '#dsl-components/shared.js';
+import { collectMyMessages, isHumanPrompt, MY_MESSAGES_CAP, oneLine } from './myMessages.js';
+
+function prompt(index: number, text: string, extra: Record<string, unknown> = {}): LogEntry {
+  return { kind: 'user-prompt', key: `p${index}`, offset: index * 10, timestamp: 1_000 + index, uuid: `u${index}`, source: 'human', queued: false, isMeta: false, text, textTruncated: false, textBytes: text.length, images: [], ...extra } as unknown as LogEntry;
+}
+const assistant = (index: number): LogEntry => ({ kind: 'assistant-text', key: `a${index}`, offset: index * 10, text: 'ok' }) as unknown as LogEntry;
+
+describe('isHumanPrompt: only what the person wrote', () => {
+  it('accepts a typed prompt, an older line nothing identifies and a message sent from this page', () => {
+    expect(isHumanPrompt(prompt(1, 'hello'))).toBe('hello');
+    expect(isHumanPrompt(prompt(2, 'older', { source: 'other' }))).toBe('older');
+    expect(isHumanPrompt(prompt(3, 'wrapper', { source: 'peer', webReply: { messageId: 'm', text: 'the words I wrote' } }))).toBe('the words I wrote');
+  });
+
+  it('rejects what the harness, a peer, a sub-agent or the tools injected', () => {
+    expect(isHumanPrompt(prompt(1, '<command-name>/compact</command-name>', { harness: { label: 'Command /compact', summary: '' } }))).toBeUndefined();
+    expect(isHumanPrompt(prompt(2, 'from another session', { source: 'peer' }))).toBeUndefined();
+    expect(isHumanPrompt(prompt(3, 'done', { source: 'task-notification' }))).toBeUndefined();
+    expect(isHumanPrompt(prompt(4, 'injected', { source: 'injected' }))).toBeUndefined();
+    expect(isHumanPrompt(prompt(5, 'sub-agent prompt', { ownerAgentId: 'agent1' }))).toBeUndefined();
+    expect(isHumanPrompt(prompt(6, 'meta', { isMeta: true }))).toBeUndefined();
+    expect(isHumanPrompt(assistant(7))).toBeUndefined();
+  });
+
+  it('rejects an empty or blank prompt', () => {
+    expect(isHumanPrompt(prompt(1, '   \n '))).toBeUndefined();
+  });
+});
+
+describe('oneLine', () => {
+  it('collapses line breaks and runs of spaces', () => {
+    expect(oneLine('a\n\n  b\tc', 50)).toBe('a b c');
+  });
+  it('cuts a long text with an ellipsis, never above the limit', () => {
+    const cut = oneLine('x'.repeat(500), 40);
+    expect(cut).toHaveLength(40);
+    expect(cut.endsWith('...')).toBe(true);
+  });
+});
+
+describe('collectMyMessages', () => {
+  it('lists the newest first and counts nothing hidden when everything fits', () => {
+    const entries = [prompt(1, 'first'), assistant(2), prompt(3, 'second')];
+    const found = collectMyMessages(entries, false);
+    expect(found.items.map((item) => item.text)).toEqual(['second', 'first']);
+    expect(found.hiddenLoaded).toBe(0);
+    expect(found.olderUnloaded).toBe(false);
+  });
+
+  it('keeps the last MY_MESSAGES_CAP and says how many loaded ones are left out', () => {
+    const entries = Array.from({ length: MY_MESSAGES_CAP + 7 }, (_unused, index) => prompt(index, `message ${index}`));
+    const found = collectMyMessages(entries, false);
+    expect(found.items).toHaveLength(MY_MESSAGES_CAP);
+    expect(found.items[0]!.text).toBe(`message ${MY_MESSAGES_CAP + 6}`);
+    expect(found.hiddenLoaded).toBe(7);
+  });
+
+  it('says that older entries are not loaded yet', () => {
+    expect(collectMyMessages([prompt(1, 'a')], true).olderUnloaded).toBe(true);
+  });
+
+  it('gives the row key of the log and keeps the full text', () => {
+    const long = `${'word '.repeat(200)}\nsecond line`;
+    const [item] = collectMyMessages([prompt(1, long)], false).items;
+    expect(item!.key).toBe('p1');
+    expect(item!.text).toBe(long);
+  });
+});
+

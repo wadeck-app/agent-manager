@@ -1,5 +1,5 @@
 import { MAX_BATCH_GRANT_PAIRS, MAX_BATCH_GRANT_SESSIONS, MAX_BATCH_REVOKE_ITEMS, MAX_CATEGORIES_PER_GRANT, type BatchGrantResult, type BatchGrantStatus, type BatchRevokeResult, type BatchRevokeStatus, type CliGrantDto, type GrantModeDto, type RuleCategoryDto } from '#dsl-components/shared.js';
-import { addableCategories, categoriesText, modeWords, reasonKey, reasonWords } from '#dsl-components/logic/grantForm.js';
+import { addableCategories, categoriesText, modeWords, reasonKey, reasonWords } from '#dsl-components/logic/forms/grantForm.js';
 
 /*
  * The rules of the batch Add bypass and Remove bypass dialogs (threat-model T-24): which categories to offer, what the button says, how the results read. Pure.

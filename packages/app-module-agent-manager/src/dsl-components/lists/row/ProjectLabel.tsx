@@ -1,7 +1,7 @@
 import { HorizontalStack } from '@wadeck-app/dsl-ui';
 import type { AgentRow } from '#dsl-components/data/types.js';
 import { sessionName } from '../common.js';
-import { isQuietRow, nameClasses } from '#dsl-components/logic/rowLook.js';
+import { isQuietRow, nameClasses } from '#dsl-components/logic/list/rowLook.js';
 import { Highlight } from './Highlight.js';
 import { useRowLook } from './RowLookContext.js';
 import { InlineSecondary } from './RowSecondary.js';

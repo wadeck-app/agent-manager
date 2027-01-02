@@ -6,9 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { SelectionKeys } from '../batch/bar/SelectionKeys.js';
 import type { AgentRow } from '../data/types.js';
 import { row } from '#commons/situations/sessions.js';
-import { parseQuery } from '../logic/fuzzy.js';
+import { parseQuery } from '../logic/forms/fuzzy.js';
 import { agentId } from '../logic/states.js';
-import { DEFAULT_VIEW_OPTIONS } from '../logic/viewOptions.js';
+import { DEFAULT_VIEW_OPTIONS } from '../logic/list/viewOptions.js';
 import { TreeList } from './modes/TreeList.js';
 import { SelectionProvider, useSelection } from './selection.js';
 

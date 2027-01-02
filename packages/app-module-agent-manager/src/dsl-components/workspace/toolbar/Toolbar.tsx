@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { SelectionEntry } from '#dsl-components/batch/bar/SelectionEntry.js';
 import { useMediaQuery } from '#dsl-components/ui/hooks.js';
 import { SHOW_ALIVE_LABEL, SHOW_ALL_LABEL, type ModeId } from '#dsl-components/shared.js';
-import type { ViewOptions } from '#dsl-components/logic/viewOptions.js';
+import type { ViewOptions } from '#dsl-components/logic/list/viewOptions.js';
 import { ShortcutsHelp } from '#dsl-components/ui/popup/ShortcutsHelp.js';
 import { ListLayoutMenu } from './ListLayoutMenu.js';
 import { MoreMenu } from './MoreMenu.js';

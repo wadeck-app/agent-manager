@@ -1,5 +1,5 @@
 import { ButtonAction, Spinner, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
-import type { MarkKind } from '#dsl-components/logic/logMarkPrefs.js';
+import type { MarkKind } from '#dsl-components/logic/log/logMarkPrefs.js';
 import type { MyMessagesView } from './myMessagesStore.js';
 
 /**

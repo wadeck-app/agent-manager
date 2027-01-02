@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answer } from '#commons/situations/logEntries.js';
 import { resetPending } from '../detail/pending.js';
 import { ownedDto, row } from '#commons/situations/sessions.js';
-import { ADOPT_POLL_MS } from '../logic/adoptExternal.js';
+import { ADOPT_POLL_MS } from '../logic/forms/adoptExternal.js';
 import { currentActions, stubFetch } from '../owned/testActions.js';
 import { Workspace } from './Workspace.js';
 

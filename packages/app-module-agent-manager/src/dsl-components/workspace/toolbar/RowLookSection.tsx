@@ -1,7 +1,7 @@
 import { ButtonAction, ColorPicker, HorizontalStack, RadioGroup, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import React from 'react';
 import { useRowLookControl } from '#dsl-components/lists/row/RowLookContext.js';
-import { ACTIVE_BACKGROUND_LABEL, DEFAULT_ROW_LOOK, HUE_LABEL } from '#dsl-components/logic/rowLook.js';
+import { ACTIVE_BACKGROUND_LABEL, DEFAULT_ROW_LOOK, HUE_LABEL } from '#dsl-components/logic/list/rowLook.js';
 import { ACTIVE_BACKGROUNDS, HIGHLIGHT_COLORS, STATE_HUES, hueSolid, type HighlightColor, type RowLook, type StateTint } from '#commons/rowLookVars.js';
 import { POPUP_SECTION } from '#dsl-components/ui/popupSurface.js';
 import { OptionToggle } from './OptionToggle.js';
@@ -9,7 +9,7 @@ import { OptionToggle } from './OptionToggle.js';
 const TINT_OPTIONS: readonly StateTint[] = ['off', ...STATE_HUES];
 
 /**
- * The "Rows" section of the list menu: how the state of a row looks, in every layout (logic/rowLook.ts). The list is the live preview: each control changes it at
+ * The "Rows" section of the list menu: how the state of a row looks, in every layout (logic/list/rowLook.ts). The list is the live preview: each control changes it at
  * once, and the choice is saved in this browser. The colors are the theme's hues (readable in light and dark); the crossed circle turns a background off (the flag icon
  * and the state light stay).
  */

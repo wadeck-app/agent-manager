@@ -1,7 +1,7 @@
 import { UrlParamContext } from '@wadeck-app/dsl-ui';
 import { useCallback, useContext, useMemo } from 'react';
 import type { AgentRow } from '#dsl-components/data/types.js';
-import { BYPASS_PARAM, closeBypassUrl, readBypassUrl, syncBypassUrl, type BypassChoice } from '#dsl-components/logic/bypassUrl.js';
+import { BYPASS_PARAM, closeBypassUrl, readBypassUrl, syncBypassUrl, type BypassChoice } from '#dsl-components/logic/urls/bypassUrl.js';
 import { BatchAddBypassDialog } from './BatchAddBypassDialog.js';
 
 export interface BatchAddBypassUrlDialogProps {
@@ -12,7 +12,7 @@ export interface BatchAddBypassUrlDialogProps {
 }
 
 /**
- * The batch Add bypass dialog while the address says so (`?bypass=<short ids>`, with `bcat` and `bdur`: logic/bypassUrl.ts): a reload, Back/Forward or a pasted link reopens it
+ * The batch Add bypass dialog while the address says so (`?bypass=<short ids>`, with `bcat` and `bdur`: logic/urls/bypassUrl.ts): a reload, Back/Forward or a pasted link reopens it
  * with the sessions, categories and duration. Cancel, Escape and a finished batch remove the parameters. The dialog is open for the sessions of the address even when the page has
  * no selection (after a reload there is none).
  */

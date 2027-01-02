@@ -1,6 +1,6 @@
 import type { Loadable } from '#dsl-components/data/useFolders.js';
 import type { FolderSearchResponse } from '#dsl-components/shared.js';
-import { folderName } from '#dsl-components/logic/folderPicker.js';
+import { folderName } from '#dsl-components/logic/forms/folderPicker.js';
 
 export interface SmartItem {
   path: string;

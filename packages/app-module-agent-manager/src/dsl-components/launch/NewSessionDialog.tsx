@@ -1,4 +1,4 @@
-import { TOOL_CHOICES } from '../logic/launchForm.js';
+import { TOOL_CHOICES } from '../logic/forms/launchForm.js';
 import type { ApiError, OwnedSessionDto } from '../shared.js';
 import { Banner, ButtonAction, FieldText, FieldWrapper, FormScope, HorizontalStack, Icon, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { AppDialog } from '../ui/popup/AppDialog.js';
@@ -19,7 +19,7 @@ export interface NewSessionDialogProps {
 
 /**
  * The New session dialog: where (folder), how it is hosted (Web session or Terminal session), the model and the permission mode, an optional name. The host,
- * model and mode are remembered (localStorage `agent-manager.launch.v1`); the folder and name are not. The whole state also lives in the address (logic/launchUrl.ts:
+ * model and mode are remembered (localStorage `agent-manager.launch.v1`); the folder and name are not. The whole state also lives in the address (logic/urls/launchUrl.ts:
  * `new`, `host`, `folder`, `model`, `perm`, `name`): a reload or a pasted link reopens the dialog with the same values, and a value of the address wins over the remembered
  * one (an unusable value is said at the top of the form). The folder is checked in the background (GET /folders/check): a path that does not exist, or that is a file,
  * is said under the field and keeps Launch disabled. A daemon that is not running is said with its fix and Launch stays disabled; any other problem with the daemon is

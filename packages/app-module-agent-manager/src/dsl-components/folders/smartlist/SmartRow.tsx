@@ -1,5 +1,5 @@
 import { HorizontalStack, IconButton, ListRow, Text, Tooltip } from '@wadeck-app/dsl-ui';
-import { pickOf, type FolderPick } from '#dsl-components/logic/folderPicker.js';
+import { pickOf, type FolderPick } from '#dsl-components/logic/forms/folderPicker.js';
 import { Highlight } from '#dsl-components/lists/row/Highlight.js';
 import { BranchBadge } from '../lines/BranchBadge.js';
 import { FolderGlyph } from '../lines/FolderGlyph.js';

@@ -1,9 +1,9 @@
 import { UrlParamContext, type UrlParamService } from '@wadeck-app/dsl-ui';
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { parseQuery } from '../logic/fuzzy.js';
+import { parseQuery } from '../logic/forms/fuzzy.js';
 import { row } from '#commons/situations/sessions.js';
-import { DEFAULT_VIEW_OPTIONS } from '../logic/viewOptions.js';
+import { DEFAULT_VIEW_OPTIONS } from '../logic/list/viewOptions.js';
 import type { ListProps } from './common.js';
 import { GroupsList } from './modes/GroupsList.js';
 import { InboxList } from './modes/InboxList.js';

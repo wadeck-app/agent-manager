@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { useFolderRecent, useFolderSearch } from '#dsl-components/data/useFolders.js';
-import { readFavorites, saveFavorites, samePath, toggleFavorite, type FolderPick } from '#dsl-components/logic/folderPicker.js';
+import { readFavorites, saveFavorites, samePath, toggleFavorite, type FolderPick } from '#dsl-components/logic/forms/folderPicker.js';
 import { Banner, FieldText, Icon, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { EmptyLine } from '../lines/EmptyLine.js';
 import { FailedLine } from '../lines/FailedLine.js';

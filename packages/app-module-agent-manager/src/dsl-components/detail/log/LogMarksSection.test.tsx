@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from '#dsl-components/detail/permissions/renderWithFeed.js';
-import { DEFAULT_MARK_PREFS, LOG_MARKS_STORAGE_KEY } from '#dsl-components/logic/logMarkPrefs.js';
+import { DEFAULT_MARK_PREFS, LOG_MARKS_STORAGE_KEY } from '#dsl-components/logic/log/logMarkPrefs.js';
 import { LogMarksSection } from './LogMarksSection.js';
 
 afterEach(() => {

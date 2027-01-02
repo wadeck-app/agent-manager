@@ -1,7 +1,7 @@
 import { Icon, IconButton, ListRow, ListRowGroup, RadioGroup, Text, VerticalStack, HorizontalStack } from '@wadeck-app/dsl-ui';
 import { useState } from 'react';
 import { MODE_LABEL, MODES, type ModeId } from '#dsl-components/shared.js';
-import type { TreeExpansion, TreeGrouping, ViewOptions } from '#dsl-components/logic/viewOptions.js';
+import type { TreeExpansion, TreeGrouping, ViewOptions } from '#dsl-components/logic/list/viewOptions.js';
 import { PanelPopover } from '#dsl-components/ui/popup/PanelPopover.js';
 import { OptionToggle } from './OptionToggle.js';
 import { ChatLayoutChoices } from '#dsl-components/ui/ChatLayoutChoices.js';
@@ -28,7 +28,7 @@ export interface ListLayoutMenuProps {
  * The ONE configuration control of the list, behind ONE fixed icon (it never changes with the mode: the current layout is the aria-current row inside). The popup has
  * three sections, with a divider and a title each (the last one, "Rows", is the look of the state of the rows, see RowLookSection; it scrolls with the popup): "Layout" (how to list the agents: Tree, Groups, Inbox, Custom) and "View" (the options of that layout, remembered
  * per layout). Layout: the focus enters on the current one; arrows, Home and End move it, Enter or Space picks and closes, Escape closes with the focus back on the
- * button. The mode is in the URL (?mode=) and remembered, see logic/mode.ts. View: Tree has grouping and expansion, Tree and Custom the sub-agents, Groups the
+ * button. The mode is in the URL (?mode=) and remembered, see logic/forms/mode.ts. View: Tree has grouping and expansion, Tree and Custom the sub-agents, Groups the
  * last activity line, Inbox auto-next (off by default: it can be disturbing, so it says what it does). The text size and the shortcuts are not list options:
  * they keep their own buttons in the toolbar.
  */

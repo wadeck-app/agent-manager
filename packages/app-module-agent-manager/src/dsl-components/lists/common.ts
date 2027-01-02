@@ -1,7 +1,7 @@
 import type { AgentRow } from '../data/types.js';
 import type { CustomGroupDto, GroupColor, GroupSort } from '../shared.js';
-import type { ParsedQuery } from '../logic/fuzzy.js';
-import type { ViewOptions } from '../logic/viewOptions.js';
+import type { ParsedQuery } from '../logic/forms/fuzzy.js';
+import type { ViewOptions } from '../logic/list/viewOptions.js';
 import { TOOL_LABEL } from '../logic/owned.js';
 import { remoteDetailLine } from '../remote/remoteRows.js';
 

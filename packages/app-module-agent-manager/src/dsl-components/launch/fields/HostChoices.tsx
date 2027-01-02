@@ -1,4 +1,4 @@
-import { HOST_CHOICES } from '#dsl-components/logic/launchForm.js';
+import { HOST_CHOICES } from '#dsl-components/logic/forms/launchForm.js';
 import type { OwnedHostKind } from '#dsl-components/shared.js';
 import { RadioGroup } from '@wadeck-app/dsl-ui';
 

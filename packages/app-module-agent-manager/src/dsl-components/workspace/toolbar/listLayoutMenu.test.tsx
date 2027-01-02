@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_VIEW_OPTIONS, type ViewOptions } from '#dsl-components/logic/viewOptions.js';
+import { DEFAULT_VIEW_OPTIONS, type ViewOptions } from '#dsl-components/logic/list/viewOptions.js';
 import { MODE_LABEL, MODES, type ModeId } from '#dsl-components/shared.js';
 import { ListLayoutMenu } from './ListLayoutMenu.js';
 

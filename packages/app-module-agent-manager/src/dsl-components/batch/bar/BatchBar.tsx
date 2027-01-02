@@ -3,7 +3,7 @@ import { useContext, useState } from 'react';
 import type { AgentRow } from '#dsl-components/data/types.js';
 import type { GroupsApi } from '#dsl-components/lists/common.js';
 import { useSelection } from '#dsl-components/lists/selection.js';
-import { openBypassUrl } from '#dsl-components/logic/bypassUrl.js';
+import { openBypassUrl } from '#dsl-components/logic/urls/bypassUrl.js';
 import { BatchAct } from './BatchAct.js';
 import { BatchMoveDialog } from './BatchMoveDialog.js';
 import { BatchPopup } from './BatchPopup.js';

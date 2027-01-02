@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { isTypingTarget, navTarget } from '#dsl-components/logic/nav.js';
+import { isTypingTarget, navTarget } from '#dsl-components/logic/urls/nav.js';
 import { focusComposer, focusSearch } from '#dsl-components/ui/hooks.js';
 
 export interface PageShortcutActions {

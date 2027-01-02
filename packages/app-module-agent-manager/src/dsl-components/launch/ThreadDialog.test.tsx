@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ownedDto, ownedRow, row } from '#commons/situations/sessions.js';
 import { threadNameOf } from '../shared.js';
-import { shortMessage } from '../logic/threadForm.js';
+import { shortMessage } from '../logic/forms/threadForm.js';
 import { renderWithActions as renderWithFeed, stubFetch } from '../owned/testActions.js';
 import { DaemonStateProvider } from '../owned/DaemonState.js';
 import { LiveThreadsProvider } from '../owned/bar/LiveThreads.js';

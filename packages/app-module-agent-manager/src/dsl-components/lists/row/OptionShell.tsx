@@ -1,6 +1,6 @@
 import type { HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import type { AgentRow } from '#dsl-components/data/types.js';
-import { stateTint } from '#dsl-components/logic/herdrRow.js';
+import { stateTint } from '#dsl-components/logic/list/herdrRow.js';
 import { agentId } from '#dsl-components/logic/states.js';
 import { visibleSessionIds } from '#dsl-components/workspace/state/usePageShortcuts.js';
 import { useRowLook } from './RowLookContext.js';

@@ -2,9 +2,9 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { RowLookProvider, useRowLookControl } from '#dsl-components/lists/row/RowLookContext.js';
-import { DEFAULT_ROW_LOOK } from '#dsl-components/logic/rowLook.js';
+import { DEFAULT_ROW_LOOK } from '#dsl-components/logic/list/rowLook.js';
 import { type RowLook } from '#commons/rowLookVars.js';
-import { DEFAULT_VIEW_OPTIONS } from '#dsl-components/logic/viewOptions.js';
+import { DEFAULT_VIEW_OPTIONS } from '#dsl-components/logic/list/viewOptions.js';
 import { ListLayoutMenu } from './ListLayoutMenu.js';
 
 function Page({ onLook }: { onLook: (look: RowLook) => void }) {

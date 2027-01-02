@@ -1,6 +1,6 @@
 import { Banner, ButtonAction, HorizontalStack, IconButton, Portal, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { AgentRow } from '#dsl-components/data/types.js';
-import { MOVE_DAEMON_DOWN } from '#dsl-components/logic/adoptSwitch.js';
+import { MOVE_DAEMON_DOWN } from '#dsl-components/logic/forms/adoptSwitch.js';
 import { isBgOwned, isLiveBg, isLiveWeb, isOwned } from '#dsl-components/logic/owned.js';
 import { useMediaQuery } from '#dsl-components/ui/hooks.js';
 import { BgAttach } from './BgAttach.js';

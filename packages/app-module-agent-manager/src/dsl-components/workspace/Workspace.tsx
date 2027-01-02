@@ -6,7 +6,7 @@ import { LaunchUrlDialog } from '../launch/LaunchUrlDialog.js';
 import { OlderSessionsDialog } from '../owned/older/OlderSessionsDialog.js';
 import { useSessionParam } from './state/useSessionParam.js';
 import { BatchAddBypassUrlDialog } from '../batch/bypass/BatchAddBypassUrlDialog.js';
-import { filterSessions, parseQuery } from '../logic/fuzzy.js';
+import { filterSessions, parseQuery } from '../logic/forms/fuzzy.js';
 import { agentId } from '../logic/states.js';
 import type { CustomGroupDto, ApiError, OwnedSessionDto, SessionRowDto } from '../shared.js';
 import { NoticesButton } from '../ui/banner/Notices.js';
@@ -164,7 +164,7 @@ export function Workspace({ sessions, userStateError, customGroups = NO_GROUPS, 
           notices={<NoticesButton items={noticeItems} />}
           selectableIds={nav.orderedIds()}
         />
-        {/* The batch Add bypass dialog is open while the address says so (?bypass=...: logic/bypassUrl.ts), also with no selection after a reload. */}
+        {/* The batch Add bypass dialog is open while the address says so (?bypass=...: logic/urls/bypassUrl.ts), also with no selection after a reload. */}
         <BatchAddBypassUrlDialog rows={rows} loading={loading} />
         <LaunchUrlDialog ownedError={ownedError} ownedErrorText={ownedErrorText} onLaunched={launched} />
         {olderOpen ? <OlderSessionsDialog onClose={() => setOlderOpen(false)} /> : null}

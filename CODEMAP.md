@@ -77,3 +77,4 @@ Dictionary concept -> path. Package paths: `cli` = `packages/agent-manager-cli/s
 | Reply box: draft, attached images, transport, send and delivery | `mod/dsl-components/detail/composer/` (`images/`, `transport/`, `send/`, `draft/`) |
 | Lists of agents: Tree, Groups, Inbox, Custom modes, rows, row actions, custom groups, sub-agent rows | `mod/dsl-components/lists/` (`modes/`, `custom/`, `row/`, `rowactions/`, `subagents/`) |
 | Shared UI parts: dialogs, popovers, banner, notices, chips, state marks, pending button | `mod/dsl-components/ui/` (`popup/`, `banner/`, `marks/`, `actions/`) |
+| Pure rules of the pages (no React): dialog forms, list order and grouping, log marks, address state | `mod/dsl-components/logic/` (`forms/`, `list/`, `log/`, `urls/`) |

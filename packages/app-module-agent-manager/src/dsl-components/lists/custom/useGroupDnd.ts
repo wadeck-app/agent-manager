@@ -1,5 +1,5 @@
 import { useCallback, useState, type DragEvent, type HTMLAttributes } from 'react';
-import { dropBefore, inLowerHalf, reorderedGroupIds } from '#dsl-components/logic/customGroups.js';
+import { dropBefore, inLowerHalf, reorderedGroupIds } from '#dsl-components/logic/list/customGroups.js';
 import type { CustomGroupDto } from '#dsl-components/shared.js';
 import type { GroupsApi } from '../common.js';
 
@@ -70,7 +70,7 @@ export interface GroupDnd {
 
 /**
  * Native HTML5 drag and drop for the custom groups (no library): agents move into a group, out of it, inside it; group headers reorder the groups. The
- * decisions are the pure functions of logic/customGroups.ts; this hook only turns pointer events into them. The keyboard does the same through the Move
+ * decisions are the pure functions of logic/list/customGroups.ts; this hook only turns pointer events into them. The keyboard does the same through the Move
  * dialog and Alt+Up / Alt+Down (TreeList).
  */
 export function useGroupDnd(api: GroupsApi | undefined): GroupDnd {

@@ -3,7 +3,7 @@ import { GuardrailsFeedProvider, type BackgroundTasksSourceValue, type GrantsSou
 import { SelectionKeys } from '../batch/bar/SelectionKeys.js';
 import { RowLookProvider } from '../lists/row/RowLookContext.js';
 import { SelectionProvider } from '../lists/selection.js';
-import type { ChatLayoutVariant } from '../logic/chatLayoutPref.js';
+import type { ChatLayoutVariant } from '../logic/log/chatLayoutPref.js';
 import type { RowLook } from '#commons/rowLookVars.js';
 import { AdoptProvider } from '../owned/handover/AdoptProvider.js';
 import { DaemonStateProvider } from '../owned/DaemonState.js';

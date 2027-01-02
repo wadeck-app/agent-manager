@@ -6,9 +6,9 @@ import { InboxList } from '#dsl-components/lists/modes/InboxList.js';
 import { TreeList } from '#dsl-components/lists/modes/TreeList.js';
 import type { ListProps } from '#dsl-components/lists/common.js';
 import { ownedRow, row } from '#commons/situations/sessions.js';
-import { parseQuery } from '#dsl-components/logic/fuzzy.js';
-import { tabCounts } from '#dsl-components/logic/inbox.js';
-import { DEFAULT_VIEW_OPTIONS } from '#dsl-components/logic/viewOptions.js';
+import { parseQuery } from '#dsl-components/logic/forms/fuzzy.js';
+import { tabCounts } from '#dsl-components/logic/list/inbox.js';
+import { DEFAULT_VIEW_OPTIONS } from '#dsl-components/logic/list/viewOptions.js';
 import { ownedStateChip } from '#dsl-components/logic/owned.js';
 
 const noop = (): void => undefined;

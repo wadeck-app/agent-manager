@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ConfirmDialog } from '@wadeck-app/dsl-ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { groupReasons, visibleReasonGroups } from '../logic/adoptSwitch.js';
+import { groupReasons, visibleReasonGroups } from '../logic/forms/adoptSwitch.js';
 import { ReasonList, VISIBLE_REASONS } from '../owned/handover/ReasonList.js';
 
 afterEach(() => {

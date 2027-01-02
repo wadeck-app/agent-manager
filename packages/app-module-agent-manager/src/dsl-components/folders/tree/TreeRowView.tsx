@@ -1,5 +1,5 @@
 import { Icon } from '@wadeck-app/dsl-ui';
-import { samePath } from '#dsl-components/logic/folderPicker.js';
+import { samePath } from '#dsl-components/logic/forms/folderPicker.js';
 import { BranchBadge } from '../lines/BranchBadge.js';
 import { EmptyLine } from '../lines/EmptyLine.js';
 import { FailedLine } from '../lines/FailedLine.js';

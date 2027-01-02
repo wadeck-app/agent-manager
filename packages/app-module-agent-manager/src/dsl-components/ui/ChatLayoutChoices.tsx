@@ -1,5 +1,5 @@
 import { RadioGroup } from '@wadeck-app/dsl-ui';
-import { CHAT_LAYOUT_CHOICES, CHAT_LAYOUT_IDS, DEFAULT_CHAT_LAYOUT } from '../logic/chatLayoutPref.js';
+import { CHAT_LAYOUT_CHOICES, CHAT_LAYOUT_IDS, DEFAULT_CHAT_LAYOUT } from '../logic/log/chatLayoutPref.js';
 import { useChatLayoutControl } from './ChatLayoutContext.js';
 
 /**

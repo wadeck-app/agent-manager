@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useGuardrailsFeed, type ModelsSourceValue } from '../detail/permissions/GuardrailsFeedContext.js';
-import type { ModelsState } from '../logic/modelChoices.js';
+import type { ModelsState } from '../logic/forms/modelChoices.js';
 import { failureText } from './http.js';
 
 /** The state of one answer of the `models` source; an answer that is not ok carries `errorText` (the route's failure served as data, `inlineErrors`). */

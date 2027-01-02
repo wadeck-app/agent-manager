@@ -2,7 +2,7 @@ import type { ScenarioRequest } from '@wadeck-app/app-core-sdk/scenarios';
 import { describe, expect, it } from 'vitest';
 import type { OwnedListOk, SessionsOk } from '../commons/api.js';
 import { composerBlock } from '../dsl-components/detail/composer/composerBlock.js';
-import { endedBannerText } from '../dsl-components/logic/exitText.js';
+import { endedBannerText } from '../dsl-components/logic/log/exitText.js';
 import { HOST_LABEL, ownedStateChip } from '../dsl-components/logic/owned.js';
 import scenarios from './index.js';
 

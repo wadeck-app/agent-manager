@@ -108,7 +108,7 @@ export const CHAT_LAYOUT_CLASSES = {
   },
 };
 
-/** The ids of the layouts the messages are drawn with: the saved ones (the same list as logic/chatLayoutPref.ts, which commons cannot import). */
+/** The ids of the layouts the messages are drawn with: the saved ones (the same list as logic/log/chatLayoutPref.ts, which commons cannot import). */
 export type ChatLayoutId = 'mirror' | 'rule' | 'bubbles' | 'claude-ai' | 'terminal';
 
 /** The classes of one side (yours or the agent's) of a layout. */

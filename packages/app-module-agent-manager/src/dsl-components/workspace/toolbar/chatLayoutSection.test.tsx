@@ -2,8 +2,8 @@ import { fireEvent, render, renderHook, screen, within } from '@testing-library/
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { LogFilterMenu } from '#dsl-components/detail/log/LogFilterMenu.js';
-import { DEFAULT_CHAT_LAYOUT, type ChatLayoutVariant } from '#dsl-components/logic/chatLayoutPref.js';
-import { DEFAULT_VIEW_OPTIONS } from '#dsl-components/logic/viewOptions.js';
+import { DEFAULT_CHAT_LAYOUT, type ChatLayoutVariant } from '#dsl-components/logic/log/chatLayoutPref.js';
+import { DEFAULT_VIEW_OPTIONS } from '#dsl-components/logic/list/viewOptions.js';
 import { ChatLayoutProvider, useChatLayout, useChatLayoutControl } from '#dsl-components/ui/ChatLayoutContext.js';
 import { ListLayoutMenu } from './ListLayoutMenu.js';
 
