@@ -1,9 +1,9 @@
 import { render, within } from '@testing-library/react';
 import { UrlParamContext } from '@wadeck-app/dsl-ui';
 import { describe, expect, it } from 'vitest';
-import { GroupsList } from '#dsl-components/lists/GroupsList.js';
-import { InboxList } from '#dsl-components/lists/InboxList.js';
-import { TreeList } from '#dsl-components/lists/TreeList.js';
+import { GroupsList } from '#dsl-components/lists/modes/GroupsList.js';
+import { InboxList } from '#dsl-components/lists/modes/InboxList.js';
+import { TreeList } from '#dsl-components/lists/modes/TreeList.js';
 import type { ListProps } from '#dsl-components/lists/common.js';
 import { ownedRow, row } from '#commons/situations/sessions.js';
 import { parseQuery } from '#dsl-components/logic/fuzzy.js';

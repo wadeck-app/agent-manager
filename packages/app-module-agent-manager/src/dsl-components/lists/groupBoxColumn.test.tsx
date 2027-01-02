@@ -7,10 +7,10 @@ import { parseQuery } from '../logic/fuzzy.js';
 import { agentId } from '../logic/states.js';
 import { DEFAULT_VIEW_OPTIONS } from '../logic/viewOptions.js';
 import type { CustomGroupDto } from '../shared.js';
-import { CustomList } from './CustomList.js';
-import { GroupsList } from './GroupsList.js';
+import { CustomList } from './modes/CustomList.js';
+import { GroupsList } from './modes/GroupsList.js';
 import { SelectionProvider, useSelection } from './selection.js';
-import { TreeList } from './TreeList.js';
+import { TreeList } from './modes/TreeList.js';
 
 const NOW = 2_000_000;
 const a1 = row({ folder: 'shop', displayName: 'a-one', customGroupId: 'a', customGroupOrder: 0, state: 'idle' });

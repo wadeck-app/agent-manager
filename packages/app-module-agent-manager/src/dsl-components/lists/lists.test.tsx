@@ -8,9 +8,9 @@ import { row } from '#commons/situations/sessions.js';
 import { agentId } from '../logic/states.js';
 import { DEFAULT_VIEW_OPTIONS, type ViewOptions } from '../logic/viewOptions.js';
 import type { ListProps } from './common.js';
-import { GroupsList } from './GroupsList.js';
-import { InboxList } from './InboxList.js';
-import { TreeList } from './TreeList.js';
+import { GroupsList } from './modes/GroupsList.js';
+import { InboxList } from './modes/InboxList.js';
+import { TreeList } from './modes/TreeList.js';
 
 const NOW = 2_000_000;
 

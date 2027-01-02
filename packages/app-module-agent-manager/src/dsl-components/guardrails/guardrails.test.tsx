@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { blockedCountsText, blockedText, bypassCommand, recentBlockedText, recentChipLabel, recentChipRows, recentChipTooltip, clockText, COMMAND_PREVIEW, previewOf, remainingText, subagentOf } from '../logic/guardrails.js';
 import { row } from '#commons/situations/sessions.js';
 import { folderName } from '../logic/folderPicker.js';
-import { RowMarks } from '../lists/RowMarks.js';
+import { RowMarks } from '../lists/row/RowMarks.js';
 import type { GuardrailBlocksDto, DenialDto, DenialsDto, GuardrailsOverviewDto } from '../shared.js';
 import { GuardrailsPage as PageBody, type GuardrailsPageProps } from '../components/GuardrailsPage.js';
 import { guardrailsPageReads } from '#commons/testPageReads.js';

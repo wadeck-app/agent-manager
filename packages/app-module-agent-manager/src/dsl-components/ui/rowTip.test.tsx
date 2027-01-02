@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { hoverTip, liveTooltip } from '../detail/status/liveTooltip.js';
 import { row } from '#commons/situations/sessions.js';
-import { RowTip } from '../lists/RowTip.js';
+import { RowTip } from '../lists/row/RowTip.js';
 
 /*
  * jsdom has no layout: the width of the card and the absence of overflow were measured with agent-browser on dsl-ui 2026.11.27-389 (the `rows` of its Tooltip, maxWidth sm,

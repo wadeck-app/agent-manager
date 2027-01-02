@@ -6,11 +6,11 @@ import { parseQuery } from '../logic/fuzzy.js';
 import { DEFAULT_VIEW_OPTIONS } from '../logic/viewOptions.js';
 import type { SubagentDto } from '../shared.js';
 import type { ListProps } from './common.js';
-import { CustomList } from './CustomList.js';
-import { GroupsList } from './GroupsList.js';
-import { InboxList } from './InboxList.js';
-import { SubagentRowNode } from './SubagentRowNode.js';
-import { TreeList } from './TreeList.js';
+import { CustomList } from './modes/CustomList.js';
+import { GroupsList } from './modes/GroupsList.js';
+import { InboxList } from './modes/InboxList.js';
+import { SubagentRowNode } from './subagents/SubagentRowNode.js';
+import { TreeList } from './modes/TreeList.js';
 
 const NOW = 2_000_000;
 const service: UrlParamService = { get: () => null, set: () => undefined };

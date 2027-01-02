@@ -1,7 +1,7 @@
 import { Banner, ButtonAction, HorizontalStack, IconButton, KeyValueList, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { describeTimeInState } from '../logic/time.js';
 import { STATE_MEANING } from '../logic/states.js';
-import { RemoteMark } from '../lists/RemoteMark.js';
+import { RemoteMark } from '../lists/row/RemoteMark.js';
 import type { SessionRowDto } from '../shared.js';
 import { StateChip } from '../ui/StateChip.js';
 import { RemoteReplyBox } from './RemoteReplyBox.js';

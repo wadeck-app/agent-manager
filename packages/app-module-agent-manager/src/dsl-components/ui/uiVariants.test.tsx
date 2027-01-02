@@ -13,7 +13,7 @@ import { parseQuery } from '../logic/fuzzy.js';
 import { ownedRow, row } from '#commons/situations/sessions.js';
 import { DEFAULT_UI_VARIANTS, type UiVariantValues } from '../logic/uiVariants.js';
 import { DEFAULT_VIEW_OPTIONS, type ViewOptions } from '../logic/viewOptions.js';
-import { TreeList } from '../lists/TreeList.js';
+import { TreeList } from '../lists/modes/TreeList.js';
 import { OwnedStateChip } from '../owned/bar/OwnedStateChip.js';
 import { stubFetch } from '../owned/testFetch.js';
 import { UiVariantsContext } from './UiVariants.js';

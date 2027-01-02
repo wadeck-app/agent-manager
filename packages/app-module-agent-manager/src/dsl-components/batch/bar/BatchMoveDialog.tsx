@@ -2,7 +2,7 @@ import { Icon, ListRow, ListRowGroup, Text, VerticalStack } from '@wadeck-app/ds
 import type { AgentRow } from '#dsl-components/data/types.js';
 import { agentId } from '#dsl-components/logic/states.js';
 import type { GroupsApi } from '#dsl-components/lists/common.js';
-import { GroupDot } from '#dsl-components/lists/GroupDot.js';
+import { GroupDot } from '#dsl-components/lists/custom/GroupDot.js';
 import { AppDialog } from '#dsl-components/ui/AppDialog.js';
 
 /**

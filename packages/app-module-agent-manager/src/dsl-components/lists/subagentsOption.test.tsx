@@ -7,8 +7,8 @@ import { row } from '#commons/situations/sessions.js';
 import { parseQuery } from '../logic/fuzzy.js';
 import { DEFAULT_VIEW_OPTIONS, type ViewOptions } from '../logic/viewOptions.js';
 import type { ListProps } from './common.js';
-import { CustomList } from './CustomList.js';
-import { TreeList } from './TreeList.js';
+import { CustomList } from './modes/CustomList.js';
+import { TreeList } from './modes/TreeList.js';
 
 const NOW = 2_000_000;
 const ON: ViewOptions = { ...DEFAULT_VIEW_OPTIONS, subagents: { show: true } };

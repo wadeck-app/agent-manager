@@ -9,7 +9,7 @@ import { DEFAULT_VIEW_OPTIONS, type ViewOptions } from '../logic/viewOptions.js'
 import type { CustomGroupDto } from '../shared.js';
 import { NewGroupControl } from '../workspace/list/NewGroupControl.js';
 import type { GroupsApi, MarksApi, RowActionsApi } from './common.js';
-import { TreeList } from './TreeList.js';
+import { TreeList } from './modes/TreeList.js';
 
 const NOW = 2_000_000;
 

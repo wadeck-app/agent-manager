@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { GuardrailsFeedProvider, type BackgroundTasksSourceValue, type GrantsSourceValue, type GuardrailsSourceValue, type ModelsSourceValue, type OwnedSourceValue, type RulesSourceValue, type PageActions } from '../detail/permissions/GuardrailsFeedContext.js';
 import { SelectionKeys } from '../batch/bar/SelectionKeys.js';
-import { RowLookProvider } from '../lists/RowLookContext.js';
+import { RowLookProvider } from '../lists/row/RowLookContext.js';
 import { SelectionProvider } from '../lists/selection.js';
 import type { ChatLayoutVariant } from '../logic/chatLayoutPref.js';
 import type { RowLook } from '#commons/rowLookVars.js';

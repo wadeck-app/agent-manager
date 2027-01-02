@@ -9,7 +9,7 @@ import { row } from '#commons/situations/sessions.js';
 import { parseQuery } from '../logic/fuzzy.js';
 import { agentId } from '../logic/states.js';
 import { DEFAULT_VIEW_OPTIONS } from '../logic/viewOptions.js';
-import { TreeList } from './TreeList.js';
+import { TreeList } from './modes/TreeList.js';
 import { SelectionProvider, useSelection } from './selection.js';
 
 const NOW = 2_000_000;

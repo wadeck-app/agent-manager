@@ -75,3 +75,4 @@ Dictionary concept -> path. Package paths: `cli` = `packages/agent-manager-cli/s
 | Owned sessions: header bar, hand-over and adoption, past sessions, permission requests | `mod/dsl-components/owned/` (`bar/`, `handover/`, `older/`, `permission/`, `session/`) |
 | Agents page workspace: toolbar and menus, list pane, page state hooks, detail pane | `mod/dsl-components/workspace/` (`toolbar/`, `list/`, `state/`) |
 | Reply box: draft, attached images, transport, send and delivery | `mod/dsl-components/detail/composer/` (`images/`, `transport/`, `send/`, `draft/`) |
+| Lists of agents: Tree, Groups, Inbox, Custom modes, rows, row actions, custom groups, sub-agent rows | `mod/dsl-components/lists/` (`modes/`, `custom/`, `row/`, `rowactions/`, `subagents/`) |
